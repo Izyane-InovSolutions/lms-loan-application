@@ -48,6 +48,8 @@ export const users = pgTable(
     referralCode: text('referral_code'),
     // Partner staff (roles with the "partner" scope): the MoU partner they confirm employees for (settings.partners).
     partnerId: text('partner_id'),
+    // The branch this person works at (settings.branches); null for none.
+    branchId: text('branch_id'),
     // The band of loan amounts this person may give final approval to. approvalMax null
     // means no upper limit. Administrators are never limited, whatever these hold.
     approvalMin: integer('approval_min').notNull().default(0),
@@ -69,6 +71,7 @@ export const users = pgTable(
     uniqueIndex('users_referral_code_key').on(table.referralCode),
     index('users_role_idx').on(table.role),
     index('users_manager_idx').on(table.managerId),
+    index('users_branch_idx').on(table.branchId),
   ]
 )
 
@@ -263,12 +266,15 @@ export const applications = pgTable(
     acceptedAt: timestamp('accepted_at', { withTimezone: true }),
     withdrawnAt: timestamp('withdrawn_at', { withTimezone: true }),
     closedReason: text('closed_reason'),
+    // The branch handling the case (settings.branches); null for none.
+    branchId: text('branch_id'),
     ...timestamps,
   },
   (table) => [
     uniqueIndex('applications_reference_key').on(table.reference),
     uniqueIndex('applications_submission_key').on(table.submissionKey),
     index('applications_status_idx').on(table.status),
+    index('applications_branch_idx').on(table.branchId),
     index('applications_product_idx').on(table.productId),
     index('applications_state_idx').on(table.workflowVersion, table.state),
     index('applications_email_idx').on(table.applicantEmail),

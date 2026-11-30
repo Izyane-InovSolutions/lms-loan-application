@@ -196,7 +196,7 @@ export const syncApplicationToLms = async (applicationId, { actor = null } = {})
       .update(applications)
       .set({ lmsSyncStatus: status, lmsError: message, lmsAttempts: claimed.lmsAttempts + 1, updatedAt: new Date() })
       .where(eq(applications.id, applicationId))
-    await notifyUsers(await creditStaffIds(), {
+    await notifyUsers(await creditStaffIds({ branchId: claimed.branchId }), {
       type: 'lms_problem',
       title: uncertain ? `${claimed.reference}: LMS receipt unconfirmed` : `${claimed.reference}: LMS hand-off failed`,
       body: uncertain ? 'Check the LMS before sending again.' : message,

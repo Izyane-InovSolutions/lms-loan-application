@@ -112,7 +112,9 @@ function DashboardPage() {
   // the draft layer restores the answers. The product's form (personal or business)
   // decides the steps, the questions and the checks; the product its name, pricing,
   // documents and collateral.
-  const { products: offered, loanTypes, collateralCatalog, creditCheck, applicantVerification, kyc: kycLookups, loaded: productsLoaded } = useProductCatalog()
+  const { products: offered, loanTypes, collateralCatalog, creditCheck, applicantVerification, kyc: kycLookups, branches, loaded: productsLoaded } = useProductCatalog()
+  // The branch the applicant says is nearest: optional, and only offered where branches are set up.
+  const [branchId, setBranchId] = useState('')
   // The credit bureau check: the workspace's answer once loaded, else the build's setting.
   const crbSetting = { enabled: creditCheck ? creditCheck.bureau : CRB_ENABLED, askConsent: creditCheck ? creditCheck.askConsent : true }
   // The products on offer, and each loan type's "we'll match you" application (match-<type>, loanProducts.js).
@@ -1485,6 +1487,7 @@ function DashboardPage() {
         location,
         assisted: Boolean(assistedBy),
         consentCode: assistedBy ? consentCode.trim() : undefined,
+        branchId: branches.some((branch) => branch.id === branchId) ? branchId : undefined,
       })
 
       setSubmittedApplication(result)
@@ -1723,6 +1726,9 @@ function DashboardPage() {
                 addDirector={addDirector}
                 addDirectorUpload={addDirectorUpload}
                 collateralCatalog={collateralCatalog}
+                branches={branches}
+                branchId={branchId}
+                onBranchChange={setBranchId}
                 allowCrb={allowCrb}
                 crb={crb}
                 analysisFor={analysisFor}

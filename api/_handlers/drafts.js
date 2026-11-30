@@ -7,7 +7,7 @@ import { requirePermission, requireUser } from '../_lib/rbac.js'
 import { recordAudit } from '../_lib/audit.js'
 import { generateToken } from '../_lib/token.js'
 import { sendDraftReminderEmail } from '../_lib/email.js'
-import { DRAFT_TTL_SECONDS, scopeDrafts, unindexDraft } from '../_lib/drafts.js'
+import { DRAFT_TTL_SECONDS, draftBranch, scopeDrafts, unindexDraft } from '../_lib/drafts.js'
 import { LOAN_TYPE_LABELS } from '../../src/config/applications.js'
 import { STEP_TITLES } from '../../src/config/applicationSteps.js'
 
@@ -65,7 +65,7 @@ const listDrafts = async (req) => {
       ? await db
           .select({ hidden: sql`count(*)::int` })
           .from(applicationDrafts)
-          .where(and(not(scopeDrafts(viewer)), gt(applicationDrafts.expiresAt, new Date())))
+          .where(and(draftBranch(viewer), not(scopeDrafts(viewer)), gt(applicationDrafts.expiresAt, new Date())))
       : [{ hidden: 0 }]
   return { drafts: rows.map(toItem).filter((item) => new Date(item.expiresAt).getTime() > now), privateCount: hidden }
 }

@@ -40,7 +40,7 @@ const openDocumentFor = async (application, documentId) => {
 /** Tells whoever works the case that the applicant sent something back. */
 const tellStaff = (req, application, title, body) =>
   afterResponse('staff notifications', async () =>
-    notifyUsers(application.assignedOfficer ? [application.assignedOfficer] : await creditStaffIds(), { type: 'customer_replied', title, body, applicationId: application.id }, { origin: appOrigin(req) })
+    notifyUsers(application.assignedOfficer ? [application.assignedOfficer] : await creditStaffIds({ branchId: application.branchId }), { type: 'customer_replied', title, body, applicationId: application.id }, { origin: appOrigin(req) })
   )
 
 // ---------------------------------------------------------------------------

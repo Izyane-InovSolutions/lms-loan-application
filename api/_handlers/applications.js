@@ -21,11 +21,13 @@ import { aiInsightsEnabled } from '../_lib/ai/index.js'
 import { refuseStaffEmail } from '../_lib/staffEmail.js'
 import { queueLmsSync, syncApplicationToLms } from '../_lib/lms/sync.js'
 import { getPublishedWorkflow } from '../_lib/workflowVersions.js'
-import { queueCondition, workflowView } from '../_lib/workflow.js'
+import { queueCondition, seesBranch, workflowView } from '../_lib/workflow.js'
 import { resolveState } from '../../src/config/workflow.js'
 import { runPrescreen } from '../_lib/prescreen/run.js'
 import { autoPullCreditReport } from '../_lib/crb/pull.js'
 import { enterPreApproval, initialPreApproval, listPartners } from '../_lib/preApproval.js'
+import { listBranches } from '../_lib/branches.js'
+import { branchLabel } from '../../src/config/branches.js'
 import { contactOf, smsAvailable, stillVerified, verificationRequired } from '../_lib/verification.js'
 import { describeFlags, identityFlags } from '../_lib/identityFlags.js'
 import { applicationKyc, draftLookup, forgetDraftLookup, kycAvailability } from '../_lib/kyc/lookups.js'
@@ -256,13 +258,19 @@ const submitApplication = async (req) => {
   // Attribution: staff entering it themselves, else a referral code from the link they followed.
   // A draft an agent started stays theirs when the customer finishes it on their own.
   let attribution = await attributionFor(null)
+  let attributedTo = null
   const draftStarter = draft?.attribution?.startedByStaff ? await activeUser(draft.attribution.sourcedBy) : null
-  if (staff) attribution = await attributionFor(staff, staff.referralCode)
-  else if (draftStarter) attribution = await attributionFor(draftStarter, draftStarter.referralCode)
-  else if (body.referralCode) {
-    const referrer = await resolveReferral(body.referralCode)
-    if (referrer) attribution = await attributionFor(referrer, referrer.referralCode)
+  if (staff) attributedTo = staff
+  else if (draftStarter) attributedTo = draftStarter
+  else if (body.referralCode) attributedTo = await resolveReferral(body.referralCode)
+  if (attributedTo) attribution = await attributionFor(attributedTo, attributedTo.referralCode)
+  // The branch: the person it is credited to's, else the one the customer picked on the
+  // form (an active branch, checked whether or not it is used), else none yet.
+  const pickedBranch = String(body.branchId ?? '').trim()
+  if (pickedBranch && !(await listBranches({ activeOnly: true })).some((branch) => branch.id === pickedBranch)) {
+    fail(400, 'Choose one of our branches, or leave it blank.', 'invalid_branch')
   }
+  const branchId = attributedTo?.branchId || pickedBranch || null
 
   const id = crypto.randomUUID()
   const documentRows = []
@@ -328,6 +336,7 @@ const submitApplication = async (req) => {
         monthlyInstalment: price.monthly,
         data,
         ...attribution,
+        branchId,
         status: flow.analysis.categories[startState.id],
         state: startState.id,
         workflowVersion: flow.version,
@@ -413,7 +422,7 @@ const submitApplication = async (req) => {
     // A pre-approved product's case goes to the partner to confirm employment (src/config/partners.js).
     await enterPreApproval(application.id, { origin })
     const who = application.companyName || application.applicantName
-    await notifyUsers(await creditStaffIds(), { type: 'new_application', title: `New application ${application.reference}`, body: `${who}, K${application.amount.toLocaleString()}`, applicationId: application.id }, { origin })
+    await notifyUsers(await creditStaffIds({ branchId: application.branchId }), { type: 'new_application', title: `New application ${application.reference}`, body: `${who}, K${application.amount.toLocaleString()}`, applicationId: application.id }, { origin })
     if (application.assignedRm && application.assignedRm !== application.sourcedBy) {
       await notifyUsers([application.assignedRm], { type: 'team_application', title: `${staff?.name || 'Your agent'} brought in ${application.reference}`, body: who, applicationId: application.id }, { origin })
     }
@@ -461,6 +470,10 @@ const listFilters = async (viewer, query, scope) => {
   if (lms) filters.push(eq(applications.lmsSyncStatus, lms))
   const sourcedBy = query.get('sourcedBy')
   if (sourcedBy && /^[0-9a-f-]{36}$/i.test(sourcedBy)) filters.push(eq(applications.sourcedBy, sourcedBy))
+  // One branch ("none": not yet picked up), for those who see every branch. Staff with a
+  // branch keep their own (scopeFor), so for them it is ignored.
+  const branch = query.get('branch')
+  if (branch && (viewer.role === 'admin' || !viewer.branchId)) filters.push(branch === 'none' ? isNull(applications.branchId) : eq(applications.branchId, branch))
   const search = text(query.get('q'), 100)
   if (search) {
     const pattern = `%${search.replace(/[%_\\]/g, '\\$&')}%`
@@ -515,10 +528,11 @@ const listApplications = async (req, res, { query }) => {
   ])
 
   const products = await getProducts()
+  const branches = await listBranches()
   return {
     applications: rows.map(({ application, sourcedByName, assignedOfficerName, outcome }) => {
       const { data, submissionKey, ...rest } = application
-      return { ...rest, productName: productFor(application, products).name, sourcedByName, assignedOfficerName, prescreenOutcome: outcome ?? null }
+      return { ...rest, productName: productFor(application, products).name, branchName: branchLabel(branches, application.branchId), sourcedByName, assignedOfficerName, prescreenOutcome: outcome ?? null }
     }),
     // Every product, switched off ones included, for the product filter.
     products: products.map(({ id, name, enabled, deleted }) => ({ id, name, enabled, deleted })),
@@ -587,6 +601,8 @@ export const loadCase = async (applicationId, viewer) => {
       sourcedByRole: row.sourcedByRole,
       assignedOfficerName: row.assignedOfficerName,
       assignedRmName: row.assignedRmName,
+      // Retired branches keep their name (Settings → Branches).
+      branchName: branchLabel(await listBranches(), application.branchId),
     },
     documents: documents.map((document) => ({ ...publicDocument(document), supersededBy: replaced[document.id] || null })),
     events,
@@ -620,6 +636,51 @@ const getApplication = async (req, res, { params }) => {
   // Approvals from before offer documents existed, or whose generation failed, get them now.
   if (APPROVED_STATUSES.includes(application.status)) await ensureOfferDocuments(application.id)
   return loadCase(application.id, viewer)
+}
+
+/**
+ * Moves a case to another branch, or takes its branch off (`branchId: null`): administrators
+ * only. PUT { branchId }. Logged on the timeline and in the audit log; returns the case.
+ */
+const moveBranch = async (req, res, { params }) => {
+  const viewer = await requireUser(req, { staff: true })
+  if (viewer.role !== 'admin') fail(403, 'Only an administrator can move a case to another branch.', 'forbidden')
+  const application = await findVisibleApplication(viewer, params.id)
+  const raw = req.body?.branchId
+  const to = raw == null || raw === '' ? null : String(raw).trim()
+  const branches = await listBranches()
+  if (to && !branches.some((branch) => branch.id === to && branch.active !== false)) fail(400, 'Choose one of the active branches.', 'invalid_branch')
+  // The row this request read: the update below only lands on that same version, so `from` is what it replaces.
+  const from = application.branchId ?? null
+  const unassigned = []
+  if (to !== from) {
+    const db = await getDb()
+    // Whoever the case is with must still be able to open it at its new branch; anyone who can't is taken off it.
+    const ids = [...new Set([application.assignedOfficer, application.stateAssignee, application.assignedRm].filter(Boolean))]
+    const people = ids.length ? await db.select({ id: users.id, name: users.name, role: users.role, branchId: users.branchId }).from(users).where(inArray(users.id, ids)) : []
+    const blind = new Set(people.filter((person) => !seesBranch(person, to)).map((person) => person.id))
+    const cleared = {}
+    for (const field of ['assignedOfficer', 'stateAssignee', 'assignedRm']) if (blind.has(application[field])) cleared[field] = null
+    for (const person of people) if (blind.has(person.id)) unassigned.push(person.name)
+    const moved = to ? `Moved to ${branchLabel(branches, to)} by ${viewer.name}` : `Branch removed by ${viewer.name}`
+    await db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(applications)
+        .set({ branchId: to, ...cleared, version: sql`${applications.version} + 1`, updatedAt: new Date() })
+        .where(and(eq(applications.id, application.id), eq(applications.version, application.version)))
+        .returning({ id: applications.id })
+      if (!updated) fail(409, 'Someone else has updated this case. Refresh and try again.', 'stale')
+      await addEvent(tx, {
+        applicationId: application.id,
+        actor: viewer,
+        type: 'branch',
+        message: unassigned.length ? `${moved}. Unassigned ${unassigned.join(' and ')}, who can’t see that branch’s cases` : moved,
+        detail: { from, to, ...(unassigned.length ? { unassigned: [...blind] } : {}) },
+      })
+    })
+    await recordAudit({ req, actor: viewer, action: 'application.branch', entityType: 'application', entityId: application.id, detail: { from, to, ...(unassigned.length ? { unassigned: [...blind] } : {}) } })
+  }
+  return { ...(await loadCase(application.id, viewer)), unassigned }
 }
 
 // Only these open inline; anything else downloads, so an uploaded HTML or SVG file can
@@ -950,6 +1011,8 @@ const listProducts = async () => {
     applicantVerification: { required: await verificationRequired(), sms: await smsAvailable() },
     // Which customer lookups the start screen offers (Settings → Customer records); null when off.
     kyc: await kycAvailability(),
+    // The branches an applicant can choose from.
+    branches: (await listBranches({ activeOnly: true })).map(({ id, name, town }) => ({ id, name, town })),
   }
 }
 
@@ -959,6 +1022,7 @@ export const applicationRoutes = [
   ['POST', '/applications', submitApplication],
   ['GET', '/applications', listApplications],
   ['GET', '/applications/:id', getApplication],
+  ['PUT', '/applications/:id/branch', moveBranch],
   ['GET', '/applications/:id/documents/:documentId', getDocument],
   ['POST', '/applications/:id/lms/send', sendToLms],
   ['POST', '/applications/:id/lms/reconcile', reconcileLms],

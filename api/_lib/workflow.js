@@ -22,6 +22,8 @@ import { collateralItems } from '../../src/config/collateral.js'
 import { openConditions, parseConditions } from '../../src/config/conditions.js'
 import { ACTIVE_PRE_APPROVAL_STAGES, heldForPartner, heldReason, isOnPreApprovalRoute, mayActOnHeldCase } from '../../src/config/partners.js'
 import { getCrb } from './crb/index.js'
+import { listBranches, seesBranch } from './branches.js'
+import { branchLabel } from '../../src/config/branches.js'
 
 const { applications, applicationDocuments, appraisals, users, prescreens, crbReports, consents } = schema
 
@@ -228,6 +230,16 @@ export const worksOn = (viewer, state) => {
 }
 
 /**
+ * The branch `viewer` picks an unbranched case up for by taking `action` on it (visibility.js),
+ * or null: the first staff member with a branch to act on it, by any action but a note.
+ * Administrators, customers, partner staff and the system never do.
+ */
+export const claimingBranch = (viewer, application, action) =>
+  !application.branchId && viewer.branchId && !['admin', 'customer'].includes(viewer.role) && viewer.scope !== 'partner' && action !== 'note' ? viewer.branchId : null
+
+export { seesBranch }
+
+/**
  * Who a case can be assigned to at the stage it is in: active staff whose role works on that
  * stage (worksOn: the stage's roles, and the permission for one of its actions), whose amount
  * range takes the case, and, where the stage's decision needs a second person (four eyes),
@@ -236,7 +248,7 @@ export const worksOn = (viewer, state) => {
  * cases they already have, to spread the work.
  * Returns { state, people: [{ id, name, role, roleLabel, openCases }] }.
  */
-export const stageAssignees = async (application, { db = null, state: given = null } = {}) => {
+export const stageAssignees = async (application, { db = null, state: given = null, branchId = application.branchId } = {}) => {
   const conn = db || (await getDb())
   const state = given || (await locate(application, conn)).state
   const roles = await listRoles()
@@ -245,10 +257,12 @@ export const stageAssignees = async (application, { db = null, state: given = nu
   const excluded = new Set(fourEyes ? [application.sourcedBy, recommendation?.officerId].filter(Boolean) : [])
   const inRange = (person) => application.amount >= (person.approvalMin ?? 0) && (person.approvalMax == null || application.amount <= person.approvalMax)
   const staff = await conn
-    .select({ id: users.id, name: users.name, role: users.role, approvalMin: users.approvalMin, approvalMax: users.approvalMax })
+    .select({ id: users.id, name: users.name, role: users.role, branchId: users.branchId, approvalMin: users.approvalMin, approvalMax: users.approvalMax })
     .from(users)
     .where(and(eq(users.status, 'active'), ne(users.role, 'admin')))
   const qualified = staff
+    // Only those who would see the case: its branch (`branchId`), or staff at no branch.
+    .filter((person) => seesBranch(person, branchId))
     .map((person) => ({ person, role: roles.find((entry) => entry.key === person.role) }))
     .filter(({ person, role }) => role && !excluded.has(person.id) && inRange(person) && worksOn({ role: person.role, permissions: role.permissions }, state))
   const ids = qualified.map(({ person }) => person.id)
@@ -679,15 +693,19 @@ const UTILITY = {
     if (!person || person.status !== 'active') fail(400, 'Choose an active member of staff.', 'invalid_officer')
     // Their amount range first: it says exactly why, where "can't act here" would not.
     requireAssignmentRange(person, application)
+    // The branch the case is at once this is done (assigning picks an unbranched case up, for
+    // the assigner's branch, else the assignee's): nobody is handed a case they couldn't open.
+    const branchId = application.branchId || claimingBranch(viewer, application, 'assign') || (person.branchId && person.role !== 'admin' ? person.branchId : null)
+    if (!seesBranch(person, branchId)) fail(400, `${person.name} works at another branch and can’t see this case.`, 'invalid_officer')
     if (officerId === viewer.id) {
       // Taking it themselves: they must work on this stage, within their amount range.
       if (!worksOn(viewer, ctx.state)) fail(403, `Your role doesn’t work on “${stepName(ctx.state)}”.`, 'forbidden')
-    } else if (!(await stageAssignees(application, { db: tx, state: ctx.state })).people.some((entry) => entry.id === person.id)) {
+    } else if (!(await stageAssignees(application, { db: tx, state: ctx.state, branchId })).people.some((entry) => entry.id === person.id)) {
       // Anyone else: only someone who can act at this stage (stageAssignees says who).
       fail(400, `${person.name} can’t act on “${stepName(ctx.state)}” for this case. Choose someone who works on this stage.`, 'invalid_officer')
     }
     return {
-      changes: { assignedOfficer: person.id, stateAssignee: person.id },
+      changes: { assignedOfficer: person.id, stateAssignee: person.id, ...(!application.branchId && branchId ? { branchId } : {}) },
       event: { type: 'assignment', message: person.id === viewer.id ? `${viewer.name} took the case` : `Assigned to ${person.name}` },
     }
   },
@@ -842,6 +860,8 @@ const loadSettings = async () => ({
   collateralCatalog: await getCollateralCatalog(),
   // Read here, not in the transaction: the names of documents a state still waits for.
   documentKinds: await listDocumentKinds({ includeRetired: true }),
+  // Read here too: the branch's name when an action picks up an unbranched case.
+  branches: await listBranches(),
 })
 
 /**
@@ -883,9 +903,12 @@ export const applyAction = async (viewer, applicationId, input, context = {}) =>
     }
 
     const { changes, event, result } = outcome
+    // The first staff member with a branch to act on a case with none picks it up for their branch
+    // (or, assigned by someone with none, the assignee's: changes.branchId).
+    const claim = (!application.branchId && changes?.branchId) || claimingBranch(viewer, application, input?.action)
     const [updated] = await tx
       .update(applications)
-      .set({ ...changes, version: application.version + 1, updatedAt: new Date() })
+      .set({ ...changes, ...(claim ? { branchId: claim } : {}), version: application.version + 1, updatedAt: new Date() })
       .where(and(eq(applications.id, application.id), eq(applications.version, application.version)))
       .returning()
     if (!updated) fail(409, 'Someone else has updated this case. Refresh and try again.', 'stale')
@@ -900,6 +923,9 @@ export const applyAction = async (viewer, applicationId, input, context = {}) =>
       ...entry,
       detail: { ...(customerMessage ? { customerMessage } : {}), ...(moved ? { fromState: application.state, toState: updated.state } : {}) },
     })
+    if (claim) {
+      await addEvent(tx, { applicationId: application.id, actor: viewer, type: 'branch', message: `Picked up by ${branchLabel(settings.branches, claim)}`, detail: { from: null, to: claim } })
+    }
     return { application: updated, result }
   })
 }

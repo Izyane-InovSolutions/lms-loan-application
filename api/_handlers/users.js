@@ -11,6 +11,10 @@ import { isStaffRole } from '../../src/config/roles.js'
 import { can } from '../_lib/rbac.js'
 import { assertRoleWithin, getRole, roleHas, rolesWith } from '../_lib/roles.js'
 import { partnerById } from '../_lib/preApproval.js'
+import { listBranches, seesBranch } from '../_lib/branches.js'
+import { addEvent } from '../_lib/applications.js'
+import { branchLabel } from '../../src/config/branches.js'
+import { OPEN_STATUSES } from '../../src/config/applications.js'
 
 const { users, applications, applicationDrafts, applicationEvents, appraisals, auditLog, signatures, locations, crbReports, dataRequests } = schema
 const manager = alias(users, 'manager')
@@ -114,6 +118,13 @@ const partnerFor = async (role, partnerId) => {
   return partnerId
 }
 
+/** The branch for a member of staff: an active one, or null for none. */
+const branchFor = async (branchId) => {
+  if (branchId === undefined || branchId === null || branchId === '') return null
+  if (!(await listBranches({ activeOnly: true })).some((branch) => branch.id === branchId)) fail(400, 'Choose an active branch.', 'invalid_branch')
+  return branchId
+}
+
 /** Throws unless `managerId` is an active team lead (a relationship manager, by default). */
 const assertManager = async (db, managerId) => {
   const [candidate] = await db.select().from(users).where(eq(users.id, managerId)).limit(1)
@@ -147,6 +158,7 @@ const inviteUser = async (req) => {
   const managerId = (await takesManager(role)) ? req.body?.managerId || null : null
   if (managerId) await assertManager(db, managerId)
   const partnerId = await partnerFor(role, req.body?.partnerId)
+  const branchId = await branchFor(req.body?.branchId)
 
   const [existing] = await db.select({ id: users.id, role: users.role }).from(users).where(eq(users.email, email)).limit(1)
   if (existing) {
@@ -170,6 +182,7 @@ const inviteUser = async (req) => {
       phone,
       managerId,
       partnerId,
+      branchId,
       status: 'invited',
       referralCode: (await refers(role)) ? await uniqueReferralCode(db) : null,
       createdBy: actor.id,
@@ -194,6 +207,35 @@ const inviteUser = async (req) => {
 }
 
 const EDITABLE_STATUSES = ['active', 'disabled']
+
+/**
+ * After someone's branch (or role) changes: the open cases they hold, as officer or at the
+ * current stage, that they can no longer see (visibility.js) are taken off them, each with
+ * a timeline entry, so nothing stays with — or notifies — someone who can't open it.
+ */
+const unassignOutOfBranch = async (db, person, actor) => {
+  if (person.role === 'admin' || !person.branchId) return
+  const held = await db
+    .select({ id: applications.id, branchId: applications.branchId, assignedOfficer: applications.assignedOfficer, stateAssignee: applications.stateAssignee })
+    .from(applications)
+    .where(and(or(eq(applications.assignedOfficer, person.id), eq(applications.stateAssignee, person.id)), inArray(applications.status, OPEN_STATUSES)))
+  const lost = held.filter((application) => !seesBranch(person, application.branchId))
+  if (!lost.length) return
+  const branches = await listBranches()
+  await db.transaction(async (tx) => {
+    for (const application of lost) {
+      const cleared = Object.fromEntries(['assignedOfficer', 'stateAssignee'].filter((field) => application[field] === person.id).map((field) => [field, null]))
+      await tx.update(applications).set({ ...cleared, version: sql`${applications.version} + 1`, updatedAt: new Date() }).where(eq(applications.id, application.id))
+      await addEvent(tx, {
+        applicationId: application.id,
+        actor,
+        type: 'assignment',
+        message: `Unassigned from ${person.name}, who moved to ${branchLabel(branches, person.branchId)} and can’t see this branch’s cases`,
+        detail: { unassigned: person.id, branchId: person.branchId },
+      })
+    }
+  })
+}
 
 const updateUser = async (req, res, { params }) => {
   const actor = await requireUser(req, { permission: 'users.manage' })
@@ -240,6 +282,11 @@ const updateUser = async (req, res, { params }) => {
   if (body.partnerId !== undefined || changes.role) {
     changes.partnerId = await partnerFor(nextRole, body.partnerId === undefined ? target.partnerId : body.partnerId)
   }
+  if (body.branchId !== undefined && (body.branchId || null) !== (target.branchId ?? null)) {
+    // Clearing it would show them every branch: their own branch is an administrator's call.
+    if (target.id === actor.id && actor.role !== 'admin') fail(400, 'You can’t change your own branch.', 'self_change')
+    changes.branchId = await branchFor(body.branchId)
+  }
 
   if (body.status !== undefined && body.status !== target.status) {
     if (!EDITABLE_STATUSES.includes(body.status)) fail(400, 'Unknown status.', 'invalid_input')
@@ -266,6 +313,7 @@ const updateUser = async (req, res, { params }) => {
 
   // A disabled account, or a changed role, must not keep using a session granted under the old terms.
   if (changes.status === 'disabled' || changes.role || body.resetTwoFactor === true) await destroyUserSessions(user.id)
+  if (changes.branchId !== undefined || changes.role) await unassignOutOfBranch(db, user, actor)
 
   // Secrets never go into the audit trail; a reset is recorded as a flag.
   const auditable = Object.keys(changes).filter((key) => !['totpSecret', 'recoveryCodes', 'totpEnabledAt'].includes(key))

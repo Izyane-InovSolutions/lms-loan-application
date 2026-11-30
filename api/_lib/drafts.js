@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { and, eq, isNotNull, lt, or, sql } from 'drizzle-orm'
+import { and, eq, isNotNull, isNull, lt, or, sql } from 'drizzle-orm'
 import { getDb, schema } from './db/client.js'
 import { applicantFromData } from './applications.js'
 import { STEP_SLUGS } from '../../src/config/applicationSteps.js'
@@ -97,7 +97,22 @@ export const purgeExpiredDraftSummaries = async () => {
  * listed as they are; a customer's own draft only once they agreed to be contacted about it.
  * Within that, the role's scope applies as it does to applications (applications.js).
  */
-export const scopeDrafts = (viewer) => {
+export const scopeDrafts = (viewer) => and(scopeByRole(viewer), draftBranch(viewer))
+
+/**
+ * Drafts have no branch of their own: staff with a branch (visibility.js) see those started
+ * by someone at their branch or at none, and the customer's own. Undefined for
+ * administrators, partner staff and staff with no branch.
+ */
+export const draftBranch = (viewer) => {
+  if (viewer.role === 'admin' || viewer.scope === 'partner' || !viewer.branchId) return undefined
+  return or(
+    isNull(applicationDrafts.sourcedBy),
+    sql`${applicationDrafts.sourcedBy} in (select ${users.id} from ${users} where ${users.branchId} = ${viewer.branchId} or ${users.branchId} is null)`
+  )
+}
+
+const scopeByRole = (viewer) => {
   const listable = or(eq(applicationDrafts.startedByStaff, true), isNotNull(applicationDrafts.contactConsentAt))
   const own = eq(applicationDrafts.sourcedBy, viewer.id)
   switch (viewer.scope) {

@@ -1,9 +1,10 @@
-import { and, eq, inArray, isNull, lt, ne, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import { getDb, schema } from './db/client.js'
 import { getSetting } from './settings.js'
 import { sendStaffNotificationEmail } from './email.js'
 import { OPEN_STATUSES } from '../../src/config/applications.js'
 import { rolesWith } from './roles.js'
+import { seesBranch } from './branches.js'
 
 const { notifications, users, applications } = schema
 
@@ -17,7 +18,11 @@ export const notifyUsers = async (userIds, { type, title, body = null, applicati
   if (!ids.length) return
   try {
     const db = await getDb()
-    const people = await db.select().from(users).where(and(inArray(users.id, ids), eq(users.status, 'active')))
+    const active = await db.select().from(users).where(and(inArray(users.id, ids), eq(users.status, 'active')))
+    // About a case: only those who can open it at its branch (followers and assignees
+    // included), so nobody hears about — or reads the customer's words from — another branch's case.
+    const [application] = applicationId ? await db.select({ branchId: applications.branchId }).from(applications).where(eq(applications.id, applicationId)).limit(1) : []
+    const people = application ? active.filter((person) => seesBranch(person, application.branchId)) : active
     if (!people.length) return
     const rows = await db
       .insert(notifications)
@@ -43,16 +48,25 @@ export const notifyUsers = async (userIds, { type, title, body = null, applicati
 
 /**
  * Active staff whose role holds `permission` — by default everyone who reviews cases —
- * optionally leaving someone out (e.g. who made the recommendation).
+ * optionally leaving someone out (e.g. who made the recommendation). With `branchId` (the
+ * case's branch), only those who see that branch's cases (visibility.js): staff at that
+ * branch or at none, and administrators. A case with no branch yet goes to everyone.
  */
-export const creditStaffIds = async ({ except, permission = 'cases.work' } = {}) => {
+export const creditStaffIds = async ({ except, permission = 'cases.work', branchId = null } = {}) => {
   const roleKeys = await rolesWith(permission)
   if (!roleKeys.length) return []
   const db = await getDb()
   const rows = await db
     .select({ id: users.id })
     .from(users)
-    .where(and(inArray(users.role, roleKeys), eq(users.status, 'active'), except ? ne(users.id, except) : undefined))
+    .where(
+      and(
+        inArray(users.role, roleKeys),
+        eq(users.status, 'active'),
+        except ? ne(users.id, except) : undefined,
+        branchId ? or(isNull(users.branchId), eq(users.branchId, branchId), eq(users.role, 'admin')) : undefined
+      )
+    )
   return rows.map((row) => row.id)
 }
 
@@ -68,13 +82,14 @@ export const sendOverdueDigest = async ({ origin } = {}) => {
   const { slaDays } = await getSetting('workflow')
   const cutoff = new Date(Date.now() - slaDays * 86400000)
   const overdue = await db
-    .select({ officer: applications.assignedOfficer, count: sql`count(*)::int` })
+    .select({ officer: applications.assignedOfficer, branchId: applications.branchId, count: sql`count(*)::int` })
     .from(applications)
     .where(and(inArray(applications.status, OPEN_STATUSES), lt(applications.submittedAt, cutoff)))
-    .groupBy(applications.assignedOfficer)
+    // By branch too: unassigned cases go only to staff who can see them.
+    .groupBy(applications.assignedOfficer, applications.branchId)
   for (const row of overdue) {
     const title = `${row.count} ${row.count === 1 ? 'case has' : 'cases have'} been open more than ${slaDays} days`
-    const recipients = row.officer ? [row.officer] : await creditStaffIds()
+    const recipients = row.officer ? [row.officer] : await creditStaffIds({ branchId: row.branchId })
     await notifyUsers(recipients, { type: 'overdue', title, body: row.officer ? 'Assigned to you.' : 'Nobody has taken them yet.' }, { origin })
   }
   return overdue.reduce((sum, row) => sum + row.count, 0)

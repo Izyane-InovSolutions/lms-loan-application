@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm'
+import { and, inArray, notInArray, sql } from 'drizzle-orm'
 import { requireUser } from '../_lib/rbac.js'
 import { features } from '../_lib/features.js'
 import { getDb, schema } from '../_lib/db/client.js'
@@ -28,6 +28,7 @@ import { APPLICANT_FORMS, BUILT_IN_PRODUCT_IDS, DOCUMENT_CATALOGUE, INTEREST_TYP
 import { COLLATERAL_CODE_PATTERN, COLLATERAL_REQUIREMENTS, buildCollateralCatalog } from '../../src/config/collateral.js'
 import { GUARANTOR_REQUIREMENTS } from '../../src/config/guarantors.js'
 import { PARTNER_ID_PATTERN } from '../../src/config/partners.js'
+import { BRANCH_ID_PATTERN } from '../../src/config/branches.js'
 import { AUTH_TYPES, CONTACT_TARGETS, FORM_TARGETS, KYC_ID_TYPES, KYC_PRESETS, LOOKUP_LIMIT_RANGE, OTHER_CONTACT_POLICIES, TIDY_UPS } from '../../src/config/kyc.js'
 import { KycConfigError, clearKycTokenCache, kycLookup, redactRaw, requestUrl } from '../_lib/kyc/client.js'
 import { isHexColour, normaliseTheme } from '../../src/config/theme.js'
@@ -194,6 +195,38 @@ const validatePartners = async (value) => {
     if (ids.has(partner.id)) continue
     const using = products.find((product) => !product.deleted && product.preApproval?.enabled && product.preApproval.partnerId === partner.id)
     if (using) throw new Error(`${partner.name} is still set on the loan product “${using.name}”. Turn its pre-approval off first.`)
+  }
+  return { list }
+}
+
+/**
+ * Branches (Settings → Branches). A branch that staff or cases still reference can be
+ * retired (active: false) but not removed.
+ */
+const validateBranches = async (value) => {
+  const stored = (await getSetting('branches')).list || []
+  const ids = new Set()
+  const list = (Array.isArray(value?.list) ? value.list : []).slice(0, 200).map((entry) => {
+    const name = text(entry?.name, 80)
+    if (name.length < 2) throw new Error('Every branch needs a name.')
+    const id = text(entry.id, 40) || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
+    if (!BRANCH_ID_PATTERN.test(id)) throw new Error(`${name}: the branch id can only use lower-case letters, numbers and dashes.`)
+    if (ids.has(id)) throw new Error(`The branch "${name}" is listed twice.`)
+    ids.add(id)
+    return { id, name, town: text(entry.town, 80), phone: text(entry.phone, 30), active: entry.active !== false }
+  })
+  const removed = stored.filter((branch) => !ids.has(branch.id))
+  if (removed.length) {
+    const db = await getDb()
+    const removedIds = removed.map((branch) => branch.id)
+    // Disabled (and deleted) accounts don't hold a branch in use.
+    const [staff] = await db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(and(inArray(schema.users.branchId, removedIds), notInArray(schema.users.status, ['disabled', 'deleted'])))
+      .limit(1)
+    const [cases] = await db.select({ id: schema.applications.id }).from(schema.applications).where(inArray(schema.applications.branchId, removedIds)).limit(1)
+    if (staff || cases) throw new Error('A branch that staff or applications still use can’t be removed. Retire it instead.')
   }
   return { list }
 }
@@ -620,6 +653,7 @@ const VALIDATORS = {
   prescreen: (value) => ({ autoDecline: Boolean(value.autoDecline) }),
   products: validateProducts,
   partners: validatePartners,
+  branches: validateBranches,
   collateral: validateCollateral,
   loanTypes: validateLoanTypes,
   retention: (value) => ({
@@ -684,6 +718,8 @@ const saveSetting = async (req, res, { params }) => {
   const validate = VALIDATORS[params.key]
   // Retention periods are only edited where LOS_RETENTION_SETTINGS_ENABLED allows it (features.js).
   if (!validate || (params.key === 'retention' && !features().retentionSettings)) fail(404, 'Unknown setting.', 'not_found')
+  // Branches decide who sees which cases: an administrator's call, as the Settings tab is.
+  if (params.key === 'branches' && actor.role !== 'admin') fail(403, 'Only an administrator can change the branches.', 'forbidden')
   let value
   try {
     value = await validate(req.body || {})

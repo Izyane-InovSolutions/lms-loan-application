@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { APPLICATION_STATUSES, CHANNELS, LOAN_TYPE_LABELS, OPEN_STATUSES, channelLabel, statusLabel } from '@/config/applications'
 import { hasPermission, registeredRoles } from '@/config/roles'
 import { applyPath } from '@/config/applicationSteps'
+import { useProductCatalog } from '@/hooks/useProducts'
 import { setAssistedFlag } from '@/lib/assisted'
 import { api, toQuery } from '../api'
 import { useAuth } from '../auth'
@@ -126,6 +127,9 @@ export function ApplicationsPage() {
   const [drafts, setDrafts] = useState({ status: 'idle', drafts: [], privateCount: 0 })
   const [openDraft, setOpenDraft] = useState(null)
   const showDrafts = hasPermission(user, 'drafts.view')
+  // Staff with a branch only ever see their own; administrators and everyone else can narrow to one.
+  const { branches } = useProductCatalog()
+  const filtersByBranch = (user.role === 'admin' || !user.branchId) && branches.length > 0
 
   const filters = {
     // A workflow stage (a state id, or "draft"); else a status: open (the default), all, or one from a link.
@@ -135,6 +139,7 @@ export function ApplicationsPage() {
     product: params.get('product') || 'all',
     channel: params.get('channel') || 'all',
     assigned: params.get('assigned') || 'all',
+    branch: params.get('branch') || 'all',
     sort: params.get('sort') || 'newest',
     q: params.get('q') || '',
     page: Number(params.get('page')) || 1,
@@ -258,7 +263,7 @@ export function ApplicationsPage() {
         if (rows.length >= data.total) break
       }
       downloadCsv(`applications-${new Date().toISOString().slice(0, 10)}.csv`, [
-        ['Reference', 'Applicant', 'Company', 'Product', 'Amount (ZMW)', 'Tenure (months)', 'Stage', 'Status', 'Rules', 'Channel', 'Brought in by', 'Officer', 'Submitted'],
+        ['Reference', 'Applicant', 'Company', 'Product', 'Amount (ZMW)', 'Tenure (months)', 'Stage', 'Status', 'Rules', 'Channel', 'Brought in by', 'Branch', 'Officer', 'Submitted'],
         ...rows.map((row) => [
           row.reference,
           row.applicantName,
@@ -271,6 +276,7 @@ export function ApplicationsPage() {
           row.prescreenOutcome || '',
           channelLabel(row.channel),
           row.sourcedByName || '',
+          row.branchId ? row.branchName : '',
           row.assignedOfficerName || '',
           new Date(row.submittedAt).toISOString(),
         ]),
@@ -284,7 +290,7 @@ export function ApplicationsPage() {
   }
 
   const pages = Math.max(1, Math.ceil(result.total / (result.pageSize || filters.pageSize)))
-  const hasFilters = filters.loanType !== 'all' || filters.product !== 'all' || filters.channel !== 'all' || filters.assigned !== 'all' || filters.q
+  const hasFilters = filters.loanType !== 'all' || filters.product !== 'all' || filters.channel !== 'all' || filters.assigned !== 'all' || filters.branch !== 'all' || filters.q
 
   return (
     <div className="space-y-6">
@@ -383,7 +389,7 @@ export function ApplicationsPage() {
             className="h-10 pl-9 text-sm"
           />
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:flex">
+        <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
           <div className="sm:w-40">
             <Select aria-label="Product" value={filters.product} onChange={(event) => setFilter('product', event.target.value)} className="h-10 text-sm">
               <option value="all">All products</option>
@@ -412,6 +418,19 @@ export function ApplicationsPage() {
                 <option value="queue">In my queue</option>
                 <option value="me">Assigned to me</option>
                 <option value="unassigned">Unassigned</option>
+              </Select>
+            </div>
+          ) : null}
+          {filtersByBranch ? (
+            <div className="sm:w-44">
+              <Select aria-label="Branch" value={filters.branch} onChange={(event) => setFilter('branch', event.target.value)} className="h-10 text-sm">
+                <option value="all">All branches</option>
+                {branches.map((branch) => (
+                  <option key={branch.id} value={branch.id}>
+                    {branch.name}
+                  </option>
+                ))}
+                <option value="none">No branch</option>
               </Select>
             </div>
           ) : null}
@@ -490,13 +509,14 @@ export function ApplicationsPage() {
               ))}
             </ul>
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[980px] text-sm">
+              <table className="w-full min-w-[1080px] text-sm">
                 <caption className="sr-only">Applications</caption>
                 <thead>
                   <tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
                     <th scope="col" className="px-5 py-3 font-medium">Applicant</th>
                     <th scope="col" className="px-4 py-3 text-right font-medium">Amount</th>
                     <th scope="col" className="px-4 py-3 font-medium">Brought in by</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Branch</th>
                     <th scope="col" className="px-4 py-3 font-medium">Policy rules</th>
                     <th scope="col" className="px-4 py-3 font-medium">Stage</th>
                     <th scope="col" className="px-4 py-3 font-medium">Officer</th>
@@ -526,6 +546,7 @@ export function ApplicationsPage() {
                           <span className="block text-xs text-muted-foreground">{row.tenure} mo</span>
                         </td>
                         <td className="px-4 py-3 text-muted-foreground">{row.sourcedByName || channelLabel(row.channel)}</td>
+                        <td className="px-4 py-3 text-muted-foreground">{row.branchId ? row.branchName : '—'}</td>
                         <td className="px-4 py-3">
                           <OutcomeMark outcome={row.prescreenOutcome} />
                         </td>

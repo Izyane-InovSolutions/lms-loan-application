@@ -57,6 +57,7 @@ import { PrescreenStats } from './PrescreenStats'
 import { allowsCreditCheck } from '@/config/consent'
 import { crbApplies } from '@/config/applicantRules'
 import { MouBadge } from '@/components/MouBadge'
+import { useProductCatalog } from '@/hooks/useProducts'
 import { heldForPartner, heldReason, mayActOnHeldCase } from '@/config/partners'
 
 const withinAssignmentRange = (person, amount) =>
@@ -177,7 +178,7 @@ export function CasePage() {
     async (path, body, message) => {
       const data = await api(`/applications/${id}${path}`, { method: 'PUT', body })
       setState({ status: 'ready', ...data })
-      if (message) notify(message)
+      if (message) notify(typeof message === 'function' ? message(data) : message)
     },
     [id, notify]
   )
@@ -453,6 +454,7 @@ export function CasePage() {
             application={application}
             collateralCatalog={collateralCatalog}
             cards={[
+              <BranchPanel key="branch" application={application} canMove={user?.role === 'admin' && !held} onMove={(branchId) => put('/branch', { branchId }, (data) => `${branchId ? 'Moved to the other branch' : 'Branch removed'}${data.unassigned?.length ? `. ${data.unassigned.join(' and ')} can’t see it there, so the case was unassigned from them.` : ''}`)} />,
               ...(application.kyc ? [<KycPanel key="kyc" application={application} />] : []),
               ...(consents.length ? [<ConsentPanel key="consent" consents={consents} />] : []),
             ]}
@@ -1295,6 +1297,62 @@ function Details({ application, collateralCatalog, cards = [], wide = null }) {
       ))}
       {wide ? <div className="lg:col-span-2">{wide}</div> : null}
     </div>
+  )
+}
+
+/** The case's branch, and for administrators a way to move it to another (or to none). */
+function BranchPanel({ application, canMove, onMove }) {
+  const { branches } = useProductCatalog()
+  const [target, setTarget] = useState('')
+  const [moving, setMoving] = useState(false)
+  const [error, setError] = useState('')
+  const current = application.branchId || ''
+  const move = async () => {
+    setMoving(true)
+    setError('')
+    try {
+      await onMove(target === '__none' ? null : target)
+      setTarget('')
+    } catch (moveError) {
+      setError(moveError.message)
+    } finally {
+      setMoving(false)
+    }
+  }
+  return (
+    <Panel title="Branch">
+      <dl className="text-sm">
+        <div className="grid grid-cols-[9rem_1fr] gap-3">
+          <dt className="text-muted-foreground">Branch</dt>
+          <dd className="text-foreground [overflow-wrap:anywhere]">{application.branchId ? application.branchName : 'No branch'}</dd>
+        </div>
+      </dl>
+      {canMove ? (
+        <div className="mt-4 border-t pt-4">
+          <label htmlFor="move-branch" className="mb-1.5 block text-sm font-medium text-foreground">
+            Move to another branch
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <Select id="move-branch" value={target} onChange={(event) => setTarget(event.target.value)} className="min-w-0 flex-1 sm:max-w-xs">
+              <option value="">Choose a branch</option>
+              {branches
+                .filter((branch) => branch.id !== current)
+                .map((branch) => (
+                  <option key={branch.id} value={branch.id}>
+                    {branch.name}
+                  </option>
+                ))}
+              {current ? <option value="__none">No branch</option> : null}
+            </Select>
+            <Button variant="outline" onClick={() => { if (target) move() }} disabled={moving || !target}>
+              {moving ? <Loader2 className="animate-spin" /> : null}
+              Move
+            </Button>
+          </div>
+          <FormError message={error} />
+        </div>
+      ) : null}
+    </Panel>
   )
 }
 

@@ -1,6 +1,8 @@
 import { and, desc, eq, gte, inArray, isNotNull, lt, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { scopeFor } from '../_lib/applications.js'
+import { branchCondition } from '../_lib/visibility.js'
+import { draftBranch } from '../_lib/drafts.js'
 import { getDb, schema } from '../_lib/db/client.js'
 import { fail } from '../_lib/http.js'
 import { requireUser } from '../_lib/rbac.js'
@@ -61,13 +63,16 @@ const firstReached = (db, statuses, name) =>
     .groupBy(applicationEvents.applicationId)
     .as(name)
 
-/** Each agent's figures for a period ({ from, to }), each counted by its own date, by agent id. */
-const figuresIn = async (db, ids, range) => {
+/**
+ * Each agent's figures for a period ({ from, to }), each counted by its own date, by agent id.
+ * `branch` (branchCondition) keeps a viewer with a branch to their branch's cases.
+ */
+const figuresIn = async (db, ids, range, branch) => {
   const payouts = firstReached(db, ['disbursed'], 'payouts')
   const closings = firstReached(db, ['withdrawn', 'expired'], 'closings')
   const paidOn = sql`coalesce(${payouts.at}, ${applications.updatedAt})`
   const closedOn = sql`coalesce(${closings.at}, ${applications.withdrawnAt}, ${applications.updatedAt})`
-  const mine = inArray(applications.sourcedBy, ids)
+  const mine = and(inArray(applications.sourcedBy, ids), branch)
   const [brought, decided, paid, closed] = await Promise.all([
     db
       .select({
@@ -133,7 +138,7 @@ const figuresOf = (row = {}) => {
 }
 
 /** What each agent has on now: open applications, drafts in progress, and last activity (a submission or a draft save), by agent id. */
-const activityOf = async (db, ids) => {
+const activityOf = async (db, ids, branch, draftsBranch) => {
   const [latest, drafts] = await Promise.all([
     db
       .select({
@@ -143,12 +148,12 @@ const activityOf = async (db, ids) => {
         openValue: sql`coalesce(sum(${applications.amount}) filter (where ${inArray(applications.status, OPEN_STATUSES)}), 0)`,
       })
       .from(applications)
-      .where(inArray(applications.sourcedBy, ids))
+      .where(and(inArray(applications.sourcedBy, ids), branch))
       .groupBy(applications.sourcedBy),
     db
       .select({ agentId: applicationDrafts.sourcedBy, count: sql`count(*)`, value: sql`coalesce(sum(${applicationDrafts.amount}), 0)`, lastSaved: sql`max(${applicationDrafts.updatedAt})` })
       .from(applicationDrafts)
-      .where(and(inArray(applicationDrafts.sourcedBy, ids), gte(applicationDrafts.expiresAt, new Date())))
+      .where(and(inArray(applicationDrafts.sourcedBy, ids), gte(applicationDrafts.expiresAt, new Date()), draftsBranch))
       .groupBy(applicationDrafts.sourcedBy),
   ])
   const latestOf = Object.fromEntries(latest.map((row) => [row.agentId, row.at]))
@@ -185,7 +190,7 @@ const agentReport = async (req, res, { query }) => {
   if (!people.length) return { ...about, scope: viewer.scope, agents: [], totals: totalsOf([]) }
 
   const ids = people.map((person) => person.id)
-  const [figures, activity] = await Promise.all([figuresIn(db, ids, periodRange(period)), activityOf(db, ids)])
+  const [figures, activity] = await Promise.all([figuresIn(db, ids, periodRange(period), branchCondition(viewer)), activityOf(db, ids, branchCondition(viewer), draftBranch(viewer))])
   const agents = people
     .map((person) => ({ ...personOf(person, roleLabels), ...(figures[person.id] || figuresOf()), ...activity[person.id] }))
     // Switched-off agents only while they have figures to show.
@@ -215,8 +220,8 @@ const agentDetail = async (req, res, { params, query }) => {
   if (!person) fail(404, 'Agent not found.', 'not_found')
 
   const [byPeriod, activity, recent] = await Promise.all([
-    Promise.all(columns.map(async (period) => [period, (await figuresIn(db, [person.id], periodRange(period)))[person.id] || figuresOf()])),
-    activityOf(db, [person.id]),
+    Promise.all(columns.map(async (period) => [period, (await figuresIn(db, [person.id], periodRange(period), branchCondition(viewer)))[person.id] || figuresOf()])),
+    activityOf(db, [person.id], branchCondition(viewer), draftBranch(viewer)),
     db
       .select({ id: applications.id, reference: applications.reference, applicantName: applications.applicantName, companyName: applications.companyName, loanType: applications.loanType, amount: applications.amount, status: applications.status, submittedAt: applications.submittedAt })
       .from(applications)

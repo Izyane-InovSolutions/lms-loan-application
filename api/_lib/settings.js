@@ -146,6 +146,8 @@ export const SETTING_DEFAULTS = {
    * The staff lists themselves are in the partner_staff table.
    */
   partners: { list: [] },
+  // The lender's branches (src/config/branches.js): { list: [{ id, name, town, phone, active }] }.
+  branches: { list: [] },
   /*
    * Loan products by id (Settings → Loan products, src/config/loanProducts.js): the two
    * built-in ones and any the workspace added, each with its pricing, documents and

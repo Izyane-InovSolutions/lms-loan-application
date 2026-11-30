@@ -9,7 +9,7 @@ import { readSingleUpload } from '../_lib/upload.js'
 import { afterResponse } from '../_lib/after.js'
 import { sendApplicationUpdateEmail } from '../_lib/email.js'
 import { addEvent, findVisibleApplication } from '../_lib/applications.js'
-import { applyAction, caseWorkflow, stageAssignees, systemTransition } from '../_lib/workflow.js'
+import { applyAction, caseWorkflow, claimingBranch, stageAssignees, systemTransition } from '../_lib/workflow.js'
 import { rolesWith } from '../_lib/roles.js'
 import { queueLmsSync, syncApplicationToLms } from '../_lib/lms/sync.js'
 import { runPrescreen, loadFactInputs } from '../_lib/prescreen/run.js'
@@ -123,7 +123,7 @@ const notifyStaffAbout = (req, viewer, action, result, application) =>
       await notifyUsers([application.assignedOfficer], { ...base, type: 'assigned', title: `${application.reference} was assigned to you`, body: `${who}, by ${viewer.name}` }, { origin })
     }
     if (result.recommended && application.status === 'pending_approval') {
-      await notifyUsers(await creditStaffIds({ except: viewer.id, permission: 'cases.decide' }), { ...base, type: 'awaiting_decision', title: `${application.reference} is waiting for a decision`, body: `${viewer.name} recommended it. ${who}` }, { origin })
+      await notifyUsers(await creditStaffIds({ except: viewer.id, permission: 'cases.decide', branchId: application.branchId }), { ...base, type: 'awaiting_decision', title: `${application.reference} is waiting for a decision`, body: `${viewer.name} recommended it. ${who}` }, { origin })
     }
     if (result.decided) {
       await notifyUsers(followerIds(application).filter((id) => id !== viewer.id), { ...base, type: 'decided', title: `${application.reference} was ${result.decided}`, body: who }, { origin })
@@ -561,7 +561,8 @@ const uploadLegalDocument = async (req, res, { params }) => {
 const listAssignees = async (req, res, { params }) => {
   const viewer = await requireUser(req, { permission: 'cases.assign' })
   const application = await findVisibleApplication(viewer, params.id)
-  const { state, people } = await stageAssignees(application)
+  // An unbranched case the viewer hands on is picked up for their branch (claimingBranch).
+  const { state, people } = await stageAssignees(application, { branchId: application.branchId || claimingBranch(viewer, application, 'assign') })
   return { stage: state.stageLabel || state.label, people }
 }
 
@@ -799,7 +800,7 @@ const respondToRequest = async (req, res, { params }) => {
     })
   })
   await recordAudit({ req, actor: viewer, action: 'application.info_response', entityType: 'application', entityId: application.id })
-  const recipients = application.assignedOfficer ? [application.assignedOfficer] : await creditStaffIds()
+  const recipients = application.assignedOfficer ? [application.assignedOfficer] : await creditStaffIds({ branchId: application.branchId })
   afterResponse('staff notifications', () =>
     notifyUsers(recipients, { type: 'customer_replied', title: `The applicant replied on ${application.reference}`, body: message || 'They sent the requested documents.', applicationId: application.id }, { origin: appOrigin(req) })
   )
@@ -864,7 +865,7 @@ const acceptOffer = async (req, res, { params }) => {
   if (signed) await consumeOtp('sign', application.applicantEmail)
   await recordAudit({ req, actor: viewer, action: 'application.offer_accepted', entityType: 'application', entityId: application.id, detail: { reference: application.reference, signature: signed?.id ?? null } })
   afterResponse('staff notifications', async () =>
-    notifyUsers(followerIds(application).length ? followerIds(application) : await creditStaffIds(), { type: 'offer_accepted', title: `${application.reference}: offer accepted`, body: 'Ready for payout.', applicationId: application.id }, { origin: appOrigin(req) })
+    notifyUsers(followerIds(application).length ? followerIds(application) : await creditStaffIds({ branchId: application.branchId }), { type: 'offer_accepted', title: `${application.reference}: offer accepted`, body: 'Ready for payout.', applicationId: application.id }, { origin: appOrigin(req) })
   )
   sendStageDocuments(req, accepted.application, viewer)
   if (accepted.target.handToLms) await handToLms(accepted.application)

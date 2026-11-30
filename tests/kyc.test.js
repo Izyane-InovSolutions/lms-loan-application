@@ -268,4 +268,35 @@ describe('an agent', () => {
     const audit = (await admin.get('/audit?action=kyc.looked_up')).body
     expect(JSON.stringify(audit)).toMatch(/kyc.looked_up/)
   })
+
+  it('falls back to the latest earlier application when the customer records have nobody', async () => {
+    // Someone already applied with an NRC the records don't know.
+    const email = 'earlier-applicant@example.com'
+    const { token, body } = await prepareDraft(email)
+    body.data.personalInfo = { ...body.data.personalInfo, email, nrc: '107879/91/1', firstName: 'Chanda', surname: 'Mulenga' }
+    body.data.employmentInfo = { ...body.data.employmentInfo, residentialAddress: 'Plot 9, Chelstone', principalObjectiveOfLoan: 'School fees' }
+    const filed = await applicant.post('/applications', body, { authorization: `Bearer ${token}` })
+    expect(filed.status, JSON.stringify(filed.body)).toBe(200)
+
+    const looked = await agent.post('/kyc/lookup/assisted', { idType: 'nrc', id: '107879 91 1' })
+    expect(looked.status).toBe(200)
+    expect(looked.body).toMatchObject({
+      found: true,
+      from: 'application',
+      application: { reference: filed.body.reference },
+      idField: 'personalInfo.nrc',
+      id: '107879/91/1',
+      values: { 'personalInfo.firstName': 'Chanda', 'personalInfo.surname': 'Mulenga', 'employmentInfo.residentialAddress': 'Plot 9, Chelstone' },
+    })
+    // Personal details only: not what this loan was for, nor any document.
+    expect(Object.keys(looked.body.values).every((path) => /^(personalInfo|employmentInfo)\./.test(path))).toBe(true)
+    expect(looked.body.values).not.toHaveProperty('employmentInfo.principalObjectiveOfLoan')
+
+    // On the records, the records win; nobody anywhere, nothing.
+    expect((await agent.post('/kyc/lookup/assisted', { idType: 'nrc', id: '297976/26/1' })).body).toMatchObject({ found: true, from: 'records' })
+    expect((await agent.post('/kyc/lookup/assisted', { idType: 'nrc', id: '222222/22/2' })).body).toMatchObject({ found: false })
+
+    const audit = JSON.stringify((await admin.get('/audit?action=kyc.looked_up')).body)
+    expect(audit).toContain(filed.body.reference)
+  })
 })
