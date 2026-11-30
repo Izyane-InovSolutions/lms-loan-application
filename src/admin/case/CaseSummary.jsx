@@ -208,7 +208,7 @@ function CardFrame({ active, onSelect, label, className, children }) {
       <span className="flex w-full flex-1 items-center px-4 py-3.5">{row}</span>
       <span
         className={cn(
-          'flex w-full items-center justify-between border-t px-4 py-1.5 text-xs font-medium transition-colors',
+          'flex w-full items-center justify-between border-t px-4 py-1.5 text-xs font-extrabold transition-colors',
           active ? 'border-primary/30 bg-primary text-primary-foreground' : 'bg-primary/[0.04] text-primary group-hover:bg-primary/10'
         )}
       >
@@ -235,17 +235,17 @@ function ScoreCard({ review, active, onSelect }) {
           ) : null}
         </svg>
         <span className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-xl font-semibold leading-none text-foreground">{scored ? review.score : '–'}</span>
-          <span className="text-[10px] text-muted-foreground">/ 100</span>
+          <span className="text-xl font-extrabold leading-none text-foreground">{scored ? review.score : '–'}</span>
+          <span className="text-[10px] font-extrabold text-muted-foreground">/ 100</span>
         </span>
       </div>
-      <div className="min-w-0">
-        <p className="text-xs text-muted-foreground">AI score</p>
-        <p className={cn('text-sm font-semibold', band?.tone || 'text-muted-foreground')}>{band ? band.label : 'Not scored yet'}</p>
-        <p className={cn('mt-1 flex flex-wrap items-center gap-x-1.5 text-xs font-medium', recommendation?.tone || 'text-foreground')}>
+      <div className="min-w-0 font-extrabold">
+        <p className="text-xs font-bold text-muted-foreground">AI score</p>
+        <p className={cn('text-sm font-extrabold', band?.tone || 'text-muted-foreground')}>{band ? band.label : 'Not scored yet'}</p>
+        <p className={cn('mt-1 flex flex-wrap items-center gap-x-1.5 text-xs font-extrabold', recommendation?.tone || 'text-foreground')}>
           <Sparkles className="size-3" aria-hidden="true" />
           {recommendation?.label || 'No recommendation'}
-          {review.riskLevel ? <span className="whitespace-nowrap font-normal text-muted-foreground">· {review.riskLevel[0].toUpperCase() + review.riskLevel.slice(1)} risk</span> : null}
+          {review.riskLevel ? <span className="whitespace-nowrap font-extrabold text-muted-foreground">· {review.riskLevel[0].toUpperCase() + review.riskLevel.slice(1)} risk</span> : null}
         </p>
       </div>
     </CardFrame>
@@ -285,8 +285,8 @@ function Tile({ label, graphic, active, onSelect, children }) {
     <CardFrame active={active} onSelect={onSelect} label={label}>
       {graphic ? <div className="shrink-0">{graphic}</div> : null}
       <div className="min-w-0">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <div className="mt-1">{children}</div>
+        <p className="text-xs font-bold text-muted-foreground">{label}</p>
+        <div className="mt-1 font-extrabold">{children}</div>
       </div>
     </CardFrame>
   )
@@ -387,11 +387,11 @@ function CrbTile({ reports = [], applies = true, hasConsent, score, active, onSe
           : 'No consent'
   return (
     <Tile label="CRB score" graphic={<CrbGauge score={score} tone={BAND_TONE[band]} />} active={active} onSelect={onSelect}>
-      <p className={cn('text-sm font-medium', score == null ? 'text-muted-foreground' : BAND_TONE[band] || 'text-foreground')}>
+      <p className={cn('text-sm font-extrabold', score == null ? 'text-muted-foreground' : BAND_TONE[band] || 'text-foreground')}>
         {score == null ? 'No score' : <span className="tabular-nums">{score}</span>}
-        {score != null && band ? <span className="font-normal">{` · ${band}`}</span> : null}
+        {score != null && band ? <span className="font-extrabold">{` · ${band}`}</span> : null}
       </p>
-      <p className="mt-1 text-xs text-muted-foreground">{note}</p>
+      <p className="mt-1 text-xs font-extrabold text-muted-foreground">{note}</p>
     </Tile>
   )
 }
@@ -620,8 +620,8 @@ export function CaseSummary({ application, documents: allDocuments, prescreen, z
                 </Ring>
               }
             >
-              <OutcomeMark outcome={prescreen.outcome} className="text-sm" />
-              <p className="mt-1 text-xs text-muted-foreground">
+              <OutcomeMark outcome={prescreen.outcome} className="text-sm !font-extrabold" />
+              <p className="mt-1 text-xs font-extrabold text-muted-foreground">
                 {fired.length} {fired.length === 1 ? 'concern' : 'concerns'} · {passed.length} passed
                 {unknown.length ? ` · ${unknown.length} unchecked` : ''}
               </p>
@@ -643,11 +643,11 @@ export function CaseSummary({ application, documents: allDocuments, prescreen, z
                 </Ring>
               }
             >
-              <p className={cn('text-sm font-medium', withFindings.length ? 'text-warning' : 'text-success')}>
+              <p className={cn('text-sm font-extrabold', withFindings.length ? 'text-warning' : 'text-success')}>
                 {withFindings.length ? `${withFindings.length} of ${documents.length} with findings` : documents.length ? 'No findings' : 'None uploaded'}
               </p>
               {documents.length ? (
-                <p className="mt-1 text-xs text-muted-foreground">{unchecked.length ? `${unchecked.length} not checked` : 'All checked'}</p>
+                <p className="mt-1 text-xs font-extrabold text-muted-foreground">{unchecked.length ? `${unchecked.length} not checked` : 'All checked'}</p>
               ) : null}
             </Tile>
             {showCrb ? <CrbTile {...crb} score={crbScore} active={report === 'crb'} onSelect={crbDetail ? () => toggle('crb') : undefined} /> : null}
