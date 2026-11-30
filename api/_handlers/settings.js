@@ -681,7 +681,7 @@ const VALIDATORS = {
       ...aiFieldValues(value),
     }
   },
-  customerOptions: (value) => ({ helpWithFinishing: value.helpWithFinishing !== false, verifyAtStart: value.verifyAtStart !== false, prefillFromLastLoan: value.prefillFromLastLoan !== false }),
+  customerOptions: (value) => ({ helpWithFinishing: value.helpWithFinishing !== false, verifyAtStart: value.verifyAtStart !== false, prefillFromLastLoan: value.prefillFromLastLoan !== false, assistedConsentCode: value.assistedConsentCode !== false }),
   stages: (value) => validateStagesConfig(value),
   documents: (value) => validateDocumentKinds(value),
   security: async (value) => {

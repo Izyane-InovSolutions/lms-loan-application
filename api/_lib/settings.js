@@ -192,6 +192,9 @@ export const SETTING_DEFAULTS = {
     verifyAtStart: true,
     // Once confirmed, applicants may fill the form from their last loan (portal or LMS).
     prefillFromLastLoan: true,
+    // An agent filing for a customer enters a code emailed to the customer, read back to
+    // them, as proof the customer agrees. Off: the agent confirms it for the customer.
+    assistedConsentCode: true,
   },
   // Built-in roles an admin deleted (Team → Roles). They stay in the code, so they can be
   // brought back; until then they're left out of every list (api/_lib/roles.js).

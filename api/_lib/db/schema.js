@@ -521,6 +521,7 @@ export const consents = pgTable(
     granted: boolean('granted').notNull(),
     noticeVersion: text('notice_version').notNull(),
     // applicant_checkbox (self-service) | customer_code (assisted: the customer read back an emailed code)
+    // | agent_confirmed (assisted, customer code switched off: the agent confirmed for them)
     method: text('method').notNull(),
     capturedBy: uuid('captured_by'),
     ip: text('ip'),

@@ -170,6 +170,34 @@ describe('branch visibility, new-case branch, claiming and moving', () => {
     expect(dsaCode).toBeTruthy()
   })
 
+  it('asks an agent for the customer’s code, or (switched off) their own confirmation', async () => {
+    const agent = client(handler)
+    await join(agent, { name: 'Fix Consent Agent', role: 'dsa', branchId: 'kitwe' })
+    const assisted = async (extra) => {
+      const email = `consent-${Math.random().toString(36).slice(2)}@example.com`
+      const { token, body } = await prepareDraft(email)
+      body.data.personalInfo.email = email
+      await emailCode(kv, 'consent', email, '424242')
+      return agent.post('/applications', { ...body, assisted: true, ...extra(body) }, { authorization: `Bearer ${token}` })
+    }
+    const methodOf = async (id) => (await caseOf(id)).consents.find((consent) => consent.type === 'data_processing').method
+
+    // On (the default): the code is required, and recorded as the customer's.
+    expect((await assisted(() => ({}))).body.code).toBe('consent_code_required')
+    const withCode = await assisted(() => ({ consentCode: '424242' }))
+    expect(withCode.status, JSON.stringify(withCode.body)).toBe(200)
+    expect(await methodOf(withCode.body.id)).toBe('customer_code')
+
+    // Off: no code, but the agent must confirm, and it is recorded as theirs.
+    expect((await admin.put('/settings/customerOptions', { assistedConsentCode: false })).status).toBe(200)
+    expect((await anonymous.get('/products')).body.assistedConsentCode).toBe(false)
+    expect((await assisted(() => ({}))).body.code).toBe('agent_confirmation_required')
+    const confirmed = await assisted((body) => ({ consents: { ...body.consents, agentConfirmed: true } }))
+    expect(confirmed.status, JSON.stringify(confirmed.body)).toBe(200)
+    expect(await methodOf(confirmed.body.id)).toBe('agent_confirmed')
+    expect((await admin.put('/settings/customerOptions', { assistedConsentCode: true })).status).toBe(200)
+  })
+
   it('gives a website case the branch the customer picked, or none', async () => {
     kitweCase = await submitted({ branchId: 'kitwe' })
     expect((await caseOf(kitweCase)).application.branchId).toBe('kitwe')

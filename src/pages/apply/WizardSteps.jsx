@@ -113,6 +113,9 @@ export function WizardStep(props) {
     staffBranchIsTheirs = true,
     consentCode,
     consentCodeState,
+    consentCodeRequired = true,
+    agentConfirmed = false,
+    onAgentConfirmed = () => {},
     eligibility,
     matchType,
     match,
@@ -1249,6 +1252,9 @@ export function WizardStep(props) {
         onConsentCode={setConsentCode}
         consentCodeState={consentCodeState}
         onSendConsentCode={sendConsentCode}
+        consentCodeRequired={consentCodeRequired}
+        agentConfirmed={agentConfirmed}
+        onAgentConfirmed={onAgentConfirmed}
       />
       <PrescreenGuidance
         status={prescreenView.status}

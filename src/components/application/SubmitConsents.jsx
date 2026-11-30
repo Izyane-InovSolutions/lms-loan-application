@@ -24,6 +24,9 @@ export function SubmitConsents({
   onConsentCode,
   consentCodeState,
   onSendConsentCode,
+  consentCodeRequired = true,
+  agentConfirmed = false,
+  onAgentConfirmed = () => {},
   partnerName = null,
 }) {
   const { name } = useBranding()
@@ -83,7 +86,26 @@ export function SubmitConsents({
         </label>
       ) : null}
 
-      {assistedBy ? (
+      {assistedBy && !consentCodeRequired ? (
+        // Settings → Applicant experience has the customer code off: the agent confirms instead.
+        <label className="flex cursor-pointer items-start gap-3 rounded-md border border-primary/25 bg-primary/5 p-4 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 size-4 shrink-0 accent-primary"
+            checked={agentConfirmed}
+            onChange={(event) => onAgentConfirmed(event.target.checked)}
+          />
+          <span>
+            <span className="flex items-center gap-1.5 font-medium text-foreground">
+              <UserCheck className="size-4 text-primary" aria-hidden="true" />
+              The customer’s agreement
+            </span>
+            <span className="mt-0.5 block text-muted-foreground">
+              I have gone through this application and the terms with the customer, and they agree to it. This is recorded against my name.
+            </span>
+          </span>
+        </label>
+      ) : assistedBy ? (
         <div className="rounded-md border border-primary/25 bg-primary/5 p-4">
           <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
             <UserCheck className="size-4 text-primary" aria-hidden="true" />
