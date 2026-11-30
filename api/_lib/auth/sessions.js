@@ -51,6 +51,8 @@ export const publicUser = (user) => ({
   managerId: user.managerId,
   // Partner staff: the MoU partner they belong to (src/config/partners.js).
   partnerId: user.partnerId ?? null,
+  // The branch they work at (settings.branches), or null.
+  branchId: user.branchId ?? null,
   referralCode: user.referralCode,
   approvalMin: user.approvalMin ?? 0,
   approvalMax: user.approvalMax ?? null,

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { branchLabel } from '@/config/branches'
 import { USER_STATUSES, hasPermission, registeredRoles, roleDescription, roleHas, roleLabel } from '@/config/roles'
 
 // Every staff role in the workspace, custom ones included, as the auth provider loaded them.
@@ -16,6 +17,8 @@ const takesManager = (role) => roleHas(role, 'applications.assist') && !roleHas(
 
 // Who belongs to an MoU partner: members of a role with the "partner" scope (src/config/partners.js).
 const takesPartner = (role) => registeredRoles().find((entry) => entry.key === role)?.scope === 'partner'
+// Administrators and partner staff see past branches, so a branch would mean nothing for them.
+const takesBranch = (role) => role !== 'admin' && !takesPartner(role)
 
 /** The MoU partner a partner's staff member works for. */
 function PartnerField({ id, value, partners, onChange }) {
@@ -26,6 +29,29 @@ function PartnerField({ id, value, partners, onChange }) {
         {partners.map((partner) => (
           <option key={partner.id} value={partner.id}>
             {partner.name}
+          </option>
+        ))}
+      </Select>
+    </Field>
+  )
+}
+
+/** The branch a member of staff works from; none sees every branch. A retired one stays listed for those already on it. */
+function BranchField({ id, value, branches, onChange, disabled = false }) {
+  const active = branches.filter((branch) => branch.active !== false)
+  const retired = branches.find((branch) => branch.id === value && branch.active === false)
+  return (
+    <Field id={id} label="Branch" hint={branches.length ? 'With a branch, they see only that branch’s applications.' : 'Add branches under Settings → Branches.'}>
+      <Select id={id} value={value} onChange={onChange} disabled={disabled}>
+        <option value="">No branch — sees every branch</option>
+        {retired ? (
+          <option value={retired.id} disabled>
+            {retired.name} (retired)
+          </option>
+        ) : null}
+        {active.map((branch) => (
+          <option key={branch.id} value={branch.id}>
+            {branch.name}
           </option>
         ))}
       </Select>
@@ -50,6 +76,7 @@ export function UsersPage() {
   const [inviteOpen, setInviteOpen] = useState(params.get('invite') === '1' && canManage)
   const [managers, setManagers] = useState([])
   const [partners, setPartners] = useState([])
+  const [branches, setBranches] = useState([])
 
   // The MoU partners, for linking a partner's staff member to theirs (src/config/partners.js).
   useEffect(() => {
@@ -58,6 +85,17 @@ export function UsersPage() {
       .then((data) => setPartners(data.partners))
       .catch(() => setPartners([]))
   }, [canManage])
+
+  // Every branch, retired ones too (their staff keep the name): Settings, else the public list of active ones.
+  useEffect(() => {
+    api('/settings')
+      .then((data) => setBranches(data.settings?.branches?.list || []))
+      .catch(() =>
+        api('/products')
+          .then((data) => setBranches(data.branches || []))
+          .catch(() => setBranches([]))
+      )
+  }, [])
 
   const role = params.get('role') || 'all'
   const status = params.get('status') || 'all'
@@ -214,6 +252,7 @@ export function UsersPage() {
                     <RoleBadge role={person.role} />
                     <StatusText status={person.status} />
                     {person.managerName ? <span className="text-xs text-muted-foreground">Reports to {person.managerName}</span> : null}
+                    {person.branchId ? <span className="text-xs text-muted-foreground">{branchLabel(branches, person.branchId)}</span> : null}
                   </div>
                 </div>
                 {canManage && person.role !== 'customer' ? (
@@ -225,13 +264,14 @@ export function UsersPage() {
             ))}
           </ul>
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full min-w-[760px] text-sm">
+            <table className="w-full min-w-[840px] text-sm">
               <caption className="sr-only">Staff accounts</caption>
               <thead>
                 <tr className="border-b bg-muted/40 text-left text-xs font-medium text-muted-foreground">
                   <th scope="col" className="px-5 py-3 font-medium">Person</th>
                   <th scope="col" className="px-5 py-3 font-medium">Role</th>
                   <th scope="col" className="px-5 py-3 font-medium">Reports to</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Branch</th>
                   <th scope="col" className="px-5 py-3 font-medium">Status</th>
                   <th scope="col" className="px-5 py-3 font-medium">Last signed in</th>
                   {canManage ? <th scope="col" className="px-5 py-3"><span className="sr-only">Actions</span></th> : null}
@@ -256,6 +296,7 @@ export function UsersPage() {
                     </td>
                     <td className="px-5 py-3"><RoleBadge role={person.role} /></td>
                     <td className="px-5 py-3 text-muted-foreground">{person.managerName || '—'}</td>
+                    <td className="px-5 py-3 text-muted-foreground">{person.role === 'customer' ? '—' : branchLabel(branches, person.branchId)}</td>
                     <td className="px-5 py-3"><StatusText status={person.status} /></td>
                     <td className="px-5 py-3 text-muted-foreground">{person.status === 'invited' ? 'Not yet' : timeAgo(person.lastLoginAt)}</td>
                     {canManage ? (
@@ -285,8 +326,8 @@ export function UsersPage() {
 
       {canManage ? (
         <>
-          <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} managers={managers} partners={partners} onInvited={load} />
-          <EditDialog person={editing} viewer={viewer} managers={managers} partners={partners} onClose={() => setEditing(null)} onSaved={load} />
+          <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} managers={managers} partners={partners} branches={branches} onInvited={load} />
+          <EditDialog person={editing} viewer={viewer} managers={managers} partners={partners} branches={branches} onClose={() => setEditing(null)} onSaved={load} />
         </>
       ) : null}
     </div>
@@ -315,9 +356,9 @@ function ManualLink({ url }) {
   )
 }
 
-const EMPTY_INVITE = { name: '', email: '', role: 'loan_officer', phone: '', managerId: '', partnerId: '' }
+const EMPTY_INVITE = { name: '', email: '', role: 'loan_officer', phone: '', managerId: '', partnerId: '', branchId: '' }
 
-function InviteDialog({ open, onOpenChange, managers, partners = [], onInvited }) {
+function InviteDialog({ open, onOpenChange, managers, partners = [], branches = [], onInvited }) {
   const notify = useToast()
   const [form, setForm] = useState(EMPTY_INVITE)
   const [error, setError] = useState('')
@@ -341,7 +382,7 @@ function InviteDialog({ open, onOpenChange, managers, partners = [], onInvited }
     try {
       const result = await api('/users', {
         method: 'POST',
-        body: { ...form, managerId: takesManager(form.role) ? form.managerId || null : null, partnerId: takesPartner(form.role) ? form.partnerId || null : null },
+        body: { ...form, managerId: takesManager(form.role) ? form.managerId || null : null, partnerId: takesPartner(form.role) ? form.partnerId || null : null, branchId: takesBranch(form.role) ? form.branchId || null : null },
       })
       onInvited()
       if (result.emailed) {
@@ -405,6 +446,7 @@ function InviteDialog({ open, onOpenChange, managers, partners = [], onInvited }
               </Field>
             ) : null}
             {takesPartner(form.role) ? <PartnerField id="invite-partner" value={form.partnerId} partners={partners} onChange={update('partnerId')} /> : null}
+            {takesBranch(form.role) ? <BranchField id="invite-branch" value={form.branchId} branches={branches} onChange={update('branchId')} /> : null}
             <Field id="invite-phone" label="Phone (optional)">
               <Input id="invite-phone" type="tel" autoComplete="off" value={form.phone} onChange={update('phone')} />
             </Field>
@@ -425,7 +467,7 @@ function InviteDialog({ open, onOpenChange, managers, partners = [], onInvited }
   )
 }
 
-function EditDialog({ person, viewer, managers, partners = [], onClose, onSaved }) {
+function EditDialog({ person, viewer, managers, partners = [], branches = [], onClose, onSaved }) {
   const notify = useToast()
   const [form, setForm] = useState(null)
   const [error, setError] = useState('')
@@ -443,6 +485,7 @@ function EditDialog({ person, viewer, managers, partners = [], onClose, onSaved 
         role: person.role,
         managerId: person.managerId || '',
         partnerId: person.partnerId || '',
+        branchId: person.branchId || '',
         approvalMin: person.approvalMin ?? 0,
         approvalMax: person.approvalMax ?? '',
       })
@@ -479,6 +522,7 @@ function EditDialog({ person, viewer, managers, partners = [], onClose, onSaved 
         role: form.role,
         managerId: takesManager(form.role) ? form.managerId || null : null,
         ...(takesPartner(form.role) ? { partnerId: form.partnerId || null } : {}),
+        ...(takesBranch(form.role) ? { branchId: form.branchId || null } : {}),
         approvalMin: form.approvalMin,
         approvalMax: form.approvalMax,
       },
@@ -557,6 +601,8 @@ function EditDialog({ person, viewer, managers, partners = [], onClose, onSaved 
             </Field>
           ) : null}
           {takesPartner(form.role) ? <PartnerField id="edit-partner" value={form.partnerId} partners={partners} onChange={update('partnerId')} /> : null}
+          {/* Only an administrator moves their own branch (the server refuses it too). */}
+          {takesBranch(form.role) ? <BranchField id="edit-branch" value={form.branchId} branches={branches} onChange={update('branchId')} disabled={isSelf && viewer.role !== 'admin'} /> : null}
           <Field id="edit-phone" label="Phone">
             <Input id="edit-phone" type="tel" value={form.phone} onChange={update('phone')} />
           </Field>

@@ -413,7 +413,7 @@ export const decideRequest = async (viewer, applicationId, input, { origin } = {
   })
   if (confirmed && !overLimit) {
     await notifyUsers(
-      await creditStaffIds({ permission: 'offers.issue' }),
+      await creditStaffIds({ permission: 'offers.issue', branchId: application.branchId }),
       { type: 'pre_approval_ready', title: `Issue the offer: ${application.reference}`, body: `${application.applicantName}, confirmed by ${partnerName}`, applicationId },
       { origin }
     )

@@ -74,3 +74,14 @@ export const stageCondition = async (viewer) => {
   )
   return or(...atMyStages, workedOn(viewer))
 }
+
+/**
+ * The branch rule as a query condition (Settings → Branches): staff with a branch see their
+ * branch's cases plus those with no branch yet. Undefined (no restriction) for administrators,
+ * customers, partner staff and staff with no branch, who see every branch. Read from the
+ * session's user row on every request, so a move in Team applies to the next one.
+ */
+export const branchCondition = (viewer) => {
+  if (unrestricted(viewer) || !viewer.branchId) return undefined
+  return or(eq(applications.branchId, viewer.branchId), isNull(applications.branchId))
+}

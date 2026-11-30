@@ -1,7 +1,7 @@
 import { and, eq, or, sql } from 'drizzle-orm'
 import { getDb, schema } from './db/client.js'
 import { fail } from './http.js'
-import { stageCondition } from './visibility.js'
+import { branchCondition, stageCondition } from './visibility.js'
 import { caseWorkflow, worksOnStage } from './workflow.js'
 
 const { applications, applicationEvents, users } = schema
@@ -41,11 +41,12 @@ export const scopeApplications = (viewer) => {
 
 /**
  * Everything that decides which applications `viewer` sees: their role's scope, then the
- * stages their role works on plus the cases they have worked on (visibility.js). Every list,
- * count and case lookup for staff goes through this. A where-clause, or undefined.
+ * stages their role works on plus the cases they have worked on, then their branch
+ * (visibility.js). Every list, count and case lookup for staff goes through this. A
+ * where-clause, or undefined.
  */
 export const scopeFor = async (viewer) => {
-  const parts = [scopeApplications(viewer), await stageCondition(viewer)].filter(Boolean)
+  const parts = [scopeApplications(viewer), await stageCondition(viewer), branchCondition(viewer)].filter(Boolean)
   return parts.length ? and(...parts) : undefined
 }
 

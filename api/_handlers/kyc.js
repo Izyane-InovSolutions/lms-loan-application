@@ -4,6 +4,7 @@ import { recordAudit } from '../_lib/audit.js'
 import { getSetting } from '../_lib/settings.js'
 import { ipOf, rateKey, underLimit } from '../_lib/rateLimit.js'
 import { cleanKycId, kycAvailability, lookUpAndKeep, maskedContacts } from '../_lib/kyc/lookups.js'
+import { earlierApplicationFor } from '../_lib/kyc/earlierApplication.js'
 import { KYC_ID_TYPES } from '../../src/config/kyc.js'
 
 /*
@@ -14,7 +15,8 @@ import { KYC_ID_TYPES } from '../../src/config/kyc.js'
  *                              the masked contacts on it; the record stays on the server until
  *                              the applicant confirms a code (verification.js).
  *   POST /kyc/lookup/assisted  { idType, id } — agents (applications.assist): the values at once,
- *                              no code. Audited.
+ *                              no code. Audited. With nobody on the records, the person's details
+ *                              from the latest application filed with that ID (earlierApplication.js).
  */
 
 
@@ -54,8 +56,27 @@ const assistedLookup = async (req) => {
   const actor = await requireUser(req, { permission: 'applications.assist' })
   const { idType, id } = await readRequest(req.body)
   const { reference, entry } = await lookUpAndKeep(idType, id, { by: actor.id })
-  await recordAudit({ req, actor, action: 'kyc.looked_up', entityType: 'customer', entityId: `${idType}:${id.slice(-4)}`, detail: { idType, found: entry.found, failed: entry.failed } })
-  return { found: entry.found, failed: entry.failed, reference, id, idField: entry.idField, values: entry.found ? entry.values : {} }
+  // Nobody on the customer records: the latest application filed with this ID, if any.
+  const earlier = entry.found ? null : await earlierApplicationFor(idType, id)
+  const from = entry.found ? 'records' : earlier ? 'application' : null
+  await recordAudit({
+    req,
+    actor,
+    action: 'kyc.looked_up',
+    entityType: 'customer',
+    entityId: `${idType}:${id.slice(-4)}`,
+    detail: { idType, found: entry.found, failed: entry.failed, ...(earlier ? { fromApplication: earlier.reference } : {}) },
+  })
+  return {
+    found: Boolean(from),
+    failed: entry.failed,
+    from,
+    reference,
+    id,
+    idField: entry.idField,
+    values: entry.found ? entry.values : earlier?.values || {},
+    ...(earlier ? { application: { reference: earlier.reference, submittedAt: earlier.submittedAt } } : {}),
+  }
 }
 
 export const kycRoutes = [

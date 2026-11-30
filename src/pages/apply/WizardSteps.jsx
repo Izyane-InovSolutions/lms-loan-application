@@ -106,6 +106,10 @@ export function WizardStep(props) {
     assistedBy,
     businessData,
     collateralCatalog,
+    branches = [],
+    branchId = '',
+    onBranchChange = () => {},
+    staffBranch = null,
     consentCode,
     consentCodeState,
     eligibility,
@@ -222,6 +226,28 @@ export function WizardStep(props) {
       </FormField>
     )
   }
+
+  // Optional, and left out where no branches are set up: the branch nearest the applicant.
+  // Staff with a branch filing for a customer get no choice: the case goes to their branch.
+  const renderBranchField = () =>
+    staffBranch ? (
+      <p key="branch" className="text-sm text-muted-foreground">
+        This application will go to your branch, <span className="font-medium text-foreground">{staffBranch.name}</span>.
+      </p>
+    ) : branches.length ? (
+      <FormField key="branch" name="branchId" label="Your nearest branch (optional)">
+        {(field) => (
+          <Select {...field} value={branchId} onChange={(event) => onBranchChange(event.target.value)}>
+            <option value="">No preference</option>
+            {branches.map((branch) => (
+              <option key={branch.id} value={branch.id}>
+                {branch.town ? `${branch.name} (${branch.town})` : branch.name}
+              </option>
+            ))}
+          </Select>
+        )}
+      </FormField>
+    ) : null
 
   const renderDateField = (label, value, onChange, required = false, errorKey = '') => {
     const name = errorKey || label
@@ -1335,6 +1361,7 @@ export function WizardStep(props) {
               <FieldGroup title="Contact details" description="We use these to reach you about your application." icon={Phone} columns={2}>
                 {renderField('Phone', personalData.personalInfo.phone, (value) => updateSectionField('personalInfo', 'phone', value, 'phone'), 'tel', '123456789', { maxLength: 9, autoComplete: 'tel' }, true, 'personalInfo.phone')}
                 {renderField('Email', personalData.personalInfo.email, (value) => updateSectionField('personalInfo', 'email', value, 'email'), 'email', 'you@example.com', { autoComplete: 'email' }, true, 'personalInfo.email')}
+                {renderBranchField()}
               </FieldGroup>
 
               <FieldGroup title="Identity" icon={Fingerprint} columns={2}>
@@ -1474,6 +1501,7 @@ export function WizardStep(props) {
             <FieldGroup title="Applicant contact & identity" icon={Fingerprint} columns={3}>
               {renderField('Applicant phone', businessData.directorInfo.applicantPhone, (value) => updateSectionField('directorInfo', 'applicantPhone', value, 'phone'), 'tel', '123456789', { maxLength: 9 }, true, 'directorInfo.applicantPhone')}
               {renderField('Applicant email', businessData.directorInfo.applicantEmail, (value) => updateSectionField('directorInfo', 'applicantEmail', value, 'email'), 'email', 'you@example.com', {}, true, 'directorInfo.applicantEmail')}
+              {renderBranchField()}
               {renderSelectField('Applicant nationality', businessData.directorInfo.applicantNationality, (value) => updateSectionField('directorInfo', 'applicantNationality', value), NATIONALITY_OPTIONS, 'Select nationality', true, 'directorInfo.applicantNationality')}
               {idField(businessData.directorInfo.applicantNationality).kind === 'nrc'
                 ? renderField('Applicant NRC', businessData.directorInfo.applicantNrc, (value) => updateSectionField('directorInfo', 'applicantNrc', value, 'nrc'), 'text', '123456/78/9', { maxLength: 12 }, true, 'directorInfo.applicantNrc')

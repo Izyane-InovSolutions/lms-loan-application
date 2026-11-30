@@ -20,6 +20,8 @@ const DEFAULT_CATALOG = {
   applicantVerification: null,
   // Which customer lookups the start screen offers (Settings → Customer records): null when off.
   kyc: null,
+  // The branches an applicant can name as nearest (Settings → Branches): active ones only.
+  branches: [],
   loaded: false,
 }
 
@@ -31,7 +33,7 @@ const load = () => {
   if (!pending) {
     pending = fetch('/api/v1/products')
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
-      .then(({ products, loanTypes, collateralCatalog, creditCheck, applicantVerification, kyc }) => {
+      .then(({ products, loanTypes, collateralCatalog, creditCheck, applicantVerification, kyc, branches }) => {
         cached = {
           products,
           loanTypes: loanTypes || DEFAULT_CATALOG.loanTypes,
@@ -39,6 +41,7 @@ const load = () => {
           creditCheck: creditCheck || null,
           applicantVerification: applicantVerification || null,
           kyc: kyc || null,
+          branches: branches || [],
           loaded: true,
         }
         listeners.forEach((listener) => listener(cached))
