@@ -7,6 +7,7 @@ import { DRAFT_TTL_SECONDS, ensureDraftId, indexDraft, unindexDraft } from '../_
 import { CONSENT_NOTICES } from '../../src/config/consent.js'
 import { getSetting } from '../_lib/settings.js'
 import { contactOf, redeemTicket, verificationRequired } from '../_lib/verification.js'
+import { filingBranchOf } from '../_lib/branches.js'
 import { attachToDraft, forgetDraftLookup, getLookup } from '../_lib/kyc/lookups.js'
 // Each alias is a full copy written on every save, so the list is capped rather than
 // growing once per edit to the email field. Keeping the most recent few covers the
@@ -148,7 +149,7 @@ export default async function handler(req, res) {
     const token = generateToken()
     await kv.set(`draftToken:${token}`, email, { ex: DRAFT_TTL_SECONDS })
 
-    return res.status(200).json({ draftToken: token, draft })
+    return res.status(200).json({ draftToken: token, draft, filingBranch: await filingBranchOf(draft) })
   }
 
   if (!tokenAuth) {
@@ -198,7 +199,7 @@ export default async function handler(req, res) {
     await kv.set(`draftToken:${tokenAuth.token}`, nextEmail, { ex: DRAFT_TTL_SECONDS })
     await indexDraft(draft, nextEmail)
 
-    return res.status(200).json({ draft })
+    return res.status(200).json({ draft, filingBranch: await filingBranchOf(draft) })
   }
 
   if (req.method === 'GET') {
@@ -206,7 +207,7 @@ export default async function handler(req, res) {
     if (!draft) {
       return res.status(404).json({ message: 'Draft not found.' })
     }
-    return res.status(200).json({ draft })
+    return res.status(200).json({ draft, filingBranch: await filingBranchOf(draft) })
   }
 
   if (req.method === 'DELETE') {

@@ -134,6 +134,8 @@ export function useApplicationDraft({
 }) {
   const [localDraftSummary, setLocalDraftSummary] = useState(null)
   const [draftToken, setDraftTokenState] = useState(null)
+  // The branch this draft files to regardless of the form (one a staff member started), as the server says.
+  const [filingBranch, setFilingBranch] = useState(null)
   // A ticket from confirming the email or phone (api/_lib/verification.js), sent with the
   // next save: it starts the draft, or confirms a changed contact. Used once.
   const verificationTicketRef = useRef(null)
@@ -222,6 +224,7 @@ export function useApplicationDraft({
     autosavePausedRef.current = false
     setLocalDraftSummary(null)
     setDraftToken(null)
+    setFilingBranch(null)
     setRemoteSyncError(null)
     setDocumentSyncError(null)
     setSyncConflict(null)
@@ -242,6 +245,7 @@ export function useApplicationDraft({
       setLoanData(draft.loanData)
       // The server keeps { at, version }; the local cache a plain flag.
       setContactConsent(Boolean(draft.contactConsent))
+      setFilingBranch(draft.filingBranch || null)
       setLocalDraftSummary(null)
     },
     [setDraftToken, setSelectedLoanType, setCurrentStep, setPersonalData, setBusinessData, setLoanData, setContactConsent]
@@ -306,7 +310,8 @@ export function useApplicationDraft({
         const current = draftTokenRef.current
         if (current) {
           try {
-            await updateDraft(current, payload)
+            const saved = await updateDraft(current, payload)
+            setFilingBranch(saved?.filingBranch || null)
             return current
           } catch (error) {
             // The server has forgotten this token (expired, or a store that lost it), or
@@ -319,6 +324,7 @@ export function useApplicationDraft({
         // Submitted or discarded meanwhile: a POST now would bring the draft back.
         if (autosavePausedRef.current) return null
         const result = await createDraft({ email: syncEmail, ...payload })
+        setFilingBranch(result?.filingBranch || null)
         return result.draftToken
       })
       if (ticket && verificationTicketRef.current === ticket) verificationTicketRef.current = null
@@ -604,6 +610,7 @@ export function useApplicationDraft({
       const token = remote ? draftTokenRef.current : null
       tokenRecoveryRef.current = false
       setDraftToken(null)
+      setFilingBranch(null)
       setRemoteSyncError(null)
       setDocumentSyncError(null)
       setSyncConflict(null)
@@ -650,6 +657,7 @@ export function useApplicationDraft({
     documentSyncError,
     // Also authorises the AI document checks and prescreen (api/ai/*).
     draftToken,
+    filingBranch,
     // Nothing is saved to the server until the applicant confirms their email or phone.
     needsVerification: !assisted && (verifyFirst || serverWantsVerification) && !draftToken,
     confirmContact,

@@ -22,6 +22,8 @@ const DEFAULT_CATALOG = {
   kyc: null,
   // The branches an applicant can name as nearest (Settings → Branches): active ones only.
   branches: [],
+  // Whether an agent's customer confirms with an emailed code (Settings → Applicant experience).
+  assistedConsentCode: true,
   loaded: false,
 }
 
@@ -33,7 +35,7 @@ const load = () => {
   if (!pending) {
     pending = fetch('/api/v1/products')
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
-      .then(({ products, loanTypes, collateralCatalog, creditCheck, applicantVerification, kyc, branches }) => {
+      .then(({ products, loanTypes, collateralCatalog, creditCheck, applicantVerification, kyc, branches, assistedConsentCode }) => {
         cached = {
           products,
           loanTypes: loanTypes || DEFAULT_CATALOG.loanTypes,
@@ -42,6 +44,7 @@ const load = () => {
           applicantVerification: applicantVerification || null,
           kyc: kyc || null,
           branches: branches || [],
+          assistedConsentCode: assistedConsentCode !== false,
           loaded: true,
         }
         listeners.forEach((listener) => listener(cached))

@@ -112,7 +112,7 @@ function DashboardPage() {
   // the draft layer restores the answers. The product's form (personal or business)
   // decides the steps, the questions and the checks; the product its name, pricing,
   // documents and collateral.
-  const { products: offered, loanTypes, collateralCatalog, creditCheck, applicantVerification, kyc: kycLookups, branches, loaded: productsLoaded } = useProductCatalog()
+  const { products: offered, loanTypes, collateralCatalog, creditCheck, applicantVerification, kyc: kycLookups, branches, assistedConsentCode, loaded: productsLoaded } = useProductCatalog()
   // The branch the applicant says is nearest: optional, and only offered where branches are set up.
   const [branchId, setBranchId] = useState('')
   // The credit bureau check: the workspace's answer once loaded, else the build's setting.
@@ -222,6 +222,9 @@ function DashboardPage() {
   const [assistedBy, setAssistedBy] = useState(null)
   const [consentCode, setConsentCode] = useState('')
   const [consentCodeState, setConsentCodeState] = useState({ status: 'idle', message: '' })
+  // With the customer code switched off (Settings), the agent confirms the customer agrees.
+  const [agentConfirmed, setAgentConfirmed] = useState(false)
+  const customerAgrees = !assistedBy || (assistedConsentCode ? consentCode.length >= 6 : agentConfirmed)
   useEffect(() => {
     if (!isAssistedFlagSet()) return
     fetchSession().then((user) => {
@@ -239,6 +242,7 @@ function DashboardPage() {
     resumeLocalDraft,
     startFresh: startFreshDraft,
     hydrateFrom: hydrateResumedDraft,
+    filingBranch: draftFilingBranch,
     clearDraft,
     resumeAutosave,
     invalidateDraftToken,
@@ -1483,12 +1487,13 @@ function DashboardPage() {
         data: extractFiles(activeData, scope).sanitized,
         loanData: loanDataWithProduct,
         referralCode: assistedBy ? null : readReferral(),
-        consents: { dataProcessing: true, location: true, crb: crb.enabled && crb.askConsent && allowCrb },
+        consents: { dataProcessing: true, location: true, crb: crb.enabled && crb.askConsent && allowCrb, ...(assistedBy && !assistedConsentCode ? { agentConfirmed } : {}) },
         location,
         assisted: Boolean(assistedBy),
-        consentCode: assistedBy ? consentCode.trim() : undefined,
+        consentCode: assistedBy && assistedConsentCode ? consentCode.trim() : undefined,
         // Staff with a branch file to their own branch (the server decides); no pick to send.
-        branchId: !assistedBy?.branchId && branches.some((branch) => branch.id === branchId) ? branchId : undefined,
+        // Staff filing it count, not who started the draft (as the server decides).
+        branchId: !(assistedBy ? assistedBy.branchId : draftFilingBranch) && branches.some((branch) => branch.id === branchId) ? branchId : undefined,
       })
 
       setSubmittedApplication(result)
@@ -1730,7 +1735,8 @@ function DashboardPage() {
                 branches={branches}
                 branchId={branchId}
                 onBranchChange={setBranchId}
-                staffBranch={assistedBy?.branchId ? branches.find((branch) => branch.id === assistedBy.branchId) || { id: assistedBy.branchId, name: assistedBy.branchId } : null}
+                staffBranch={assistedBy?.branchId ? branches.find((branch) => branch.id === assistedBy.branchId) || { id: assistedBy.branchId, name: assistedBy.branchId } : assistedBy ? null : draftFilingBranch}
+                staffBranchIsTheirs={Boolean(assistedBy?.branchId)}
                 allowCrb={allowCrb}
                 crb={crb}
                 analysisFor={analysisFor}
@@ -1739,6 +1745,9 @@ function DashboardPage() {
                 businessData={businessData}
                 consentCode={consentCode}
                 consentCodeState={consentCodeState}
+                consentCodeRequired={assistedConsentCode}
+                agentConfirmed={agentConfirmed}
+                onAgentConfirmed={setAgentConfirmed}
                 currentStep={currentStep}
                 step={step}
                 stepAt={stepAt}
@@ -1819,7 +1828,7 @@ function DashboardPage() {
                   <ArrowRight />
                 </Button>
               ) : (
-                <Button type="submit" disabled={submitting || (Boolean(assistedBy) && consentCode.length < 6)}>
+                <Button type="submit" disabled={submitting || !customerAgrees}>
                   {submitting ? <Loader2 className="animate-spin" /> : <Send />}
                   {submitting ? 'Submitting…' : 'Submit application'}
                 </Button>

@@ -170,6 +170,34 @@ describe('branch visibility, new-case branch, claiming and moving', () => {
     expect(dsaCode).toBeTruthy()
   })
 
+  it('asks an agent for the customer’s code, or (switched off) their own confirmation', async () => {
+    const agent = client(handler)
+    await join(agent, { name: 'Fix Consent Agent', role: 'dsa', branchId: 'kitwe' })
+    const assisted = async (extra) => {
+      const email = `consent-${Math.random().toString(36).slice(2)}@example.com`
+      const { token, body } = await prepareDraft(email)
+      body.data.personalInfo.email = email
+      await emailCode(kv, 'consent', email, '424242')
+      return agent.post('/applications', { ...body, assisted: true, ...extra(body) }, { authorization: `Bearer ${token}` })
+    }
+    const methodOf = async (id) => (await caseOf(id)).consents.find((consent) => consent.type === 'data_processing').method
+
+    // On (the default): the code is required, and recorded as the customer's.
+    expect((await assisted(() => ({}))).body.code).toBe('consent_code_required')
+    const withCode = await assisted(() => ({ consentCode: '424242' }))
+    expect(withCode.status, JSON.stringify(withCode.body)).toBe(200)
+    expect(await methodOf(withCode.body.id)).toBe('customer_code')
+
+    // Off: no code, but the agent must confirm, and it is recorded as theirs.
+    expect((await admin.put('/settings/customerOptions', { assistedConsentCode: false })).status).toBe(200)
+    expect((await anonymous.get('/products')).body.assistedConsentCode).toBe(false)
+    expect((await assisted(() => ({}))).body.code).toBe('agent_confirmation_required')
+    const confirmed = await assisted((body) => ({ consents: { ...body.consents, agentConfirmed: true } }))
+    expect(confirmed.status, JSON.stringify(confirmed.body)).toBe(200)
+    expect(await methodOf(confirmed.body.id)).toBe('agent_confirmed')
+    expect((await admin.put('/settings/customerOptions', { assistedConsentCode: true })).status).toBe(200)
+  })
+
   it('gives a website case the branch the customer picked, or none', async () => {
     kitweCase = await submitted({ branchId: 'kitwe' })
     expect((await caseOf(kitweCase)).application.branchId).toBe('kitwe')
@@ -514,5 +542,25 @@ describe('branch review fixes', () => {
     expect((await save([LUSAKA, KITWE])).status).toBe(400)
     expect((await admin.patch(`/users/${leaver.id}`, { status: 'disabled' })).status).toBe(200)
     expect((await save([LUSAKA, KITWE])).status).toBe(200)
+  })
+
+  it('says which branch a draft staff started will file to, so the customer isn’t asked', async () => {
+    await save([LUSAKA, KITWE])
+    const { filingBranchOf } = await import('../api/_lib/branches.js')
+    const kitweAgent = await join(client(handler), { name: 'Fix Draft Starter', branchId: 'kitwe' })
+    const unbranched = await join(client(handler), { name: 'Fix Unbranched Starter' })
+    expect(await filingBranchOf({ attribution: { startedByStaff: true, sourcedBy: kitweAgent.id } })).toEqual({ id: 'kitwe', name: 'Kitwe' })
+    // A referral (not started by staff), staff with no branch, and a customer's own draft: theirs to pick.
+    expect(await filingBranchOf({ attribution: { startedByStaff: false, sourcedBy: kitweAgent.id } })).toBeNull()
+    expect(await filingBranchOf({ attribution: { startedByStaff: true, sourcedBy: unbranched.id } })).toBeNull()
+    expect(await filingBranchOf({})).toBeNull()
+    // And the draft API hands it to the form.
+    const email = `fix-filing-${Math.random().toString(36).slice(2)}@example.com`
+    await kv.set(`draft:${email}`, { id: crypto.randomUUID(), loanType: 'personal', personalData: {}, savedAt: Date.now(), attribution: { startedByStaff: true, sourcedBy: kitweAgent.id } })
+    await kv.set('draftToken:fix-filing-token', email)
+    const { default: draftHandler } = await import('../api/draft/index.js')
+    const read = await client(draftHandler).get('/draft', { authorization: 'Bearer fix-filing-token' })
+    expect(read.status, JSON.stringify(read.body)).toBe(200)
+    expect(read.body.filingBranch).toEqual({ id: 'kitwe', name: 'Kitwe' })
   })
 })

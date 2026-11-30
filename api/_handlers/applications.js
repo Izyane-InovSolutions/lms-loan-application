@@ -113,7 +113,7 @@ const deleteDraft = async (email, draft, token) => {
  * state with attachments as draft markers:
  *   { submissionKey, loanType, data, loanData: { amount, tenure, productId }, referralCode?,
  *     consents: { dataProcessing, location, crb }, location?: { latitude, longitude, accuracy },
- *     assisted?, consentCode? }
+ *     assisted?, consentCode? (or consents.agentConfirmed, with the customer code switched off) }
  *
  * Assisted (a DSA or RM filling it in with the customer): the staff session is sent
  * alongside, the application is credited to them, and the customer's agreement is shown
@@ -243,7 +243,10 @@ const submitApplication = async (req) => {
 
   const wanted = body.consents || {}
   if (!wanted.dataProcessing) fail(400, 'Please accept the terms before submitting.', 'consent_required')
-  if (staff) {
+  // Settings → Applicant experience: off, the agent confirms the customer agrees (recorded as such).
+  const codeRequired = staff ? (await getSetting('customerOptions')).assistedConsentCode !== false : false
+  if (staff && !codeRequired && !wanted.agentConfirmed) fail(400, 'Confirm the customer agrees to this application and the terms.', 'agent_confirmation_required')
+  if (codeRequired) {
     const code = text(body.consentCode, 12)
     if (!code) fail(400, 'Enter the code we emailed to the customer to confirm they agree.', 'consent_code_required')
     const otpError = await checkOtp({ email: applicant.email, code, purpose: 'consent', req })
@@ -350,7 +353,7 @@ const submitApplication = async (req) => {
       })
       .returning()
     if (documentRows.length) await tx.insert(applicationDocuments).values(documentRows)
-    const method = staff ? 'customer_code' : 'applicant_checkbox'
+    const method = !staff ? 'applicant_checkbox' : codeRequired ? 'customer_code' : 'agent_confirmed'
     const consentRows = [
       { type: 'data_processing', granted: true },
       // Agreed on the first step: staff could see the draft and contact them about it.
@@ -1013,6 +1016,8 @@ const listProducts = async () => {
     kyc: await kycAvailability(),
     // The branches an applicant can choose from.
     branches: (await listBranches({ activeOnly: true })).map(({ id, name, town }) => ({ id, name, town })),
+    // Whether an agent's customer confirms with an emailed code (Settings → Applicant experience).
+    assistedConsentCode: (await getSetting('customerOptions')).assistedConsentCode !== false,
   }
 }
 

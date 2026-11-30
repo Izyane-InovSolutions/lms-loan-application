@@ -110,8 +110,12 @@ export function WizardStep(props) {
     branchId = '',
     onBranchChange = () => {},
     staffBranch = null,
+    staffBranchIsTheirs = true,
     consentCode,
     consentCodeState,
+    consentCodeRequired = true,
+    agentConfirmed = false,
+    onAgentConfirmed = () => {},
     eligibility,
     matchType,
     match,
@@ -228,11 +232,14 @@ export function WizardStep(props) {
   }
 
   // Optional, and left out where no branches are set up: the branch nearest the applicant.
-  // Staff with a branch filing for a customer get no choice: the case goes to their branch.
+  // No choice when the branch is already decided: staff with a branch filing for a customer
+  // (their branch), or a customer finishing a draft staff started (that person's branch).
   const renderBranchField = () =>
     staffBranch ? (
       <p key="branch" className="text-sm text-muted-foreground">
-        This application will go to your branch, <span className="font-medium text-foreground">{staffBranch.name}</span>.
+        {staffBranchIsTheirs ? 'This application will go to your branch, ' : 'This application will go to our '}
+        <span className="font-medium text-foreground">{staffBranch.name}</span>
+        {staffBranchIsTheirs ? '.' : ' branch, where it was started.'}
       </p>
     ) : branches.length ? (
       <FormField key="branch" name="branchId" label="Your nearest branch (optional)">
@@ -1245,6 +1252,9 @@ export function WizardStep(props) {
         onConsentCode={setConsentCode}
         consentCodeState={consentCodeState}
         onSendConsentCode={sendConsentCode}
+        consentCodeRequired={consentCodeRequired}
+        agentConfirmed={agentConfirmed}
+        onAgentConfirmed={onAgentConfirmed}
       />
       <PrescreenGuidance
         status={prescreenView.status}

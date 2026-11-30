@@ -543,6 +543,13 @@ function WorkflowTab({ settings, notify }) {
           checked={customer.value.prefillFromLastLoan !== false}
           onChange={(prefillFromLastLoan) => customer.set({ prefillFromLastLoan })}
         />
+        <Toggle
+          id="assisted-consent-code"
+          label="Customer code when an agent applies"
+          description="When staff fill in an application for a customer, the customer reads back a code we email them, as proof they agree. Off: the agent ticks a box confirming the customer agrees, recorded against the agent’s name, with no proof from the customer."
+          checked={customer.value.assistedConsentCode !== false}
+          onChange={(assistedConsentCode) => customer.set({ assistedConsentCode })}
+        />
         <FormError message={customer.error} />
         <SaveBar
           dirty={customer.dirty}

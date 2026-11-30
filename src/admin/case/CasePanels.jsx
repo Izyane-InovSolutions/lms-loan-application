@@ -940,7 +940,7 @@ export function StageDocumentsPanel({ documents, applicationId, canWork, onResen
 }
 
 const CONSENT_LABELS = { data_processing: 'Terms and privacy notice', draft_contact: 'Contact about the unfinished application', location: 'Location sharing', crb: 'Credit bureau check', crb_notice: 'Credit bureau check (told, not asked)', offer: 'Loan offer accepted', partner_notice: 'Details shared with the partner (told, not asked)' }
-const METHOD_LABELS = { applicant_checkbox: 'by the applicant online', customer_code: 'by the customer’s emailed code, with an agent' }
+const METHOD_LABELS = { applicant_checkbox: 'by the applicant online', customer_code: 'by the customer’s emailed code, with an agent', agent_confirmed: 'confirmed by the agent for the customer (no code)' }
 
 export function ConsentPanel({ consents }) {
   const { name: brand } = useBranding()
