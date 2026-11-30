@@ -515,4 +515,24 @@ describe('branch review fixes', () => {
     expect((await admin.patch(`/users/${leaver.id}`, { status: 'disabled' })).status).toBe(200)
     expect((await save([LUSAKA, KITWE])).status).toBe(200)
   })
+
+  it('says which branch a draft staff started will file to, so the customer isn’t asked', async () => {
+    await save([LUSAKA, KITWE])
+    const { filingBranchOf } = await import('../api/_lib/branches.js')
+    const kitweAgent = await join(client(handler), { name: 'Fix Draft Starter', branchId: 'kitwe' })
+    const unbranched = await join(client(handler), { name: 'Fix Unbranched Starter' })
+    expect(await filingBranchOf({ attribution: { startedByStaff: true, sourcedBy: kitweAgent.id } })).toEqual({ id: 'kitwe', name: 'Kitwe' })
+    // A referral (not started by staff), staff with no branch, and a customer's own draft: theirs to pick.
+    expect(await filingBranchOf({ attribution: { startedByStaff: false, sourcedBy: kitweAgent.id } })).toBeNull()
+    expect(await filingBranchOf({ attribution: { startedByStaff: true, sourcedBy: unbranched.id } })).toBeNull()
+    expect(await filingBranchOf({})).toBeNull()
+    // And the draft API hands it to the form.
+    const email = `fix-filing-${Math.random().toString(36).slice(2)}@example.com`
+    await kv.set(`draft:${email}`, { id: crypto.randomUUID(), loanType: 'personal', personalData: {}, savedAt: Date.now(), attribution: { startedByStaff: true, sourcedBy: kitweAgent.id } })
+    await kv.set('draftToken:fix-filing-token', email)
+    const { default: draftHandler } = await import('../api/draft/index.js')
+    const read = await client(draftHandler).get('/draft', { authorization: 'Bearer fix-filing-token' })
+    expect(read.status, JSON.stringify(read.body)).toBe(200)
+    expect(read.body.filingBranch).toEqual({ id: 'kitwe', name: 'Kitwe' })
+  })
 })

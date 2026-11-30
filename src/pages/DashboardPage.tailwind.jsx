@@ -239,6 +239,7 @@ function DashboardPage() {
     resumeLocalDraft,
     startFresh: startFreshDraft,
     hydrateFrom: hydrateResumedDraft,
+    filingBranch: draftFilingBranch,
     clearDraft,
     resumeAutosave,
     invalidateDraftToken,
@@ -1488,7 +1489,8 @@ function DashboardPage() {
         assisted: Boolean(assistedBy),
         consentCode: assistedBy ? consentCode.trim() : undefined,
         // Staff with a branch file to their own branch (the server decides); no pick to send.
-        branchId: !assistedBy?.branchId && branches.some((branch) => branch.id === branchId) ? branchId : undefined,
+        // Staff filing it count, not who started the draft (as the server decides).
+        branchId: !(assistedBy ? assistedBy.branchId : draftFilingBranch) && branches.some((branch) => branch.id === branchId) ? branchId : undefined,
       })
 
       setSubmittedApplication(result)
@@ -1730,7 +1732,8 @@ function DashboardPage() {
                 branches={branches}
                 branchId={branchId}
                 onBranchChange={setBranchId}
-                staffBranch={assistedBy?.branchId ? branches.find((branch) => branch.id === assistedBy.branchId) || { id: assistedBy.branchId, name: assistedBy.branchId } : null}
+                staffBranch={assistedBy?.branchId ? branches.find((branch) => branch.id === assistedBy.branchId) || { id: assistedBy.branchId, name: assistedBy.branchId } : assistedBy ? null : draftFilingBranch}
+                staffBranchIsTheirs={Boolean(assistedBy?.branchId)}
                 allowCrb={allowCrb}
                 crb={crb}
                 analysisFor={analysisFor}

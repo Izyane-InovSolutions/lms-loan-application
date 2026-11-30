@@ -1,6 +1,7 @@
 import kv from '../_lib/kv.js'
 import { checkOtp, consumeOtp } from '../_lib/otp.js'
 import { normalizeEmail, generateToken } from '../_lib/token.js'
+import { filingBranchOf } from '../_lib/branches.js'
 
 const DRAFT_TTL_SECONDS = 7 * 24 * 60 * 60
 
@@ -42,5 +43,5 @@ export default async function handler(req, res) {
   const token = generateToken()
   await kv.set(`draftToken:${token}`, email, { ex: DRAFT_TTL_SECONDS })
 
-  return res.status(200).json({ draftToken: token, draft })
+  return res.status(200).json({ draftToken: token, draft: { ...draft, filingBranch: await filingBranchOf(draft) } })
 }
