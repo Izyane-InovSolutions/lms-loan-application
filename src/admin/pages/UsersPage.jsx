@@ -41,7 +41,7 @@ function BranchField({ id, value, branches, onChange, disabled = false }) {
   const active = branches.filter((branch) => branch.active !== false)
   const retired = branches.find((branch) => branch.id === value && branch.active === false)
   return (
-    <Field id={id} label="Branch" hint={branches.length ? 'With a branch, they see only that branch’s applications.' : 'Add branches under Settings → Branches.'}>
+    <Field id={id} label="Branch" hint={branches.length ? 'With a branch, they see only that branch’s applications.' : 'Add branches under Branches.'}>
       <Select id={id} value={value} onChange={onChange} disabled={disabled}>
         <option value="">No branch — sees every branch</option>
         {retired ? (
