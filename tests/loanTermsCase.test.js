@@ -173,6 +173,11 @@ describe('the offer, payout and LMS use the terms', () => {
     expect(values).toMatchObject({ net_disbursed: 'K43,000.00', total_charges: 'K7,000.00', interest_rate: '24% a year', calculation_method: 'Reducing balance', repayment_frequency: 'Monthly', number_of_instalments: '12', charges: 'Processing fee: K7,000.00', effective_date: '10 January 2099', first_repayment_date: '10 February 2099' })
     expect(values.instalment).toBe(values.monthly_instalment)
     expect(values.repayment_schedule).toMatch(/1\. 10 February 2099: K/)
+    // The full schedule as a table: every instalment with its principal, interest and balance, and totals.
+    expect(values.repayment_schedule_table.rows).toHaveLength(12)
+    expect(values.repayment_schedule_table.rows[0].slice(0, 2)).toEqual([1, '10 February 2099'])
+    expect(values.repayment_schedule_table.rows.at(-1)[5]).toBe('K0.00')
+    expect(values.repayment_schedule_table.totals[3]).toBe('K50,000.00')
     return values
   })
 

@@ -151,6 +151,49 @@ const createWriter = async (doc, { letterhead = false, serif = false } = {}) => 
       y -= 4
     },
     /**
+     * A table: `columns` [{ label, align: 'left' | 'right', share }] (share = its part of the
+     * width), `rows` of cell text, and an optional `totals` row in bold. The header repeats on
+     * each new page; rows never split across pages.
+     */
+    table: ({ columns, rows, totals = null }) => {
+      const size = 9
+      const rowHeight = 15
+      const total = columns.reduce((sum, column) => sum + (column.share || 1), 0)
+      const widths = columns.map((column) => (width * (column.share || 1)) / total)
+      const xs = widths.reduce((acc, w, index) => [...acc, index ? acc[index - 1] + widths[index - 1] : MARGIN], [])
+      const cell = (value, index, font, color) => {
+        const label = safe(String(value ?? ''))
+        const textWidth = font.widthOfTextAtSize(label, size)
+        const x = columns[index].align === 'right' ? xs[index] + widths[index] - 4 - textWidth : xs[index] + 4
+        page.drawText(label, { x, y: y - 10.5, size, font, color })
+      }
+      const header = () => {
+        ensure(rowHeight * 2)
+        page.drawRectangle({ x: MARGIN, y: y - rowHeight, width, height: rowHeight, color: rgb(0.95, 0.95, 0.97) })
+        columns.forEach((column, index) => cell(column.label, index, fonts.bold, MUTED))
+        y -= rowHeight
+      }
+      header()
+      rows.forEach((row) => {
+        if (y - rowHeight < bottom) {
+          newPage()
+          header()
+        }
+        row.forEach((value, index) => cell(value, index, fonts.regular, INK))
+        page.drawLine({ start: { x: MARGIN, y: y - rowHeight }, end: { x: MARGIN + width, y: y - rowHeight }, thickness: 0.4, color: RULE })
+        y -= rowHeight
+      })
+      if (totals) {
+        if (y - rowHeight < bottom) {
+          newPage()
+          header()
+        }
+        totals.forEach((value, index) => cell(value, index, fonts.bold, INK))
+        y -= rowHeight
+      }
+      y -= 8
+    },
+    /**
      * Where the customer signs: a box for the signature with their name under it, and a
      * date line filled in when they sign. Returns the spot signPdf draws into.
      */
@@ -263,6 +306,14 @@ export const renderTextTemplate = async ({ title, body, values, footer, letterhe
     if (templateLine.trim() === `{{${SIGNATURE_FIELD}}}`) {
       flush()
       signatureSpots.push(writer.signatureBlock({ name: signatureName }))
+      continue
+    }
+    // A line holding only {{repayment_schedule}} is the full schedule as a table, when there is one.
+    if (templateLine.trim() === '{{repayment_schedule}}' && values.repayment_schedule_table?.rows?.length) {
+      flush()
+      const schedule = values.repayment_schedule_table
+      if (schedule.note) writer.paragraph(schedule.note, { size: 9.5, color: MUTED, gap: 4 })
+      writer.table(schedule)
       continue
     }
     const line = fillPlaceholders(templateLine, values).trimEnd()

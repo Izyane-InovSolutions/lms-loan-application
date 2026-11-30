@@ -46,7 +46,17 @@ const approvalOf = async (db, applicationId) => {
   return row || null
 }
 
-/** The schedule's merge fields: when the first instalment falls due, and every instalment, one per line. */
+// The repayment schedule table's columns (pdf.js table): number, due date, then the money.
+const SCHEDULE_COLUMNS = [
+  { label: 'No.', align: 'left', share: 0.5 },
+  { label: 'Due date', align: 'left', share: 1.6 },
+  { label: 'Instalment', align: 'right', share: 1.2 },
+  { label: 'Principal', align: 'right', share: 1.2 },
+  { label: 'Interest', align: 'right', share: 1.2 },
+  { label: 'Balance', align: 'right', share: 1.3 },
+]
+
+/** The schedule's merge fields: when the first instalment falls due, and every instalment (one per line, and as a table). */
 const scheduleValues = (amount, tenure, product, application) => {
   const terms = application.terms
   if (terms) {
@@ -54,16 +64,38 @@ const scheduleValues = (amount, tenure, product, application) => {
     const rows = scheduleFor(terms, terms.paidOutOn || terms.effectiveDate)
     const lines = rows.map((row) => `${row.number}. ${longDate(row.due)}: ${kwacha(row.instalment)} (${kwacha(row.balance)} left after it)`)
     const header = terms.paidOutOn ? `Paid out on ${longDate(terms.paidOutOn)}:` : `If paid out on ${longDate(terms.effectiveDate)} (each date moves with the actual payout date):`
-    return { first_repayment_date: longDate(rows[0]?.due), repayment_schedule: [header, ...lines].join('\n') }
+    const sum = (key) => rows.reduce((total, row) => total + row[key], 0)
+    return {
+      first_repayment_date: longDate(rows[0]?.due),
+      repayment_schedule: [header, ...lines].join('\n'),
+      // The same schedule in full, as a table, for a template line holding only {{repayment_schedule}} (pdf.js).
+      repayment_schedule_table: {
+        note: header.replace(/:$/, '.'),
+        columns: SCHEDULE_COLUMNS,
+        rows: rows.map((row) => [row.number, longDate(row.due), kwacha(row.instalment), kwacha(row.principal), kwacha(row.interest), kwacha(row.balance)]),
+        totals: ['', 'Total', kwacha(sum('instalment')), kwacha(sum('principal')), kwacha(sum('interest')), ''],
+      },
+    }
   }
   if (!product) return { repayment_schedule: '', first_repayment_date: '' }
   const paidOut = application.status === 'disbursed' && application.updatedAt
   const payout = paidOut ? new Date(application.updatedAt) : new Date()
   const rows = repaymentSchedule(amount, tenure, product, payout)
   const lines = rows.map((row) => `${row.number}. ${longDate(row.due)}: ${kwacha(row.amount)} (${kwacha(row.balance)} left after it)`)
+  const header = paidOut ? `Paid out on ${longDate(payout)}:` : `If paid out on ${longDate(payout)} (each date moves with the actual payout date):`
+  // Without structured terms, each instalment repays an equal share of the amount; the rest is interest and the facility fee.
+  const share = Math.round((amount / rows.length) * 100) / 100
+  const principal = rows.map((row, index) => (index === rows.length - 1 ? Math.round((amount - share * (rows.length - 1)) * 100) / 100 : share))
+  const paid = rows.reduce((total, row) => total + row.amount, 0)
   return {
     first_repayment_date: longDate(rows[0].due),
-    repayment_schedule: [paidOut ? `Paid out on ${longDate(payout)}:` : `If paid out on ${longDate(payout)} (each date moves with the actual payout date):`, ...lines].join('\n'),
+    repayment_schedule: [header, ...lines].join('\n'),
+    repayment_schedule_table: {
+      note: header.replace(/:$/, '.'),
+      columns: [...SCHEDULE_COLUMNS.slice(0, 4), { label: 'Interest & fee', align: 'right', share: 1.3 }, SCHEDULE_COLUMNS[5]],
+      rows: rows.map((row, index) => [row.number, longDate(row.due), kwacha(row.amount), kwacha(principal[index]), kwacha(row.amount - principal[index]), kwacha(row.balance)]),
+      totals: ['', 'Total', kwacha(paid), kwacha(amount), kwacha(paid - amount), ''],
+    },
   }
 }
 

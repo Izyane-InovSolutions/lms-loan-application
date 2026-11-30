@@ -102,3 +102,30 @@ describe('signing', () => {
     expect(await pages(signed)).toBe(2)
   })
 })
+
+describe('the repayment schedule in a template', () => {
+  it('keeps one instalment per line, while what an applicant typed stays on one line', () => {
+    const filled = fillPlaceholders('{{repayment_schedule}}\n{{customer_name}}', { repayment_schedule: '1. 27 Dec 2026: K100\n2. 27 Jan 2027: K100', customer_name: 'Ada\nBanda' })
+    expect(filled).toBe('1. 27 Dec 2026: K100\n2. 27 Jan 2027: K100\nAda Banda')
+  })
+})
+
+describe('the full repayment schedule as a table', () => {
+  it('puts every instalment on its own row, over as many pages as it takes, header repeated', async () => {
+    const rows = Array.from({ length: 60 }, (_, index) => [index + 1, `${index + 1} January 2027`, 'K1,000.00', 'K900.00', 'K100.00', `K${(60 - index - 1) * 900}.00`])
+    const values = {
+      ...SAMPLE_VALUES,
+      repayment_schedule_table: {
+        note: 'If paid out on 30 November 2026 (each date moves with the actual payout date).',
+        columns: ['No.', 'Due date', 'Instalment', 'Principal', 'Interest', 'Balance'].map((label, index) => ({ label, align: index < 2 ? 'left' : 'right' })),
+        rows,
+        totals: ['', 'Total', 'K60,000.00', 'K54,000.00', 'K6,000.00', ''],
+      },
+    }
+    const plain = await renderTextTemplate({ title: 'Offer', body: '## Repayment schedule\n{{repayment_schedule}}', values: SAMPLE_VALUES, signature: false })
+    const table = await renderTextTemplate({ title: 'Offer', body: '## Repayment schedule\n{{repayment_schedule}}', values, signature: false })
+    // 60 rows don't fit one page: the table runs on, where the one-line sample did not.
+    expect((await PDFDocument.load(table.bytes)).getPageCount()).toBeGreaterThan(1)
+    expect((await PDFDocument.load(plain.bytes)).getPageCount()).toBe(1)
+  })
+})
