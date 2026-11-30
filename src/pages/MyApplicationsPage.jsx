@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowLeft, Check, CircleAlert, FileText, Inbox, Loader2, LogOut, MailCheck, Paperclip, PenLine, Printer, Send, Upload } from 'lucide-react'
+import { ArrowLeft, Check, CircleAlert, Eye, FileText, Inbox, Loader2, LogOut, MailCheck, Paperclip, PenLine, Printer, Send, Upload } from 'lucide-react'
 
 import { Logo } from '@/components/brand/Logo'
 import { useBranding } from '@/components/brand/BrandingProvider'
@@ -393,6 +393,12 @@ function ApplicationDetail({ id, email, onBack }) {
   )
 }
 
+/** The button text for opening a document: "View offer letter", "View key facts statement"… */
+function viewLabel(document) {
+  if (document.kind === 'offer_letter') return 'View offer letter'
+  return document.label ? `View ${document.label.toLowerCase()}` : 'View document'
+}
+
 /** The offer letter and agreement (and, once signed, the signed copies), to open and keep. */
 function OfferDocuments({ documents, applicationId, title, opened = {}, onOpen }) {
   return (
@@ -411,7 +417,7 @@ function OfferDocuments({ documents, applicationId, title, opened = {}, onOpen }
               onClick={() => onOpen?.(document.id)}
               className="shrink-0 font-medium text-primary underline-offset-4 hover:underline"
             >
-              {document.signed ? 'Download' : 'Read'}
+              {document.signed ? 'Download' : viewLabel(document)}
             </a>
           </li>
         ))}
@@ -612,9 +618,12 @@ function StageDocuments({ application, documents, email, onDone }) {
                     Download signed copy
                   </a>
                 ) : (
-                  <a href={href} target="_blank" rel="noreferrer" className="shrink-0 font-medium text-primary underline-offset-4 hover:underline">
-                    Read
-                  </a>
+                  <Button asChild size="sm" variant="default" className="shrink-0">
+                    <a href={href} target="_blank" rel="noreferrer">
+                      <Eye />
+                      {viewLabel(document)}
+                    </a>
+                  </Button>
                 )}
               </div>
               {actionable ? (
@@ -623,7 +632,7 @@ function StageDocuments({ application, documents, email, onDone }) {
                     <PenLine />
                     Sign online
                   </Button>
-                  <Button size="sm" variant={open?.id === document.id && open.mode === 'upload' ? 'default' : 'ghost'} onClick={() => setOpen({ id: document.id, mode: 'upload' })}>
+                  <Button size="sm" variant={open?.id === document.id && open.mode === 'upload' ? 'default' : 'secondary'} onClick={() => setOpen({ id: document.id, mode: 'upload' })}>
                     <Printer />
                     Print and sign instead
                   </Button>
