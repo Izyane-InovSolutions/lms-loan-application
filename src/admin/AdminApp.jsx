@@ -25,6 +25,8 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage').then((module) => ({
 const WorkflowPage = lazy(() => import('./pages/WorkflowPage').then((module) => ({ default: module.WorkflowPage })))
 const AgentsPage = lazy(() => import('./pages/AgentsPage').then((module) => ({ default: module.AgentsPage })))
 const PartnerRequestsPage = lazy(() => import('./pages/PartnerRequestsPage').then((module) => ({ default: module.PartnerRequestsPage })))
+const BranchesPage = lazy(() => import('./pages/BranchesPage').then((module) => ({ default: module.BranchesPage })))
+const BranchDetailPage = lazy(() => import('./pages/BranchDetailPage').then((module) => ({ default: module.BranchDetailPage })))
 const AgentDetailPage = lazy(() => import('./pages/AgentDetailPage').then((module) => ({ default: module.AgentDetailPage })))
 
 /**
@@ -49,6 +51,8 @@ export default function AdminApp() {
             <Route path="settings" element={<RequirePermission permission="settings.manage"><SettingsPage /></RequirePermission>} />
             <Route path="workflow" element={<RequirePermission permission="settings.manage"><WorkflowPage /></RequirePermission>} />
             <Route path="users" element={<RequirePermission permission="users.view"><UsersPage /></RequirePermission>} />
+            <Route path="branches" element={<RequireAdmin><BranchesPage /></RequireAdmin>} />
+            <Route path="branches/:id" element={<RequireAdmin><BranchDetailPage /></RequireAdmin>} />
             <Route path="agents" element={<RequirePermission permission="reports.team"><AgentsPage /></RequirePermission>} />
             <Route path="agents/:id" element={<RequirePermission permission="reports.team"><AgentDetailPage /></RequirePermission>} />
             <Route path="roles" element={<RequirePermission permission="roles.manage"><RolesPage /></RequirePermission>} />
@@ -92,6 +96,13 @@ function RequireStaff() {
 function PartnerStaffAway({ children }) {
   const { user } = useAuth()
   if (isPartnerStaff(user)) return <Navigate to="/admin/partner-requests" replace />
+  return children
+}
+
+/** Administrators only (Branches); the server refuses everyone else too. */
+function RequireAdmin({ children }) {
+  const { user } = useAuth()
+  if (user?.role !== 'admin') return <Navigate to="/admin" replace />
   return children
 }
 

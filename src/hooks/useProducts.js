@@ -20,7 +20,7 @@ const DEFAULT_CATALOG = {
   applicantVerification: null,
   // Which customer lookups the start screen offers (Settings → Customer records): null when off.
   kyc: null,
-  // The branches an applicant can name as nearest (Settings → Branches): active ones only.
+  // The branches an applicant can name as nearest (Branches page): active ones only.
   branches: [],
   // Whether an agent's customer confirms with an emailed code (Settings → Applicant experience).
   assistedConsentCode: true,

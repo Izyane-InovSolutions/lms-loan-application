@@ -42,6 +42,9 @@ describe('branches setting', () => {
     expect((await save([{ ...KITWE, id: 'Kitwe!' }])).status).toBe(400)
     expect((await save([KITWE, KITWE])).status).toBe(400)
     expect((await save([{ ...KITWE, name: ' ' }])).status).toBe(400)
+    // "none" is the No-branch bucket on the Branches page: no branch may take it.
+    expect((await save([{ id: 'none', name: 'None' }])).status).toBe(400)
+    expect((await save([{ name: 'None' }])).status).toBe(400)
   })
 
   it('labels a branch, or says there is none', () => {

@@ -8,7 +8,6 @@ import {
   FileText,
   Gauge,
   Handshake,
-  MapPin,
   IdCard,
   Landmark,
   Loader2,
@@ -56,7 +55,6 @@ import { CrbTab } from "./CrbTab";
 import { KycTab } from "./KycTab";
 import { ProductsTab } from "./ProductsTab";
 import { PartnersTab } from "./PartnersTab";
-import { BranchesTab } from "./BranchesTab";
 import { DangerZoneTab } from "./DangerZoneTab";
 
 /*
@@ -72,7 +70,6 @@ const TAB_GROUPS = [
       { id: "workflow", label: "Credit workflow", icon: Workflow, hint: "Stages, approvals, offers and what applicants are offered." },
       { id: "products", label: "Loan products", icon: Package, hint: "The loans you offer, their pricing, documents and eligibility." },
       { id: "partners", label: "Partners", icon: Handshake, hint: "MoU partners and their staff lists." },
-      { id: "branches", label: "Branches", icon: MapPin, hint: "Your branches, and who sees which applications.", adminOnly: true },
     ],
   },
   {
@@ -319,9 +316,6 @@ export function SettingsPage() {
           ) : null}
           {tab === "partners" ? (
             <PartnersTab settings={state.settings} notify={notify} onSaved={load} />
-          ) : null}
-          {tab === "branches" ? (
-            <BranchesTab settings={state.settings} notify={notify} onSaved={load} />
           ) : null}
           {tab === "lms" ? (
             <LmsTab

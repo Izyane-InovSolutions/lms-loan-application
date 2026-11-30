@@ -200,7 +200,7 @@ const validatePartners = async (value) => {
 }
 
 /**
- * Branches (Settings → Branches). A branch that staff or cases still reference can be
+ * Branches (Branches page). A branch that staff or cases still reference can be
  * retired (active: false) but not removed.
  */
 const validateBranches = async (value) => {
@@ -211,6 +211,8 @@ const validateBranches = async (value) => {
     if (name.length < 2) throw new Error('Every branch needs a name.')
     const id = text(entry.id, 40) || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
     if (!BRANCH_ID_PATTERN.test(id)) throw new Error(`${name}: the branch id can only use lower-case letters, numbers and dashes.`)
+    // "none" stands for cases with no branch (Branches page, Applications filter).
+    if (id === 'none') throw new Error(`${name}: "none" is reserved. Choose another name or id.`)
     if (ids.has(id)) throw new Error(`The branch "${name}" is listed twice.`)
     ids.add(id)
     return { id, name, town: text(entry.town, 80), phone: text(entry.phone, 30), active: entry.active !== false }

@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, isNotNull, lt, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { scopeFor } from '../_lib/applications.js'
 import { branchCondition } from '../_lib/visibility.js'
@@ -7,7 +7,9 @@ import { getDb, schema } from '../_lib/db/client.js'
 import { fail } from '../_lib/http.js'
 import { requireUser } from '../_lib/rbac.js'
 import { listRoles } from '../_lib/roles.js'
-import { OPEN_STATUSES } from '../../src/config/applications.js'
+import { OPEN_STATUSES, statusLabel } from '../../src/config/applications.js'
+import { BRANCH_ID_PATTERN } from '../../src/config/branches.js'
+import { listBranches } from '../_lib/branches.js'
 import { COMPARED_PERIODS, DEFAULT_PERIOD, isPeriod, periodDates, periodLabel, periodRange } from '../../src/config/reportPeriods.js'
 
 const { applications, applicationDrafts, applicationEvents, users } = schema
@@ -64,19 +66,21 @@ const firstReached = (db, statuses, name) =>
     .as(name)
 
 /**
- * Each agent's figures for a period ({ from, to }), each counted by its own date, by agent id.
- * `branch` (branchCondition) keeps a viewer with a branch to their branch's cases.
+ * Figures for a period ({ from, to }), each counted by its own date, grouped by `key` (an
+ * applications column or expression) over the applications `where` picks. Shared by the
+ * Agents report (by who brought a case in) and the Branches report (by the case's branch).
  */
-const figuresIn = async (db, ids, range, branch) => {
+const figuresBy = async (db, { key, where }, range) => {
   const payouts = firstReached(db, ['disbursed'], 'payouts')
   const closings = firstReached(db, ['withdrawn', 'expired'], 'closings')
   const paidOn = sql`coalesce(${payouts.at}, ${applications.updatedAt})`
   const closedOn = sql`coalesce(${closings.at}, ${applications.withdrawnAt}, ${applications.updatedAt})`
-  const mine = and(inArray(applications.sourcedBy, ids), branch)
+  const mine = where
+  const agentId = key
   const [brought, decided, paid, closed] = await Promise.all([
     db
       .select({
-        agentId: applications.sourcedBy,
+        agentId,
         submitted: sql`count(*)`,
         requested: sql`coalesce(sum(${applications.amount}), 0)`,
         personal: sql`count(*) filter (where ${applications.loanType} = 'personal')`,
@@ -84,10 +88,10 @@ const figuresIn = async (db, ids, range, branch) => {
       })
       .from(applications)
       .where(and(mine, within(applications.submittedAt, range)))
-      .groupBy(applications.sourcedBy),
+      .groupBy(agentId),
     db
       .select({
-        agentId: applications.sourcedBy,
+        agentId,
         // A decision stands even if the customer later withdraws or lets the offer lapse.
         approved: sql`count(*) filter (where ${applications.status} <> 'declined')`,
         declined: sql`count(*) filter (where ${applications.status} = 'declined')`,
@@ -95,28 +99,31 @@ const figuresIn = async (db, ids, range, branch) => {
       })
       .from(applications)
       .where(and(mine, isNotNull(applications.decidedAt), within(applications.decidedAt, range)))
-      .groupBy(applications.sourcedBy),
+      .groupBy(agentId),
     db
       .select({
-        agentId: applications.sourcedBy,
+        agentId,
         disbursed: sql`count(*)`,
         disbursedValue: sql`coalesce(sum(coalesce(${applications.approvedAmount}, ${applications.amount})), 0)`,
       })
       .from(applications)
       .leftJoin(payouts, eq(payouts.applicationId, applications.id))
       .where(and(mine, eq(applications.status, 'disbursed'), sqlWithin(paidOn, range)))
-      .groupBy(applications.sourcedBy),
+      .groupBy(agentId),
     db
-      .select({ agentId: applications.sourcedBy, closed: sql`count(*)` })
+      .select({ agentId, closed: sql`count(*)` })
       .from(applications)
       .leftJoin(closings, eq(closings.applicationId, applications.id))
       .where(and(mine, inArray(applications.status, ['withdrawn', 'expired']), sqlWithin(closedOn, range)))
-      .groupBy(applications.sourcedBy),
+      .groupBy(agentId),
   ])
   const merged = {}
   for (const rows of [brought, decided, paid, closed]) for (const row of rows) merged[row.agentId] = { ...merged[row.agentId], ...row }
   return Object.fromEntries(Object.entries(merged).map(([id, row]) => [id, figuresOf(row)]))
 }
+
+/** Each agent's figures, by agent id. `branch` (branchCondition) keeps a viewer with a branch to their branch's cases. */
+const figuresIn = (db, ids, range, branch) => figuresBy(db, { key: applications.sourcedBy, where: and(inArray(applications.sourcedBy, ids), branch) }, range)
 
 /** One agent's (or a team's) figures from query rows, with the approval rate worked out. */
 const figuresOf = (row = {}) => {
@@ -261,7 +268,118 @@ const totalsOf = (agents) => {
   }
 }
 
+/*
+ * Branch performance (Branches page), administrators only. A branch's figures count every
+ * case whose branch it is, whoever brought it in, each by its own date as above; cases with
+ * no branch are the "none" bucket. Staff and open cases are as of now.
+ */
+
+const NO_BRANCH = { id: 'none', name: 'No branch', town: '', phone: '', active: true }
+const branchKey = sql`coalesce(${applications.branchId}, 'none')`
+
+const requireAdmin = async (req, query) => {
+  const viewer = await requireUser(req)
+  if (viewer.role !== 'admin') fail(403, 'Only an administrator can see branch performance.', 'forbidden')
+  const period = query.get('period') || DEFAULT_PERIOD
+  if (!isPeriod(period)) fail(400, 'Choose this month, last month, a past month, 30, 60 or 90 days, or all time.', 'invalid_period')
+  return { period, about: { period, label: periodLabel(period), dates: periodDates(period) } }
+}
+
+/** Roles a branch means something for: not administrators, nor a partner's staff. */
+const branchRoles = async () => (await listRoles()).filter((role) => role.key !== 'admin' && role.scope !== 'partner')
+
+/** Open cases (count, value) by branch key, as of now. */
+const openBy = async (db, where) =>
+  Object.fromEntries(
+    (
+      await db
+        .select({ key: branchKey, open: sql`count(*)`, openValue: sql`coalesce(sum(${applications.amount}), 0)` })
+        .from(applications)
+        .where(and(inArray(applications.status, OPEN_STATUSES), where))
+        .groupBy(branchKey)
+    ).map((row) => [row.key, { open: int(row.open), openValue: money(row.openValue) }])
+  )
+
+const branchOf = ({ id, name, town = '', phone = '', active }) => ({ id, name, town, phone, active: active !== false })
+
+/** Every branch with its figures for one period. */
+const branchReport = async (req, res, { query }) => {
+  const { period, about } = await requireAdmin(req, query)
+  const db = await getDb()
+  const [branches, figures, open, staffRows, caseKeys] = await Promise.all([
+    listBranches(),
+    figuresBy(db, { key: branchKey, where: undefined }, periodRange(period)),
+    openBy(db, undefined),
+    // Staff who can work now: invited or active, in a role a branch means something for.
+    branchRoles().then((roles) =>
+      db
+        .select({ branchId: users.branchId, count: sql`count(*)` })
+        .from(users)
+        .where(and(isNotNull(users.branchId), inArray(users.status, ['active', 'invited']), inArray(users.role, roles.map((role) => role.key))))
+        .groupBy(users.branchId)
+    ),
+    db.select({ key: branchKey }).from(applications).groupBy(branchKey),
+  ])
+  const staffOf = Object.fromEntries(staffRows.map((row) => [row.branchId, int(row.count)]))
+  const hasCases = new Set(caseKeys.map((row) => row.key))
+  const rowOf = (branch) => ({ ...branchOf(branch), staff: staffOf[branch.id] || 0, ...(figures[branch.id] || figuresOf()), ...(open[branch.id] || { open: 0, openValue: 0 }) })
+  const listed = [
+    ...branches.filter((branch) => branch.active !== false),
+    // A retired branch only while it still has staff or cases.
+    ...branches.filter((branch) => branch.active === false && (staffOf[branch.id] || hasCases.has(branch.id))),
+    ...(hasCases.has('none') ? [NO_BRANCH] : []),
+  ].map(rowOf)
+  // The agents' totals without what only agents have (drafts, active agents), plus staff.
+  const totals = totalsOf(listed.map((row) => ({ ...row, drafts: 0 })))
+  for (const key of ['agents', 'active', 'drafts']) delete totals[key]
+  return { ...about, branches: listed, totals: { ...totals, staff: listed.reduce((sum, row) => sum + row.staff, 0) } }
+}
+
+/** One branch (or "none"): its details, staff by role, figures for the period and open cases by stage. */
+const branchDetail = async (req, res, { params, query }) => {
+  const { period, about } = await requireAdmin(req, query)
+  const id = String(params.id)
+  const branch = id === 'none' ? NO_BRANCH : BRANCH_ID_PATTERN.test(id) ? (await listBranches()).find((entry) => entry.id === id) : null
+  if (!branch) fail(404, 'Branch not found.', 'not_found')
+  const db = await getDb()
+  const roles = await branchRoles()
+  const roleLabels = Object.fromEntries(roles.map((role) => [role.key, role.label]))
+  const atBranch = id === 'none' ? isNull(applications.branchId) : eq(applications.branchId, id)
+  const [figures, open, people, stages] = await Promise.all([
+    figuresBy(db, { key: branchKey, where: atBranch }, periodRange(period)),
+    openBy(db, atBranch),
+    db
+      .select({ id: users.id, name: users.name, email: users.email, role: users.role, status: users.status })
+      .from(users)
+      .where(
+        and(
+          id === 'none' ? and(isNull(users.branchId), eq(users.status, 'active')) : and(eq(users.branchId, id), ne(users.status, 'deleted')),
+          roles.length ? inArray(users.role, roles.map((role) => role.key)) : sql`false`
+        )
+      )
+      .orderBy(asc(users.name)),
+    db
+      .select({ status: applications.status, count: sql`count(*)`, value: sql`coalesce(sum(${applications.amount}), 0)` })
+      .from(applications)
+      .where(and(atBranch, inArray(applications.status, OPEN_STATUSES)))
+      .groupBy(applications.status),
+  ])
+  const staff = people
+    .map((person) => ({ ...person, roleLabel: roleLabels[person.role] || person.role }))
+    .sort((a, b) => a.roleLabel.localeCompare(b.roleLabel) || a.name.localeCompare(b.name))
+  const countOf = Object.fromEntries(stages.map((row) => [row.status, row]))
+  return {
+    ...about,
+    branch: branchOf(branch),
+    figures: { ...(figures[id] || figuresOf()), ...(open[id] || { open: 0, openValue: 0 }) },
+    staff,
+    stages: OPEN_STATUSES.filter((status) => countOf[status]).map((status) => ({ status, label: statusLabel(status), count: int(countOf[status].count), value: money(countOf[status].value) })),
+  }
+}
+
 export const reportRoutes = [
+  ['GET', '/reports/branches', branchReport],
+  ['GET', '/reports/branches/:id', branchDetail],
   ['GET', '/reports/agents', agentReport],
   ['GET', '/reports/agents/:id', agentDetail],
 ]

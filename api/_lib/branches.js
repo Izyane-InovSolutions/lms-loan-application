@@ -2,7 +2,7 @@ import { getSetting } from './settings.js'
 import { activeUser } from './attribution.js'
 import { branchLabel } from '../../src/config/branches.js'
 
-/** The branches in Settings → Branches; `activeOnly` leaves out retired ones. */
+/** The branches on the Branches page; `activeOnly` leaves out retired ones. */
 export const listBranches = async ({ activeOnly = false } = {}) => {
   const list = (await getSetting('branches')).list || []
   return activeOnly ? list.filter((branch) => branch.active !== false) : list
