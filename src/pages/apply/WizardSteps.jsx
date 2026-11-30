@@ -109,6 +109,7 @@ export function WizardStep(props) {
     branches = [],
     branchId = '',
     onBranchChange = () => {},
+    staffBranch = null,
     consentCode,
     consentCodeState,
     eligibility,
@@ -227,8 +228,13 @@ export function WizardStep(props) {
   }
 
   // Optional, and left out where no branches are set up: the branch nearest the applicant.
+  // Staff with a branch filing for a customer get no choice: the case goes to their branch.
   const renderBranchField = () =>
-    branches.length ? (
+    staffBranch ? (
+      <p key="branch" className="text-sm text-muted-foreground">
+        This application will go to your branch, <span className="font-medium text-foreground">{staffBranch.name}</span>.
+      </p>
+    ) : branches.length ? (
       <FormField key="branch" name="branchId" label="Your nearest branch (optional)">
         {(field) => (
           <Select {...field} value={branchId} onChange={(event) => onBranchChange(event.target.value)}>

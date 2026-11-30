@@ -1487,7 +1487,8 @@ function DashboardPage() {
         location,
         assisted: Boolean(assistedBy),
         consentCode: assistedBy ? consentCode.trim() : undefined,
-        branchId: branches.some((branch) => branch.id === branchId) ? branchId : undefined,
+        // Staff with a branch file to their own branch (the server decides); no pick to send.
+        branchId: !assistedBy?.branchId && branches.some((branch) => branch.id === branchId) ? branchId : undefined,
       })
 
       setSubmittedApplication(result)
@@ -1729,6 +1730,7 @@ function DashboardPage() {
                 branches={branches}
                 branchId={branchId}
                 onBranchChange={setBranchId}
+                staffBranch={assistedBy?.branchId ? branches.find((branch) => branch.id === assistedBy.branchId) || { id: assistedBy.branchId, name: assistedBy.branchId } : null}
                 allowCrb={allowCrb}
                 crb={crb}
                 analysisFor={analysisFor}
