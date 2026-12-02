@@ -75,7 +75,8 @@ const lusakaTime = (date) =>
  * copy, and one sealed `signatures` row records them all. `reissue` ends the messages for
  * a document that is missing or changed. Returns the signature row.
  */
-const signDocuments = async ({ application, documents, signature, req, capturedBy = null, codeVerified = true, reissue }) => {
+// `confirmedBy`: 'code' (entered just now, in person) or 'sign_in' (signed in to their account with one).
+const signDocuments = async ({ application, documents, signature, req, capturedBy = null, codeVerified = true, confirmedBy = 'code', reissue }) => {
   const db = await getDb()
   const id = crypto.randomUUID()
   const signedAt = new Date()
@@ -96,7 +97,7 @@ const signDocuments = async ({ application, documents, signature, req, capturedB
       ['Email', application.applicantEmail],
       ['Signed at', lusakaTime(signedAt)],
       ['How', signature.method === 'typed' ? 'Typed their name as their signature' : 'Drew their signature on screen'],
-      ['Confirmed with', codeVerified ? `A one-time code emailed to ${application.applicantEmail}` : 'Not confirmed by code'],
+      ['Confirmed with', !codeVerified ? 'Not confirmed by code' : confirmedBy === 'sign_in' ? `Signed in to their account with a one-time code emailed to ${application.applicantEmail}` : `A one-time code emailed to ${application.applicantEmail}`],
       ...(capturedBy ? [['In person with', `${capturedBy.name} (staff)`]] : []),
       ['IP address', ip || 'unknown'],
       ['Device', userAgent || 'unknown'],
@@ -110,7 +111,7 @@ const signDocuments = async ({ application, documents, signature, req, capturedB
       signedOn: signedAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lusaka' }),
       record: {
         signerName: signature.name,
-        statement: `${signature.name} signed this ${label.toLowerCase()} electronically, after confirming a one-time code sent to their email address. The fingerprint below identifies the exact document they were shown: any change to that document gives a different fingerprint.`,
+        statement: `${signature.name} signed this ${label.toLowerCase()} electronically, ${confirmedBy === 'sign_in' ? 'signed in to their account with a one-time code sent to their email address' : 'after confirming a one-time code sent to their email address'}. The fingerprint below identifies the exact document they were shown: any change to that document gives a different fingerprint.`,
         rows,
       },
     })
@@ -162,7 +163,7 @@ const signDocuments = async ({ application, documents, signature, req, capturedB
  * inside its transaction). `capturedBy` is the staff member present for an in-person
  * acceptance. Returns the signature row.
  */
-export const signOfferDocuments = async ({ application, signature, req, capturedBy = null, codeVerified = true }) => {
+export const signOfferDocuments = async ({ application, signature, req, capturedBy = null, codeVerified = true, confirmedBy = 'code' }) => {
   const docs = await ensureOfferDocuments(application.id)
   const missing = OFFER_DOCUMENT_KINDS.filter((kind) => !docs[kind]?.unsigned)
   if (missing.length) fail(503, 'Your offer documents aren’t ready yet. Please try again in a minute.', 'documents_not_ready')
@@ -173,6 +174,7 @@ export const signOfferDocuments = async ({ application, signature, req, captured
     req,
     capturedBy,
     codeVerified,
+    confirmedBy,
     reissue: 'Ask us to reissue your offer.',
   })
 }
@@ -184,6 +186,7 @@ export const signStageDocument = ({ application, original, signature, req }) =>
     documents: [{ kind: original.meta.kind, label: original.label, original, slot: original.slot }],
     signature,
     req,
+    confirmedBy: 'sign_in',
     reissue: 'Ask us to send it again.',
   })
 

@@ -14,7 +14,7 @@ import {
   publishDraftWorkflow,
   saveDraftWorkflow,
 } from '../_lib/workflowVersions.js'
-import { ACTION_KINDS, STATE_TYPES, SYSTEM_FINAL_IDS, stateById, validateWorkflow } from '../../src/config/workflow.js'
+import { ACTION_KINDS, STATE_TYPES, SYSTEM_FINAL_IDS, stateById, stateDocuments, validateWorkflow } from '../../src/config/workflow.js'
 import { PERMISSIONS } from '../../src/config/roles.js'
 
 const { applications } = schema
@@ -262,7 +262,62 @@ const moveCases = async (req) => {
   return { moved, kept: open.length - moved }
 }
 
+/*
+ * Which stages send each document (Settings → Documents): the published workflow's own
+ * lists, edited one document at a time and published straight away as a new version. A
+ * stage without a list of its own (an older workflow) gets its default first, so nothing it
+ * sent before is dropped. Open cases stay on their version until moved (move-cases).
+ */
+const documentStagesOf = (definition) => {
+  const states = (definition.states || []).filter((state) => state.type !== 'final' && !state.disabled)
+  const sending = {}
+  for (const state of states) {
+    for (const entry of stateDocuments(state, definition)) (sending[entry.kind] ||= []).push({ stateId: state.id, required: Boolean(entry.required) })
+  }
+  return { states: states.map(({ id, label, type }) => ({ id, label, type })), sending }
+}
+
+const openOnOlderVersions = async (version) => {
+  const db = await getDb()
+  const [{ count }] = await db
+    .select({ count: sql`count(*)::int` })
+    .from(applications)
+    .where(and(notInArray(applications.state, SYSTEM_FINAL_IDS), ne(applications.workflowVersion, version)))
+  return count
+}
+
+const getDocumentStages = async (req) => {
+  await requireUser(req, { permission: 'settings.manage' })
+  return documentStagesOf((await getPublishedWorkflow()).definition)
+}
+
+const saveDocumentStages = async (req, res, { params }) => {
+  const actor = await requireUser(req, { permission: 'settings.manage' })
+  const kind = (await documentKinds()).find((entry) => entry.key === params.kind && !entry.retired)
+  if (!kind) fail(404, 'That document doesn’t exist.', 'not_found')
+  if (await getDraftWorkflow()) fail(409, 'Someone has the workflow open in the editor with unpublished changes. Publish or discard that draft first.', 'draft_open')
+  const published = await getPublishedWorkflow()
+  const wanted = new Map((Array.isArray(req.body?.stages) ? req.body.stages : []).map((entry) => [String(entry?.stateId), Boolean(entry?.required)]))
+  const definition = structuredClone(published.definition)
+  for (const state of definition.states || []) {
+    if (state.type === 'final') continue
+    const others = stateDocuments(state, published.definition).filter((entry) => entry.kind !== kind.key)
+    state.documents = wanted.has(state.id) ? [...others, { kind: kind.key, required: wanted.get(state.id) }] : others
+  }
+  const unknown = [...wanted.keys()].filter((id) => !(definition.states || []).some((state) => state.id === id && state.type !== 'final'))
+  if (unknown.length) fail(400, 'Choose stages of the published workflow.', 'invalid_input')
+  const validation = await validate(definition)
+  if (validation.errors.length) fail(400, validation.errors.map((error) => error.message).join(' '), 'invalid_workflow')
+  const note = `Documents: where the ${kind.label.toLowerCase()} is sent`
+  await saveDraftWorkflow(definition, note, actor)
+  const version = await publishDraftWorkflow(actor, note)
+  await recordAudit({ req, actor, action: 'workflow.published', entityType: 'workflow', entityId: null, detail: { version: version.version, document: kind.key, stages: [...wanted.keys()] } })
+  return { ...documentStagesOf(version.definition), version: version.version, openOnOlder: await openOnOlderVersions(version.version) }
+}
+
 export const workflowConfigRoutes = [
+  ['GET', '/admin/workflow/documents', getDocumentStages],
+  ['PUT', '/admin/workflow/documents/:kind', saveDocumentStages],
   ['GET', '/workflow', workflowForStaff],
   ['GET', '/admin/workflow', getEditor],
   ['PUT', '/admin/workflow/draft', saveDraft],

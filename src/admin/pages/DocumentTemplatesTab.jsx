@@ -45,12 +45,13 @@ export function DocumentTemplatesTab({ notify }) {
           ...kind,
           description: `${kind.description ? `${kind.description} ` : ''}${
             kind.requiresSignature ? 'The applicant signs it online, or prints, signs and uploads it.' : 'Sent for the applicant to read and keep.'
-          } Sent at the workflow stages that list it.`,
+          } Sent at the workflow stages that list it.${kind.acceptsOffer ? ' Once signed, it accepts the offer at the offer stage when the approved amount, tenure and total repayable are the ones it shows; otherwise the offer letter goes out as usual.' : ''}`,
         }
 
   return (
     <div className="space-y-6">
       <DocumentKinds custom={state.custom} notify={notify} onChanged={load} />
+      <DocumentStages kinds={state.kindList.filter((kind) => !kind.retired)} notify={notify} />
       {state.kindList
         .filter((kind) => !kind.retired)
         .map((kind) => (
@@ -87,6 +88,13 @@ function DocumentKinds({ custom, notify, onChanged }) {
   }
 
   const change = (kind, changes, message) => save(kind.key, custom.map((entry) => (entry.key === kind.key ? { ...entry, ...changes } : entry)), message)
+  // One document at most accepts the offer: turning it on for one turns it off for the rest.
+  const acceptsOffer = (kind, on) =>
+    save(
+      kind.key,
+      custom.map((entry) => ({ ...entry, acceptsOffer: entry.key === kind.key ? on : on ? false : Boolean(entry.acceptsOffer) })),
+      on ? `Signing the ${kind.label.toLowerCase()} now accepts the offer when the approved terms match it` : `The ${kind.label.toLowerCase()} no longer accepts the offer`
+    )
 
   const add = async (event) => {
     event.preventDefault()
@@ -118,6 +126,18 @@ function DocumentKinds({ custom, notify, onChanged }) {
                       onChange={(event) => change(kind, { requiresSignature: event.target.checked }, event.target.checked ? `${kind.label} needs a signature` : `${kind.label} no longer needs a signature`)}
                     />
                     Needs the applicant’s signature
+                  </label>
+                ) : null}
+                {!kind.retired && kind.requiresSignature ? (
+                  <label className="flex items-center gap-2 text-xs" title="When the customer has signed it and the approved terms are the ones it shows, the offer is accepted without the offer letter.">
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-[hsl(var(--primary))]"
+                      checked={Boolean(kind.acceptsOffer)}
+                      disabled={Boolean(busy)}
+                      onChange={(event) => acceptsOffer(kind, event.target.checked)}
+                    />
+                    This is our offer letter (signing it accepts the offer)
                   </label>
                 ) : null}
                 <Button variant="ghost" size="sm" disabled={Boolean(busy)} onClick={() => change(kind, { retired: !kind.retired }, kind.retired ? `${kind.label} brought back` : `${kind.label} retired`)}>
@@ -402,5 +422,120 @@ function UploadedFields({ draft, signatureField }) {
         {draft.hasSignatureField ? 'The signature is drawn in its field, and a signature record page is added.' : 'The signature goes on a signature record page added at the end.'}
       </p>
     </div>
+  )
+}
+
+/**
+ * Where each document goes: the workflow stages that send it, and whether it must be signed
+ * (or received) before the case moves on. Saving publishes the workflow as a new version;
+ * open cases stay on theirs until moved onto it.
+ */
+function DocumentStages({ kinds, notify }) {
+  const [data, setData] = useState(null)
+  const [edits, setEdits] = useState({})
+  const [busy, setBusy] = useState(null)
+  const [error, setError] = useState('')
+  const [olderOpen, setOlderOpen] = useState(0)
+
+  const load = useCallback(() => {
+    api('/admin/workflow/documents')
+      .then((result) => {
+        setData(result)
+        setEdits({})
+      })
+      .catch((loadError) => setError(loadError.message))
+  }, [])
+  useEffect(() => {
+    load()
+  }, [load])
+
+  if (!data) return error ? <FormError message={error} /> : null
+
+  const chosen = (kind) => edits[kind] || data.sending[kind] || []
+  const toggle = (kind, stateId, on) =>
+    setEdits((prev) => ({ ...prev, [kind]: on ? [...chosen(kind), { stateId, required: false }] : chosen(kind).filter((entry) => entry.stateId !== stateId) }))
+  const setRequired = (kind, stateId, required) => setEdits((prev) => ({ ...prev, [kind]: chosen(kind).map((entry) => (entry.stateId === stateId ? { ...entry, required } : entry)) }))
+
+  const save = async (kind) => {
+    setBusy(kind.key)
+    setError('')
+    try {
+      const result = await api(`/admin/workflow/documents/${kind.key}`, { method: 'PUT', body: { stages: chosen(kind.key) } })
+      setData(result)
+      setEdits((prev) => {
+        const next = { ...prev }
+        delete next[kind.key]
+        return next
+      })
+      setOlderOpen(result.openOnOlder || 0)
+      notify(`Saved where the ${kind.label.toLowerCase()} goes (workflow version ${result.version})`)
+    } catch (saveError) {
+      setError(saveError.message)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const moveCases = async () => {
+    setBusy('move')
+    try {
+      const result = await api('/admin/workflow/move-cases', { method: 'POST', body: {} })
+      setOlderOpen(0)
+      notify(`${result.moved} open ${result.moved === 1 ? 'case' : 'cases'} now follow it${result.kept ? `; ${result.kept} stay where they are` : ''}`)
+    } catch (moveError) {
+      setError(moveError.message)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <Panel title="Where each document goes" description="Tick the stages that send each document, and whether the customer must sign it (or you mark it received) before the case moves on. A document signed at an earlier stage on the same terms counts at a later one. At the offer stage, leave the offer letter out to approve or reject the offer yourselves.">
+      {olderOpen ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+          <span>{olderOpen} open {olderOpen === 1 ? 'case is' : 'cases are'} on an earlier version of the workflow and won’t see this change.</span>
+          <Button size="sm" variant="outline" onClick={moveCases} disabled={busy === 'move'}>
+            {busy === 'move' ? <Loader2 className="animate-spin" /> : null}
+            Apply to open cases too
+          </Button>
+        </div>
+      ) : null}
+      <div className="space-y-4">
+        {kinds.map((kind) => {
+          const dirty = Boolean(edits[kind.key])
+          return (
+            <section key={kind.key} className="rounded-lg border p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">{kind.label}</h3>
+                <Button size="sm" onClick={() => save(kind)} disabled={!dirty || Boolean(busy)}>
+                  {busy === kind.key ? <Loader2 className="animate-spin" /> : <Save />}
+                  Save
+                </Button>
+              </div>
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                {data.states.map((stage) => {
+                  const entry = chosen(kind.key).find((item) => item.stateId === stage.id)
+                  return (
+                    <li key={stage.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                      <label className="flex items-center gap-2">
+                        <input type="checkbox" className="size-4 accent-[hsl(var(--primary))]" checked={Boolean(entry)} onChange={(event) => toggle(kind.key, stage.id, event.target.checked)} />
+                        {stage.label}
+                      </label>
+                      {entry ? (
+                        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <input type="checkbox" className="size-3.5 accent-[hsl(var(--primary))]" checked={entry.required} onChange={(event) => setRequired(kind.key, stage.id, event.target.checked)} />
+                          Must be signed to move on
+                        </label>
+                      ) : null}
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )
+        })}
+      </div>
+      <FormError message={error} />
+    </Panel>
   )
 }

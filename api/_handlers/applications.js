@@ -8,9 +8,10 @@ import { can, requireUser, staffWith } from '../_lib/rbac.js'
 import { activeUser, attributionFor, resolveReferral } from '../_lib/attribution.js'
 import { unindexDraft } from '../_lib/drafts.js'
 import { ensureOfferDocuments } from '../_lib/offerDocuments.js'
+import { earlyOfferCheck } from '../_lib/earlyOffer.js'
 import { signaturesOf } from '../_lib/signing.js'
 import { customerMaySee, findStageDocument, issueStageDocuments, stageDocumentsOf, updateDocumentMeta } from '../_lib/stageDocuments.js'
-import { stateDocuments } from '../../src/config/workflow.js'
+import { isOfferDocument, stateDocuments } from '../../src/config/workflow.js'
 import { TEMPLATE_KIND_KEYS } from '../../src/config/templates.js'
 import { recordAudit } from '../_lib/audit.js'
 import { copyBlob, deleteBlobsForDraft, readBlob } from '../_lib/blob.js'
@@ -21,7 +22,7 @@ import { aiInsightsEnabled } from '../_lib/ai/index.js'
 import { refuseStaffEmail } from '../_lib/staffEmail.js'
 import { queueLmsSync, syncApplicationToLms } from '../_lib/lms/sync.js'
 import { getPublishedWorkflow } from '../_lib/workflowVersions.js'
-import { queueCondition, seesBranch, workflowView } from '../_lib/workflow.js'
+import { caseWorkflow, queueCondition, seesBranch, workflowView } from '../_lib/workflow.js'
 import { resolveState } from '../../src/config/workflow.js'
 import { runPrescreen } from '../_lib/prescreen/run.js'
 import { autoPullCreditReport } from '../_lib/crb/pull.js'
@@ -623,6 +624,9 @@ export const loadCase = async (applicationId, viewer) => {
     signatures: await signaturesOf(applicationId),
     // Documents sent to the applicant at workflow stages, with where each stands (stageDocuments.js).
     stageDocuments: await stageDocumentsOf(applicationId),
+    // At the offer with the document that accepts it signed on these terms: staff can accept from it (earlyOffer.js).
+    // With why not, when the signed one was for other terms (shown on the held Approve).
+    earlyOffer: await earlyOfferCheck(applicationId).then((check) => (check ? { label: check.document.label, matches: check.matches, reason: check.reason } : null)),
     // Where the case is in its workflow and what this viewer can do next (workflow.js).
     workflow: viewer ? await workflowView(viewer, row.application, { recommendation: appraisalRows.find((appraisal) => appraisal.kind === 'recommendation') || null }) : null,
     crbProvider: getCrb()?.name || null,
@@ -896,6 +900,10 @@ const myApplication = async (req, res, { params }) => {
   if (summary.offer) {
     summary.offer.conditions = decision?.conditions || null
     summary.offer.requireSignature = (await getSetting('offers')).requireSignature
+    // An offer stage that doesn't send the offer letter is approved by staff: nothing to accept here.
+    const { flow, state } = await caseWorkflow(application)
+    // Likewise where their own signed offer document stands for the offer letter (earlyOffer.js).
+    summary.offer.byStaff = state?.type === 'offer' && (!stateDocuments(state, flow.definition).some((entry) => isOfferDocument(entry.kind)) || Boolean((await earlyOfferCheck(application.id))?.matches))
   }
   // Documents sent to sign or keep; the offer letter and agreement are in `offerDocuments`.
   const stageDocuments = (await stageDocumentsOf(application.id))

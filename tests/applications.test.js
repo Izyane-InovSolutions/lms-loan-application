@@ -1,6 +1,6 @@
 import crypto from 'node:crypto'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { PDF, createMemoryKv, client, draftPreparer, emailCode, termsFor, documentVerifier, toDecision } from './helpers.js'
+import { PDF, createMemoryKv, client, draftPreparer, emailCode, termsFor, documentVerifier, toDecision, takeCase } from './helpers.js'
 import { BUILT_IN_ROLES } from '../src/config/roles.js'
 
 const kv = createMemoryKv()
@@ -340,14 +340,17 @@ describe('application lifecycle', () => {
     expect((await admin.put('/settings/crb', { ...crb, askConsent: true, autoPull: false })).status).toBe(200)
     expect((await applicant.get('/products')).body.creditCheck).toEqual({ bureau: true, askConsent: true })
     const withoutConsent = await submitWithoutConsent('noconsent@example.com')
+    await takeCase(officer, withoutConsent.id)
     expect((await officer.post(`/applications/${withoutConsent.id}/crb`)).body.code).toBe('no_consent')
     // Not asked: the applicant was told, so the check runs without a tick.
     expect((await admin.put('/settings/crb', { ...crb, askConsent: false, autoPull: false })).status).toBe(200)
     expect((await applicant.get('/products')).body.creditCheck).toEqual({ bureau: true, askConsent: false })
     const told = await submitWithoutConsent('told@example.com')
+    await takeCase(officer, told.id)
     expect((await officer.post(`/applications/${told.id}/crb`)).status).toBe(200)
     await admin.put('/settings/crb', crb)
 
+    await takeCase(officer, applicationId)
     const response = await officer.post(`/applications/${applicationId}/crb`)
     expect(response.status).toBe(200)
     expect(response.body.crbReports[0].report.sample).toBe(true)

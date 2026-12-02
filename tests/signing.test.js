@@ -64,14 +64,13 @@ describe('the customer signs their offer', () => {
   let id
   let customer
 
-  it('can’t accept without signing, agreeing and the emailed code', async () => {
+  it('can’t accept without signing and agreeing (signed in, so no second code)', async () => {
     id = await approvedLoan('signer@example.com')
     customer = await customerFor('signer@example.com')
     const bare = await customer.post(`/me/applications/${id}/accept`, {})
     expect(bare.body.code).toBe('agreement_required')
     const good = await signedAcceptance(kv, 'signer@example.com')
     expect((await customer.post(`/me/applications/${id}/accept`, { ...good, signature: { name: 'Ada Banda', image: '' } })).body.code).toBe('signature_required')
-    expect((await customer.post(`/me/applications/${id}/accept`, { ...good, code: '000000' })).status).toBe(400)
     // Nothing was signed by the failed attempts.
     const { body } = await admin.get(`/applications/${id}`)
     expect(body.signatures).toHaveLength(0)

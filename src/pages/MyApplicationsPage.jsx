@@ -430,15 +430,13 @@ function OfferDocuments({ documents, applicationId, title, opened = {}, onOpen }
  * The approved offer: its terms, its documents, and accepting (by signing, where the
  * lender requires it) or turning it down.
  */
-function OfferPanel({ application, documents, email, onDone }) {
+function OfferPanel({ application, documents, onDone }) {
   const offer = application.offer
   const signing = offer.requireSignature
   const [agreed, setAgreed] = useState(false)
   const [opened, setOpened] = useState({})
   const [name, setName] = useState('')
   const [signature, setSignature] = useState(null)
-  const [code, setCode] = useState('')
-  const [codeState, setCodeState] = useState({ status: 'idle', message: '' })
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState('')
   const [confirmDecline, setConfirmDecline] = useState(false)
@@ -455,19 +453,12 @@ function OfferPanel({ application, documents, email, onDone }) {
     }
   }
 
-  const sendCode = async () => {
-    setCodeState({ status: 'sending', message: '' })
-    const response = await fetch('/api/otp/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, purpose: 'sign' }) })
-    const result = await response.json().catch(() => ({}))
-    setCodeState(response.ok ? { status: 'sent', message: `We emailed a code to ${email}.` } : { status: 'error', message: result.message || 'The code could not be sent.' })
-  }
-
   const instalmentWord = (FREQUENCIES[offer.frequency]?.label || 'Monthly').toLowerCase()
   const allRead = documents.length > 0 && documents.every((document) => opened[document.id])
-  const ready = signing ? agreed && name.trim().length >= 3 && signature && code.length === 6 : agreed
+  const ready = signing ? agreed && name.trim().length >= 3 && signature : agreed
 
   const accept = () =>
-    run('accept', `/me/applications/${application.id}/accept`, signing ? { agreed: true, code, signature: { name: name.trim(), ...signature } } : { agreed: true })
+    run('accept', `/me/applications/${application.id}/accept`, signing ? { agreed: true, signature: { name: name.trim(), ...signature } } : { agreed: true })
 
   return (
     <section aria-labelledby="offer-title" className="mt-8 rounded-xl border border-success/40 bg-success/5 p-5">
@@ -496,80 +487,70 @@ function OfferPanel({ application, documents, email, onDone }) {
         <p className="mt-3 text-sm text-muted-foreground">This is different from the {formatKwacha(application.amount)} you asked for.</p>
       ) : null}
       {offer.conditions ? <p className="mt-3 text-sm"><span className="font-medium">Conditions: </span>{offer.conditions}</p> : null}
-      <p className="mt-3 text-sm text-muted-foreground">Accept by {dateLabel(offer.expiresAt)}, or the offer lapses.</p>
+      {offer.byStaff ? (
+        <p className="mt-3 text-sm text-muted-foreground">We’re finalising your loan. You don’t need to do anything; we’ll let you know when it moves on.</p>
+      ) : (
+        <p className="mt-3 text-sm text-muted-foreground">Accept by {dateLabel(offer.expiresAt)}, or the offer lapses.</p>
+      )}
 
-      {documents.length ? (
-        <OfferDocuments documents={documents} applicationId={application.id} title="Read before you accept" opened={opened} onOpen={(id) => setOpened((prev) => ({ ...prev, [id]: true }))} />
-      ) : signing ? (
-        <p className="mt-6 text-sm text-muted-foreground">Your offer letter is being prepared. Refresh in a minute.</p>
-      ) : null}
-
-      <label className="mt-5 flex cursor-pointer items-start gap-3 text-sm">
-        <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} className="mt-0.5 size-4 accent-[hsl(var(--primary))]" />
-        <span>
-          {signing
-            ? `I have read the offer letter. I accept this loan on these terms, and agree to repay it in the ${instalmentWord} instalments shown.`
-            : `I accept this loan on these terms, and agree to repay it in the ${instalmentWord} instalments shown.`}
-        </span>
-      </label>
-      {signing && documents.length && !allRead ? <p className="ml-7 mt-1 text-xs text-muted-foreground">Open each document above to read it.</p> : null}
-
-      {signing ? (
-        <div className="mt-5 space-y-4 rounded-lg border bg-card p-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="sign-name">Your full name</Label>
-            <Input id="sign-name" value={name} maxLength={100} autoComplete="name" onChange={(event) => setName(event.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <p className="text-sm font-medium">Your signature</p>
-            <SignaturePad name={name} onChange={setSignature} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="sign-code">Code from your email</Label>
-            <div className="flex flex-wrap items-center gap-2">
-              <Input
-                id="sign-code"
-                inputMode="numeric"
-                maxLength={6}
-                placeholder="6-digit code"
-                value={code}
-                onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                className="w-40 text-center font-semibold tracking-[0.3em]"
-              />
-              <Button type="button" variant="outline" size="sm" onClick={sendCode} disabled={codeState.status === 'sending'}>
-                {codeState.status === 'sending' ? <Loader2 className="animate-spin" /> : <MailCheck />}
-                {codeState.status === 'sent' ? 'Send another code' : 'Email me a code'}
-              </Button>
+      {/* Where staff approve the offer (no offer letter at this stage), there's nothing to accept here. */}
+      {offer.byStaff ? null : (
+        <>
+        {documents.length ? (
+          <OfferDocuments documents={documents} applicationId={application.id} title="Read before you accept" opened={opened} onOpen={(id) => setOpened((prev) => ({ ...prev, [id]: true }))} />
+        ) : signing ? (
+          <p className="mt-6 text-sm text-muted-foreground">Your offer letter is being prepared. Refresh in a minute.</p>
+        ) : null}
+  
+        <label className="mt-5 flex cursor-pointer items-start gap-3 text-sm">
+          <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} className="mt-0.5 size-4 accent-[hsl(var(--primary))]" />
+          <span>
+            {signing
+              ? `I have read the offer letter. I accept this loan on these terms, and agree to repay it in the ${instalmentWord} instalments shown.`
+              : `I accept this loan on these terms, and agree to repay it in the ${instalmentWord} instalments shown.`}
+          </span>
+        </label>
+        {signing && documents.length && !allRead ? <p className="ml-7 mt-1 text-xs text-muted-foreground">Open each document above to read it.</p> : null}
+  
+        {signing ? (
+          <div className="mt-5 space-y-4 rounded-lg border bg-card p-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="sign-name">Your full name</Label>
+              <Input id="sign-name" value={name} maxLength={100} autoComplete="name" onChange={(event) => setName(event.target.value)} />
             </div>
-            {codeState.message ? <p className={cn('text-xs', codeState.status === 'error' ? 'text-destructive' : 'text-muted-foreground')}>{codeState.message}</p> : null}
+            <div className="space-y-1.5">
+              <p className="text-sm font-medium">Your signature</p>
+              <SignaturePad name={name} onChange={setSignature} />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Signing adds your signature, the time and a record of this device to signed copies of both documents, which you can download afterwards.
+            </p>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Signing adds your signature, the time and a record of this device to signed copies of both documents, which you can download afterwards.
+        ) : null}
+  
+        {error ? (
+          <p role="alert" className="mt-3 text-sm font-medium text-destructive">
+            {error}
           </p>
+        ) : null}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button onClick={accept} disabled={!ready || Boolean(busy)}>
+            {busy === 'accept' ? <Loader2 className="animate-spin" /> : <Check />}
+            {signing ? 'Sign and accept' : 'Accept the offer'}
+          </Button>
+          {confirmDecline ? (
+            <Button variant="destructive" onClick={() => run('decline', `/me/applications/${application.id}/withdraw`, { reason: 'Turned down the offer' })} disabled={Boolean(busy)}>
+              {busy === 'decline' ? <Loader2 className="animate-spin" /> : null}
+              Yes, turn it down
+            </Button>
+          ) : (
+            <Button variant="ghost" onClick={() => setConfirmDecline(true)} disabled={Boolean(busy)}>
+              Turn it down
+            </Button>
+          )}
         </div>
-      ) : null}
-
-      {error ? (
-        <p role="alert" className="mt-3 text-sm font-medium text-destructive">
-          {error}
-        </p>
-      ) : null}
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button onClick={accept} disabled={!ready || Boolean(busy)}>
-          {busy === 'accept' ? <Loader2 className="animate-spin" /> : <Check />}
-          {signing ? 'Sign and accept' : 'Accept the offer'}
-        </Button>
-        {confirmDecline ? (
-          <Button variant="destructive" onClick={() => run('decline', `/me/applications/${application.id}/withdraw`, { reason: 'Turned down the offer' })} disabled={Boolean(busy)}>
-            {busy === 'decline' ? <Loader2 className="animate-spin" /> : null}
-            Yes, turn it down
-          </Button>
-        ) : (
-          <Button variant="ghost" onClick={() => setConfirmDecline(true)} disabled={Boolean(busy)}>
-            Turn it down
-          </Button>
-        )}
-      </div>
+        </>
+      )}
     </section>
   )
 }
@@ -586,7 +567,7 @@ const documentStatus = (document) =>
 
 /**
  * Documents we sent the applicant at a stage of their application (besides the offer):
- * each to read, and those marked to sign signed online with an emailed code, or printed,
+ * each to read, and those marked to sign signed online, or printed,
  * signed and uploaded.
  */
 function StageDocuments({ application, documents, email, onDone }) {
@@ -653,28 +634,19 @@ function StageDocuments({ application, documents, email, onDone }) {
   )
 }
 
-/** Signing one document online: a drawn or typed signature, confirmed with a code we email. */
-function SignDocument({ application, document, email, onDone }) {
+/** Signing one document online: a drawn or typed signature. They signed in with an emailed code, so no second one. */
+function SignDocument({ application, document, onDone }) {
   const [agreed, setAgreed] = useState(false)
   const [name, setName] = useState('')
   const [signature, setSignature] = useState(null)
-  const [code, setCode] = useState('')
-  const [codeState, setCodeState] = useState({ status: 'idle', message: '' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-
-  const sendCode = async () => {
-    setCodeState({ status: 'sending', message: '' })
-    const response = await fetch('/api/otp/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, purpose: 'sign' }) })
-    const result = await response.json().catch(() => ({}))
-    setCodeState(response.ok ? { status: 'sent', message: `We emailed a code to ${email}.` } : { status: 'error', message: result.message || 'The code could not be sent.' })
-  }
 
   const sign = async () => {
     setBusy(true)
     setError('')
     try {
-      await api(`/me/applications/${application.id}/stage-documents/${document.id}/sign`, { method: 'POST', body: { agreed: true, code, signature: { name: name.trim(), ...signature } } })
+      await api(`/me/applications/${application.id}/stage-documents/${document.id}/sign`, { method: 'POST', body: { agreed: true, signature: { name: name.trim(), ...signature } } })
       onDone()
     } catch (signError) {
       setError(signError.message)
@@ -682,7 +654,7 @@ function SignDocument({ application, document, email, onDone }) {
     }
   }
 
-  const ready = agreed && name.trim().length >= 3 && signature && code.length === 6
+  const ready = agreed && name.trim().length >= 3 && signature
   const id = `sign-${document.id}`
   return (
     <div className="mt-4 space-y-4 rounded-lg border bg-background p-4">
@@ -697,25 +669,6 @@ function SignDocument({ application, document, email, onDone }) {
       <div className="space-y-1.5">
         <p className="font-medium">Your signature</p>
         <SignaturePad name={name} onChange={setSignature} />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor={`${id}-code`}>Code from your email</Label>
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            id={`${id}-code`}
-            inputMode="numeric"
-            maxLength={6}
-            placeholder="6-digit code"
-            value={code}
-            onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-            className="w-40 text-center font-semibold tracking-[0.3em]"
-          />
-          <Button type="button" variant="outline" size="sm" onClick={sendCode} disabled={codeState.status === 'sending'}>
-            {codeState.status === 'sending' ? <Loader2 className="animate-spin" /> : <MailCheck />}
-            {codeState.status === 'sent' ? 'Send another code' : 'Email me a code'}
-          </Button>
-        </div>
-        {codeState.message ? <p className={cn('text-xs', codeState.status === 'error' ? 'text-destructive' : 'text-muted-foreground')}>{codeState.message}</p> : null}
       </div>
       {error ? (
         <p role="alert" className="font-medium text-destructive">

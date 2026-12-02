@@ -111,22 +111,33 @@ export function CasePage() {
   // changes to it, so only what it still allows stays: withdraw, record acceptance, assign, add a note, log a
   // field visit, add a document, the LMS.
   const readOnly = state.status === 'ready' && state.workflow?.readOnly === true
+  // Changing the case is for whoever holds it at this stage (ownership.js; the server checks
+  // too): until they take it, only taking it, notes and comments, and a colleague's four-eyes decision.
+  const legalOnly = hasPermission(user, 'legal.verify') && !hasPermission(user, 'cases.work')
+  const holds = state.status === 'ready' && caseOwnership(state.application, state.workflow, user.id, { admin: user.role === 'admin', legalOnly }).ownerMay
   const may = useMemo(
     () => ({
-      work: !held && !readOnly && hasPermission(user, 'cases.work'),
+      // Taking the case is open before holding it; the work itself waits for that.
+      take: !held && !readOnly && hasPermission(user, 'cases.work'),
+      work: !held && !readOnly && holds && hasPermission(user, 'cases.work'),
       assign: !held && hasPermission(user, 'cases.assign'),
       recommend: !held && !readOnly && hasPermission(user, 'cases.recommend'),
       decide: !held && !readOnly && hasPermission(user, 'cases.decide'),
-      disburse: !held && !readOnly && hasPermission(user, 'cases.disburse'),
+      disburse: !held && !readOnly && holds && hasPermission(user, 'cases.disburse'),
       // Reading the AI review doesn't change anything, so it stays on a read-only case.
       view: !held && (hasPermission(user, 'cases.work') || hasPermission(user, 'cases.decide')),
       lms: !held && hasPermission(user, 'cases.disburse'),
-      record: !held && hasPermission(user, 'offers.record'),
+      record: !held && holds && hasPermission(user, 'offers.record'),
+      // The agent who brought the case in may still withdraw it for the customer.
+      withdrawOwn: !held && hasPermission(user, 'offers.record'),
       note: hasPermission(user, 'applications.note'),
+      admin: user.role === 'admin',
       upload: hasPermission(user, 'applications.note'),
-      verify: !held && !readOnly && hasPermission(user, 'legal.verify'),
+      verify: !held && !readOnly && holds && hasPermission(user, 'legal.verify'),
+      // A legal officer takes the legal checks (not the case) before verifying.
+      takeLegal: !held && !readOnly && legalOnly && !holds,
     }),
-    [user, held, readOnly]
+    [user, held, readOnly, holds, legalOnly]
   )
   // A case that moves to another stage opens on that stage's own tab again.
   const stageKey = state.status === 'ready' ? `${state.application.id}:${state.workflow?.state?.id || ''}` : null
@@ -245,7 +256,7 @@ export function CasePage() {
     )
   }
 
-  const { application, documents, prescreen, appraisals, consents, locations, crbReports, lmsConfigured, crbProvider, offersRequireSignature, signatures, stageDocuments, workflow, product, collateralCatalog } = state
+  const { application, documents, prescreen, appraisals, consents, locations, crbReports, lmsConfigured, crbProvider, offersRequireSignature, signatures, stageDocuments, workflow, product, collateralCatalog, earlyOffer } = state
   const canTake = withinAssignmentRange(user, application.amount)
   const lastRecommendation = appraisals.find((appraisal) => appraisal.kind === 'recommendation')
   const hasCrbConsent = allowsCreditCheck(consents)
@@ -327,6 +338,9 @@ export function CasePage() {
           onTake={() => act('assign', { officerId: user.id }, 'The case is yours')}
           onTakeHere={() => act('take', {}, 'The case is yours at this stage')}
           onShowWorkflow={() => showTab('workflow')}
+          earlyOffer={earlyOffer}
+          onApproveOffer={() => act('approve_offer', {}, 'Offer approved')}
+          onAcceptSigned={() => post('/offer/accept-signed', {}, 'Offer approved').catch((error) => notify(error.message, { tone: 'error' }))}
         />
       </header>
 
@@ -434,7 +448,7 @@ export function CasePage() {
                       }
                     : null,
                 ask_applicant:
-                  may.work && caseOwnership(application, workflow, user.id).ownerMay && workflow?.state?.askApplicant && application.status !== 'info_requested'
+                  may.work && workflow?.state?.askApplicant && application.status !== 'info_requested'
                     ? () => setDialog({ type: 'request_info' })
                     : null,
                 run_crb: may.work && crbProvider ? () => scrollToPanel('case-crb') : null,
@@ -484,7 +498,7 @@ export function CasePage() {
           <LoanTermsPanel
             application={application}
             product={product}
-            editable={may.work && workflow?.state?.work === 'terms' && caseOwnership(application, workflow, user.id).ownerMay}
+            editable={may.work && workflow?.state?.work === 'terms'}
             onSave={(values) => act('save_terms', { terms: values }, 'Loan terms saved')}
           />
         ) : null}
@@ -855,7 +869,7 @@ function Held({ reason, children }) {
   )
 }
 
-function CaseActions({ application, workflow, readOnly, may, userId, canTake, hasEligibleOfficers, onOpen, onClaim, onTake, onTakeHere, onShowWorkflow }) {
+function CaseActions({ application, workflow, readOnly, may, userId, canTake, hasEligibleOfficers, onOpen, onClaim, onTake, onTakeHere, onShowWorkflow, earlyOffer = null, onAcceptSigned, onApproveOffer }) {
   const [busy, setBusy] = useState(null)
   const notify = useToast()
   const run = (key, fn) => async () => {
@@ -877,7 +891,7 @@ function CaseActions({ application, workflow, readOnly, may, userId, canTake, ha
   // A stage's step is marked done from the Stages panel; here it only says what's next.
   const stepHere = state?.trackProgress
 
-  const { ownerMay } = caseOwnership(application, workflow, userId)
+  const { ownerMay } = caseOwnership(application, workflow, userId, { admin: may.admin })
   // Never this person's to take here: left out, not greyed out.
   const groups = groupActions(
     (readOnly ? [] : workflow?.actions || []).filter((action) => !(stepHere && action.kind === 'move') && (ownerMay || action.fourEyes) && !action.roleBlocked)
@@ -952,13 +966,15 @@ function CaseActions({ application, workflow, readOnly, may, userId, canTake, ha
 
   return (
     <div className="flex shrink-0 flex-wrap gap-2">
-      {may.record && withdrawable && ownerMay ? (
+      {withdrawable && ((may.record && ownerMay) || (may.withdrawOwn && application.sourcedBy === userId)) ? (
         <Button variant="outline" onClick={() => onOpen({ type: 'withdraw' })}>
-          Withdraw
+          {/* At an offer staff approve, turning it down is the customer's Reject. */}
+          {(workflow?.offer && !workflow.offer.offerLetter) || (state?.type === 'offer' && earlyOffer?.matches) ? 'Reject' : 'Withdraw'}
         </Button>
       ) : null}
-      {!readOnly && state?.roles?.length && open && workflow.worksHere && !application.stateAssignee ? take('take-state', onTakeHere) : null}
-      {!state?.roles?.length && may.work && open && unassigned ? take('take', onTake) : null}
+      {!readOnly && state?.roles?.length && state.type !== 'final' && workflow.worksHere && !application.stateAssignee ? take('take-state', onTakeHere) : null}
+      {!state?.roles?.length && may.take && open && unassigned ? take('take', onTake) : null}
+      {may.takeLegal && state?.type !== 'final' ? take('take-legal', onTakeHere) : null}
       {/* Nobody to hand it to: no button. */}
       {may.assign && open && hasEligibleOfficers ? (
         <Button variant="outline" onClick={() => onOpen({ type: 'assign' })}>
@@ -981,7 +997,41 @@ function CaseActions({ application, workflow, readOnly, may, userId, canTake, ha
           Next: {state.stepName}
         </Button>
       ) : null}
-      {may.record && state?.type === 'offer' ? (
+      {/* The customer already signed the Loan Offer on these terms (earlyOffer.js): accept from it, no second signature. */}
+      {/* An offer stage without the offer letter: staff approve once its documents are done (signed earlier counts). */}
+      {may.record && workflow?.offer && !workflow.offer.offerLetter ? (
+        workflow.offer.canApprove ? (
+          <Button onClick={run('approve-offer', onApproveOffer)} disabled={Boolean(busy)}>
+            {busy === 'approve-offer' ? <Loader2 className="animate-spin" /> : <CheckCircle2 />}
+            Approve
+          </Button>
+        ) : (
+          <Held reason={workflow.offer.expired ? 'This offer has expired.' : `Waiting for the customer to sign: ${workflow.offer.outstanding.join(', ')}`}>
+            <Button disabled>
+              <CheckCircle2 />
+              Approve
+            </Button>
+          </Held>
+        )
+      ) : null}
+      {/* Their own offer document, signed on these terms, stands for the offer letter: approve from it. */}
+      {may.record && state?.type === 'offer' && workflow?.offer?.offerLetter !== false && earlyOffer ? (
+        earlyOffer.matches ? (
+          <Button onClick={run('approve-signed', onAcceptSigned)} disabled={Boolean(busy)} title={`The customer signed the ${earlyOffer.label} on these terms`}>
+            {busy === 'approve-signed' ? <Loader2 className="animate-spin" /> : <CheckCircle2 />}
+            Approve
+          </Button>
+        ) : (
+          <Held reason={earlyOffer.reason}>
+            <Button disabled>
+              <CheckCircle2 />
+              Approve
+            </Button>
+          </Held>
+        )
+      ) : null}
+      {/* In-person signing of the offer letter: only where the stage sends it and nothing signed stands for it. */}
+      {may.record && state?.type === 'offer' && workflow?.offer?.offerLetter !== false && !earlyOffer?.matches ? (
         <Button variant="outline" onClick={() => onOpen({ type: 'accept' })}>
           Record acceptance
         </Button>

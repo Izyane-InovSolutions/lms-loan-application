@@ -5,7 +5,7 @@ import { sha256 } from './pdf.js'
 import { addEvent } from './applications.js'
 import { recordAudit } from './audit.js'
 import { sendStageDocumentsEmail } from './email.js'
-import { ensureOfferDocuments, mergeValuesFor, renderTemplate } from './offerDocuments.js'
+import { ensureOfferDocuments, mergeValuesFor, offerTermsOf, renderTemplate, termsMatch } from './offerDocuments.js'
 import { getPublishedTemplate, listDocumentKinds } from './templates.js'
 import { getWorkflowVersion } from './workflowVersions.js'
 import { isOfferDocument, stateById, stateDocuments } from '../../src/config/workflow.js'
@@ -73,6 +73,8 @@ const describe = (issued, rows) => {
     requiresSignature: isOfferDocument(meta.kind) || Boolean(meta.requiresSignature),
     status,
     done: status === 'received' || status === 'signed',
+    // The terms it showed when made (offerDocuments.js offerTermsOf), where kept.
+    terms: meta.terms || null,
     createdAt: issued.createdAt,
     sentAt: meta.sentAt || null,
     viewedAt: meta.viewedAt || null,
@@ -114,6 +116,13 @@ export const updateDocumentMeta = async (row, changes, db = null) => {
  * The required documents of `state` not yet signed or received, by name. `db` may be the
  * action's transaction, so the kinds (for names of documents never made) are passed in.
  */
+/**
+ * One of the documents of `kind` already done at an earlier stage, on the terms that hold
+ * now: it counts at this stage too, and isn't made or sent again.
+ */
+export const signedEarlier = (documents, kind, application, stateId) =>
+  documents.filter((document) => document.kind === kind && !document.offer && document.stage !== stateId && document.done && termsMatch({ terms: document.terms }, application)).at(-1) || null
+
 export const outstandingDocuments = async (db, application, state, kinds = [], definition = null) => {
   const required = stateDocuments(state, definition).filter((entry) => entry.required)
   if (!required.length) return []
@@ -121,6 +130,7 @@ export const outstandingDocuments = async (db, application, state, kinds = [], d
   const name = (kind) => kinds.find((entry) => entry.key === kind)?.label || kind
   return required
     .filter((entry) => !documents.some((document) => document.kind === entry.kind && (document.offer || document.stage === state.id) && document.done))
+    .filter((entry) => !signedEarlier(documents, entry.kind, application, state.id))
     .map((entry) => documents.find((document) => document.kind === entry.kind)?.label || name(entry.kind))
 }
 
@@ -164,6 +174,8 @@ const generate = async (db, application, state, entry, kind, values) => {
         sha256: sha256(bytes),
         signed: false,
         signatureSpots,
+        // The terms it shows, to compare with the approval when signing it accepts the offer.
+        terms: offerTermsOf(application),
       },
     })
     .returning()
@@ -207,6 +219,12 @@ const issue = async (applicationId, { origin = '', actor = null, req = null, res
     try {
       if (!kind) throw new Error('this document no longer exists in Settings → Documents')
       const current = await stageDocumentsOf(application.id)
+      // Already signed at an earlier stage on the terms that hold now: counts here, nothing to make or send.
+      if (!isOfferDocument(kind.key) && !current.some((document) => document.kind === kind.key && document.stage === state.id) && signedEarlier(current, kind.key, application, state.id)) continue
+      // Their own offer document (Settings → Documents: "This is our offer letter"), signed on
+      // the terms that hold now, stands for the offer letter: it isn't made or sent.
+      const ownOffer = kinds.find((candidate) => candidate.acceptsOffer)
+      if (isOfferDocument(kind.key) && ownOffer && current.some((document) => document.kind === ownOffer.key && document.done && termsMatch({ terms: document.terms }, application))) continue
       let found = current.find((document) => document.kind === kind.key && (document.offer || document.stage === state.id))
       if (!found && isOfferDocument(kind.key)) {
         // The offer documents are made on approval; this makes them if that didn't.

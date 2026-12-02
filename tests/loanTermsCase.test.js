@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { createMemoryKv, client, documentVerifier, draftPreparer, toDecision, emailCode, signedAcceptance } from './helpers.js'
+import { createMemoryKv, client, documentVerifier, draftPreparer, toDecision, emailCode, signedAcceptance, takeCase } from './helpers.js'
 
 const kv = createMemoryKv()
 vi.mock('../api/_lib/kv.js', () => ({ default: kv }))
@@ -61,6 +61,7 @@ describe('loan terms on the case', () => {
 
   it('refuses to save terms outside the terms stage', async () => {
     before = await submit('terms-before@example.com')
+    await takeCase(officer, before)
     const response = await act(officer, before, 'save_terms', { terms: validTerms })
     expect(response.status).toBe(409)
     expect(response.body.code).toBe('invalid_state')
