@@ -5,6 +5,7 @@ import { caseWorkflow, systemTransition } from './workflow.js'
 import { stageDocumentsOf, updateDocumentMeta } from './stageDocuments.js'
 import { listDocumentKinds } from './templates.js'
 import { offerTermsOf } from './offerDocuments.js'
+import { isOfferDocument } from '../../src/config/workflow.js'
 
 const { applications, applicationDocuments, consents } = schema
 
@@ -30,8 +31,8 @@ const sameTerms = (a, b) => a && b && a.amount === b.amount && a.tenure === b.te
  * `{ application, state, document, row, signedOn, approved, matches }`.
  */
 export const earlyOfferCheck = async (applicationId, db = null) => {
+  // Their own offer document, or the offer letter itself sent and signed at an earlier stage.
   const kind = (await listDocumentKinds()).find((entry) => entry.acceptsOffer)
-  if (!kind) return null
   db = db || (await getDb())
   const [application] = await db.select().from(applications).where(eq(applications.id, applicationId)).limit(1)
   if (!application || application.status !== 'approved') return null
@@ -39,7 +40,8 @@ export const earlyOfferCheck = async (applicationId, db = null) => {
   const { state } = await caseWorkflow(application)
   if (state?.type !== 'offer' || !state.offer?.onAccept) return null
 
-  const document = (await stageDocumentsOf(applicationId, db)).filter((entry) => entry.kind === kind.key && entry.done).at(-1)
+  const stands = (entry) => (kind && entry.kind === kind.key) || (isOfferDocument(entry.kind) && !entry.offer)
+  const document = (await stageDocumentsOf(applicationId, db)).filter((entry) => stands(entry) && entry.done).at(-1)
   if (!document) return null
   const [row] = await db.select().from(applicationDocuments).where(eq(applicationDocuments.id, document.id)).limit(1)
   const approved = offerTermsOf(application)

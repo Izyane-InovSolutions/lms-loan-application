@@ -474,11 +474,6 @@ export const validateWorkflow = (definition, { roles, documentKinds } = {}) => {
         }
       }
       if (state.type === 'offer' && phase !== 'decided') add(errors, `“${state.label}” must come right after an Approve action.`, state.id)
-      for (const entry of state.documents || []) {
-        if (needsApproval(entry.kind) && phase === 'review') {
-          add(errors, `“${state.label}”: the ${kindLabel(entry.kind).toLowerCase()} is made once the loan is approved, so it can only be sent from the offer or after it.`, state.id)
-        }
-      }
       if (state.askApplicant && phase !== 'review') add(errors, `“${state.label}”: the applicant can only be asked for more before the decision.`, state.id)
     }
   }

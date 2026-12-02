@@ -196,8 +196,8 @@ describe('documents in the workflow', () => {
     expect(errorsOf(withDocuments('declined', [{ kind: 'debit_order_mandate' }]))).toMatch(/is an end: it can’t send documents/)
   })
 
-  it('send the offer documents only once the loan is approved', () => {
-    expect(errorsOf(withDocuments('prescreening', [{ kind: 'loan_agreement' }]))).toMatch(/only be sent from the offer or after it/)
+  it('send any document at any stage, the offer letter and facility letter too', () => {
+    expect(errorsOf(withDocuments('prescreening', [{ kind: 'loan_agreement' }, { kind: 'offer_letter', required: true }]))).toBe('')
     expect(errorsOf(withDocuments('disbursement', [{ kind: 'loan_agreement', required: true }]))).toBe('')
   })
 

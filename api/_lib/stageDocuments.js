@@ -32,8 +32,15 @@ const { applications, applicationDocuments } = schema
 
 export const SIGNED_COPY_SOURCE = 'signed_copy'
 
-/** Where a kind's issued copy is kept: the offer documents keep their own slot, so the offer finds them. */
-export const slotFor = (kind) => (isOfferDocument(kind) ? `offer.${kind}` : `stage.${kind}`)
+/**
+ * Where a kind's issued copy is kept: the offer documents made for the offer keep their own
+ * slot, so the offer finds them; any document sent at another stage — the offer letter too —
+ * is an ordinary stage copy, signed there like the rest.
+ */
+export const slotFor = (kind, state = { type: 'offer' }) => (isOfferDocument(kind) && state?.type === 'offer' ? `offer.${kind}` : `stage.${kind}`)
+
+/** An issued copy made for the offer (signed by accepting it), not one sent at another stage. */
+const isOfferCopy = (row) => String(row.slot || '').startsWith('offer.')
 
 const rowsOf = (db, applicationId) =>
   db
@@ -49,9 +56,9 @@ const rowsOf = (db, applicationId) =>
 const issuedAmong = (rows) => {
   const latestOffer = {}
   for (const row of rows) {
-    if (row.source === 'system' && !row.meta?.signed && isOfferDocument(row.meta?.kind)) latestOffer[row.meta.kind] = row
+    if (row.source === 'system' && !row.meta?.signed && isOfferCopy(row)) latestOffer[row.meta?.kind] = row
   }
-  return rows.filter((row) => row.source === 'system' && !row.meta?.signed && row.meta?.kind && (isOfferDocument(row.meta.kind) ? latestOffer[row.meta.kind] === row : row.meta.stage))
+  return rows.filter((row) => row.source === 'system' && !row.meta?.signed && row.meta?.kind && (isOfferCopy(row) ? latestOffer[row.meta.kind] === row : row.meta.stage))
 }
 
 /** Where one issued document stands, from the rows around it. */
@@ -68,8 +75,8 @@ const describe = (issued, rows) => {
     stage: meta.stage || null,
     stageLabel: meta.stageLabel || null,
     required: Boolean(meta.required),
-    // The offer letter and agreement are signed by accepting the offer.
-    offer: isOfferDocument(meta.kind),
+    // The offer's own copy is signed by accepting the offer; one sent at another stage is signed there.
+    offer: isOfferCopy(issued),
     requiresSignature: isOfferDocument(meta.kind) || Boolean(meta.requiresSignature),
     status,
     done: status === 'received' || status === 'signed',
@@ -148,7 +155,7 @@ const generate = async (db, application, state, entry, kind, values) => {
   const template = await getPublishedTemplate(kind.key)
   const { bytes, signatureSpots } = await renderTemplate(template, values, { label: kind.label, signature: kind.requiresSignature })
   const filename = fileName(kind.label, application.reference)
-  const slot = slotFor(kind.key)
+  const slot = slotFor(kind.key, state)
   const stored = await putBlob(`applications/${application.id}/${slot}-${filename}`, Buffer.from(bytes), { contentType: 'application/pdf' })
   const [row] = await db
     .insert(applicationDocuments)
@@ -220,13 +227,15 @@ const issue = async (applicationId, { origin = '', actor = null, req = null, res
       if (!kind) throw new Error('this document no longer exists in Settings → Documents')
       const current = await stageDocumentsOf(application.id)
       // Already signed at an earlier stage on the terms that hold now: counts here, nothing to make or send.
-      if (!isOfferDocument(kind.key) && !current.some((document) => document.kind === kind.key && document.stage === state.id) && signedEarlier(current, kind.key, application, state.id)) continue
+      if (!current.some((document) => document.kind === kind.key && !document.offer && document.stage === state.id) && signedEarlier(current, kind.key, application, state.id)) continue
       // Their own offer document (Settings → Documents: "This is our offer letter"), signed on
       // the terms that hold now, stands for the offer letter: it isn't made or sent.
       const ownOffer = kinds.find((candidate) => candidate.acceptsOffer)
       if (isOfferDocument(kind.key) && ownOffer && current.some((document) => document.kind === ownOffer.key && document.done && termsMatch({ terms: document.terms }, application))) continue
-      let found = current.find((document) => document.kind === kind.key && (document.offer || document.stage === state.id))
-      if (!found && isOfferDocument(kind.key)) {
+      // The offer's own copy at the offer; anywhere else, this stage's copy.
+      const atOffer = state.type === 'offer' && isOfferDocument(kind.key)
+      let found = current.find((document) => document.kind === kind.key && (atOffer ? document.offer : !document.offer && document.stage === state.id))
+      if (!found && atOffer) {
         // The offer documents are made on approval; this makes them if that didn't.
         await ensureOfferDocuments(application.id)
         found = (await stageDocumentsOf(application.id)).find((document) => document.kind === kind.key)
