@@ -251,3 +251,22 @@ export const toDecision = async (send, { terms = null, verify } = {}) => {
   }
   await step('transition', { actionId: 'underwritten' })
 }
+
+/**
+ * `who` takes the case at its current stage, as the case page's "Take the case" does: a
+ * change at a stage is only for whoever holds the case there (workflow.js holdsCase).
+ */
+export const takeCase = async (who, id) => {
+  const { body } = await who.get(`/applications/${id}`)
+  const taken = await who.post(`/applications/${id}/actions`, { action: 'assign', version: body.application.version })
+  if (taken.status !== 200) throw new Error(`Couldn’t take ${id}: ${JSON.stringify(taken.body)}`)
+  return taken.body
+}
+
+/** A legal officer takes the legal checks at the case's stage (not the case itself). */
+export const takeLegalChecks = async (who, id) => {
+  const { body } = await who.get(`/applications/${id}`)
+  const taken = await who.post(`/applications/${id}/actions`, { action: 'take', version: body.application.version })
+  if (taken.status !== 200) throw new Error(`Couldn’t take the legal checks on ${id}: ${JSON.stringify(taken.body)}`)
+  return taken.body
+}

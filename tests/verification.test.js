@@ -125,6 +125,25 @@ describe('starting a draft', () => {
     expect((await kv.get('draft:start@example.com')).verified).toMatchObject({ channel: 'email', value: 'start@example.com' })
   })
 
+  it('carries on the draft already in progress for an address confirmed with the code, instead of asking again', async () => {
+    const email = 'again@example.com'
+    const first = await drafts.post('/draft', { ...personal(email), verificationTicket: await ticketFor({ channel: 'email', email }) })
+    expect(first.status, JSON.stringify(first.body)).toBe(200)
+    const before = await kv.get(`draft:${email}`)
+
+    // Without proof, or with a code to someone else, the draft isn't handed over.
+    expect((await drafts.post('/draft', personal(email))).body.code).toBe('draft_exists')
+    expect((await drafts.post('/draft', { ...personal(email), verificationTicket: await ticketFor({ channel: 'email', email: 'stranger@example.com' }) })).body.code).toBe('draft_exists')
+
+    // Confirmed with a code to that address: the same draft, with the answers on screen now.
+    const again = await drafts.post('/draft', { ...personal(email), currentStep: 2, verificationTicket: await ticketFor({ channel: 'email', email }) })
+    expect(again.status, JSON.stringify(again.body)).toBe(200)
+    expect(again.body.draftToken).toEqual(expect.any(String))
+    const after = await kv.get(`draft:${email}`)
+    expect(after.id).toBe(before.id)
+    expect(after.currentStep).toBe(2)
+  })
+
   it('takes a ticket for the phone on the form too', async () => {
     smsOn = true
     const ticket = await ticketFor({ channel: 'phone', phone: '955123456' })

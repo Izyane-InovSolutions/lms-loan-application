@@ -1,23 +1,25 @@
-import { OPEN_STATUSES } from '../../config/applications.js'
-
 /*
- * Whose case it is decides what this person sees, while it is being worked (before the
- * decision): its owner is whoever took it at this stage (a stage for given roles) or its
- * officer. Not taken: only taking (or assigning) it. Someone else's: who has it, and
- * reassigning for those who may. The owner's own work (withdrawing, asking the applicant,
- * moving it on, recommending) is the owner's alone. A colleague's decision (four eyes)
- * stays open to others, and once the case is decided ownership no longer gates anything.
+ * Whose case it is decides what this person sees at every stage until it closes, as the
+ * server decides (api/_lib/workflow.js holdsCase): its holder is whoever took it at this
+ * stage, or (at a stage that names no roles) its officer. Not taken: only taking (or
+ * assigning) it. Someone else's: who has it, and reassigning for those who may. Changing
+ * the case is the holder's alone; a colleague's decision (four eyes), notes and comments
+ * stay open to others. Administrators always may. A legal officer takes the legal checks
+ * rather than the case, and may verify once they have.
+ *
+ * `viewer`: { admin, legalOnly } about the person looking.
  */
-export const caseOwnership = (application, workflow, userId) => {
+export const caseOwnership = (application, workflow, userId, viewer = {}) => {
   const roleStage = Boolean(workflow?.state?.roles?.length)
-  const ownerId = roleStage ? application.stateAssignee : application.assignedOfficer
-  const gated = OPEN_STATUSES.includes(application.status) && workflow?.phase === 'review'
-  const mine = Boolean(ownerId) && ownerId === userId
+  const ownerId = application.stateAssignee || (roleStage ? null : application.assignedOfficer) || null
+  const gated = workflow?.state?.type !== 'final'
+  const legalHolder = application.checks?.legalHolder
+  const mine = (Boolean(ownerId) && ownerId === userId) || Boolean(viewer.legalOnly && legalHolder?.id === userId && legalHolder.state === application.state)
   return {
     mine,
     free: !ownerId,
     gated,
-    ownerMay: !gated || mine,
-    ownerName: !roleStage && application.assignedOfficerName ? application.assignedOfficerName : 'a colleague',
+    ownerMay: !gated || mine || Boolean(viewer.admin),
+    ownerName: ownerId && ownerId === application.assignedOfficer && application.assignedOfficerName ? application.assignedOfficerName : 'a colleague',
   }
 }

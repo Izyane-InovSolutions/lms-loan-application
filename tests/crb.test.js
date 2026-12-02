@@ -2,7 +2,7 @@
 import soap from 'soap'
 import http from 'node:http'
 import crypto from 'node:crypto'
-import { createMemoryKv, client } from './helpers.js'
+import { createMemoryKv, client, takeCase } from './helpers.js'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 
@@ -211,6 +211,8 @@ const submit = async (email, { nrc = '123456/78/9', crb = true, nationality, pas
     { authorization: `Bearer ${token}` }
   )
   expect(response.status, JSON.stringify(response.body)).toBe(200)
+  // The officer pulling reports holds the case (a change is only for whoever has taken it).
+  await takeCase(officer, response.body.id)
   return response.body.id
 }
 

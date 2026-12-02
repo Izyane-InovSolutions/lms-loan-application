@@ -105,6 +105,8 @@ describe('a legal officer', () => {
 
     // The legal officer verifies one document; the officer the rest, and approves.
     const [first, ...rest] = appraised.body.workflow.state.underwriting.documents
+    // They take the legal checks first (not the case: the officer keeps that).
+    await ok(act(legal, id, 'take'))
     await ok(documentVerifier(legal, id)(first.id))
     for (const document of rest) await ok(documentVerifier(officer, id)(document.id))
     await ok(act(officer, id, 'transition', { actionId: 'underwritten' }))
@@ -263,6 +265,7 @@ describe('a case on an older workflow version', () => {
     const open = (await legal.get(`/applications/${id}`)).body
     expect(open.workflow.readOnly).toBe(false)
     const document = open.documents.find((entry) => entry.source !== 'system')
+    await ok(act(legal, id, 'take'))
     await ok(documentVerifier(legal, id)(document.id))
   })
 })
@@ -328,9 +331,6 @@ describe('working a stage, against only seeing it', () => {
     const assignees = await ok(admin.get(`/applications/${id}/assignees`))
     expect(assignees.body.people.some((person) => person.id === legalId)).toBe(false)
     expect(assignees.body.people.some((person) => person.role === 'legal_officer')).toBe(false)
-    const take = await act(legal, id, 'take')
-    expect(take.status).toBe(403)
-    expect(take.body.code).toBe('forbidden')
     const assignSelf = await act(legal, id, 'assign', {})
     expect(assignSelf.status).toBe(403)
 
@@ -338,6 +338,12 @@ describe('working a stage, against only seeing it', () => {
     const open = await ok(legal.get(`/applications/${id}`))
     expect(open.body.workflow.readOnly).toBe(false)
     const [first] = open.body.workflow.state.underwriting.documents
+    // Not before taking the legal checks; taking them leaves the case with its officer.
+    expect((await documentVerifier(legal, id)(first.id)).body.code).toBe('not_taken')
+    const before = open.body.application
+    const take = await ok(act(legal, id, 'take'))
+    expect(take.body.application.stateAssignee).toBe(before.stateAssignee)
+    expect(take.body.application.assignedOfficer).toBe(before.assignedOfficer)
     await ok(documentVerifier(legal, id)(first.id))
   })
 })

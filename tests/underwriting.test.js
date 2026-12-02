@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { PDF, createMemoryKv, client, draftPreparer, emailCode } from './helpers.js'
+import { PDF, createMemoryKv, client, draftPreparer, emailCode, takeLegalChecks } from './helpers.js'
 
 const kv = createMemoryKv()
 vi.mock('../api/_lib/kv.js', () => ({ default: kv }))
@@ -44,6 +44,8 @@ const toUnderwriting = async (email, { collateral = null } = {}) => {
     const moved = await act(officer, id, action, extra)
     expect(moved.status, JSON.stringify(moved.body)).toBe(200)
   }
+  // The legal officer takes the legal checks at Underwriting (the officer keeps the case).
+  await takeLegalChecks(legal, id)
   return id
 }
 

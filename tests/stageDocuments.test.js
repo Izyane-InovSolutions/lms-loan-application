@@ -280,9 +280,10 @@ describe('a stage that sends documents', () => {
   it('lets the applicant sign one online, with the emailed code', async () => {
     const [mandate, facts] = (await customer.get(`/me/applications/${id}`)).body.stageDocuments
     await emailCode(kv, 'sign', email, '424242')
-    expect((await customer.post(`/me/applications/${id}/stage-documents/${mandate.id}/sign`, { agreed: true, code: '000000', signature: signature() })).body.code).toBe('invalid_code')
+    expect((await customer.post(`/me/applications/${id}/stage-documents/${mandate.id}/sign`, { agreed: false, signature: signature() })).body.code).toBe('agreement_required')
     expect((await customer.post(`/me/applications/${id}/stage-documents/${facts.id}/sign`, { agreed: true, code: '424242', signature: signature() })).status).toBe(409)
-    const signed = await customer.post(`/me/applications/${id}/stage-documents/${mandate.id}/sign`, { agreed: true, code: '424242', signature: signature('Ada T. Banda') })
+    // Signed in with an emailed code already: no second code to sign.
+    const signed = await customer.post(`/me/applications/${id}/stage-documents/${mandate.id}/sign`, { agreed: true, signature: signature('Ada T. Banda') })
     expect(signed.status, JSON.stringify(signed.body)).toBe(200)
 
     const body = await caseOf(id)

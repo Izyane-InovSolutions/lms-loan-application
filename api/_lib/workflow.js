@@ -8,10 +8,10 @@ import { getSetting } from './settings.js'
 import { getPublishedWorkflow, getWorkflowVersion } from './workflowVersions.js'
 import { OPEN_STATUSES, WITHDRAWABLE_STATUSES, requestableSlots } from '../../src/config/applications.js'
 import { crbApplies } from '../../src/config/applicantRules.js'
-import { ACTION_KINDS, PHASES, actionPermission, caseSubject, SYSTEM_FINAL_IDS, actionTarget, appliesTo, awaitsDocuments, forwardEdges, resolveState, stateById } from '../../src/config/workflow.js'
+import { ACTION_KINDS, PHASES, actionPermission, caseSubject, SYSTEM_FINAL_IDS, actionTarget, appliesTo, awaitsDocuments, forwardEdges, isOfferDocument, resolveState, stateById, stateDocuments } from '../../src/config/workflow.js'
 import { checkOtp } from './otp.js'
 import { signatureFor } from './signing.js'
-import { outstandingDocuments } from './stageDocuments.js'
+import { outstandingDocuments, stageDocumentsOf } from './stageDocuments.js'
 import { listDocumentKinds } from './templates.js'
 import { priceLoan, productFor } from '../../src/config/loanProducts.js'
 import { getCollateralCatalog, getProducts } from './products.js'
@@ -212,6 +212,37 @@ export const worksOnStage = (viewer, state, definition = null) => {
   if ((WORK_PERMISSIONS[state.work] || []).some(held)) return true
   if (held('legal.verify') && definition && !definition.states?.some((entry) => entry.work === 'underwriting') && (state.actions || []).some((action) => ['approve', 'recommend'].includes(action.kind))) return true
   return (state.actions || []).some((action) => held(actionPermission(action)))
+}
+
+/**
+ * Who holds a case at its stage: whoever took it there; at a stage that names no roles,
+ * failing that, the case's officer. Null when nobody does.
+ */
+export const caseHolder = (application, state) => application.stateAssignee || (state?.roles?.length ? null : application.assignedOfficer) || null
+
+/**
+ * Whether `viewer` may change the case at its current stage: they hold it there (took it,
+ * or were handed it). Administrators always; nobody on a closed case.
+ */
+export const holdsCase = (viewer, application, state) => {
+  if (viewer.role === 'admin') return true
+  if (!state || state.type === 'final') return false
+  if (caseHolder(application, state) === viewer.id) return true
+  // A legal officer takes the legal checks, not the case: theirs alongside its holder.
+  return legalOnly(viewer) && legalHolderOf(application) === viewer.id
+}
+
+/** Someone who verifies (legal.verify) without working cases: they take the legal checks, not the case. */
+export const legalOnly = (viewer) => Boolean(viewer.permissions?.includes('legal.verify')) && !viewer.permissions?.includes('cases.work')
+
+/** Who took the legal checks at the case's current stage, or null. */
+export const legalHolderOf = (application) => {
+  const holder = application.checks?.legalHolder
+  return holder?.state === application.state ? holder.id : null
+}
+
+export const requireHoldsCase = (viewer, application, state) => {
+  if (!holdsCase(viewer, application, state)) fail(403, 'Take the case first: only the person who has taken it at this stage can change it.', 'not_taken')
 }
 
 /**
@@ -488,6 +519,8 @@ const runTransition = async (tx, viewer, application, flow, state, action, input
   const { target, changes: entry } = entryChanges(flow, application, actionTarget(flow.definition, action, caseSubject(application))?.id || action.to, settings)
   result.handToLms = Boolean(target.handToLms)
   result.enteredOffer = target.type === 'offer'
+  // Starting the review (a claiming move) takes the case into the stage it enters, where they work it.
+  if (action.options?.claim && target.roles?.length && worksOn(viewer, target)) entry.stateAssignee = viewer.id
   return { changes: { ...changes, ...entry }, event, result, target }
 }
 
@@ -685,7 +718,7 @@ const UTILITY = {
 
   /** Someone takes a case, or a manager hands it to a colleague who can act at its stage. */
   async assign(tx, viewer, application, input, ctx) {
-    requireStatus(application, OPEN_STATUSES, 'This case is closed.')
+    if (ctx.state.type === 'final') fail(409, 'This case is closed.', 'invalid_state')
     const officerId = input.officerId || viewer.id
     // Taking it is anyone's who works cases; handing it to someone else is a manager's (cases.assign).
     requireCase(viewer, officerId === viewer.id ? 'cases.work' : 'cases.assign')
@@ -712,9 +745,19 @@ const UTILITY = {
 
   /** Takes the case from its state's queue: theirs to work in this state (and the case's officer, if it has none). */
   async take(tx, viewer, application, input, ctx) {
-    requireStatus(application, OPEN_STATUSES, 'This case is closed.')
+    if (ctx.state.type === 'final') fail(409, 'This case is closed.', 'invalid_state')
+    // A legal officer takes the legal checks here, leaving the case with whoever holds it.
+    if (legalOnly(viewer) && worksOnStage(viewer, ctx.state, ctx.flow.definition)) {
+      const holder = legalHolderOf(application)
+      if (holder && holder !== viewer.id) fail(409, 'Someone else has taken the legal checks here.', 'taken')
+      return {
+        changes: { checks: { ...(application.checks || {}), legalHolder: { id: viewer.id, state: application.state } } },
+        event: { type: 'assignment', message: `${viewer.name} took the legal checks (${stepName(ctx.state)})` },
+      }
+    }
     if (!worksOn(viewer, ctx.state)) fail(403, `Your role doesn’t work on “${stepName(ctx.state)}”.`, 'forbidden')
-    if (application.stateAssignee && application.stateAssignee !== viewer.id) fail(409, 'Someone else has taken this case here.', 'taken')
+    const holder = caseHolder(application, ctx.state)
+    if (holder && holder !== viewer.id) fail(409, 'Someone else has taken this case here.', 'taken')
     requireAssignmentRange(viewer, application)
     return {
       changes: { stateAssignee: viewer.id, assignedOfficer: application.assignedOfficer || viewer.id },
@@ -818,6 +861,38 @@ const UTILITY = {
     }
   },
 
+  /**
+   * Approves the offer at an offer stage that doesn't send the Offer letter, once every
+   * document it needs is done (one signed earlier on the same terms counts): on to where
+   * acceptance leads, as any acceptance.
+   */
+  async approve_offer(tx, viewer, application, input, ctx) {
+    requireCase(viewer, 'offers.record')
+    if (ctx.state.type !== 'offer') fail(409, 'There is no offer waiting here.', 'invalid_state')
+    const outstanding = await outstandingDocuments(tx, application, ctx.state, ctx.settings.documentKinds, ctx.flow.definition)
+    const approval = offerApproval(application, ctx.state, ctx.flow.definition, outstanding)
+    if (approval.expired) fail(409, 'This offer has expired.', 'offer_expired')
+    if (approval.offerLetter) fail(409, 'This stage sends the offer letter: the customer accepts it (or record their acceptance).', 'invalid_state')
+    if (outstanding.length) fail(409, `These documents must be signed or received first: ${outstanding.join(', ')}.`, 'documents_outstanding')
+    const signedNames = (await stageDocumentsOf(application.id, tx)).filter((document) => document.done).map((document) => document.label)
+    const { target, changes } = entryChanges(ctx.flow, application, ctx.state.offer.onAccept, ctx.settings)
+    await tx.insert(consents).values({
+      applicationId: application.id,
+      type: 'offer',
+      granted: true,
+      noticeVersion: `offer:K${application.approvedAmount ?? application.amount}x${application.approvedTenure ?? application.tenure}m:total K${application.totalRepayable}${signedNames.length ? `:signed ${signedNames.join(', ')}` : ''}`,
+      method: 'staff_approved',
+      capturedBy: viewer.id,
+      ip: null,
+    })
+    return {
+      changes: { ...changes, acceptedAt: new Date() },
+      event: { type: 'status', message: `Offer approved by ${viewer.name}${signedNames.length ? ` (signed: ${signedNames.join(', ')})` : ''}`, visibleToCustomer: true },
+      accepted: true,
+      handToLms: Boolean(target.handToLms),
+    }
+  },
+
   /** Withdraws the application at the customer's request (recorded by staff). */
   async withdraw(tx, viewer, application, input, ctx) {
     requireCase(viewer, 'offers.record')
@@ -870,6 +945,15 @@ const loadSettings = async () => ({
  * Returns { application, result } where result carries hints for the handler: approved,
  * accepted, handToLms, notify, consumeOtpFor, kind.
  */
+const HOLD_FREE = new Set(['assign', 'take', 'note'])
+
+/** Whether staff may approve the offer at `state` themselves, and what still holds it. */
+const offerApproval = (application, state, definition, outstanding) => {
+  const offerLetter = stateDocuments(state, definition).some((entry) => isOfferDocument(entry.kind))
+  const expired = Boolean(application.offerExpiresAt && new Date(application.offerExpiresAt) < new Date())
+  return { offerLetter, expired, outstanding, canApprove: !offerLetter && !expired && !outstanding.length }
+}
+
 export const applyAction = async (viewer, applicationId, input, context = {}) => {
   const settings = await loadSettings()
   const db = await getDb()
@@ -890,6 +974,15 @@ export const applyAction = async (viewer, applicationId, input, context = {}) =>
     if (input?.action !== 'note' && viewer.role !== 'customer' && heldForPartner(application) && !mayActOnHeldCase(viewer)) fail(409, heldReason(application), 'held_for_partner')
     const { flow, state } = await locate(application, tx)
     const ctx = { flow, state, settings }
+
+    // Changing a case means holding it at its stage. Not for taking or handing it on, a note,
+    // a move that takes it as it goes (claim), or the second approver's four-eyes decision.
+    // The agent who brought the case in may still withdraw it for the customer.
+    const agentWithdrawing = input?.action === 'withdraw' && application.sourcedBy === viewer.id
+    if (viewer.role !== 'customer' && !HOLD_FREE.has(input?.action) && !agentWithdrawing) {
+      const move = input?.action === 'transition' ? (state.actions || []).find((entry) => entry.id === input.actionId) : !UTILITY[input?.action] ? resolveLegacyAction(flow, state, application, input) : null
+      if (!(move?.options?.claim || move?.options?.fourEyes)) requireHoldsCase(viewer, application, state)
+    }
 
     let outcome
     if (UTILITY[input?.action]) {
@@ -1095,6 +1188,9 @@ export const workflowView = async (viewer, application, { recommendation = null 
         .map((entry) => [entry.work, entry.id === state.id ? 'current' : currentStretch.has(entry.id) ? 'ahead' : 'passed'])
     ),
     phase,
+    // At the offer: Approve (offerApproval) when the stage doesn't send the Offer letter — that
+    // one the customer accepts, online or in person — and every document it needs is done.
+    offer: state.type === 'offer' ? offerApproval(application, state, definition, outstanding) : null,
     worksHere: worksOn(viewer, state),
     // A case they may read but not change: at a stage their role doesn't work on.
     readOnly: viewer.role !== 'admin' && !worksOnStage(viewer, state, definition),

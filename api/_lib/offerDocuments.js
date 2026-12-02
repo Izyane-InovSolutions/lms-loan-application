@@ -138,6 +138,28 @@ const termsValues = (terms, { tenure }) => {
   }
 }
 
+/**
+ * The terms a document made now shows: the approved amount and tenure (the requested ones
+ * before approval) and the total repayable. Kept with each stage document, so a signed one
+ * can be held up against the approval (earlyOffer.js).
+ */
+export const offerTermsOf = (application) => ({
+  amount: Number(application.approvedAmount ?? application.amount),
+  tenure: Number(application.approvedTenure ?? application.tenure),
+  total: Math.round(Number(application.totalRepayable || 0) * 100) / 100,
+})
+
+/**
+ * Whether a document made with `meta` showed the terms that hold now. One made before terms
+ * were kept showed the requested amount and tenure, so it matches when those still hold.
+ */
+export const termsMatch = (meta, application) => {
+  const now = offerTermsOf(application)
+  const then = meta?.terms || { amount: Number(application.amount), tenure: Number(application.tenure), total: now.total }
+  // Amount and tenure: the total follows the loan terms, which may price it again at approval.
+  return then.amount === now.amount && then.tenure === now.tenure
+}
+
 /** Every merge field (src/config/templates.js) for one application. */
 export const mergeValuesFor = async (application) => {
   const db = await getDb()

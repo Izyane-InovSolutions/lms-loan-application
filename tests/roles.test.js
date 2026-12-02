@@ -43,6 +43,11 @@ const act = async (who, id, action, extra = {}) => {
 /** Takes a case on from Appraisal to the credit decision, every check ticked (by `checker`, who works the decision). */
 const readyForDecision = async (who, id, checker = who) => {
   await toDecision((action, extra) => act(who, id, action, extra), { verify: documentVerifier(who, id) })
+  // Someone else ticking the checks holds the case first: a manager hands it to them.
+  if (checker !== who) {
+    const checkerId = (await checker.get('/auth/me')).body.user.id
+    expect((await act(admin, id, 'assign', { officerId: checkerId })).status).toBe(200)
+  }
   for (const check of ['identity', 'documents', 'income']) {
     expect((await act(checker, id, 'check', { check, done: true, note: 'Original seen' })).status).toBe(200)
   }

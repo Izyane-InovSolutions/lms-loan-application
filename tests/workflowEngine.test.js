@@ -267,8 +267,12 @@ describe('a workflow published from the editor', () => {
 
     // Underwriting is the sales managers’; a return goes back a step.
     expect((await move(officer, id, 'approve', { rationale: 'Mine' })).status).toBe(403)
+    // Returning it is the holder's: they take it first.
+    expect((await move(salesManager, id, 'back', { rationale: 'Check the employer' })).body.code).toBe('not_taken')
+    expect((await act(salesManager, id, 'take')).status).toBe(200)
     expect((await move(salesManager, id, 'back', { rationale: 'Check the employer' })).status).toBe(200)
     expect(await consistent(id)).toMatchObject({ state: 'prescreening' })
+    expect((await act(officer, id, 'take')).status).toBe(200)
     await move(officer, id, 'underwrite', { verdict: 'approve', rationale: 'Employer confirmed' })
 
     const approved = await move(salesManager, id, 'approve', { rationale: 'Agreed' })
@@ -432,7 +436,8 @@ describe('a role named on a state never grants a permission it lacks', () => {
     const attempt = await move(clerk, id, 'approve', { rationale: 'Clerk approves' })
     expect(attempt.status).toBe(403)
     expect(await consistent(id)).toMatchObject({ state: 'underwriting', status: 'pending_approval' })
-    // What the role does allow, it can still do there.
+    // What the role does allow, it can still do there, once it has taken the case.
+    expect((await act(clerk, id, 'take')).status).toBe(200)
     expect((await move(clerk, id, 'back', { rationale: 'Check the employer' })).status).toBe(200)
   })
 

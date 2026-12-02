@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { PDF, createMemoryKv, client, draftPreparer, signaturePng } from './helpers.js'
+import { PDF, createMemoryKv, client, draftPreparer, signaturePng, takeCase, takeLegalChecks } from './helpers.js'
 
 const kv = createMemoryKv()
 vi.mock('../api/_lib/kv.js', () => ({ default: kv }))
@@ -43,6 +43,7 @@ describe('the legal officer', () => {
   })
 
   it('verifies a collateral item and records an issue with a document, on the timeline', async () => {
+    await takeLegalChecks(legal, caseId)
     const verified = await legal.post(`/applications/${caseId}/verifications`, { target: 'collateral', id: 0, status: 'verified' })
     expect(verified.status).toBe(200)
     expect(verified.body.application.verifications.collateral['0']).toMatchObject({ status: 'verified', byName: 'Mulenga Banda' })
@@ -133,6 +134,8 @@ describe('legal sign-off before approval', () => {
     expect(workflow.state.approvalHold).not.toMatch(/payslips/i)
     expect(workflow.actions.find((action) => action.kind === 'reject').blocked).toBeNull()
 
+    await takeCase(officer, pending.id)
+    await takeLegalChecks(legal, pending.id)
     await officer.put(`/applications/${pending.id}/valuations/0`, { valuer: 'Knight Frank', valuedOn: '2026-10-30', marketValue: 170000 })
     expect((await approve()).body.message).toMatch(/^Approval waits for legal sign-off/)
     // An open issue holds it too.

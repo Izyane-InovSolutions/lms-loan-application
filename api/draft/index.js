@@ -78,8 +78,10 @@ const formContact = (draft) => contactOf(draft.loanType, draft.loanType === 'bus
  * Redeems the applicant's ticket (api/_lib/verification.js) for the contact it confirmed,
  * which must be the form's email or phone. Returns { channel, value, at }, or null.
  */
-const verifiedBy = async (ticket, draft) => {
-  const entry = ticket ? await redeemTicket(ticket) : null
+const verifiedBy = async (ticket, draft) => verifiedFrom(ticket ? await redeemTicket(ticket) : null, draft)
+
+/** The same, from a ticket already redeemed (`entry`, or null). */
+const verifiedFrom = async (entry, draft) => {
   if (!entry || formContact(draft)[entry.channel] !== entry.value) return null
   // A customer lookup confirmed with the same code is kept with the draft (kyc/lookups.js).
   if (entry.kyc) draft.kyc = (await attachToDraft(draft.id, entry.kyc.reference, entry.kyc.contact)) || draft.kyc
@@ -121,9 +123,13 @@ export default async function handler(req, res) {
     // (otp/verify.js) or by the token already held for it — never handed to whoever
     // types the address, which would give them its answers and uploaded documents.
     const existing = await kv.get(`draft:${email}`)
+    // A code confirmed just now (the start screen's) proves the address as resuming does: a
+    // draft already in progress there is theirs to carry on, not a reason to ask again.
+    const ticketEntry = req.body?.verificationTicket ? await redeemTicket(req.body.verificationTicket) : null
     if (existing) {
       const held = tokenAuth ? await kv.get(`draft:${tokenAuth.email}`) : null
-      if (!held?.id || held.id !== existing.id) return draftExists(res)
+      const confirmedOwner = ticketEntry && formContact(existing)[ticketEntry.channel] === ticketEntry.value
+      if ((!held?.id || held.id !== existing.id) && !confirmedOwner) return draftExists(res)
     }
     const draft = await prepare(req, {
       ...(existing || { documents: {} }),
@@ -133,7 +139,7 @@ export default async function handler(req, res) {
     // Started in their own name: confirmed with a code first, unless an agent is filling it in
     // with the customer (who confirms at submission), or the draft was already confirmed.
     if (!draft.verified) {
-      const verified = await verifiedBy(req.body?.verificationTicket, draft)
+      const verified = await verifiedFrom(ticketEntry, draft)
       if (verified) draft.verified = verified
       else if (!draft.attribution?.startedByStaff && (await verificationRequired())) return verificationRequiredResponse(res)
     }

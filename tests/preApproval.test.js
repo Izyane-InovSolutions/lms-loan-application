@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { createMemoryKv, client, draftPreparer } from './helpers.js'
+import { createMemoryKv, client, draftPreparer, takeCase } from './helpers.js'
 
 /*
  * Pre-approved loans for MoU partners' employees (src/config/partners.js): the partner's
@@ -212,6 +212,7 @@ describe('the pre-approval route', () => {
   })
 
   it('lets an officer issue the offer straight away, within the pre-approved limit', async () => {
+    await takeCase(officer, caseId)
     const detail = (await officer.get(`/applications/${caseId}`)).body
     expect(detail.workflow.preApproval).toMatchObject({ stage: 'issue', maxAmount: 20000 })
     expect(detail.workflow.preApproval.issueBlocked).toBeNull()
@@ -338,6 +339,7 @@ describe('the pre-approval route', () => {
     const id = await submit()
     await partnerUser.post(`/partner/requests/${id}`, { decision: 'confirm', version: (await row(id)).version })
     await (await getDb()).update(schema.applications).set({ sourcedBy: await userId(manager) }).where(eq(schema.applications.id, id))
+    await takeCase(manager, id)
     const response = await manager.post(`/applications/${id}/actions`, { action: 'issue_offer', version: (await row(id)).version })
     expect(response.status).toBe(403)
     expect(response.body.code).toBe('four_eyes')

@@ -6,7 +6,6 @@ import { putBlob } from '../_lib/blob.js'
 import { readSingleUpload } from '../_lib/upload.js'
 import { afterResponse } from '../_lib/after.js'
 import { addEvent, findVisibleApplication } from '../_lib/applications.js'
-import { checkOtp, consumeOtp } from '../_lib/otp.js'
 import { parseSignature, signStageDocument } from '../_lib/signing.js'
 import { creditStaffIds, notifyUsers } from '../_lib/notify.js'
 import { SIGNED_COPY_SOURCE, findStageDocument, issueStageDocuments, slotFor, updateDocumentMeta } from '../_lib/stageDocuments.js'
@@ -55,13 +54,8 @@ const signDocument = async (req, res, { params }) => {
   if (!document.requiresSignature) fail(409, 'This document doesn’t need your signature.', 'invalid_state')
   if (req.body?.agreed !== true) fail(400, `Confirm that you have read the ${document.label.toLowerCase()}.`, 'agreement_required')
   const signature = parseSignature(req.body?.signature)
-  const code = text(req.body?.code, 12)
-  if (!code) fail(400, 'Enter the code we emailed you.', 'code_required')
-  const otpError = await checkOtp({ email: application.applicantEmail, code, purpose: 'sign', req })
-  if (otpError) fail(otpError.status, otpError.message, 'invalid_code')
-
+  // No second code: the customer signed in with one emailed to them (signing.js records it).
   const signed = await signStageDocument({ application, original: row, signature, req })
-  await consumeOtp('sign', application.applicantEmail)
   const db = await getDb()
   await addEvent(db, { applicationId: application.id, actor: viewer, type: 'document', message: `${document.label} signed by ${signed.signerName}`, visibleToCustomer: true })
   await recordAudit({ req, actor: viewer, action: 'application.document_signed', entityType: 'application', entityId: application.id, detail: { reference: application.reference, kind: document.kind, signature: signed.id } })

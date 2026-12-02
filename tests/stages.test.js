@@ -105,7 +105,8 @@ describe('a case going through the stages', () => {
     await tick(officer, id, ['documents'])
     expect((await act(officer, id, 'complete_stage', { stage: 'document_check', note: 'All present' })).status).toBe(200)
 
-    // Field verification is for loan officers only (admins can always act).
+    // Field verification is for loan officers only (admins can always act); the officer takes it there.
+    expect((await act(officer, id, 'take')).status).toBe(200)
     await tick(officer, id, ['site_visit'])
     // A sales manager who hasn't worked the case doesn't even see it there (stageVisibility.test.js).
     expect((await act(salesManager, id, 'complete_stage', { stage: 'field_verification' })).status).toBe(404)
@@ -148,6 +149,7 @@ describe('a case going through the stages', () => {
     await appraise(officer, other)
     await tick(officer, other, ['documents', 'site_visit'])
     await act(officer, other, 'complete_stage', { stage: 'document_check' })
+    await act(officer, other, 'take')
     await act(officer, other, 'complete_stage', { stage: 'field_verification' })
     const reopened = await act(officer, other, 'reopen_stage', { stage: 'document_check', reason: 'Payslip was for the wrong month' })
     expect(reopened.status).toBe(200)

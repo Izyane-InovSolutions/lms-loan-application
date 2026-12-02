@@ -36,6 +36,8 @@ import { collateralItems, itemLabel } from '../../src/config/collateral.js'
 import { LEGAL_CHECKS, LEGAL_ROLES, LEGAL_SLOT_PATTERN, VALUATION_METHODS, legalDocumentsOf, requiredDocumentsFor } from '../../src/config/underwriting.js'
 import { ensureOfferDocuments } from '../_lib/offerDocuments.js'
 import { issueStageDocuments } from '../_lib/stageDocuments.js'
+import { isOfferDocument, stateDocuments } from '../../src/config/workflow.js'
+import { acceptThroughEarlyOffer } from '../_lib/earlyOffer.js'
 import { assertNotHeld } from '../_lib/preApproval.js'
 import { FACTS, evaluateRules, flattenPolicies, rulesToPolicies, validatePolicies } from '../../src/config/creditRules.js'
 
@@ -94,6 +96,37 @@ const setCondition = async (req, res, { params }) => {
     await addEvent(db, { applicationId: application.id, actor: viewer, type: 'lms', message: 'Every condition is met: booking the loan in the LMS' })
     await handToLms(updated, viewer)
   }
+  return loadCase(application.id, viewer)
+}
+
+/**
+ * When a case is at the offer and the customer already signed the document that accepts it
+ * (earlyOffer.js), accepts it now, then does what any acceptance does: the audit entry,
+ * staff told, the next state's documents and the LMS hand-off. `sendDocuments: false` when
+ * the caller sends them anyway. Returns true when the offer was accepted.
+ */
+export const acceptEarlyOffer = async (req, applicationId, { sendDocuments = true, actor = null } = {}) => {
+  const accepted = await acceptThroughEarlyOffer(applicationId)
+  if (!accepted) return false
+  const { application } = accepted
+  await recordAudit({ req, actor, action: 'application.offer_accepted', entityType: 'application', entityId: application.id, detail: { reference: application.reference, through: accepted.document.label } })
+  afterResponse('staff notifications', async () =>
+    notifyUsers(followerIds(application).length ? followerIds(application) : await creditStaffIds({ branchId: application.branchId }), { type: 'offer_accepted', title: `${application.reference}: offer accepted`, body: `The customer signed the ${accepted.document.label}. Ready for payout.`, applicationId: application.id }, { origin: appOrigin(req) })
+  )
+  if (sendDocuments) sendStageDocuments(req, application)
+  if (accepted.target.handToLms) await handToLms(application)
+  return true
+}
+
+/**
+ * Staff accept the offer from the customer's signed early offer document (the Loan Offer),
+ * where it wasn't accepted on its own: the case was already waiting when it became possible.
+ */
+const acceptFromSignedOffer = async (req, res, { params }) => {
+  const viewer = await requireUser(req)
+  requirePermission(viewer, 'offers.record', 'Your role can’t record acceptances.')
+  const application = await findVisibleApplication(viewer, params.id, { change: true })
+  if (!(await acceptEarlyOffer(req, application.id, { actor: viewer }))) fail(409, 'There is no signed offer on these terms to accept from.', 'invalid_state')
   return loadCase(application.id, viewer)
 }
 
@@ -163,7 +196,8 @@ const act = async (req, res, { params }) => {
   const body = req.body || {}
   const handing = body.action === 'assign' && Boolean(body.officerId) && body.officerId !== viewer.id
   const utility = ['withdraw', 'record_acceptance', 'note'].includes(body.action) || handing
-  const application = await findVisibleApplication(viewer, params.id, { change: !utility })
+  // Holding the case is checked per action, in the engine (workflow.js applyAction).
+  const application = await findVisibleApplication(viewer, params.id, { change: !utility, hold: false })
   const input = { ...(req.body || {}) }
   const { requireSignature } = await getSetting('offers')
   // The customer's emailed code is checked once, here, where the caller's address is known
@@ -289,7 +323,7 @@ const verify = async (req, res, { params }) => {
  */
 const commentOnVerification = async (req, res, { params }) => {
   const viewer = await requireUser(req, { anyPermission: ['legal.verify', 'cases.work'] })
-  const application = await findVisibleApplication(viewer, params.id, { change: true })
+  const application = await findVisibleApplication(viewer, params.id, { change: true, hold: false })
   const message = text(req.body?.text, 1000)
   if (message.length < 2) fail(400, 'Write the comment first.', 'invalid_input')
   const db = await getDb()
@@ -593,7 +627,9 @@ const expectedOf = (slot) => (slot?.docType === 'custom' ? { label: slot.label, 
 /** Staff add a document to a case (collected in person, or a better copy). Naming its slot replaces the earlier copy. */
 const addStaffDocument = async (req, res, { params }) => {
   const viewer = await requireUser(req, { permission: 'applications.note' })
-  const application = await findVisibleApplication(viewer, params.id)
+  // Adding a document changes the case: the holder's, or the agent who brought it in (for the customer).
+  const seen = await findVisibleApplication(viewer, params.id)
+  const application = seen.sourcedBy === viewer.id ? seen : await findVisibleApplication(viewer, params.id, { change: true })
   const { fields, file } = await readSingleUpload(req)
   const slot = await uploadSlot(application, text(fields.slot, 60))
   const label = slot?.label || text(fields.label, 120) || file.filename
@@ -821,19 +857,18 @@ const acceptOffer = async (req, res, { params }) => {
   const application = await findVisibleApplication(viewer, params.id)
   const { state } = await caseWorkflow(application)
   if (state.type !== 'offer' || application.status !== 'approved') fail(409, 'There is no offer waiting for you on this application.', 'invalid_state')
+  // Where the offer stage doesn't send the offer letter, staff approve it: nothing for the customer to accept.
+  if (!stateDocuments(state, (await caseWorkflow(application)).flow.definition).some((entry) => isOfferDocument(entry.kind))) fail(409, 'We’re finalising your offer: there’s nothing for you to accept here.', 'invalid_state')
   if (application.offerExpiresAt && new Date(application.offerExpiresAt) < new Date()) fail(409, 'This offer has expired. You are welcome to apply again.', 'offer_expired')
 
-  // With signing on: they have read the documents, signed, and entered the code we emailed.
+  // With signing on: they have read the documents and signed. No second code: they signed
+  // in with one emailed to them, which the signature record says.
   const { requireSignature } = await getSetting('offers')
   let signed = null
   if (requireSignature) {
     if (req.body?.agreed !== true) fail(400, 'Confirm that you have read the offer letter.', 'agreement_required')
     const signature = parseSignature(req.body?.signature)
-    const code = text(req.body?.code, 12)
-    if (!code) fail(400, 'Enter the code we emailed you.', 'code_required')
-    const otpError = await checkOtp({ email: application.applicantEmail, code, purpose: 'sign', req })
-    if (otpError) fail(otpError.status, otpError.message, 'invalid_code')
-    signed = await signOfferDocuments({ application, signature, req })
+    signed = await signOfferDocuments({ application, signature, req, confirmedBy: 'sign_in' })
   }
 
   const db = await getDb()
@@ -862,7 +897,6 @@ const acceptOffer = async (req, res, { params }) => {
     await discardSignature(signed)
     throw error
   }
-  if (signed) await consumeOtp('sign', application.applicantEmail)
   await recordAudit({ req, actor: viewer, action: 'application.offer_accepted', entityType: 'application', entityId: application.id, detail: { reference: application.reference, signature: signed?.id ?? null } })
   afterResponse('staff notifications', async () =>
     notifyUsers(followerIds(application).length ? followerIds(application) : await creditStaffIds({ branchId: application.branchId }), { type: 'offer_accepted', title: `${application.reference}: offer accepted`, body: 'Ready for payout.', applicationId: application.id }, { origin: appOrigin(req) })
@@ -1059,6 +1093,7 @@ const previewFacts = async (req, res, { params }) => {
 }
 
 export const workflowRoutes = [
+  ['POST', '/applications/:id/offer/accept-signed', acceptFromSignedOffer],
   ['POST', '/applications/:id/actions', act],
   ['POST', '/applications/:id/documents', addStaffDocument],
   ['POST', '/applications/:id/verifications', verify],

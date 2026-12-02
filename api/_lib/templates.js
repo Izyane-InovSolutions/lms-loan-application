@@ -25,7 +25,7 @@ const BUILT_IN_KINDS = TEMPLATE_KIND_KEYS.map((key) => ({ key, ...TEMPLATE_KINDS
 /** Every document kind, built-in first. Retired kinds only with `includeRetired` (their documents keep their names). */
 export const listDocumentKinds = async ({ includeRetired = false } = {}) => {
   const { kinds = [] } = await getSetting('documents')
-  const custom = kinds.map((kind) => ({ key: kind.key, label: kind.label, description: kind.description || '', requiresSignature: Boolean(kind.requiresSignature), builtIn: false, retired: Boolean(kind.retired) }))
+  const custom = kinds.map((kind) => ({ key: kind.key, label: kind.label, description: kind.description || '', requiresSignature: Boolean(kind.requiresSignature), acceptsOffer: Boolean(kind.acceptsOffer), builtIn: false, retired: Boolean(kind.retired) }))
   return [...BUILT_IN_KINDS, ...custom].filter((kind) => includeRetired || !kind.retired)
 }
 
@@ -61,8 +61,11 @@ export const validateDocumentKinds = async (value) => {
     const base = key
     for (let n = 2; keys.has(key); n += 1) key = `${base.slice(0, 36)}_${n}`
     keys.add(key)
-    kinds.push({ key, label, description: text(entry?.description, 200), requiresSignature: Boolean(entry?.requiresSignature), retired: Boolean(entry?.retired) })
+    const requiresSignature = Boolean(entry?.requiresSignature)
+    // Signing it accepts the offer (earlyOffer.js): only a document that is signed.
+    kinds.push({ key, label, description: text(entry?.description, 200), requiresSignature, acceptsOffer: requiresSignature && Boolean(entry?.acceptsOffer), retired: Boolean(entry?.retired) })
   }
+  if (kinds.filter((kind) => kind.acceptsOffer).length > 1) throw new Error('Only one document can accept the offer when signed.')
   for (const old of stored) {
     if (!kinds.some((kind) => kind.key === old.key)) throw new Error(`“${old.label}” can’t be deleted once added. Retire it instead.`)
   }

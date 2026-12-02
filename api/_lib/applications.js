@@ -2,7 +2,8 @@ import { and, eq, or, sql } from 'drizzle-orm'
 import { getDb, schema } from './db/client.js'
 import { fail } from './http.js'
 import { branchCondition, stageCondition } from './visibility.js'
-import { caseWorkflow, worksOnStage } from './workflow.js'
+import { caseWorkflow, requireHoldsCase, worksOnStage } from './workflow.js'
+import { heldForPartner, mayActOnHeldCase } from '../../src/config/partners.js'
 
 const { applications, applicationEvents, users } = schema
 
@@ -55,7 +56,7 @@ export const scopeFor = async (viewer) => {
  * With `change`, for anything that changes the case: a 403 unless their role works on the
  * stage it is at (a case they only worked on before is theirs to read, not to change).
  */
-export const findVisibleApplication = async (viewer, id, { change = false } = {}) => {
+export const findVisibleApplication = async (viewer, id, { change = false, hold = change } = {}) => {
   if (!/^[0-9a-f-]{36}$/i.test(String(id))) fail(404, 'Application not found.', 'not_found')
   const db = await getDb()
   const scope = await scopeFor(viewer)
@@ -68,6 +69,9 @@ export const findVisibleApplication = async (viewer, id, { change = false } = {}
   if (change && viewer.role !== 'admin' && viewer.role !== 'customer') {
     const { flow, state } = await caseWorkflow(row)
     if (!worksOnStage(viewer, state, flow.definition)) fail(403, 'This case is at a stage your role doesn’t work on.', 'read_only')
+    // And holding it there (workflow.js): taken, or handed to them. `hold: false` for a comment.
+    // A case held for its partner says so itself (preApproval.js assertNotHeld), before this.
+    if (hold && !(heldForPartner(row) && !mayActOnHeldCase(viewer))) requireHoldsCase(viewer, row, state)
   }
   return row
 }

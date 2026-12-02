@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { createMemoryKv, client, draftPreparer } from './helpers.js'
+import { createMemoryKv, client, draftPreparer, takeCase } from './helpers.js'
 
 const kv = createMemoryKv()
 vi.mock('../api/_lib/kv.js', () => ({ default: kv }))
@@ -56,6 +56,7 @@ describe('figures the rules can’t check', () => {
 
   it('say why in plain words instead of "not known"', async () => {
     id = await submitUnread('unread-payslip@example.com')
+    await takeCase(officer, id)
     const body = await caseOf(id)
     const dti = ruleFor(body, 'debt_to_income')
     expect(dti.state).toBe('not_evaluated')
