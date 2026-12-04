@@ -1,0 +1,1857 @@
+{
+ "key": "compat-vectors-key",
+ "passwordHashes": [
+  {
+   "password": "correct horse battery staple",
+   "salt": "1f262d343b424950575e656c737a8188",
+   "stored": "1f262d343b424950575e656c737a8188:44adc9359645952659d29d4f75ca237a010686c5424233479228db6b0e45bb102db640d593785e0b6ff55e79c306dc7309a47856d705b36834cc185ce58f709f"
+  },
+  {
+   "password": "Zambia-2026!Lusaka",
+   "salt": "3e454c535a61686f767d848b9299a0a7",
+   "stored": "3e454c535a61686f767d848b9299a0a7:469f64b1708c38df867e955a2d7c43b224fc48092411835539cbd40812283c7f44b0e30d650d65d08272e5a15aee0c67ecb198de128d21560b6d35f77aee3ecd"
+  },
+  {
+   "password": "pässwörd-ünïcödé",
+   "salt": "5d646b727980878e959ca3aab1b8bfc6",
+   "stored": "5d646b727980878e959ca3aab1b8bfc6:8f7e2b92cde4ad3bb08eae9a9a8a6a3c4cd39bb0f7bd7ee5c265233cc0218f89779a5bf4310e6338f0a6f876de49a6a508aebce9ea00a701d5adb1c5e42c24e8"
+  },
+  {
+   "password": "emoji 😀 password ok",
+   "salt": "7c838a91989fa6adb4bbc2c9d0d7dee5",
+   "stored": "7c838a91989fa6adb4bbc2c9d0d7dee5:35d38bc6362cf536de7808a4257d0ce9fdb0888ef9012b4336245fc4495df0f388cfd895810c3765f75597136b7d3dd5d05ae28d0c379566b06f13e19e9e855b"
+  },
+  {
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "9ba2a9b0b7bec5ccd3dae1e8eff6fd04",
+   "stored": "9ba2a9b0b7bec5ccd3dae1e8eff6fd04:0aa164a27dbf3c8618647a0a468a11b20a545ccd637339bb8531e630c775cbda594466e2a734a2c4c32aa4ae8856863e6f764e9914895e8641a8503fe6836bcf"
+  },
+  {
+   "password": "  spaces  around  ",
+   "salt": "bac1c8cfd6dde4ebf2f900070e151c23",
+   "stored": "bac1c8cfd6dde4ebf2f900070e151c23:82d76fcbc0c289dd92649c956242c565764f17d656e7736964e2cf6c5fe203be22077113523bd9e5f15dcce62d010d9b8071b237a0a3ab5c47c9d1d2cbd999c9"
+  }
+ ],
+ "passwordValidation": [
+  {
+   "input": "aaaaaaaaaaa",
+   "result": {
+    "error": "Use a password between 12 and 128 characters.",
+    "code": "weak_password",
+    "status": 400
+   }
+  },
+  {
+   "input": "aaaaaaaaaaaa",
+   "result": {
+    "ok": "valid"
+   }
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "result": {
+    "ok": "valid"
+   }
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "result": {
+    "error": "Use a password between 12 and 128 characters.",
+    "code": "weak_password",
+    "status": 400
+   }
+  },
+  {
+   "input": "aaaaaaaaaa😀",
+   "result": {
+    "ok": "valid"
+   }
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀",
+   "result": {
+    "error": "Use a password between 12 and 128 characters.",
+    "code": "weak_password",
+    "status": 400
+   }
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀",
+   "result": {
+    "ok": "valid"
+   }
+  },
+  {
+   "input": "",
+   "result": {
+    "error": "Use a password between 12 and 128 characters.",
+    "code": "weak_password",
+    "status": 400
+   }
+  },
+  {
+   "input": 12345678901234,
+   "result": {
+    "error": "Use a password between 12 and 128 characters.",
+    "code": "weak_password",
+    "status": 400
+   }
+  },
+  {
+   "input": null,
+   "result": {
+    "error": "Use a password between 12 and 128 characters.",
+    "code": "weak_password",
+    "status": 400
+   }
+  }
+ ],
+ "passwordVerify": [
+  {
+   "password": "correct horse battery staple",
+   "stored": "1f262d343b424950575e656c737a8188:44adc9359645952659d29d4f75ca237a010686c5424233479228db6b0e45bb102db640d593785e0b6ff55e79c306dc7309a47856d705b36834cc185ce58f709f",
+   "result": {
+    "ok": true
+   }
+  },
+  {
+   "password": "wrong password here",
+   "stored": "1f262d343b424950575e656c737a8188:44adc9359645952659d29d4f75ca237a010686c5424233479228db6b0e45bb102db640d593785e0b6ff55e79c306dc7309a47856d705b36834cc185ce58f709f",
+   "result": {
+    "ok": false
+   }
+  },
+  {
+   "password": "correct horse battery staple",
+   "stored": "1f262d343b424950575e656c737a8188:44adc9359645952659d29d4f75ca237a010686c5424233479228db6b0e45bb102db640d593785e0b6ff55e79c306dc7309a47856d705b36834cc185ce58f709f:extra",
+   "result": {
+    "ok": true
+   }
+  },
+  {
+   "password": "correct horse battery staple",
+   "stored": "1f262d343b424950575e656c737a8188:44ADC9359645952659D29D4F75CA237A010686C5424233479228DB6B0E45BB102DB640D593785E0B6FF55E79C306DC7309A47856D705B36834CC185CE58F709F",
+   "result": {
+    "ok": true
+   }
+  },
+  {
+   "password": "correct horse battery staple",
+   "stored": "1f262d343b424950575e656c737a8188:44adc9359645952659d29d4f75ca237a010686c5424233479228db6b0e45bb10",
+   "result": {
+    "ok": true
+   }
+  },
+  {
+   "password": "correct horse battery staple",
+   "stored": "1f262d343b424950575e656c737a8188:44adc9359645952659d29d4f75ca237a010686c5424233479228db6b0e45bb1",
+   "result": {
+    "ok": true
+   }
+  },
+  {
+   "password": "correct horse battery staple",
+   "stored": "1f262d343b424950575e656c737a8188:44adc93596zz952659d29d4f75ca237a010686c5424233479228db6b0e45bb102db640d593785e0b6ff55e79c306dc7309a47856d705b36834cc185ce58f709f",
+   "result": {
+    "ok": true
+   }
+  },
+  {
+   "password": "correct horse battery staple",
+   "stored": "1f262d343b424950575e656c737a8188:zz",
+   "result": {
+    "ok": true
+   }
+  },
+  {
+   "password": "correct horse battery staple",
+   "stored": "nocolon",
+   "result": {
+    "ok": false
+   }
+  },
+  {
+   "password": "correct horse battery staple",
+   "stored": ":44adc9359645952659d29d4f75ca237a010686c5424233479228db6b0e45bb102db640d593785e0b6ff55e79c306dc7309a47856d705b36834cc185ce58f709f",
+   "result": {
+    "ok": false
+   }
+  },
+  {
+   "password": "correct horse battery staple",
+   "stored": "1f262d343b424950575e656c737a8188:",
+   "result": {
+    "ok": false
+   }
+  },
+  {
+   "password": "correct horse battery staple",
+   "stored": "",
+   "result": {
+    "ok": false
+   }
+  },
+  {
+   "password": "correct horse battery staple",
+   "stored": null,
+   "result": {
+    "ok": false
+   }
+  },
+  {
+   "password": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "stored": "1f262d343b424950575e656c737a8188:44adc9359645952659d29d4f75ca237a010686c5424233479228db6b0e45bb102db640d593785e0b6ff55e79c306dc7309a47856d705b36834cc185ce58f709f",
+   "result": {
+    "ok": false
+   }
+  },
+  {
+   "password": 42,
+   "stored": "1f262d343b424950575e656c737a8188:44adc9359645952659d29d4f75ca237a010686c5424233479228db6b0e45bb102db640d593785e0b6ff55e79c306dc7309a47856d705b36834cc185ce58f709f",
+   "result": {
+    "ok": false
+   }
+  }
+ ],
+ "newTokens": [
+  {
+   "bytes": "1f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8",
+   "token": "HyYtNDtCSVBXXmVsc3qBiI-WnaSrsrnAx87V3OPq8fg"
+  },
+  {
+   "bytes": "3e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb02091017",
+   "token": "PkVMU1phaG92fYSLkpmgp661vMPK0djf5u30-wIJEBc"
+  },
+  {
+   "bytes": "464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f",
+   "token": "Rk1UW2JpcHd-hYyTmqGor7a9xMvS2eDn7vX8AwoRGB8"
+  }
+ ],
+ "generateTokens": [
+  {
+   "bytes": "5d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe",
+   "token": "5d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe"
+  },
+  {
+   "bytes": "7c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d",
+   "token": "7c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d"
+  }
+ ],
+ "hashToken": [
+  {
+   "input": "",
+   "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "input": "abc",
+   "hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+  },
+  {
+   "input": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc",
+   "hash": "dc4bf80c77473d130fa0de86ba4018fe98bb214005e6a5891d12ba91446f9e81"
+  },
+  {
+   "input": "ünïcödé 😀",
+   "hash": "b67b067cbbd0d8254fb17eb846d3a2f6fc6890c80b44a79f668272c0739ef423"
+  },
+  {
+   "input": "lone \ud83d surrogate",
+   "hash": "dc12673580894e234a7f878d6c2c065ca6a14fe3833c4545417dacb2e196fe2c"
+  },
+  {
+   "input": 12345,
+   "hash": "5994471abb01112afcc18159f6cc74b4f511b99806da59b3caf5a9c173cacfc5"
+  }
+ ],
+ "normalizeEmail": [
+  {
+   "input": " A@B.CO ",
+   "result": "a@b.co"
+  },
+  {
+   "input": "a@b",
+   "result": null
+  },
+  {
+   "input": "a b@c.co",
+   "result": null
+  },
+  {
+   "input": "x@y.z\n",
+   "result": "x@y.z"
+  },
+  {
+   "input": "﻿user@site.org",
+   "result": "user@site.org"
+  },
+  {
+   "input": "a@b.c",
+   "result": "a@b.c"
+  },
+  {
+   "input": [
+    "list@x.co"
+   ],
+   "result": "list@x.co"
+  },
+  {
+   "input": null,
+   "result": null
+  },
+  {
+   "input": "",
+   "result": null
+  },
+  {
+   "input": "İSTANBUL@x.co",
+   "result": "i̇stanbul@x.co"
+  },
+  {
+   "input": "a b@c.co",
+   "result": null
+  }
+ ],
+ "otpCodeSamples": [
+  "291746",
+  "603896",
+  "644161",
+  "136592",
+  "518997"
+ ],
+ "referralSamples": [
+  "AS8RWGAU",
+  "DYPN5V6N",
+  "VWQHKFYN",
+  "L775DVDL",
+  "2442N7UD"
+ ],
+ "encrypt": [
+  {
+   "plain": "s3cret",
+   "iv": "Nj1ES1JZYGdudXyD",
+   "stored": "enc:v1:Nj1ES1JZYGdudXyD:09QzU0zTydXrSjZhjxeW1Q==:OY3WQ257"
+  },
+  {
+   "plain": "pässwörd 😀",
+   "iv": "VVxjanF4f4aNlJui",
+   "stored": "enc:v1:VVxjanF4f4aNlJui:VhC3HqygxKnUa39JsnHvmg==:nP4oHg1CvyyRJTyTFyr5"
+  },
+  {
+   "plain": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "iv": "dHuCiZCXnqWss7rB",
+   "stored": "enc:v1:dHuCiZCXnqWss7rB:yeSl2H3KZn/aUKvGFrqAFQ==:2+nLgOVxSVJdzL/aKfUGx+VxdK17mOXsCbPu6Khs2oRqGftokXjmmE3ssrVCDtuPshi+JY0OVLkzxg3WT4yLiO4nRlf+PcCYK57hgpyUkXrBtvKY+nMspfa2hUEohTtWbp9Wxw=="
+  },
+  {
+   "plain": "{\"json\":true}",
+   "iv": "k5qhqK+2vcTL0tng",
+   "stored": "enc:v1:k5qhqK+2vcTL0tng:vs22djIky8he31oDCeTqMQ==:vVpqwPFmrHcEkhTfPw=="
+  },
+  {
+   "plain": 0,
+   "iv": "srnAx87V3OPq8fj/",
+   "stored": "enc:v1:srnAx87V3OPq8fj/:QG5sXEHdIqZhV32mTFftXQ==:+g=="
+  },
+  {
+   "plain": false,
+   "iv": "0djf5u30+wIJEBce",
+   "stored": "enc:v1:0djf5u30+wIJEBce:EYzmGYK1zo7OehYMQ5t2hA==:E4OxSro="
+  },
+  {
+   "plain": 123.5,
+   "iv": "8Pf+BQwTGiEoLzY9",
+   "stored": "enc:v1:8Pf+BQwTGiEoLzY9:tZKMozfd8afnEc4To/IqUA==:6C7i8YE="
+  }
+ ],
+ "encryptNull": [
+  null,
+  null,
+  null
+ ],
+ "encryptRandom": [
+  {
+   "plain": "s3cret",
+   "stored": "enc:v1:dQ8KlOcwvEtwtp7a:bUXacDYwRFIJ8NteuetYSw==:ko9xZlkA"
+  },
+  {
+   "plain": "pässwörd 😀",
+   "stored": "enc:v1:d1bb7VGkPAiucpun:Xhk2TOBqmqBJWVacdayldA==:iFmHHqfA6kCvNH4PsTOt"
+  },
+  {
+   "plain": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "stored": "enc:v1:MI7EQB7yAcJt0CNt:8+EuONXuwGkknc008vGEeA==:2zm0YkNp9F+rJMaFYe4J8a+Pv2147Pyq6sLxgrXHZe672em1jSAxBOYXvsIeA5XMLLC5ran5JJwknke7v0dls+3TYPzrgAl+PT7xWez3Din1wnYNjXSJUKIXirtg+wIIv5jmoQ=="
+  }
+ ],
+ "decrypt": [
+  {
+   "stored": "enc:v1:Nj1ES1JZYGdudXyD:09QzU0zTydXrSjZhjxeW1Q==:OY3WQ257",
+   "result": "s3cret"
+  },
+  {
+   "stored": "enc:v1:Nj1ES1JZYGdudXyD:09QzU0zTydXrSjZhjxeW1Q==:OY3WQ257:extra:parts",
+   "result": "s3cret"
+  },
+  {
+   "stored": "enc:v1:Nj1ES1JZYGdudXyD:09QzU0zTydXrSjZhjxeW1Q:OY3WQ257",
+   "result": "s3cret"
+  },
+  {
+   "stored": "enc:v1:Nj1ES1JZYGdudXyD:09QzU0zTydXrSjZhjxeW1Q:OY3WQ257",
+   "result": "s3cret"
+  },
+  {
+   "stored": "enc:v1:Nj1ES1JZYGdudXyD :09QzU0zTydXrSjZhjxeW1Q==\n:OY3WQ257",
+   "result": "s3cret"
+  },
+  {
+   "stored": "enc:v1:Nj1ES1JZYGdudXyD:09QzU0zTydXrSjZh:OY3WQ257",
+   "result": "s3cret"
+  },
+  {
+   "stored": "enc:v1:Nj1ES1JZYGdudXyD:09QzU0zTydXrSjY=:OY3WQ257",
+   "result": null
+  },
+  {
+   "stored": "enc:v1:Nj1ES1JZYGdudXyD:09QzU0zTydXrSjZhjxeW1Q==:OI3WQ257",
+   "result": null
+  },
+  {
+   "stored": "enc:v1:Nj1ES1JZYGdudXyD:09QzU0zTydXrSjZhjxeW1Q==",
+   "result": null
+  },
+  {
+   "stored": "enc:v1:",
+   "result": null
+  },
+  {
+   "stored": "plain text credential",
+   "result": null
+  },
+  {
+   "stored": "ENC:V1:abc",
+   "result": null
+  },
+  {
+   "stored": "",
+   "result": null
+  },
+  {
+   "stored": null,
+   "result": null
+  },
+  {
+   "stored": 42,
+   "result": null
+  }
+ ],
+ "devKey": {
+  "stored": "enc:v1:/QQLEhkgJy41PENK:/X6xZm/D9wp0auMqSSZbYw==:qYlytt4UPSoM2A==",
+  "decryptWithConfiguredKey": null
+ },
+ "sealKeys": {
+  "configured": {
+   "env": "compat-vectors-key",
+   "signature": "8c8c8bc76595c6c105de7d0983ae37c828684f983c434cdad586d330d2fabbb0",
+   "subject": "81f695487c052fa1810a81a15aad2079e96ed123d39fdefb8e069c53e9bffb30",
+   "encrypted": "enc:v1:m6KpsLe+xczT2uHo:RpbPHnjQy/xgM7/MqSNfIw==:aw=="
+  },
+  "padded": {
+   "env": "  compat-vectors-key\n",
+   "signature": "8c8c8bc76595c6c105de7d0983ae37c828684f983c434cdad586d330d2fabbb0",
+   "subject": "81f695487c052fa1810a81a15aad2079e96ed123d39fdefb8e069c53e9bffb30",
+   "encrypted": "enc:v1:m6KpsLe+xczT2uHo:RpbPHnjQy/xgM7/MqSNfIw==:aw=="
+  },
+  "bom": {
+   "env": "﻿compat-vectors-key",
+   "signature": "8c8c8bc76595c6c105de7d0983ae37c828684f983c434cdad586d330d2fabbb0",
+   "subject": "81f695487c052fa1810a81a15aad2079e96ed123d39fdefb8e069c53e9bffb30",
+   "encrypted": "enc:v1:m6KpsLe+xczT2uHo:RpbPHnjQy/xgM7/MqSNfIw==:aw=="
+  },
+  "dev": {
+   "env": "",
+   "signature": "f1b3c0e6ddbb9fbdd62195b4b73d3e9266dbc1f81908cf4921db737f8f2b417d",
+   "subject": "a7469ecd42c185e2cbc605d92e887e952b70268b3bb5680add518f71902b3f93",
+   "encrypted": "enc:v1:m6KpsLe+xczT2uHo:FHWSHz8TnaLPy7ZY5rycnA==:cA=="
+  }
+ },
+ "deployedWithoutKey": {
+  "sealKey": null,
+  "decrypt": null,
+  "encrypt": {
+   "error": "Set LOS_SECRETS_KEY in the environment before saving credentials in Settings.",
+   "code": null,
+   "status": null
+  },
+  "hashSubject": {
+   "error": "The \"key\" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, DataView, KeyObject, or CryptoKey. Received null",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "status": null
+  }
+ },
+ "seal": [
+  {
+   "row": {
+    "id": "0b6f3c1e-5d1a-4c3b-9a7e-2f4d6b8c0a11",
+    "applicationId": "7f1e2d3c-4b5a-4968-8776-655443322110",
+    "signerName": "Jane Banda",
+    "signerEmail": "jane@example.com",
+    "method": "drawn",
+    "image": "data:image/png;base64,iVBORwECAw==",
+    "codeVerified": true,
+    "capturedBy": null,
+    "ip": null,
+    "documents": [],
+    "signedAt": "2026-12-03T10:15:42.123Z"
+   },
+   "fields": "[\"0b6f3c1e-5d1a-4c3b-9a7e-2f4d6b8c0a11\",\"7f1e2d3c-4b5a-4968-8776-655443322110\",\"Jane Banda\",\"jane@example.com\",\"drawn\",true,null,null,\"2026-12-03T10:15:42.123Z\",\"73045396e7e55b6d3f52133a127a1b4dd4159442e3f37d7772cbc144918105a7\",[]]",
+   "seal": "7317a89d4ce1029cb21f925ada589fd47833723b48a264e4d4dc1b37c4c68ab4",
+   "verifyTampered": false
+  },
+  {
+   "row": {
+    "id": "1c7a4d2f-6e2b-4d4c-8b8f-3a5e7c9d1b22",
+    "applicationId": "8a2f3e4d-5c6b-4a79-9887-766554433221",
+    "signerName": "Chilufya Mwansa — “Ñoño” 日本 😀",
+    "signerEmail": "chilufya@exämple.zm",
+    "method": "typed",
+    "image": "data:image/png;base64,iVBORwECAw==",
+    "codeVerified": false,
+    "capturedBy": "9b3a4f5e-6d7c-4b8a-a998-877665544332",
+    "ip": "::ffff:10.0.0.1",
+    "userAgent": "not sealed",
+    "documents": [
+     {
+      "kind": "offer_letter",
+      "label": "Offer letter",
+      "documentId": "aaaaaaaa-0000-4000-8000-000000000001",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "signedDocumentId": "bbbbbbbb-0000-4000-8000-000000000002",
+      "signedSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "templateVersion": 3
+     },
+     {
+      "kind": "loan_agreement",
+      "documentId": "cccccccc-0000-4000-8000-000000000003",
+      "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "templateVersion": null
+     }
+    ],
+    "signedAt": "2026-01-02T03:04:05.000Z"
+   },
+   "fields": "[\"1c7a4d2f-6e2b-4d4c-8b8f-3a5e7c9d1b22\",\"8a2f3e4d-5c6b-4a79-9887-766554433221\",\"Chilufya Mwansa — “Ñoño” 日本 😀\",\"chilufya@exämple.zm\",\"typed\",false,\"9b3a4f5e-6d7c-4b8a-a998-877665544332\",\"::ffff:10.0.0.1\",\"2026-01-02T03:04:05.000Z\",\"73045396e7e55b6d3f52133a127a1b4dd4159442e3f37d7772cbc144918105a7\",[[\"offer_letter\",\"aaaaaaaa-0000-4000-8000-000000000001\",\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"bbbbbbbb-0000-4000-8000-000000000002\",\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"],[\"loan_agreement\",\"cccccccc-0000-4000-8000-000000000003\",\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",null,null]]]",
+   "seal": "092a6b453a3f0f408319d83ad739f750f02bee9cef04873c46f55ac848bf727b",
+   "verifyTampered": false
+  },
+  {
+   "row": {
+    "id": "q\"uote\\back/slash",
+    "applicationId": "ctl\u0000\u0001\u001f\b\f\n\r\t",
+    "signerName": "line sep  lone \ud83d",
+    "signerEmail": "<script>&amp;",
+    "method": "drawn",
+    "image": "",
+    "codeVerified": 1,
+    "ip": "203.0.113.9",
+    "documents": null,
+    "signedAt": "1999-12-31T23:59:59.999Z"
+   },
+   "fields": "[\"q\\\"uote\\\\back/slash\",\"ctl\\u0000\\u0001\\u001f\\b\\f\\n\\r\\t\",\"line sep  lone \\ud83d\",\"<script>&amp;\",\"drawn\",true,null,\"203.0.113.9\",\"1999-12-31T23:59:59.999Z\",\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",[]]",
+   "seal": "be2a525a8cccfbd021965cf6fc6330e4fc1871c19003bb2b22e2604be3a8219d",
+   "verifyTampered": false
+  },
+  {
+   "row": {
+    "id": "nums",
+    "applicationId": "x",
+    "signerName": "n",
+    "signerEmail": "e",
+    "method": "typed",
+    "image": null,
+    "codeVerified": "yes",
+    "capturedBy": null,
+    "ip": null,
+    "documents": [
+     {
+      "kind": 1.5e+21,
+      "documentId": 0.000001,
+      "sha256": 0,
+      "signedDocumentId": 1e-7,
+      "signedSha256": 123456789012345680000
+     },
+     {
+      "kind": 0.1,
+      "documentId": 100,
+      "sha256": 9007199254740994,
+      "signedDocumentId": true,
+      "signedSha256": false
+     }
+    ],
+    "signedAt": "2026-12-03T10:15:42.001Z"
+   },
+   "fields": "[\"nums\",\"x\",\"n\",\"e\",\"typed\",true,null,null,\"2026-12-03T10:15:42.001Z\",\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",[[1.5e+21,0.000001,0,1e-7,123456789012345680000],[0.1,100,9007199254740994,true,false]]]",
+   "seal": "81513e62c0053d0b0375e35c928a0337106f5e220fcd8a62438e976c6e4c3b81",
+   "verifyTampered": false
+  },
+  {
+   "row": {
+    "id": "empty-doc",
+    "applicationId": "x",
+    "signerName": "",
+    "signerEmail": "",
+    "method": "",
+    "image": "not a data url",
+    "codeVerified": 0,
+    "capturedBy": null,
+    "ip": "",
+    "documents": [
+     {}
+    ],
+    "signedAt": "0001-01-01T00:00:00.000Z"
+   },
+   "fields": "[\"empty-doc\",\"x\",\"\",\"\",\"\",false,null,\"\",\"0001-01-01T00:00:00.000Z\",\"4d3499ec136d93ca3fd80c180b9a0ea6e1cb78c6f79ffaa558135c5c0d538bda\",[[null,null,null,null,null]]]",
+   "seal": "7bffbb2947507157dc5448fb4bccb487fe44dd137d89ee767eaae0504393771b",
+   "verifyTampered": false
+  }
+ ],
+ "verifySealEdge": {
+  "unsealed": null,
+  "wrongLength": false,
+  "noRow": null
+ },
+ "subjectHash": [
+  {
+   "email": " Jane@Example.COM ",
+   "hash": "53898be3851ef69fe93c39a635058cb710e9e9e8fd3ab5b2efe9e4f884050682"
+  },
+  {
+   "email": "jane@example.com",
+   "hash": "53898be3851ef69fe93c39a635058cb710e9e9e8fd3ab5b2efe9e4f884050682"
+  },
+  {
+   "email": "ünï@x.co",
+   "hash": "05c21ca57793a9d0335f13cae8fe99d1136551f3f644a7087d65c80db85734fd"
+  }
+ ],
+ "numbers": [
+  {
+   "value": 0,
+   "json": "0",
+   "string": "0"
+  },
+  {
+   "value": 0,
+   "json": "0",
+   "string": "0"
+  },
+  {
+   "value": 1,
+   "json": "1",
+   "string": "1"
+  },
+  {
+   "value": -1,
+   "json": "-1",
+   "string": "-1"
+  },
+  {
+   "value": 1.5,
+   "json": "1.5",
+   "string": "1.5"
+  },
+  {
+   "value": 0.1,
+   "json": "0.1",
+   "string": "0.1"
+  },
+  {
+   "value": 0.000001,
+   "json": "0.000001",
+   "string": "0.000001"
+  },
+  {
+   "value": 1e-7,
+   "json": "1e-7",
+   "string": "1e-7"
+  },
+  {
+   "value": 1.23e-18,
+   "json": "1.23e-18",
+   "string": "1.23e-18"
+  },
+  {
+   "value": 1e+21,
+   "json": "1e+21",
+   "string": "1e+21"
+  },
+  {
+   "value": 1.5e+21,
+   "json": "1.5e+21",
+   "string": "1.5e+21"
+  },
+  {
+   "value": 100000000000000000000,
+   "json": "100000000000000000000",
+   "string": "100000000000000000000"
+  },
+  {
+   "value": 123456789012345680000,
+   "json": "123456789012345680000",
+   "string": "123456789012345680000"
+  },
+  {
+   "value": 9007199254740992,
+   "json": "9007199254740992",
+   "string": "9007199254740992"
+  },
+  {
+   "value": 9007199254740994,
+   "json": "9007199254740994",
+   "string": "9007199254740994"
+  },
+  {
+   "value": 18446744073709552000,
+   "json": "18446744073709552000",
+   "string": "18446744073709552000"
+  },
+  {
+   "value": 5e-324,
+   "json": "5e-324",
+   "string": "5e-324"
+  },
+  {
+   "value": 1.7976931348623157e+308,
+   "json": "1.7976931348623157e+308",
+   "string": "1.7976931348623157e+308"
+  },
+  {
+   "value": 100,
+   "json": "100",
+   "string": "100"
+  },
+  {
+   "value": 0.3,
+   "json": "0.3",
+   "string": "0.3"
+  },
+  {
+   "value": 0.3333333333333333,
+   "json": "0.3333333333333333",
+   "string": "0.3333333333333333"
+  },
+  {
+   "value": 4.35,
+   "json": "4.35",
+   "string": "4.35"
+  },
+  {
+   "value": 0.000123,
+   "json": "0.000123",
+   "string": "0.000123"
+  },
+  {
+   "value": 12345.6789,
+   "json": "12345.6789",
+   "string": "12345.6789"
+  },
+  {
+   "value": "NaN",
+   "json": "null",
+   "string": "NaN"
+  },
+  {
+   "value": "Infinity",
+   "json": "null",
+   "string": "Infinity"
+  },
+  {
+   "value": "-Infinity",
+   "json": "null",
+   "string": "-Infinity"
+  }
+ ],
+ "pgTimestamps": [
+  {
+   "text": "2026-12-03 10:15:42.123456+00",
+   "iso": "2026-12-03T10:15:42.123Z"
+  },
+  {
+   "text": "2026-12-03 10:15:42.58+00",
+   "iso": "2026-12-03T10:15:42.580Z"
+  },
+  {
+   "text": "2026-12-03 10:15:42.9999+00",
+   "iso": "2026-12-03T10:15:42.999Z"
+  },
+  {
+   "text": "2026-12-03 10:15:42+00",
+   "iso": "2026-12-03T10:15:42.000Z"
+  },
+  {
+   "text": "2026-12-03 12:15:42.5+02",
+   "iso": "2026-12-03T10:15:42.500Z"
+  },
+  {
+   "text": "2026-12-03 10:15:42.0005+00",
+   "iso": "2026-12-03T10:15:42.000Z"
+  },
+  {
+   "text": "1969-12-31 23:59:59.9995+00",
+   "iso": "1969-12-31T23:59:59.999Z"
+  }
+ ],
+ "jsonStrings": [
+  {
+   "value": "plain",
+   "json": "\"plain\""
+  },
+  {
+   "value": "ünï 日本 😀",
+   "json": "\"ünï 日本 😀\""
+  },
+  {
+   "value": "\"\\/",
+   "json": "\"\\\"\\\\/\""
+  },
+  {
+   "value": "\u0000\u001f  ",
+   "json": "\"\\u0000\\u001f  \""
+  },
+  {
+   "value": "lone \ud800 and \udfff",
+   "json": "\"lone \\ud800 and \\udfff\""
+  },
+  {
+   "value": "😀",
+   "json": "\"😀\""
+  }
+ ],
+ "totp": {
+  "rfcSecret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+  "codes": [
+   {
+    "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+    "time": 59000,
+    "code": "287082"
+   },
+   {
+    "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+    "time": 1111111109000,
+    "code": "081804"
+   },
+   {
+    "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+    "time": 1111111111000,
+    "code": "050471"
+   },
+   {
+    "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+    "time": 1234567890000,
+    "code": "005924"
+   },
+   {
+    "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+    "time": 2000000000000,
+    "code": "279037"
+   },
+   {
+    "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+    "time": 20000000000000,
+    "code": "353130"
+   },
+   {
+    "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+    "time": 1764763200123,
+    "code": "685852"
+   },
+   {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "time": 59000,
+    "code": "996554"
+   },
+   {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "time": 1111111109000,
+    "code": "071271"
+   },
+   {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "time": 1111111111000,
+    "code": "358462"
+   },
+   {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "time": 1234567890000,
+    "code": "742275"
+   },
+   {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "time": 2000000000000,
+    "code": "890699"
+   },
+   {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "time": 20000000000000,
+    "code": "752434"
+   },
+   {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "time": 1764763200123,
+    "code": "235899"
+   },
+   {
+    "secret": "jbsw y3dp ehpk 3pxp==",
+    "time": 59000,
+    "code": "996554"
+   },
+   {
+    "secret": "jbsw y3dp ehpk 3pxp==",
+    "time": 1111111109000,
+    "code": "071271"
+   },
+   {
+    "secret": "jbsw y3dp ehpk 3pxp==",
+    "time": 1111111111000,
+    "code": "358462"
+   },
+   {
+    "secret": "jbsw y3dp ehpk 3pxp==",
+    "time": 1234567890000,
+    "code": "742275"
+   },
+   {
+    "secret": "jbsw y3dp ehpk 3pxp==",
+    "time": 2000000000000,
+    "code": "890699"
+   },
+   {
+    "secret": "jbsw y3dp ehpk 3pxp==",
+    "time": 20000000000000,
+    "code": "752434"
+   },
+   {
+    "secret": "jbsw y3dp ehpk 3pxp==",
+    "time": 1764763200123,
+    "code": "235899"
+   }
+  ],
+  "match": [
+   {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "now": 1764763200123,
+    "code": "235899",
+    "step": 58825440
+   },
+   {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "now": 1764763200123,
+    "code": "276319",
+    "step": 58825439
+   },
+   {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "now": 1764763200123,
+    "code": "558687",
+    "step": 58825441
+   },
+   {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "now": 1764763200123,
+    "code": "602984",
+    "step": null
+   },
+   {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "now": 1764763200123,
+    "code": "687888",
+    "step": null
+   },
+   {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "now": 1764763200123,
+    "code": " 235 899 ",
+    "step": 58825440
+   },
+   {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "now": 1764763200123,
+    "code": "12345",
+    "step": null
+   },
+   {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "now": 1764763200123,
+    "code": "1234567",
+    "step": null
+   },
+   {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "now": 1764763200123,
+    "code": "abcdef",
+    "step": null
+   },
+   {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "now": 1764763200123,
+    "code": "",
+    "step": null
+   },
+   {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "now": 1764763200123,
+    "code": null,
+    "step": null
+   },
+   {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "now": 1764763200123,
+    "code": 235899,
+    "step": 58825440
+   }
+  ],
+  "base32Encode": [
+   {
+    "hex": "",
+    "text": ""
+   },
+   {
+    "hex": "1f",
+    "text": "D4"
+   },
+   {
+    "hex": "3e45",
+    "text": "HZCQ"
+   },
+   {
+    "hex": "5d646b",
+    "text": "LVSGW"
+   },
+   {
+    "hex": "7c838a91",
+    "text": "PSBYVEI"
+   },
+   {
+    "hex": "9ba2a9b0b7",
+    "text": "TORKTMFX"
+   },
+   {
+    "hex": "bac1c8cfd6dd",
+    "text": "XLA4RT6W3U"
+   },
+   {
+    "hex": "d9e0e7eef5fc03",
+    "text": "3HQOP3XV7QBQ"
+   },
+   {
+    "hex": "6c737a81888f969da4abb2b9c0c7ced5dce3eaf1",
+    "text": "NRZXVAMIR6LJ3JFLWK44BR6O2XOOH2XR"
+   }
+  ],
+  "base32Decode": [
+   {
+    "text": "MZXW6YTBOI",
+    "hex": "666f6f626172"
+   },
+   {
+    "text": "mzxw6ytboi======",
+    "hex": "666f6f626172"
+   },
+   {
+    "text": " MZXW 6YTB OI\n",
+    "hex": "666f6f626172"
+   },
+   {
+    "text": "MZXW6YTBOI=  ",
+    "error": "Invalid base32"
+   },
+   {
+    "text": "MZXW1",
+    "error": "Invalid base32"
+   },
+   {
+    "text": "M",
+    "hex": ""
+   },
+   {
+    "text": "",
+    "hex": ""
+   }
+  ],
+  "otpauth": [
+   {
+    "args": {
+     "secret": "JBSWY3DPEHPK3PXP",
+     "email": "a+b@x.co"
+    },
+    "url": "otpauth://totp/Loan%20Origination%3Aa%2Bb%40x.co?secret=JBSWY3DPEHPK3PXP&issuer=Loan%20Origination&algorithm=SHA1&digits=6&period=30"
+   },
+   {
+    "args": {
+     "secret": "JBSWY3DPEHPK3PXP",
+     "email": "jane@example.com",
+     "issuer": "Zed Bank & Co / Lusaka (ü) 100%"
+    },
+    "url": "otpauth://totp/Zed%20Bank%20%26%20Co%20%2F%20Lusaka%20(%C3%BC)%20100%25%3Ajane%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=Zed%20Bank%20%26%20Co%20%2F%20Lusaka%20(%C3%BC)%20100%25&algorithm=SHA1&digits=6&period=30"
+   }
+  ],
+  "recovery": {
+   "bytes": [
+    "d8dfe6edf4",
+    "f7fe050c13",
+    "161d242b32",
+    "353c434a51",
+    "545b626970",
+    "737a81888f",
+    "9299a0a7ae",
+    "b1b8bfc6cd",
+    "d0d7dee5ec",
+    "eff6fd040b"
+   ],
+   "codes": [
+    "3DP6-N3PU",
+    "677A-KDAT",
+    "CYOS-IKZS",
+    "GU6E-GSSR",
+    "KRNW-E2LQ",
+    "ON5I-DCEP",
+    "SKM2-BJ5O",
+    "WG4L-7RWN",
+    "2DL5-5ZPM",
+    "573P-2BAL"
+   ],
+   "hashes": [
+    "ba678fef51e6af5d97d1be7b8463ff448077153ccd6d26315c30d48ad39e7427",
+    "4e2e5166f2ea196ee8603c44572bce28a1007c969de349f4033926866cd038f2",
+    "09d818e4c8c7bddd59666db82a2b508627646c0aaac204966c1a4f368b7c6fc6",
+    "930b1da1ee11798394081dbc10d88c6d1265092ece07dac3f266c89431838608",
+    "ae26175cb2daa506c7e581a4cccfa1f0413b713e01fc558018cb34048c1d5d9b",
+    "9d05ab340d433ad2cc6ce8194068aab5ac9d6f688d999d1438533fbd69e1809c",
+    "ef024cdb345957ec8b9f88a0c0065dd28f792de0224ebc66276e66f53cf2d64a",
+    "67f9b8b3091ec8ad0b1abe37d016695b3d839ee20d5516c3e83453a883570f92",
+    "9d7c74007aa09cf5e6fbdbca393772d2b7d025a817ff80c6ab036575dccb465f",
+    "0a12a5e7393deaf542d9f70c4d814bc985e1d8740f53ac4d71f830b880e338b1"
+   ]
+  },
+  "useRecovery": [
+   {
+    "code": "3DP6-N3PU",
+    "remaining": [
+     "4e2e5166f2ea196ee8603c44572bce28a1007c969de349f4033926866cd038f2",
+     "09d818e4c8c7bddd59666db82a2b508627646c0aaac204966c1a4f368b7c6fc6",
+     "930b1da1ee11798394081dbc10d88c6d1265092ece07dac3f266c89431838608",
+     "ae26175cb2daa506c7e581a4cccfa1f0413b713e01fc558018cb34048c1d5d9b",
+     "9d05ab340d433ad2cc6ce8194068aab5ac9d6f688d999d1438533fbd69e1809c",
+     "ef024cdb345957ec8b9f88a0c0065dd28f792de0224ebc66276e66f53cf2d64a",
+     "67f9b8b3091ec8ad0b1abe37d016695b3d839ee20d5516c3e83453a883570f92",
+     "9d7c74007aa09cf5e6fbdbca393772d2b7d025a817ff80c6ab036575dccb465f",
+     "0a12a5e7393deaf542d9f70c4d814bc985e1d8740f53ac4d71f830b880e338b1"
+    ]
+   },
+   {
+    "code": "677a-kdat",
+    "remaining": [
+     "ba678fef51e6af5d97d1be7b8463ff448077153ccd6d26315c30d48ad39e7427",
+     "09d818e4c8c7bddd59666db82a2b508627646c0aaac204966c1a4f368b7c6fc6",
+     "930b1da1ee11798394081dbc10d88c6d1265092ece07dac3f266c89431838608",
+     "ae26175cb2daa506c7e581a4cccfa1f0413b713e01fc558018cb34048c1d5d9b",
+     "9d05ab340d433ad2cc6ce8194068aab5ac9d6f688d999d1438533fbd69e1809c",
+     "ef024cdb345957ec8b9f88a0c0065dd28f792de0224ebc66276e66f53cf2d64a",
+     "67f9b8b3091ec8ad0b1abe37d016695b3d839ee20d5516c3e83453a883570f92",
+     "9d7c74007aa09cf5e6fbdbca393772d2b7d025a817ff80c6ab036575dccb465f",
+     "0a12a5e7393deaf542d9f70c4d814bc985e1d8740f53ac4d71f830b880e338b1"
+    ]
+   },
+   {
+    "code": "CYOSIKZS",
+    "remaining": [
+     "ba678fef51e6af5d97d1be7b8463ff448077153ccd6d26315c30d48ad39e7427",
+     "4e2e5166f2ea196ee8603c44572bce28a1007c969de349f4033926866cd038f2",
+     "930b1da1ee11798394081dbc10d88c6d1265092ece07dac3f266c89431838608",
+     "ae26175cb2daa506c7e581a4cccfa1f0413b713e01fc558018cb34048c1d5d9b",
+     "9d05ab340d433ad2cc6ce8194068aab5ac9d6f688d999d1438533fbd69e1809c",
+     "ef024cdb345957ec8b9f88a0c0065dd28f792de0224ebc66276e66f53cf2d64a",
+     "67f9b8b3091ec8ad0b1abe37d016695b3d839ee20d5516c3e83453a883570f92",
+     "9d7c74007aa09cf5e6fbdbca393772d2b7d025a817ff80c6ab036575dccb465f",
+     "0a12a5e7393deaf542d9f70c4d814bc985e1d8740f53ac4d71f830b880e338b1"
+    ]
+   },
+   {
+    "code": "AAAA-BBBB",
+    "remaining": null
+   },
+   {
+    "code": "",
+    "remaining": null
+   },
+   {
+    "code": null,
+    "remaining": null
+   }
+  ],
+  "useRecoveryNotArray": null
+ },
+ "sessions": {
+  "create": [
+   {
+    "secure": "",
+    "nodeEnv": "",
+    "role": "admin",
+    "bytes": "9ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d74",
+    "cookie": "los_session=m6KpsLe-xczT2uHo7_b9BAsSGSAnLjU8Q0pRWF9mbXQ; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200",
+    "error": null,
+    "row": {
+     "id": "d2604dc7b5d5174f2efe1ed588694b1922cd73cd87c3d24014faecee973cd5db",
+     "userId": "u1",
+     "ip": "198.51.100.7",
+     "userAgent": "UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU\ud83d",
+     "lifetimeMs": 43200000
+    }
+   },
+   {
+    "secure": "",
+    "nodeEnv": "",
+    "role": "customer",
+    "bytes": "f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1",
+    "cookie": "los_session=-P8GDRQbIikwNz5FTFNaYWhvdn2Ei5KZoKeutbzDytE; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200",
+    "error": null,
+    "row": {
+     "id": "4c1b8ee757c0882585508d3366c375afedd3592370f0304e6f8c44f697c934e7",
+     "userId": "u1",
+     "ip": "198.51.100.7",
+     "userAgent": "UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU\ud83d",
+     "lifetimeMs": 43200000
+    }
+   },
+   {
+    "secure": "",
+    "nodeEnv": "production",
+    "role": "admin",
+    "bytes": "9ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d74",
+    "cookie": "los_session=m6KpsLe-xczT2uHo7_b9BAsSGSAnLjU8Q0pRWF9mbXQ; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200; Secure",
+    "error": null,
+    "row": {
+     "id": "d2604dc7b5d5174f2efe1ed588694b1922cd73cd87c3d24014faecee973cd5db",
+     "userId": "u1",
+     "ip": "198.51.100.7",
+     "userAgent": "UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU\ud83d",
+     "lifetimeMs": 43200000
+    }
+   },
+   {
+    "secure": "",
+    "nodeEnv": "production",
+    "role": "customer",
+    "bytes": "f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1",
+    "cookie": "los_session=-P8GDRQbIikwNz5FTFNaYWhvdn2Ei5KZoKeutbzDytE; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200; Secure",
+    "error": null,
+    "row": {
+     "id": "4c1b8ee757c0882585508d3366c375afedd3592370f0304e6f8c44f697c934e7",
+     "userId": "u1",
+     "ip": "198.51.100.7",
+     "userAgent": "UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU\ud83d",
+     "lifetimeMs": 43200000
+    }
+   },
+   {
+    "secure": "true",
+    "nodeEnv": "",
+    "role": "admin",
+    "bytes": "171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0",
+    "cookie": "los_session=Fx4lLDM6QUhPVl1ka3J5gIeOlZyjqrG4v8bN1Nvi6fA; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200; Secure",
+    "error": null,
+    "row": {
+     "id": "b3d213f0e28e8ebffff4a080741178c5cb9217cea2e13c92476c5aa9b74b1612",
+     "userId": "u1",
+     "ip": "198.51.100.7",
+     "userAgent": "UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU\ud83d",
+     "lifetimeMs": 43200000
+    }
+   },
+   {
+    "secure": "true",
+    "nodeEnv": "",
+    "role": "customer",
+    "bytes": "747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d",
+    "cookie": "los_session=dHuCiZCXnqWss7rByM_W3eTr8vkABw4VHCMqMTg_Rk0; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200; Secure",
+    "error": null,
+    "row": {
+     "id": "a381e1fdbfcd75092540b2d7ac46c0274ae7d3eab13450874d0269e8ff5291ac",
+     "userId": "u1",
+     "ip": "198.51.100.7",
+     "userAgent": "UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU\ud83d",
+     "lifetimeMs": 43200000
+    }
+   },
+   {
+    "secure": " TRUE ",
+    "nodeEnv": "",
+    "role": "admin",
+    "bytes": "555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e",
+    "cookie": "los_session=VVxjanF4f4aNlJuiqbC3vsXM09rh6O_2_QQLEhkgJy4; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200; Secure",
+    "error": null,
+    "row": {
+     "id": "bb8fc5331e86830d27af94b2851df4d0349754623c392683faabea92153ef4b1",
+     "userId": "u1",
+     "ip": "198.51.100.7",
+     "userAgent": "UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU\ud83d",
+     "lifetimeMs": 43200000
+    }
+   },
+   {
+    "secure": " TRUE ",
+    "nodeEnv": "",
+    "role": "customer",
+    "bytes": "b2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b",
+    "cookie": "los_session=srnAx87V3OPq8fj_Bg0UGyIpMDc-RUxTWmFob3Z9hIs; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200; Secure",
+    "error": null,
+    "row": {
+     "id": "31bf97f78cb5101b032218238b765da36ce4e9788ba21fe0185aeef1368762d1",
+     "userId": "u1",
+     "ip": "198.51.100.7",
+     "userAgent": "UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU\ud83d",
+     "lifetimeMs": 43200000
+    }
+   },
+   {
+    "secure": "false",
+    "nodeEnv": "production",
+    "role": "admin",
+    "bytes": "363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f",
+    "cookie": "los_session=Nj1ES1JZYGdudXyDipGYn6attLvCydDX3uXs8_oBCA8; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200",
+    "error": null,
+    "row": {
+     "id": "30169cdc8f0797d4947e174846a3b64140fb0ee60a932bbcaf335cb4f69bdbc0",
+     "userId": "u1",
+     "ip": "198.51.100.7",
+     "userAgent": "UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU\ud83d",
+     "lifetimeMs": 43200000
+    }
+   },
+   {
+    "secure": "false",
+    "nodeEnv": "production",
+    "role": "customer",
+    "bytes": "939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c",
+    "cookie": "los_session=k5qhqK-2vcTL0tng5-71_AMKERgfJi00O0JJUFdeZWw; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200",
+    "error": null,
+    "row": {
+     "id": "7185307b6dc0abe64c2e164e7328066e1804d402508380a2bd7124fbb245fcd7",
+     "userId": "u1",
+     "ip": "198.51.100.7",
+     "userAgent": "UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU\ud83d",
+     "lifetimeMs": 43200000
+    }
+   },
+   {
+    "secure": "False",
+    "nodeEnv": "",
+    "role": "admin",
+    "bytes": "363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f",
+    "cookie": "los_session=Nj1ES1JZYGdudXyDipGYn6attLvCydDX3uXs8_oBCA8; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200",
+    "error": null,
+    "row": {
+     "id": "30169cdc8f0797d4947e174846a3b64140fb0ee60a932bbcaf335cb4f69bdbc0",
+     "userId": "u1",
+     "ip": "198.51.100.7",
+     "userAgent": "UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU\ud83d",
+     "lifetimeMs": 43200000
+    }
+   },
+   {
+    "secure": "False",
+    "nodeEnv": "",
+    "role": "customer",
+    "bytes": "939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c",
+    "cookie": "los_session=k5qhqK-2vcTL0tng5-71_AMKERgfJi00O0JJUFdeZWw; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200",
+    "error": null,
+    "row": {
+     "id": "7185307b6dc0abe64c2e164e7328066e1804d402508380a2bd7124fbb245fcd7",
+     "userId": "u1",
+     "ip": "198.51.100.7",
+     "userAgent": "UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU\ud83d",
+     "lifetimeMs": 43200000
+    }
+   },
+   {
+    "secure": "yes",
+    "nodeEnv": "",
+    "role": "admin",
+    "bytes": "f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1",
+    "cookie": null,
+    "error": "SESSION_COOKIE_SECURE must be \"true\" or \"false\".",
+    "row": {
+     "id": "4c1b8ee757c0882585508d3366c375afedd3592370f0304e6f8c44f697c934e7",
+     "userId": "u1",
+     "ip": "198.51.100.7",
+     "userAgent": "UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU\ud83d",
+     "lifetimeMs": 43200000
+    }
+   },
+   {
+    "secure": "yes",
+    "nodeEnv": "",
+    "role": "customer",
+    "bytes": "555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e",
+    "cookie": null,
+    "error": "SESSION_COOKIE_SECURE must be \"true\" or \"false\".",
+    "row": {
+     "id": "bb8fc5331e86830d27af94b2851df4d0349754623c392683faabea92153ef4b1",
+     "userId": "u1",
+     "ip": "198.51.100.7",
+     "userAgent": "UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU\ud83d",
+     "lifetimeMs": 43200000
+    }
+   }
+  ],
+  "clear": [
+   {
+    "secure": "",
+    "nodeEnv": "",
+    "cookie": "los_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0",
+    "error": null
+   },
+   {
+    "secure": "",
+    "nodeEnv": "production",
+    "cookie": "los_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Secure",
+    "error": null
+   },
+   {
+    "secure": "true",
+    "nodeEnv": "",
+    "cookie": "los_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Secure",
+    "error": null
+   },
+   {
+    "secure": " TRUE ",
+    "nodeEnv": "",
+    "cookie": "los_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Secure",
+    "error": null
+   },
+   {
+    "secure": "false",
+    "nodeEnv": "production",
+    "cookie": "los_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0",
+    "error": null
+   },
+   {
+    "secure": "False",
+    "nodeEnv": "",
+    "cookie": "los_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0",
+    "error": null
+   },
+   {
+    "secure": "yes",
+    "nodeEnv": "",
+    "cookie": null,
+    "error": "SESSION_COOKIE_SECURE must be \"true\" or \"false\"."
+   }
+  ]
+ },
+ "parseCookies": [
+  {
+   "header": "",
+   "cookies": {}
+  },
+  {
+   "header": "los_session=abc",
+   "cookies": {
+    "los_session": "abc"
+   }
+  },
+  {
+   "header": "a=1; los_session=x%20y%3D; b",
+   "cookies": {
+    "a": "1",
+    "los_session": "x y=",
+    "b": ""
+   }
+  },
+  {
+   "header": " los_session = spaced ",
+   "cookies": {
+    "los_session ": " spaced"
+   }
+  },
+  {
+   "header": "los_session=first; los_session=second",
+   "cookies": {
+    "los_session": "second"
+   }
+  },
+  {
+   "header": "flag; =empty; k=v=w",
+   "cookies": {
+    "flag": "",
+    "": "empty",
+    "k": "v=w"
+   }
+  },
+  {
+   "header": "los_session=%E6%97%A5",
+   "cookies": {
+    "los_session": "日"
+   }
+  },
+  {
+   "header": "bad=%E6%97; los_session=ok",
+   "error": "URIError"
+  },
+  {
+   "header": "bad=%zz",
+   "error": "URIError"
+  },
+  {
+   "header": "x=%",
+   "error": "URIError"
+  },
+  {
+   "header": "los_session=+plus+",
+   "cookies": {
+    "los_session": "+plus+"
+   }
+  },
+  {
+   "header": "los_session=",
+   "cookies": {
+    "los_session": ""
+   }
+  }
+ ],
+ "clientIp": [
+  {
+   "headers": {},
+   "clientIpHeader": "",
+   "remoteAddress": "10.9.8.7",
+   "ip": "10.9.8.7",
+   "ipOf": "10.9.8.7"
+  },
+  {
+   "headers": {
+    "x-forwarded-for": "203.0.113.5"
+   },
+   "clientIpHeader": "",
+   "remoteAddress": "10.9.8.7",
+   "ip": "203.0.113.5",
+   "ipOf": "203.0.113.5"
+  },
+  {
+   "headers": {
+    "x-forwarded-for": " 203.0.113.5 , 10.0.0.1"
+   },
+   "clientIpHeader": "",
+   "remoteAddress": "10.9.8.7",
+   "ip": "203.0.113.5",
+   "ipOf": "203.0.113.5"
+  },
+  {
+   "headers": {
+    "x-forwarded-for": ", 10.0.0.1"
+   },
+   "clientIpHeader": "",
+   "remoteAddress": "10.9.8.7",
+   "ip": "10.9.8.7",
+   "ipOf": "10.9.8.7"
+  },
+  {
+   "headers": {
+    "x-forwarded-for": "203.0.113.5",
+    "cf-connecting-ip": "198.51.100.1"
+   },
+   "clientIpHeader": "CF-Connecting-IP ",
+   "remoteAddress": "10.9.8.7",
+   "ip": "198.51.100.1",
+   "ipOf": "198.51.100.1"
+  },
+  {
+   "headers": {
+    "x-forwarded-for": "203.0.113.5"
+   },
+   "clientIpHeader": "cf-connecting-ip",
+   "remoteAddress": "10.9.8.7",
+   "ip": "10.9.8.7",
+   "ipOf": "10.9.8.7"
+  },
+  {
+   "headers": {
+    "x-forwarded-for": "203.0.113.5"
+   },
+   "clientIpHeader": "cf-connecting-ip",
+   "remoteAddress": null,
+   "ip": null,
+   "ipOf": "unknown"
+  },
+  {
+   "headers": {},
+   "clientIpHeader": "",
+   "remoteAddress": null,
+   "ip": null,
+   "ipOf": "unknown"
+  },
+  {
+   "headers": {
+    "x-real-ip": "2001:db8::1"
+   },
+   "clientIpHeader": "x-real-ip",
+   "remoteAddress": "10.9.8.7",
+   "ip": "2001:db8::1",
+   "ipOf": "2001:db8::1"
+  }
+ ],
+ "rateKeys": [
+  {
+   "scope": "login",
+   "value": "jane@example.com|203.0.113.5",
+   "key": "los:login:58a756a431521f683770e0e435b01167ac96b77075e62b1542036e48c559551b"
+  },
+  {
+   "scope": "login-ip",
+   "value": "unknown",
+   "key": "los:login-ip:b23a6a8439c0dde5515893e7c90c1e3233b8616e634470f20dc4928bcf3609bc"
+  },
+  {
+   "scope": "otp-fail-email",
+   "value": "ünï@x.co",
+   "key": "los:otp-fail-email:1e71ea69cc18d99a9cdfd5387d48b61bfcd32824503c17ed77c281e6595351a3"
+  },
+  {
+   "scope": "2fa-fail",
+   "value": "0b6f3c1e-5d1a-4c3b-9a7e-2f4d6b8c0a11",
+   "key": "los:2fa-fail:df2cd16e99be942ddeddd6ab6de665fef646215925eaf3ebb9d2e68b5b4fb5f9"
+  },
+  {
+   "scope": "kyc-lookup-id",
+   "value": "nrc:123456/78/1",
+   "key": "los:kyc-lookup-id:bc990e255262c11b1c36585289ff9ec83a4420db5da5e67f64977d70a03b1d97"
+  },
+  {
+   "scope": "forgot",
+   "value": 5,
+   "key": "los:forgot:ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d"
+  },
+  {
+   "scope": "zra-applicant",
+   "value": null,
+   "key": "los:zra-applicant:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+  }
+ ],
+ "kvSet": [
+  {
+   "key": "s",
+   "value": "jane@example.com",
+   "options": {},
+   "args": [
+    "s",
+    "\"jane@example.com\""
+   ]
+  },
+  {
+   "key": "n",
+   "value": 1,
+   "options": {},
+   "args": [
+    "n",
+    "1"
+   ]
+  },
+  {
+   "key": "numstr",
+   "value": "123",
+   "options": {},
+   "args": [
+    "numstr",
+    "\"123\""
+   ]
+  },
+  {
+   "key": "f",
+   "value": 1,
+   "options": {
+    "ex": 60
+   },
+   "args": [
+    "f",
+    "1",
+    "EX",
+    "60"
+   ]
+  },
+  {
+   "key": "obj",
+   "value": {
+    "id": "x",
+    "code": "123456",
+    "createdAt": 1764763200123,
+    "nested": {
+     "a": [
+      1,
+      "b",
+      null,
+      true
+     ]
+    }
+   },
+   "options": {
+    "ex": 600
+   },
+   "args": [
+    "obj",
+    "{\"id\":\"x\",\"code\":\"123456\",\"createdAt\":1764763200123,\"nested\":{\"a\":[1,\"b\",null,true]}}",
+    "EX",
+    "600"
+   ]
+  },
+  {
+   "key": "uni",
+   "value": {
+    "name": "Ñoño 日本 😀",
+    "ctl": "\u0000\n"
+   },
+   "options": {
+    "px": 1500
+   },
+   "args": [
+    "uni",
+    "{\"name\":\"Ñoño 日本 😀\",\"ctl\":\"\\u0000\\n\"}",
+    "PX",
+    "1500"
+   ]
+  },
+  {
+   "key": "keep",
+   "value": [
+    "a"
+   ],
+   "options": {
+    "keepTtl": true
+   },
+   "args": [
+    "keep",
+    "[\"a\"]",
+    "KEEPTTL"
+   ]
+  },
+  {
+   "key": "nx",
+   "value": "owner-uuid",
+   "options": {
+    "ex": 180,
+    "nx": true
+   },
+   "args": [
+    "nx",
+    "\"owner-uuid\"",
+    "EX",
+    "180",
+    "NX"
+   ]
+  },
+  {
+   "key": "xx",
+   "value": true,
+   "options": {
+    "xx": true
+   },
+   "args": [
+    "xx",
+    "true",
+    "XX"
+   ]
+  },
+  {
+   "key": "both",
+   "value": null,
+   "options": {
+    "ex": 2,
+    "px": 5,
+    "nx": true,
+    "xx": true
+   },
+   "args": [
+    "both",
+    "null",
+    "EX",
+    "2",
+    "NX"
+   ]
+  },
+  {
+   "key": "zero",
+   "value": 0,
+   "options": {
+    "ex": 0
+   },
+   "args": [
+    "zero",
+    "0"
+   ]
+  },
+  {
+   "key": "float",
+   "value": 0.1,
+   "options": {},
+   "args": [
+    "float",
+    "0.1"
+   ]
+  }
+ ],
+ "kvGet": [
+  {
+   "raw": "\"jane\"",
+   "value": "jane"
+  },
+  {
+   "raw": "1",
+   "value": 1
+  },
+  {
+   "raw": "\"1\"",
+   "value": "1"
+  },
+  {
+   "raw": "{\"a\":1}",
+   "value": {
+    "a": 1
+   }
+  },
+  {
+   "raw": "not json",
+   "value": "not json"
+  },
+  {
+   "raw": "[1,2",
+   "value": "[1,2"
+  },
+  {
+   "raw": "NaN",
+   "value": "NaN"
+  },
+  {
+   "raw": "true",
+   "value": true
+  },
+  {
+   "raw": "null",
+   "value": null
+  },
+  {
+   "raw": " 42 ",
+   "value": 42
+  },
+  {
+   "raw": "1.0",
+   "value": 1
+  },
+  {
+   "raw": "\"\"",
+   "value": ""
+  },
+  {
+   "raw": "",
+   "value": ""
+  },
+  {
+   "raw": null,
+   "value": null
+  }
+ ]
+}

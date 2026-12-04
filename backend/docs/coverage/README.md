@@ -69,6 +69,7 @@ behaviour until the compliance owner decides. Parity tests assert the *fixed* be
 | 7 | `POST /auth/customer` 429s carry code `invalid_code` | The frontend's restart logic depends on codes | **Keep** (changing it changes frontend behaviour) |
 | 8 | Some settings booleans default to `true` but save `false` when omitted | The admin UI always sends every field | **Keep** |
 | 9 | Login rate counters also count successful sign-ins; the per-IP counter is never cleared | Limits are slightly stricter than intended | **Keep** |
+| 10 | A malformed stored password hash (e.g. `salt:zz`) accepts **any** password: Node decodes it to zero bytes | Account takeover if a bad hash ever reaches the database | **Fixed (decided 2026-12-04):** Django verifies only well-formed hashes (128 hex characters); every Node-made hash qualifies (`core/security/passwords.py`) |
 
 ## Infrastructure notes for later phases
 

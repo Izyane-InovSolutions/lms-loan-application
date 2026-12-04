@@ -5,7 +5,13 @@
 #   bash backend/parity/stack.sh up           [slot]           start (and migrate); waits until healthy
 #   bash backend/parity/stack.sh restart-node [slot]           restart only Node (fresh process memory)
 #   bash backend/parity/stack.sh test         [slot] [args…]   run pytest against that slot
-#   bash backend/parity/stack.sh down         [slot]           stop Node and remove the services
+#   bash backend/parity/stack.sh down         [slot]           stop Node (and Django) and remove the services
+#   bash backend/parity/stack.sh up-django      [slot]         start Django on the slot's services (after up)
+#   bash backend/parity/stack.sh restart-django [slot]         restart only Django
+#
+# Django listens on 127.0.0.1:53002 + 10 × slot (PARITY_TARGET=django), runs from backend/ with
+# the same node.env and the slot's Postgres/Redis/Mailpit, applies its migrations first, and runs
+# background tasks inline (CELERY_TASK_ALWAYS_EAGER), as there is no Celery worker in a slot.
 #
 # PARITY_ZRA_UAT=1 (with up / restart-node) opens Node's ZRA UAT gate, for tests/test_zra_uat.py.
 # It changes NODE_ENV, so record and compare the other tests on a stack started without it.
@@ -13,7 +19,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
-command="${1:?usage: stack.sh up|restart-node|test|down [slot]}"
+command="${1:?usage: stack.sh up|restart-node|up-django|restart-django|test|down [slot]}"
 slot="${2:-0}"
 shift $(( $# >= 2 ? 2 : $# ))
 
@@ -24,6 +30,7 @@ export PARITY_REDIS_PORT=$(( 56379 + offset ))
 export PARITY_SMTP_PORT=$(( 51025 + offset ))
 export PARITY_MAIL_PORT=$(( 58025 + offset ))
 export PARITY_NODE_PORT=$(( 53001 + offset ))
+export PARITY_DJANGO_PORT=$(( 53002 + offset ))
 export PARITY_STUB_PORT=$(( 57001 + offset ))
 run="$here/.run/slot-$slot"
 compose=(docker compose -f "$here/compose.yaml" -p "los-parity-$slot")
@@ -77,6 +84,69 @@ start_node() {
   return 1
 }
 
+stop_django() {
+  if [ -f "$run/django.pid" ]; then
+    kill "$(cat "$run/django.pid")" 2> /dev/null || true
+    rm -f "$run/django.pid"
+  fi
+  for _ in $(seq 1 50); do
+    curl -s -m 1 "http://127.0.0.1:$PARITY_DJANGO_PORT/healthz" > /dev/null || return 0
+    sleep 0.2
+  done
+}
+
+django_python() {
+  local python="$repo/backend/.venv/Scripts/python"
+  [ -x "$python" ] || python="$repo/backend/.venv/bin/python"
+  echo "$python"
+}
+
+# The same environment as Node (node.env plus the slot's ports), with Django's own address.
+django_env() {
+  set -a
+  # shellcheck disable=SC1091
+  source "$here/node.env"
+  set +a
+  export PORT="$PARITY_DJANGO_PORT"
+  export APP_URL="http://127.0.0.1:$PARITY_DJANGO_PORT"
+  export DATABASE_URL="postgres://los:parity@127.0.0.1:$PARITY_PG_PORT/los_parity"
+  export REDIS_URL="redis://127.0.0.1:$PARITY_REDIS_PORT"
+  export EMAIL_PORT="$PARITY_SMTP_PORT"
+  export ZRA_BASE_URL="http://127.0.0.1:$PARITY_STUB_PORT"
+  export ZRA_ALLOW_HTTP_UAT=true
+  export LOS_LOCAL_BLOB_DIR="$run/django/blob"
+  export CELERY_TASK_ALWAYS_EAGER=true
+  if [ "${PARITY_ZRA_UAT:-}" = "1" ]; then
+    export NODE_ENV=test ZRA_UAT_MODE=true ZRA_UAT_SMOKE_ENABLED=true
+    export ZRA_API_KEY=parity-zra-api-key ZRA_USERNAME=parity-zra-user ZRA_PASSWORD=parity-zra-password
+  fi
+}
+
+start_django() {
+  mkdir -p "$run/django/blob"
+  local python
+  python="$(django_python)"
+  (
+    django_env
+    cd "$repo/backend"
+    "$python" manage.py migrate --noinput > "$run/django-migrate.log" 2>&1 || {
+      echo "slot $slot: Django migrations failed; see $run/django-migrate.log" >&2
+      exit 1
+    }
+    nohup "$python" -m waitress --host=127.0.0.1 --port="$PARITY_DJANGO_PORT" --threads=8 los.wsgi:application > "$run/django.log" 2>&1 &
+    echo $! > "$run/django.pid"
+  )
+  for _ in $(seq 1 60); do
+    if curl -sf "http://127.0.0.1:$PARITY_DJANGO_PORT/healthz" > /dev/null; then
+      echo "slot $slot: Django on http://127.0.0.1:$PARITY_DJANGO_PORT"
+      return 0
+    fi
+    sleep 1
+  done
+  echo "slot $slot: Django did not become healthy; see $run/django.log" >&2
+  return 1
+}
+
 case "$command" in
   up)
     "${compose[@]}" up -d --wait
@@ -89,6 +159,15 @@ case "$command" in
     stop_node
     start_node
     ;;
+  up-django)
+    mkdir -p "$run"
+    stop_django
+    start_django
+    ;;
+  restart-django)
+    stop_django
+    start_django
+    ;;
   test)
     cd "$here"
     # The harness restarts Node through this script; tell it which bash to use (on Windows a bare
@@ -100,11 +179,12 @@ case "$command" in
     ;;
   down)
     stop_node
+    stop_django
     "${compose[@]}" down -v
     rm -rf "$run"
     ;;
   *)
-    echo "usage: stack.sh up|restart-node|test|down [slot]" >&2
+    echo "usage: stack.sh up|restart-node|up-django|restart-django|test|down [slot]" >&2
     exit 2
     ;;
 esac

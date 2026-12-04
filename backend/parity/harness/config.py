@@ -37,7 +37,9 @@ MAILPIT_URL = os.environ.get("PARITY_MAILPIT_URL", f"http://127.0.0.1:{58025 + _
 STUB_PORT = int(os.environ.get("PARITY_STUB_PORT", str(57001 + _OFFSET)))
 STUB_URL = f"http://127.0.0.1:{STUB_PORT}"
 
-# Where the backend under test keeps uploaded files (stack.sh: LOS_LOCAL_BLOB_DIR for Node).
+# Where the backend under test keeps uploaded files: stack.sh sets LOS_LOCAL_BLOB_DIR to
+# .run/slot-N/node/blob for Node and .run/slot-N/django/blob for Django, so this follows TARGET.
+# (Django needs no restart hook: it keeps no settings in process memory; see RESTART_PER_FILE.)
 BLOB_DIR = Path(os.environ.get("PARITY_BLOB_DIR", str(RUN_DIR / TARGET / "blob")))
 
 # Node keeps some settings in process memory (workflow versions, roles, two-step policy), which a
