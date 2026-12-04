@@ -1,0 +1,24 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/wipe",
+      "body": {
+        "categories": [],
+        "confirm": "WIPE",
+        "password": "parity-password-123"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Choose at least one kind of data to wipe."
+    }
+  }
+]

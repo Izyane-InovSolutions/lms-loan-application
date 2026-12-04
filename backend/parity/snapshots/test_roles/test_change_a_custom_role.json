@@ -1,0 +1,54 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/roles/field_agent",
+      "body": {
+        "label": "Renamed agent",
+        "permissions": [
+          "drafts.view",
+          "pipeline.view"
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "role": {
+        "builtIn": false,
+        "customized": true,
+        "description": "",
+        "key": "field_agent",
+        "label": "Renamed agent",
+        "locked": false,
+        "permissions": [
+          "drafts.view",
+          "pipeline.view"
+        ],
+        "scope": "own"
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/roles/field_agent/reset"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Only built-in roles can be reset."
+    }
+  }
+]

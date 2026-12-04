@@ -1,0 +1,19 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/legal/privacy/publish"
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "no_draft",
+      "message": "Save a draft before publishing."
+    }
+  }
+]

@@ -1,0 +1,16 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/zra/assets/swagger-ui.css"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "text/css; charset=utf-8",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": "<186154 bytes>"
+  }
+]

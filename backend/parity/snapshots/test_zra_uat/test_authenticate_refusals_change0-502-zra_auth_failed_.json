@@ -1,0 +1,42 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/zra/authenticate",
+      "body": {
+        "apiKey": "parity-zra-api-key",
+        "baseUrl": "http://127.0.0.1:57011",
+        "password": "wrong-password",
+        "username": "parity-zra-user"
+      }
+    },
+    "status": 502,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "zra_auth_failed",
+      "message": "ZRA authentication was rejected."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=zra."
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [],
+      "nextCursor": null
+    }
+  }
+]

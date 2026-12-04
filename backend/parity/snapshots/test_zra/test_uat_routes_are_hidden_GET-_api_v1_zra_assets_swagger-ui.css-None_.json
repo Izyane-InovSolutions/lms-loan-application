@@ -1,0 +1,19 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/zra/assets/swagger-ui.css"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Not found."
+    }
+  }
+]

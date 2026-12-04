@@ -1,0 +1,23 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/zra",
+      "body": {
+        "baseUrl": "https://zra.example.test/api",
+        "timeoutSeconds": 10
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "The ZRA address must be an HTTPS origin without a path or credentials."
+    }
+  }
+]

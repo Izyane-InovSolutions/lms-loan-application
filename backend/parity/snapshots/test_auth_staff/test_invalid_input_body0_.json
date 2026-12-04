@@ -1,0 +1,20 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "body": {}
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Enter your email and password."
+    }
+  }
+]

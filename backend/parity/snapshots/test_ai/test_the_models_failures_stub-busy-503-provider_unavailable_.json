@@ -1,0 +1,53 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/ai/analyze-document",
+      "body": "<multipart 406 bytes>"
+    },
+    "status": 503,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "code": "provider_unavailable",
+      "message": "Automatic checks are unavailable right now."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/ai/prescreen",
+      "body": {
+        "applicant": {
+          "employmentInfo": {
+            "occupation": "Employed"
+          },
+          "personalInfo": {
+            "firstName": "Thandiwe"
+          }
+        },
+        "documents": [],
+        "loan": {
+          "amount": 5000,
+          "commitments": 0,
+          "income": 25000,
+          "tenure": 6
+        },
+        "loanType": "personal"
+      }
+    },
+    "status": 503,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "code": "provider_unavailable",
+      "message": "Automatic checks are unavailable right now."
+    }
+  }
+]

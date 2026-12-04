@@ -1,0 +1,122 @@
+[
+  {
+    "actor": "dsa",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {},
+      "statusCounts": {},
+      "total": 0
+    }
+  }
+]

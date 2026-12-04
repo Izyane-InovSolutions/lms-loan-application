@@ -1,0 +1,42 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/zra/authenticate",
+      "body": {
+        "apiKey": "parity-zra-api-key",
+        "baseUrl": "http://127.0.0.1:57011/?x=1",
+        "password": "parity-zra-password",
+        "username": "parity-zra-user"
+      }
+    },
+    "status": 503,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "zra_not_configured",
+      "message": "ZRA_BASE_URL must be HTTPS; HTTP is allowed only with explicit local UAT enabled."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=zra."
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [],
+      "nextCursor": null
+    }
+  }
+]

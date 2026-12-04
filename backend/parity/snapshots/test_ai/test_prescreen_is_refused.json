@@ -1,0 +1,197 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/ai/prescreen"
+    },
+    "status": 405,
+    "headers": {
+      "content-type": "application/json",
+      "allow": "POST"
+    },
+    "cookies": [],
+    "body": {
+      "message": "Method not allowed"
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/ai/prescreen",
+      "body": {
+        "applicant": {
+          "employmentInfo": {
+            "occupation": "Employed"
+          },
+          "personalInfo": {
+            "firstName": "Thandiwe"
+          }
+        },
+        "documents": [],
+        "loan": {
+          "amount": 5000,
+          "commitments": 0,
+          "income": 25000,
+          "tenure": 6
+        },
+        "loanType": "personal"
+      }
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_token",
+      "message": "Missing or invalid draft token."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/ai/prescreen",
+      "body": {
+        "applicant": {
+          "employmentInfo": {
+            "occupation": "Employed"
+          },
+          "personalInfo": {
+            "firstName": "Thandiwe"
+          }
+        },
+        "documents": [],
+        "loan": {
+          "amount": 5000,
+          "commitments": 0,
+          "income": 25000,
+          "tenure": 6
+        },
+        "loanType": "personal"
+      }
+    },
+    "status": 503,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "code": "ai_unavailable",
+      "message": "AI analysis is not configured for this deployment."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/ai/prescreen",
+      "body": {
+        "applicant": {
+          "employmentInfo": {
+            "occupation": "Employed"
+          },
+          "personalInfo": {
+            "firstName": "Thandiwe"
+          }
+        },
+        "documents": [],
+        "loan": {
+          "amount": 5000,
+          "commitments": 0,
+          "income": 25000,
+          "tenure": 6
+        },
+        "loanType": "personal"
+      }
+    },
+    "status": 503,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "code": "ai_insights_off",
+      "message": "AI insights are switched off."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/ai/prescreen",
+      "body": {
+        "applicant": {
+          "employmentInfo": {
+            "occupation": "Employed"
+          },
+          "personalInfo": {
+            "firstName": "Thandiwe"
+          }
+        },
+        "documents": [],
+        "loan": {
+          "amount": 5000,
+          "commitments": 0,
+          "income": 25000,
+          "tenure": 6
+        },
+        "loanType": "mortgage"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "loanType and loan are required."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/ai/prescreen",
+      "body": {
+        "applicant": {
+          "employmentInfo": {
+            "occupation": "Employed"
+          },
+          "personalInfo": {
+            "firstName": "Thandiwe"
+          }
+        },
+        "documents": [],
+        "loan": null,
+        "loanType": "personal"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "loanType and loan are required."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/ai/prescreen",
+      "body": {}
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "loanType and loan are required."
+    }
+  }
+]

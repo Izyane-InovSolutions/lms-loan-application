@@ -1,0 +1,65 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/settings/crb/test"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "message": "Sample data needs no connection: credit checks will return made-up scores.",
+      "ok": true
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/settings/crb/test",
+      "body": {
+        "provider": "demo",
+        "reportReason": 2,
+        "reportSector": 2,
+        "timeoutSeconds": 30
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "message": "Sample data needs no connection: credit checks will return made-up scores.",
+      "ok": true
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/settings/crb/test",
+      "body": {
+        "provider": "environment",
+        "reportReason": 2,
+        "reportSector": 2,
+        "timeoutSeconds": 30
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "message": "Sample data needs no connection: credit checks will return made-up scores.",
+      "ok": true
+    }
+  }
+]

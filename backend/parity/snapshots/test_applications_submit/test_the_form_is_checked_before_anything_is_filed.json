@@ -1,0 +1,1736 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "body": {
+        "consents": {
+          "crb": true,
+          "dataProcessing": true
+        },
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "applicant@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "loanData": {
+          "amount": 5000,
+          "commitments": "0",
+          "income": "25000",
+          "productId": "personal",
+          "tenure": 6
+        },
+        "loanType": "personal",
+        "location": {
+          "accuracy": 12.4,
+          "latitude": -15.416667,
+          "longitude": 28.283333
+        },
+        "submissionKey": "<submissionKey>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Missing submission key."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "body": {
+        "consents": {
+          "crb": true,
+          "dataProcessing": true
+        },
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "applicant@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "loanData": {
+          "amount": 5000,
+          "commitments": "0",
+          "income": "25000",
+          "productId": "personal",
+          "tenure": 6
+        },
+        "loanType": "mortgage",
+        "location": {
+          "accuracy": 12.4,
+          "latitude": -15.416667,
+          "longitude": 28.283333
+        },
+        "submissionKey": "<submissionKey>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Choose a loan product."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "body": {
+        "consents": {
+          "crb": true,
+          "dataProcessing": true
+        },
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "applicant@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "loanData": {
+          "amount": 5000,
+          "commitments": "0",
+          "income": "25000",
+          "productId": "match-personal",
+          "tenure": 6
+        },
+        "loanType": "personal",
+        "location": {
+          "accuracy": 12.4,
+          "latitude": -15.416667,
+          "longitude": 28.283333
+        },
+        "submissionKey": "<submissionKey>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "product_unavailable",
+      "message": "Choose one of the loans you qualify for before submitting."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "body": {
+        "consents": {
+          "crb": true,
+          "dataProcessing": true
+        },
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "applicant@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "loanData": {
+          "amount": 5000,
+          "commitments": "0",
+          "income": "25000",
+          "productId": "business",
+          "tenure": 6
+        },
+        "loanType": "personal",
+        "location": {
+          "accuracy": 12.4,
+          "latitude": -15.416667,
+          "longitude": 28.283333
+        },
+        "submissionKey": "<submissionKey>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "product_unavailable",
+      "message": "This loan product isn’t available at the moment."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "body": {
+        "consents": {
+          "crb": true,
+          "dataProcessing": true
+        },
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "applicant@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "loanData": {
+          "amount": 5000,
+          "commitments": "0",
+          "income": "25000",
+          "productId": "no-such-product",
+          "tenure": 6
+        },
+        "loanType": "personal",
+        "location": {
+          "accuracy": 12.4,
+          "latitude": -15.416667,
+          "longitude": 28.283333
+        },
+        "submissionKey": "<submissionKey>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "product_unavailable",
+      "message": "This loan product isn’t available at the moment."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "body": {
+        "consents": {
+          "crb": true,
+          "dataProcessing": true
+        },
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "applicant@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "loanData": {
+          "amount": 100,
+          "commitments": "0",
+          "income": "25000",
+          "productId": "personal",
+          "tenure": 6
+        },
+        "loanType": "personal",
+        "location": {
+          "accuracy": 12.4,
+          "latitude": -15.416667,
+          "longitude": 28.283333
+        },
+        "submissionKey": "<submissionKey>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_amount",
+      "message": "Choose an amount between K500 and K100,000."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "body": {
+        "consents": {
+          "crb": true,
+          "dataProcessing": true
+        },
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "applicant@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "loanData": {
+          "amount": 500000,
+          "commitments": "0",
+          "income": "25000",
+          "productId": "personal",
+          "tenure": 6
+        },
+        "loanType": "personal",
+        "location": {
+          "accuracy": 12.4,
+          "latitude": -15.416667,
+          "longitude": 28.283333
+        },
+        "submissionKey": "<submissionKey>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_amount",
+      "message": "Choose an amount between K500 and K100,000."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "body": {
+        "consents": {
+          "crb": true,
+          "dataProcessing": true
+        },
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "applicant@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "loanData": {
+          "amount": 5000,
+          "commitments": "0",
+          "income": "25000",
+          "productId": "personal",
+          "tenure": 0
+        },
+        "loanType": "personal",
+        "location": {
+          "accuracy": 12.4,
+          "latitude": -15.416667,
+          "longitude": 28.283333
+        },
+        "submissionKey": "<submissionKey>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_tenure",
+      "message": "Choose a tenure between 1 and 24 months."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "body": {
+        "consents": {
+          "crb": true,
+          "dataProcessing": true
+        },
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "applicant@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "loanData": {
+          "amount": 5000,
+          "commitments": "0",
+          "income": "25000",
+          "productId": "personal",
+          "tenure": 2.5
+        },
+        "loanType": "personal",
+        "location": {
+          "accuracy": 12.4,
+          "latitude": -15.416667,
+          "longitude": 28.283333
+        },
+        "submissionKey": "<submissionKey>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_tenure",
+      "message": "Choose a tenure between 1 and 24 months."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "body": {
+        "consents": {
+          "crb": true,
+          "dataProcessing": true
+        },
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "applicant@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "loanData": {
+          "amount": 5000,
+          "commitments": "0",
+          "income": "1000",
+          "productId": "personal",
+          "tenure": 6
+        },
+        "loanType": "personal",
+        "location": {
+          "accuracy": 12.4,
+          "latitude": -15.416667,
+          "longitude": 28.283333
+        },
+        "submissionKey": "<submissionKey>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_eligible",
+      "message": "At K5,000 over 6 months the instalment is K905, more than your budget of K400 a month. Borrow up to K2,100, or choose a longer tenure."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "body": {
+        "consents": {
+          "crb": true,
+          "dataProcessing": true
+        },
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "applicant@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "loanData": {
+          "amount": 5000,
+          "commitments": "0",
+          "income": "",
+          "productId": "personal",
+          "tenure": 6
+        },
+        "loanType": "personal",
+        "location": {
+          "accuracy": 12.4,
+          "latitude": -15.416667,
+          "longitude": 28.283333
+        },
+        "submissionKey": "<submissionKey>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_eligible",
+      "message": "Enter your net pay so we can check what you qualify for."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "body": {
+        "consents": {
+          "crb": true,
+          "dataProcessing": true
+        },
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "applicant@parity.test",
+            "firstName": "",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "loanData": {
+          "amount": 5000,
+          "commitments": "0",
+          "income": "25000",
+          "productId": "personal",
+          "tenure": 6
+        },
+        "loanType": "personal",
+        "location": {
+          "accuracy": 12.4,
+          "latitude": -15.416667,
+          "longitude": 28.283333
+        },
+        "submissionKey": "<submissionKey>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "The applicant’s name and email are required."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "body": {
+        "consents": {
+          "crb": true,
+          "dataProcessing": true
+        },
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "not-an-email",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "loanData": {
+          "amount": 5000,
+          "commitments": "0",
+          "income": "25000",
+          "productId": "personal",
+          "tenure": 6
+        },
+        "loanType": "personal",
+        "location": {
+          "accuracy": 12.4,
+          "latitude": -15.416667,
+          "longitude": 28.283333
+        },
+        "submissionKey": "<submissionKey>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "The applicant’s name and email are required."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "body": {
+        "consents": {
+          "crb": true,
+          "dataProcessing": true
+        },
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "officer@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "loanData": {
+          "amount": 5000,
+          "commitments": "0",
+          "income": "25000",
+          "productId": "personal",
+          "tenure": 6
+        },
+        "loanType": "personal",
+        "location": {
+          "accuracy": 12.4,
+          "latitude": -15.416667,
+          "longitude": 28.283333
+        },
+        "submissionKey": "<submissionKey>"
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "staff_account",
+      "message": "This email belongs to a staff account. Use a personal email to apply for a loan."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "body": {
+        "consents": {
+          "crb": true,
+          "dataProcessing": true
+        },
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "changed@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "loanData": {
+          "amount": 5000,
+          "commitments": "0",
+          "income": "25000",
+          "productId": "personal",
+          "tenure": 6
+        },
+        "loanType": "personal",
+        "location": {
+          "accuracy": 12.4,
+          "latitude": -15.416667,
+          "longitude": 28.283333
+        },
+        "submissionKey": "<submissionKey>"
+      }
+    },
+    "status": 409,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "email_changed",
+      "message": "The email on your application changed since it was last saved. Wait a moment and submit again."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "body": {
+        "consents": {
+          "dataProcessing": false
+        },
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "applicant@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "loanData": {
+          "amount": 5000,
+          "commitments": "0",
+          "income": "25000",
+          "productId": "personal",
+          "tenure": 6
+        },
+        "loanType": "personal",
+        "location": {
+          "accuracy": 12.4,
+          "latitude": -15.416667,
+          "longitude": 28.283333
+        },
+        "submissionKey": "<submissionKey>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "consent_required",
+      "message": "Please accept the terms before submitting."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "body": {
+        "consents": {
+          "crb": true,
+          "dataProcessing": true
+        },
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "applicant@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "loanData": {
+          "amount": 5000,
+          "commitments": "0",
+          "income": "25000",
+          "productId": "personal",
+          "tenure": 6
+        },
+        "loanType": "personal",
+        "location": null,
+        "submissionKey": "<submissionKey>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "location_required",
+      "message": "We need your location to submit. Allow location for this site, then submit again."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "body": {
+        "consents": {
+          "crb": true,
+          "dataProcessing": true
+        },
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "applicant@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "loanData": {
+          "amount": 5000,
+          "commitments": "0",
+          "income": "25000",
+          "productId": "personal",
+          "tenure": 6
+        },
+        "loanType": "personal",
+        "location": {
+          "latitude": 91,
+          "longitude": 28
+        },
+        "submissionKey": "<submissionKey>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "location_required",
+      "message": "We need your location to submit. Allow location for this site, then submit again."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "body": {
+        "consents": {
+          "crb": true,
+          "dataProcessing": true
+        },
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "applicant@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "loanData": {
+          "amount": 5000,
+          "commitments": "0",
+          "income": "25000",
+          "productId": "personal",
+          "tenure": 6
+        },
+        "loanType": "personal",
+        "location": {
+          "latitude": -15,
+          "longitude": "east"
+        },
+        "submissionKey": "<submissionKey>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "location_required",
+      "message": "We need your location to submit. Allow location for this site, then submit again."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "body": {
+        "branchId": "nowhere",
+        "consents": {
+          "crb": true,
+          "dataProcessing": true
+        },
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "applicant@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "loanData": {
+          "amount": 5000,
+          "commitments": "0",
+          "income": "25000",
+          "productId": "personal",
+          "tenure": 6
+        },
+        "loanType": "personal",
+        "location": {
+          "accuracy": 12.4,
+          "latitude": -15.416667,
+          "longitude": 28.283333
+        },
+        "submissionKey": "<submissionKey>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_branch",
+      "message": "Choose one of our branches, or leave it blank."
+    }
+  }
+]

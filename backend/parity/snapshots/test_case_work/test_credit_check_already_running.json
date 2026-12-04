@@ -1,0 +1,19 @@
+[
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications/<id:1>/crb"
+    },
+    "status": 409,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "crb_in_progress",
+      "message": "A credit report is already being pulled for this application. Try again in a moment."
+    }
+  }
+]

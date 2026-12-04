@@ -1,0 +1,53 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/ai/analyze-document",
+      "body": "<multipart 410 bytes>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "reason": "stub-ok cannot read application/pdf.",
+      "status": "skipped"
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/ai/analyze-document",
+      "body": "<multipart 350 bytes>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "reason": "This file is not a PDF or a photo.",
+      "status": "skipped"
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/ai/analyze-document",
+      "body": "<multipart 484 bytes>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "reason": "This document isn’t one the product asks for.",
+      "status": "skipped"
+    }
+  }
+]

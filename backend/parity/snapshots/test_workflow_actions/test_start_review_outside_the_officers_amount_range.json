@@ -1,0 +1,23 @@
+[
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications/<id:1>/actions",
+      "body": {
+        "action": "start_review",
+        "version": 0
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "outside_approval_range",
+      "message": "Oscar Officer cannot be assigned applications outside K0 to K1,000."
+    }
+  }
+]

@@ -1,0 +1,71 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/users/managers"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "managers": [
+        {
+          "email": "lead2@parity.test",
+          "id": "<id:1>",
+          "name": "Abel Lead",
+          "role": "rm"
+        },
+        {
+          "email": "manager@parity.test",
+          "id": "<id:2>",
+          "name": "Mapalo Manager",
+          "role": "sales_manager"
+        },
+        {
+          "email": "rm@parity.test",
+          "id": "<id:3>",
+          "name": "Ruth Relationship",
+          "role": "rm"
+        }
+      ]
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/users/managers"
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "unauthenticated",
+      "message": "Please sign in to continue."
+    }
+  },
+  {
+    "actor": "sales_manager",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/users/managers"
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "Your role does not have access to this."
+    }
+  }
+]

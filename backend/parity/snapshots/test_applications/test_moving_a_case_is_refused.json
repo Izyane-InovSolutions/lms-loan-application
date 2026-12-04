@@ -1,0 +1,122 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/applications/<id:1>/branch",
+      "body": {
+        "branchId": "lusaka"
+      }
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "unauthenticated",
+      "message": "Please sign in to continue."
+    }
+  },
+  {
+    "actor": "sales_manager",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/applications/<id:1>/branch",
+      "body": {
+        "branchId": "lusaka"
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "Only an administrator can move a case to another branch."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/applications/<id:1>/branch",
+      "body": {
+        "branchId": "nowhere"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_branch",
+      "message": "Choose one of the active branches."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/applications/<id:1>/branch",
+      "body": {
+        "branchId": "kitwe"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_branch",
+      "message": "Choose one of the active branches."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/applications/<id:2>/branch",
+      "body": {
+        "branchId": "lusaka"
+      }
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Application not found."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/applications/not-a-uuid/branch",
+      "body": {
+        "branchId": "lusaka"
+      }
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Application not found."
+    }
+  }
+]

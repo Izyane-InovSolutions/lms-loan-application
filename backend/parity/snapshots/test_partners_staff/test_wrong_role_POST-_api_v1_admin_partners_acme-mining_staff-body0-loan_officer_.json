@@ -1,0 +1,22 @@
+[
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/partners/acme-mining/staff",
+      "body": {
+        "csv": "nrc,employee_number,name\n123456/10/1,EMP-0001,Thandiwe Banda\n145131/10/1,EMP-01001,Mwila Banda\n224324/47/1,EMP-01002,Chanda Phiri\n"
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "Your role does not have access to this."
+    }
+  }
+]

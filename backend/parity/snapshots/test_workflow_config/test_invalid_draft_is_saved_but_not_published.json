@@ -1,0 +1,174 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/admin/workflow/draft",
+      "body": {
+        "definition": {
+          "start": "nowhere",
+          "states": [
+            {
+              "actions": [
+                {
+                  "kind": "teleport",
+                  "label": "Go",
+                  "to": "mars"
+                }
+              ],
+              "id": "Only One!",
+              "label": "Only",
+              "type": "nonsense"
+            }
+          ]
+        }
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "draft": {
+        "definition": {
+          "checklist": [],
+          "start": "nowhere",
+          "states": [
+            {
+              "actions": [
+                {
+                  "id": "go",
+                  "kind": "move",
+                  "label": "Go",
+                  "options": {
+                    "checks": []
+                  },
+                  "to": "mars"
+                }
+              ],
+              "appraisal": false,
+              "askApplicant": false,
+              "description": "",
+              "handToLms": false,
+              "id": "only_one",
+              "label": "Only",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "work"
+            }
+          ]
+        },
+        "note": null,
+        "updatedAt": "<timestamp>"
+      },
+      "validation": {
+        "categories": {
+          "only_one": "in_review"
+        },
+        "errors": [
+          {
+            "actionId": null,
+            "message": "The “Paid out” end is missing. Every workflow keeps it.",
+            "stateId": null
+          },
+          {
+            "actionId": null,
+            "message": "The “Declined” end is missing. Every workflow keeps it.",
+            "stateId": null
+          },
+          {
+            "actionId": null,
+            "message": "The “Withdrawn” end is missing. Every workflow keeps it.",
+            "stateId": null
+          },
+          {
+            "actionId": null,
+            "message": "The “Offer expired” end is missing. Every workflow keeps it.",
+            "stateId": null
+          },
+          {
+            "actionId": null,
+            "message": "Choose the state new applications start in.",
+            "stateId": null
+          },
+          {
+            "actionId": "go",
+            "message": "“Go” in “Only” goes nowhere. Choose where it sends the case.",
+            "stateId": "only_one"
+          },
+          {
+            "actionId": null,
+            "message": "“Only” can’t be reached from the start.",
+            "stateId": "only_one"
+          }
+        ],
+        "order": [
+          "only_one"
+        ],
+        "phases": {
+          "only_one": "review"
+        },
+        "warnings": []
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/workflow/publish",
+      "body": {}
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_workflow",
+      "errors": [
+        {
+          "actionId": null,
+          "message": "The “Paid out” end is missing. Every workflow keeps it.",
+          "stateId": null
+        },
+        {
+          "actionId": null,
+          "message": "The “Declined” end is missing. Every workflow keeps it.",
+          "stateId": null
+        },
+        {
+          "actionId": null,
+          "message": "The “Withdrawn” end is missing. Every workflow keeps it.",
+          "stateId": null
+        },
+        {
+          "actionId": null,
+          "message": "The “Offer expired” end is missing. Every workflow keeps it.",
+          "stateId": null
+        },
+        {
+          "actionId": null,
+          "message": "Choose the state new applications start in.",
+          "stateId": null
+        },
+        {
+          "actionId": "go",
+          "message": "“Go” in “Only” goes nowhere. Choose where it sends the case.",
+          "stateId": "only_one"
+        },
+        {
+          "actionId": null,
+          "message": "“Only” can’t be reached from the start.",
+          "stateId": "only_one"
+        }
+      ],
+      "message": "Fix these first: The “Paid out” end is missing. Every workflow keeps it. The “Declined” end is missing. Every workflow keeps it. The “Withdrawn” end is missing. Every workflow keeps it. The “Offer expired” end is missing. Every workflow keeps it. Choose the state new applications start in. “Go” in “Only” goes nowhere. Choose where it sends the case. “Only” can’t be reached from the start."
+    }
+  }
+]

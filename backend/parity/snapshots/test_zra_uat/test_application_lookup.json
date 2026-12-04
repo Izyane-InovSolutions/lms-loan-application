@@ -1,0 +1,64 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/zra/application-lookup",
+      "body": {
+        "consent": true,
+        "lookupType": "NRC",
+        "lookupValue": "123456/10/1"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "found": true,
+      "taxpayer": {
+        "brn": null,
+        "idNumber": "123456/10/1",
+        "idType": "NRC",
+        "name": "THANDIWE BANDA",
+        "tpin": "1001234567"
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=zra.applicant_lookup"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "zra.applicant_lookup",
+          "actorId": null,
+          "actorLabel": "System",
+          "at": "<timestamp>",
+          "detail": {
+            "consented": true,
+            "found": true,
+            "lookupType": "NRC"
+          },
+          "entityId": "zra",
+          "entityType": "integration",
+          "id": 4,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

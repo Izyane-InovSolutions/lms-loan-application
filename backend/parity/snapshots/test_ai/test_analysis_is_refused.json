@@ -1,0 +1,118 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/ai/analyze-document"
+    },
+    "status": 405,
+    "headers": {
+      "content-type": "application/json",
+      "allow": "POST"
+    },
+    "cookies": [],
+    "body": {
+      "message": "Method not allowed"
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/ai/analyze-document",
+      "body": "<multipart 406 bytes>"
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_token",
+      "message": "Missing or invalid draft token."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/ai/analyze-document",
+      "body": "<multipart 406 bytes>"
+    },
+    "status": 503,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "code": "ai_unavailable",
+      "message": "AI analysis is not configured for this deployment."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/ai/analyze-document",
+      "body": "<multipart 402 bytes>"
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "A known docType and a file are required."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/ai/analyze-document",
+      "body": "<multipart 115 bytes>"
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "A known docType and a file are required."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/ai/analyze-document",
+      "body": "<multipart 8 bytes>"
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "code": "bad_request",
+      "message": "Could not read the uploaded file."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/ai/analyze-document",
+      "body": "<multipart 4718999 bytes>"
+    },
+    "status": 413,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "code": "file_too_large",
+      "message": "That file is too large to check."
+    }
+  }
+]

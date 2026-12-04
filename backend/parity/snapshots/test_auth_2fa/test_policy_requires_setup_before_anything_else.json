@@ -1,0 +1,470 @@
+[
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/auth/me"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "demoEnabled": true,
+      "features": {
+        "dataWipe": true,
+        "retentionSettings": true
+      },
+      "user": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "officer@parity.test",
+        "id": "<id:1>",
+        "isDemo": false,
+        "lastLoginAt": "<timestamp>",
+        "managerId": null,
+        "name": "Oscar Officer",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "permissions": [
+          "applications.note",
+          "offers.record",
+          "cases.work",
+          "cases.recommend",
+          "cases.decide",
+          "cases.disburse",
+          "offers.issue",
+          "rules.view"
+        ],
+        "phone": null,
+        "referralCode": null,
+        "role": "loan_officer",
+        "roleLabel": "Loan officer",
+        "scope": "all",
+        "status": "active",
+        "twoFactorEnabled": false,
+        "twoFactorSetupRequired": true
+      }
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/roles"
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "two_factor_setup_required",
+      "message": "Set up two-step sign-in to continue."
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/notifications/read",
+      "body": {
+        "all": true
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "two_factor_setup_required",
+      "message": "Set up two-step sign-in to continue."
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/auth/sessions"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "sessions": [
+        {
+          "createdAt": "<timestamp>",
+          "current": true,
+          "id": "<id:2>",
+          "ip": "127.0.0.1",
+          "lastSeenAt": "<timestamp>",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ]
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/2fa/setup"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "otpauthUrl": "<otpauthUrl>",
+      "secret": "<secret>"
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/2fa/enable",
+      "body": {
+        "code": "<code>"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "recoveryCodes": "<recoveryCodes>"
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/auth/me"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "demoEnabled": true,
+      "features": {
+        "dataWipe": true,
+        "retentionSettings": true
+      },
+      "user": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "officer@parity.test",
+        "id": "<id:1>",
+        "isDemo": false,
+        "lastLoginAt": "<timestamp>",
+        "managerId": null,
+        "name": "Oscar Officer",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "permissions": [
+          "applications.note",
+          "offers.record",
+          "cases.work",
+          "cases.recommend",
+          "cases.decide",
+          "cases.disburse",
+          "offers.issue",
+          "rules.view"
+        ],
+        "phone": null,
+        "referralCode": null,
+        "role": "loan_officer",
+        "roleLabel": "Loan officer",
+        "scope": "all",
+        "status": "active",
+        "twoFactorEnabled": true,
+        "twoFactorSetupRequired": false
+      }
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/roles"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "roles": [
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Manages users, roles, policy rules and settings. Sees everything, but doesn’t bring business in.",
+          "key": "admin",
+          "label": "Administrator",
+          "locked": true,
+          "permissions": [
+            "drafts.view",
+            "applications.note",
+            "offers.record",
+            "cases.work",
+            "cases.assign",
+            "cases.recommend",
+            "cases.decide",
+            "cases.disburse",
+            "offers.issue",
+            "legal.verify",
+            "partner.confirm",
+            "pipeline.view",
+            "reports.team",
+            "rules.view",
+            "users.view",
+            "rules.manage",
+            "users.manage",
+            "roles.manage",
+            "settings.manage",
+            "audit.view",
+            "privacy.manage",
+            "system.health"
+          ],
+          "scope": "all"
+        },
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Runs sales and credit day to day: everything a relationship manager and a loan officer can do, across all applications.",
+          "key": "sales_manager",
+          "label": "Sales manager",
+          "locked": false,
+          "permissions": [
+            "applications.assist",
+            "team.lead",
+            "drafts.view",
+            "applications.note",
+            "offers.record",
+            "pipeline.view",
+            "reports.team",
+            "users.view",
+            "cases.assign",
+            "cases.work",
+            "cases.recommend",
+            "cases.decide",
+            "cases.disburse",
+            "offers.issue",
+            "rules.view"
+          ],
+          "scope": "all"
+        },
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Appraises applications and makes credit decisions.",
+          "key": "loan_officer",
+          "label": "Loan officer",
+          "locked": false,
+          "permissions": [
+            "applications.note",
+            "offers.record",
+            "cases.work",
+            "cases.recommend",
+            "cases.decide",
+            "cases.disburse",
+            "offers.issue",
+            "rules.view"
+          ],
+          "scope": "all"
+        },
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Manages a portfolio of customers and the agents assigned to them.",
+          "key": "rm",
+          "label": "Relationship manager",
+          "locked": false,
+          "permissions": [
+            "applications.assist",
+            "team.lead",
+            "drafts.view",
+            "applications.note",
+            "offers.record",
+            "pipeline.view",
+            "reports.team",
+            "users.view",
+            "cases.assign"
+          ],
+          "scope": "team"
+        },
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Checks the collateral pledged on applications, and its proof documents, during underwriting. Doesn’t work or decide cases.",
+          "key": "legal_officer",
+          "label": "Legal officer",
+          "locked": false,
+          "permissions": [
+            "legal.verify"
+          ],
+          "scope": "all"
+        },
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Someone at an MoU partner, usually HR: confirms whether applicants for the partner’s pre-approved loans work there. Sees nothing else.",
+          "key": "partner_staff",
+          "label": "Partner staff",
+          "locked": false,
+          "permissions": [
+            "partner.confirm"
+          ],
+          "scope": "partner"
+        },
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Refers customers and fills in applications on their behalf.",
+          "key": "dsa",
+          "label": "Direct sales agent",
+          "locked": false,
+          "permissions": [
+            "applications.assist",
+            "drafts.view",
+            "applications.note",
+            "offers.record",
+            "pipeline.view"
+          ],
+          "scope": "own"
+        }
+      ]
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/2fa/disable",
+      "body": {
+        "code": "<code>"
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "required_by_policy",
+      "message": "Your role requires two-step sign-in, so it can’t be turned off."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/demo",
+      "body": {
+        "role": "loan_officer"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [
+      "los_session=<value>; HttpOnly; Max-Age=43200; Path=/; SameSite=Lax"
+    ],
+    "body": {
+      "user": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "demo.loan-officer@demo.los.local",
+        "id": "<id:3>",
+        "isDemo": true,
+        "lastLoginAt": null,
+        "managerId": null,
+        "name": "Mwila Sakala",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "phone": null,
+        "referralCode": null,
+        "role": "loan_officer",
+        "status": "active",
+        "twoFactorEnabled": false
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/auth/me"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "demoEnabled": true,
+      "features": {
+        "dataWipe": true,
+        "retentionSettings": true
+      },
+      "user": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "demo.loan-officer@demo.los.local",
+        "id": "<id:3>",
+        "isDemo": true,
+        "lastLoginAt": "<timestamp>",
+        "managerId": null,
+        "name": "Mwila Sakala",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "permissions": [
+          "applications.note",
+          "offers.record",
+          "cases.work",
+          "cases.recommend",
+          "cases.decide",
+          "cases.disburse",
+          "offers.issue",
+          "rules.view"
+        ],
+        "phone": null,
+        "referralCode": null,
+        "role": "loan_officer",
+        "roleLabel": "Loan officer",
+        "scope": "all",
+        "status": "active",
+        "twoFactorEnabled": false,
+        "twoFactorSetupRequired": false
+      }
+    }
+  }
+]

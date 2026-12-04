@@ -1,0 +1,19 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/v1/settings/products/personal"
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Keep at least one loan product switched on. Switch another on before deleting this one."
+    }
+  }
+]

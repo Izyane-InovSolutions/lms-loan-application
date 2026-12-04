@@ -1,0 +1,90 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/demo",
+      "body": {
+        "role": "dsa"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [
+      "los_session=<value>; HttpOnly; Max-Age=43200; Path=/; SameSite=Lax"
+    ],
+    "body": {
+      "user": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "demo.dsa@demo.los.local",
+        "id": "<id:1>",
+        "isDemo": true,
+        "lastLoginAt": null,
+        "managerId": "<id:2>",
+        "name": "Kelvin Mbewe",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "phone": null,
+        "referralCode": "<referralCode>",
+        "role": "dsa",
+        "status": "active",
+        "twoFactorEnabled": false
+      }
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/auth/me"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "demoEnabled": true,
+      "features": {
+        "dataWipe": true,
+        "retentionSettings": true
+      },
+      "user": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "demo.dsa@demo.los.local",
+        "id": "<id:1>",
+        "isDemo": true,
+        "lastLoginAt": "<timestamp>",
+        "managerId": "<id:2>",
+        "name": "Kelvin Mbewe",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "permissions": [
+          "applications.assist",
+          "drafts.view",
+          "applications.note",
+          "offers.record",
+          "pipeline.view"
+        ],
+        "phone": null,
+        "referralCode": "<referralCode>",
+        "role": "dsa",
+        "roleLabel": "Direct sales agent",
+        "scope": "own",
+        "status": "active",
+        "twoFactorEnabled": false,
+        "twoFactorSetupRequired": false
+      }
+    }
+  }
+]

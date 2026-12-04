@@ -1,0 +1,67 @@
+openapi: 3.0.3
+info:
+  title: Loan Origination System API
+  version: 1.0.0
+  description: >
+    Contract of the existing Node backend (api/). The Django backend must match it
+    path for path and field for field. See backend/contract/README.md for conventions.
+servers:
+  - url: /
+tags: []
+paths: {}
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: los_session
+      description: Session cookie set by POST /api/v1/auth/login (staff) or the customer sign-in. HttpOnly, SameSite=Lax.
+    draftToken:
+      type: http
+      scheme: bearer
+      description: "`Authorization: Bearer <draft token>` from POST /api/otp/verify, for the applicant's saved draft (/api/draft*, /api/ai/*)."
+    cronBearer:
+      type: http
+      scheme: bearer
+      description: "`Authorization: Bearer <CRON_SECRET>`, for the scheduled maintenance endpoint only. Blocked from outside by nginx/Caddy."
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      additionalProperties: true
+      properties:
+        code:
+          type: string
+          nullable: true
+          description: Stable machine-readable reason, e.g. `unauthenticated`, `forbidden`, `not_found`, `stale`.
+        message:
+          type: string
+          description: Human-readable message shown to the user.
+    Ok:
+      type: object
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+  responses:
+    BadRequest:
+      description: The input is not valid.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Unauthenticated:
+      description: "Not signed in (`code: unauthenticated`)."
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Forbidden:
+      description: "Signed in but not allowed (`forbidden`, `two_factor_setup_required`, `cross_origin`)."
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NotFound:
+      description: "Not found (`not_found`)."
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Conflict:
+      description: "Changed by someone else, or not allowed in the current state (`stale`, …)."
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    TooManyRequests:
+      description: "Rate limited (`rate_limited`)."
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    ServerError:
+      description: "Unexpected failure (`server_error`)."
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }

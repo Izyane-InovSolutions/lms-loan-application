@@ -1,0 +1,415 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/export?email=customer%40parity.test"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "private, no-store",
+      "content-disposition": "attachment; filename=\"personal-data-customer@parity.test.json\""
+    },
+    "cookies": [],
+    "body": {
+      "account": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "createdBy": null,
+        "email": "customer@parity.test",
+        "id": "<id:1>",
+        "isDemo": false,
+        "lastLoginAt": "<timestamp>",
+        "managerId": null,
+        "name": "Chipo Customer",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "phone": null,
+        "referralCode": null,
+        "role": "customer",
+        "status": "active",
+        "totpEnabledAt": null,
+        "updatedAt": "<timestamp>"
+      },
+      "applications": [
+        {
+          "acceptedAt": null,
+          "amount": 5000,
+          "applicantEmail": "customer@parity.test",
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "approvedAmount": null,
+          "approvedTenure": null,
+          "assignedOfficer": null,
+          "assignedRm": null,
+          "branchId": null,
+          "channel": "self",
+          "checks": {},
+          "closedReason": null,
+          "companyName": null,
+          "contactVerification": {
+            "at": "<at>",
+            "channel": "email",
+            "value": "customer@parity.test"
+          },
+          "createdAt": "<timestamp>",
+          "customerId": "<id:1>",
+          "data": {
+            "documents": {
+              "bankStatements": {
+                "__draftFile__": "personal.documents.bankStatements"
+              },
+              "collateral": [],
+              "custom": {},
+              "nrcCopy": {
+                "__draftFile__": "personal.documents.nrcCopy"
+              },
+              "passportPhoto": {
+                "__draftFile__": "personal.documents.passportPhoto"
+              },
+              "payslips": {
+                "__draftFile__": "personal.documents.payslips"
+              },
+              "tpin": {
+                "__draftFile__": "personal.documents.tpin"
+              }
+            },
+            "eligibility": {
+              "budget": 10000,
+              "commitments": 0,
+              "documentIncome": null,
+              "documentIssuesAccepted": false,
+              "failed": [],
+              "income": 25000,
+              "incomeSource": "stated",
+              "maxAmount": 100000,
+              "repaymentShare": 0.4,
+              "route": "finder",
+              "unchecked": []
+            },
+            "employmentInfo": {
+              "employerName": "Acme Mining",
+              "nationality": "Zambia",
+              "nextOfKinEmail": "",
+              "nextOfKinName": "Mwila Banda",
+              "nextOfKinPhone": "961234567",
+              "nextOfKinRelationship": "Sibling",
+              "occupation": "Accountant",
+              "principalObjectiveOfLoan": "School fees",
+              "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+            },
+            "personalInfo": {
+              "birthDate": "<date>",
+              "email": "customer@parity.test",
+              "firstName": "Thandiwe",
+              "gender": "Female",
+              "maritalStatus": "Single",
+              "middleName": "",
+              "nrc": "123456/10/1",
+              "passportNumber": "",
+              "phone": "971234567",
+              "surname": "Banda",
+              "tpin": "1001234567",
+              "zraVerifiedName": ""
+            }
+          },
+          "decidedAt": null,
+          "id": "<id:2>",
+          "identityFlags": [],
+          "infoRequest": null,
+          "kyc": null,
+          "lmsAttempts": 0,
+          "lmsError": null,
+          "lmsReference": null,
+          "lmsSyncStatus": "not_configured",
+          "lmsSyncedAt": null,
+          "loanType": "personal",
+          "monthlyInstalment": 904.17,
+          "offerExpiresAt": null,
+          "preApproval": null,
+          "productId": "personal",
+          "reference": "LOS-<year>-000001",
+          "referralCode": null,
+          "sourcedBy": null,
+          "stageProgress": {},
+          "state": "submitted",
+          "stateAssignee": null,
+          "stateEnteredAt": "<timestamp>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "terms": null,
+          "totalRepayable": 5425,
+          "updatedAt": "<timestamp>",
+          "valuations": {},
+          "verifications": {},
+          "version": 0,
+          "withdrawnAt": null,
+          "workflowVersion": 1
+        }
+      ],
+      "consents": [
+        {
+          "applicationId": "<id:2>",
+          "capturedBy": null,
+          "createdAt": "<timestamp>",
+          "granted": true,
+          "id": "<id:3>",
+          "ip": "127.0.0.1",
+          "method": "applicant_checkbox",
+          "noticeVersion": "terms-v1+privacy-v1",
+          "type": "data_processing"
+        },
+        {
+          "applicationId": "<id:2>",
+          "capturedBy": null,
+          "createdAt": "<timestamp>",
+          "granted": true,
+          "id": "<id:4>",
+          "ip": "127.0.0.1",
+          "method": "applicant_checkbox",
+          "noticeVersion": "draft-2026-10",
+          "type": "draft_contact"
+        },
+        {
+          "applicationId": "<id:2>",
+          "capturedBy": null,
+          "createdAt": "<timestamp>",
+          "granted": true,
+          "id": "<id:5>",
+          "ip": "127.0.0.1",
+          "method": "applicant_checkbox",
+          "noticeVersion": "loc-2026-10",
+          "type": "location"
+        },
+        {
+          "applicationId": "<id:2>",
+          "capturedBy": null,
+          "createdAt": "<timestamp>",
+          "granted": true,
+          "id": "<id:6>",
+          "ip": "127.0.0.1",
+          "method": "applicant_checkbox",
+          "noticeVersion": "crb-notice-2026-11",
+          "type": "crb_notice"
+        }
+      ],
+      "creditReports": [
+        {
+          "applicationId": "<id:2>",
+          "createdAt": "<timestamp>",
+          "id": "<id:7>",
+          "provider": "demo",
+          "report": {
+            "accountsInArrears": 2,
+            "band": "High risk",
+            "enquiriesLast6Months": 2,
+            "openAccounts": 2,
+            "sample": true,
+            "summary": "2 accounts in arrears. Sample data, not a real bureau report."
+          },
+          "requestedBy": null,
+          "score": 385
+        }
+      ],
+      "documents": [
+        {
+          "aiAnalysis": null,
+          "applicationId": "<id:2>",
+          "contentType": "application/pdf",
+          "createdAt": "<timestamp>",
+          "docType": "payslips",
+          "filename": "payslips.pdf",
+          "id": "<id:8>",
+          "label": "Latest three payslips",
+          "meta": {},
+          "size": 77,
+          "slot": "payslips",
+          "source": "applicant",
+          "uploadedBy": null
+        },
+        {
+          "aiAnalysis": null,
+          "applicationId": "<id:2>",
+          "contentType": "application/pdf",
+          "createdAt": "<timestamp>",
+          "docType": "bankStatements",
+          "filename": "bankStatements.pdf",
+          "id": "<id:9>",
+          "label": "Bank statements (3 months)",
+          "meta": {},
+          "size": 77,
+          "slot": "bankStatements",
+          "source": "applicant",
+          "uploadedBy": null
+        },
+        {
+          "aiAnalysis": null,
+          "applicationId": "<id:2>",
+          "contentType": "application/pdf",
+          "createdAt": "<timestamp>",
+          "docType": "nrcCopy",
+          "filename": "nrcCopy.pdf",
+          "id": "<id:10>",
+          "label": "NRC copy",
+          "meta": {},
+          "size": 77,
+          "slot": "nrcCopy",
+          "source": "applicant",
+          "uploadedBy": null
+        },
+        {
+          "aiAnalysis": null,
+          "applicationId": "<id:2>",
+          "contentType": "application/pdf",
+          "createdAt": "<timestamp>",
+          "docType": "tpin",
+          "filename": "tpin.pdf",
+          "id": "<id:11>",
+          "label": "TPIN certificate",
+          "meta": {},
+          "size": 77,
+          "slot": "tpin",
+          "source": "applicant",
+          "uploadedBy": null
+        },
+        {
+          "aiAnalysis": null,
+          "applicationId": "<id:2>",
+          "contentType": "image/png",
+          "createdAt": "<timestamp>",
+          "docType": "passportPhoto",
+          "filename": "passportPhoto.png",
+          "id": "<id:12>",
+          "label": "Passport-sized photo",
+          "meta": {},
+          "size": 66,
+          "slot": "passportPhoto",
+          "source": "applicant",
+          "uploadedBy": null
+        }
+      ],
+      "exportedAt": "<timestamp>",
+      "locations": [
+        {
+          "accuracyMeters": 12,
+          "applicationId": "<id:2>",
+          "capturedAt": "<timestamp>",
+          "capturedBy": null,
+          "capturedByName": null,
+          "id": "<id:13>",
+          "latitude": -15.416667,
+          "longitude": 28.283333,
+          "note": null,
+          "source": "applicant"
+        }
+      ],
+      "subject": "customer@parity.test",
+      "timeline": [
+        {
+          "actorId": null,
+          "actorLabel": "System",
+          "applicationId": "<id:2>",
+          "at": "<at>",
+          "detail": {},
+          "fromStatus": null,
+          "id": 2,
+          "message": "Application submitted",
+          "toStatus": "submitted",
+          "type": "status",
+          "visibleToCustomer": true
+        }
+      ],
+      "unfinishedDraft": {
+        "loanType": "personal",
+        "personalData": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Acme Mining",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Accountant",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "customer@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "savedAt": "<savedAt>"
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=privacy.exported"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "privacy.exported",
+          "actorId": "<id:14>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "applications": 1,
+            "email": "customer@parity.test"
+          },
+          "entityId": null,
+          "entityType": null,
+          "id": 8,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

@@ -1,0 +1,100 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/demo",
+      "body": {
+        "role": "sales_manager"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [
+      "los_session=<value>; HttpOnly; Max-Age=43200; Path=/; SameSite=Lax"
+    ],
+    "body": {
+      "user": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "demo.sales-manager@demo.los.local",
+        "id": "<id:1>",
+        "isDemo": true,
+        "lastLoginAt": null,
+        "managerId": null,
+        "name": "Bwalya Musonda",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "phone": null,
+        "referralCode": null,
+        "role": "sales_manager",
+        "status": "active",
+        "twoFactorEnabled": false
+      }
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/auth/me"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "demoEnabled": true,
+      "features": {
+        "dataWipe": true,
+        "retentionSettings": true
+      },
+      "user": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "demo.sales-manager@demo.los.local",
+        "id": "<id:1>",
+        "isDemo": true,
+        "lastLoginAt": "<timestamp>",
+        "managerId": null,
+        "name": "Bwalya Musonda",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "permissions": [
+          "applications.assist",
+          "team.lead",
+          "drafts.view",
+          "applications.note",
+          "offers.record",
+          "pipeline.view",
+          "reports.team",
+          "users.view",
+          "cases.assign",
+          "cases.work",
+          "cases.recommend",
+          "cases.decide",
+          "cases.disburse",
+          "offers.issue",
+          "rules.view"
+        ],
+        "phone": null,
+        "referralCode": null,
+        "role": "sales_manager",
+        "roleLabel": "Sales manager",
+        "scope": "all",
+        "status": "active",
+        "twoFactorEnabled": false,
+        "twoFactorSetupRequired": false
+      }
+    }
+  }
+]

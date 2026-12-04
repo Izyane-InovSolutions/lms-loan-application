@@ -1,0 +1,25 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests?email=nobody%40parity.test"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "account": null,
+      "applications": [],
+      "blockedBy": [],
+      "canErase": true,
+      "documents": 0,
+      "email": "nobody@parity.test",
+      "hasDraft": false,
+      "keptDetails": []
+    }
+  }
+]

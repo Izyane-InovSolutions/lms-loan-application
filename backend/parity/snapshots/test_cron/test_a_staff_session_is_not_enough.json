@@ -1,0 +1,17 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/cron/purge-expired-drafts"
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "Unauthorized"
+    }
+  }
+]

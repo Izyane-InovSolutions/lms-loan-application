@@ -1,0 +1,29 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/documents",
+      "body": {
+        "kinds": [
+          {
+            "label": "Pack"
+          },
+          {
+            "label": "pack"
+          }
+        ]
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "There is already a document called “pack”."
+    }
+  }
+]

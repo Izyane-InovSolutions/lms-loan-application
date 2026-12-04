@@ -1,0 +1,176 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/v1/settings/products/salary-advance"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": 1,
+      "kept": true,
+      "products": {
+        "business": {
+          "defaultTenure": 12,
+          "enabled": true,
+          "exampleAmount": 25000,
+          "facilityFee": 175,
+          "facilityFeeType": "fixed",
+          "interestBasis": "loan",
+          "interestRate": 0.05,
+          "maxAmount": 500000,
+          "maxTenure": 36,
+          "minAmount": 5000,
+          "minTenure": 1
+        },
+        "personal": {
+          "defaultTenure": 6,
+          "enabled": true,
+          "exampleAmount": 5000,
+          "facilityFee": 175,
+          "facilityFeeType": "fixed",
+          "interestBasis": "loan",
+          "interestRate": 0.05,
+          "maxAmount": 100000,
+          "maxTenure": 24,
+          "minAmount": 500,
+          "minTenure": 1
+        },
+        "salary-advance": {
+          "collateral": {
+            "mustCover": true,
+            "requiredFrom": 10000,
+            "requirement": "amount",
+            "types": [
+              "motor_vehicle"
+            ]
+          },
+          "createdAt": "<timestamp>",
+          "customPurpose": "Bridging to payday",
+          "defaultTenure": 3,
+          "deleted": true,
+          "description": "A short loan against your next salary.",
+          "documents": [
+            {
+              "description": "",
+              "docType": "payslips",
+              "label": "Latest three payslips",
+              "required": true,
+              "slot": "payslips"
+            },
+            {
+              "description": "On letterhead.",
+              "docType": "custom",
+              "label": "Employer letter",
+              "required": false,
+              "slot": "custom.employer-letter"
+            }
+          ],
+          "eligibility": {
+            "minIncome": 3000,
+            "repaymentShare": 0.5
+          },
+          "enabled": false,
+          "exampleAmount": 2000,
+          "facilityFee": 0.02,
+          "facilityFeeType": "percent",
+          "form": "personal",
+          "guarantors": {
+            "requirement": "optional"
+          },
+          "interestBasis": "month",
+          "interestRate": 0.08,
+          "interestType": "variable",
+          "loanType": "personal",
+          "maxAmount": 20000,
+          "maxTenure": 6,
+          "minAmount": 500,
+          "minTenure": 1,
+          "name": "Salary advance",
+          "preApproval": {
+            "enabled": false,
+            "maxAmount": null,
+            "partnerId": null
+          },
+          "purpose": "other",
+          "subcategory": "non-asset",
+          "tagline": "Until payday"
+        }
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/products",
+      "body": {
+        "salary-advance": {
+          "collateral": {
+            "mustCover": true,
+            "requiredFrom": 10000,
+            "requirement": "amount",
+            "types": [
+              "motor_vehicle",
+              "nope",
+              "motor_vehicle"
+            ]
+          },
+          "customPurpose": "Bridging to payday",
+          "defaultTenure": 3,
+          "description": "A short loan against your next salary.",
+          "documents": [
+            {
+              "required": true,
+              "slot": "payslips"
+            },
+            {
+              "description": "On letterhead.",
+              "label": "Employer letter",
+              "slot": "custom.employer-letter"
+            }
+          ],
+          "eligibility": {
+            "minIncome": 3000,
+            "repaymentShare": 0.5
+          },
+          "enabled": true,
+          "exampleAmount": 2000,
+          "facilityFee": 0.02,
+          "facilityFeeType": "percent",
+          "form": "personal",
+          "guarantors": {
+            "requirement": "optional"
+          },
+          "interestBasis": "month",
+          "interestRate": 0.08,
+          "interestType": "variable",
+          "loanType": "personal",
+          "maxAmount": 20000,
+          "maxTenure": 6,
+          "minAmount": 500,
+          "minTenure": 1,
+          "name": "Salary advance",
+          "purpose": "other",
+          "subcategory": "non-asset",
+          "tagline": "Until payday"
+        }
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "The product \"salary-advance\" was deleted. Give a new product another id."
+    }
+  }
+]

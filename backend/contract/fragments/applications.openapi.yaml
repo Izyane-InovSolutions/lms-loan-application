@@ -1,0 +1,2503 @@
+# Group "applications": api/_handlers/{applications,drafts,dashboard,overview,reports}.js
+# under /api/v1, plus the standalone functions api/draft/index.js, api/draft/documents.js,
+# api/ai/analyze-document.js and api/ai/prescreen.js.
+#
+# Notes that apply to the whole fragment:
+#  - Money columns (amount, totalRepayable, monthlyInstalment, approvedAmount, appraisals.amount,
+#    application_drafts.amount) are declared `numeric(..., mode: 'number')` in
+#    api/_lib/db/schema.js:174, so Node sends them as JSON NUMBERS, not strings. Same for
+#    locations.latitude/longitude (schema.js:546-547). This overrides the README default.
+#  - "Draft token": an opaque 48-hex-char token sent as `Authorization: Bearer <token>`. It is
+#    looked up in KV `draftToken:<token>` -> applicant email (TTL 7 days). It is NOT a
+#    session; the base spec has no security scheme for it, so operations mark it with
+#    `x-draft-token: required|optional` and keep `security: []` (or the optional cookie).
+#  - Standalone functions (/api/draft*, /api/ai/*) do NOT go through the /api/v1 router:
+#    no same-origin check, no `Cache-Control: no-store`, and their errors may lack `code`
+#    (see DraftBareError / AiBareError). Unhandled throws there give
+#    `500 {"message":"Something went wrong on our side."}` (server.js:122).
+openapi: 3.0.3
+info:
+  title: Loan Origination System API - applications group
+  version: 1.0.0
+paths:
+  # -------------------------------------------------------------------------
+  # Public catalogue and matching
+  # -------------------------------------------------------------------------
+  /api/v1/products:
+    get:
+      operationId: listProducts
+      tags: [applications]
+      summary: Public product catalogue for the apply wizard
+      description: >-
+        Products applicants can choose (enabled only), loan types, the active collateral
+        catalogue and the flags the start screen needs. Calls refreshCrb() first. Pre-approved
+        products get `preApproval.partnerName` filled from Settings -> Partners.
+      security: []
+      x-permission: public
+      x-source: api/_handlers/applications.js:1013
+      x-side-effects: [none]
+      responses:
+        '200':
+          description: Catalogue.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductCatalogResponse' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/match:
+    post:
+      operationId: matchProducts
+      tags: [applications]
+      summary: "\"We'll match you\": products of a loan type the applicant qualifies for"
+      description: >-
+        Matches every enabled product of `loanType` against the product-eligibility rules
+        (published ruleset) and affordability. With a draft token, the server's own AI
+        analyses of the draft's uploads (KV `aiAnalysis:<email>:<slot>`) are used as facts;
+        without one only the answers and stated income count. An unknown/expired token is
+        refused (401) rather than ignored.
+      security: []
+      x-draft-token: optional
+      x-permission: public
+      x-source: api/_handlers/applications.js:992
+      x-side-effects: ['reads KV aiAnalysis:<email>:<slot> for every catalogue slot of the form (api/_lib/matching.js:24)']
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationMatchRequest' }
+      responses:
+        '200':
+          description: Match result.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationMatchResponse' }
+        '401':
+          description: "`invalid_token` - \"Your session has expired. Save your application again.\" (a Bearer token was sent but is unknown)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` - \"That loan type isn’t offered.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # -------------------------------------------------------------------------
+  # Applications
+  # -------------------------------------------------------------------------
+  /api/v1/applications:
+    post:
+      operationId: submitApplication
+      tags: [applications]
+      summary: File a completed application from a draft
+      description: >-
+        Authorised by the draft token of the draft holding the files (Bearer). Idempotent on
+        `submissionKey`: an existing application with that key returns
+        `{id, reference, duplicate: true}` with 200 before any other validation (after the
+        token, assisted and key/loanType checks). Assisted (`assisted: true`): the staff
+        session cookie must belong to staff holding `applications.assist` and cleared for
+        two-step sign-in (staffWith); the case is credited to them and the customer's
+        consent is proven by an emailed OTP (purpose `consent`) unless Settings ->
+        customerOptions.assistedConsentCode is false, in which case `consents.agentConfirmed`
+        must be true.
+
+        Order of checks (each is a possible failure): token -> assisted session -> submissionKey
+        (>= 8 chars after trim, max 100) -> loanType/data -> duplicate key -> productId not a
+        `match-*` id -> product enabled and same form -> amount within product min/max ->
+        tenure integer within min/max -> (finder route only) affordability -> applicant
+        name >= 2 chars and valid email -> email not a staff account -> token email equals
+        form email -> contact verification (self-service, when Settings verifyAtStart) ->
+        required documents uploaded and still attached -> collateral -> guarantors ->
+        product eligibility (checkSubmission) -> dataProcessing consent -> agent
+        confirmation / consent code -> location -> branchId.
+
+        `data` is mutated before storing: `collateral` replaced by `{items: stampCollateral()}`
+        or deleted, `guarantors` cleaned or deleted, `eligibility` added.
+      security: [{}, { sessionCookie: [] }]
+      x-draft-token: required
+      x-permission: "public (draft token); with assisted=true: applications.assist (staff, 2FA cleared)"
+      x-source: api/_handlers/applications.js:127
+      x-side-effects:
+        - 'DB insert applications (reference from sequence application_reference_seq: LOS-<year>-<6 digits>; status = published workflow start category; lmsSyncStatus waiting|not_configured; workflowVersion; stateEnteredAt; preApproval; contactVerification; identityFlags; kyc)'
+        - 'DB insert application_documents (one per filed slot; blob copied to applications/<id>/<slot>-<filename>; source applicant|staff; aiAnalysis from KV when same filename+size)'
+        - 'DB insert consents (data_processing, draft_contact?, location, partner_notice?, crb|crb_notice?) with method applicant_checkbox|customer_code|agent_confirmed and client IP'
+        - 'DB insert locations (source applicant|field_visit) and application_events (location, optional identity note, status submitted visibleToCustomer=true)'
+        - 'KV: consumeOtp consent (del otp:consent:<email>) when assisted; del kyc-draft:<draftId>; del draft:<alias> for every alias + email; del draftToken:<token>; delete application_drafts row; delete draft blobs'
+        - 'KV reads: draftToken:<token>, draft:<email>, aiAnalysis:<email>:<slot>, otp:consent:<email> (+ otp attempt counters)'
+        - 'audit application.submitted {reference, channel}'
+        - 'after(): ZRA taxpayer check (verifyApplicationWithZra)'
+        - 'after(): runPrescreen, autoPullCreditReport (CRB), enterPreApproval (partner email), notify credit staff of branch (new_application, in-app + email), notify assigned RM (team_application) if different from sourcer, LMS queue + sync when start state handToLms'
+        - 'after(): issueStageDocuments when the start state has documents'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationSubmitRequest' }
+      responses:
+        '200':
+          description: Filed (or the duplicate already filed with this submissionKey).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationSubmitResponse' }
+        '400':
+          description: >-
+            Codes: `invalid_input` ("Missing submission key." / "Choose a loan product." /
+            "The applicant’s name and email are required."), `product_unavailable`
+            ("Choose one of the loans you qualify for before submitting." / "This loan product
+            isn’t available at the moment."), `invalid_amount` ("Choose an amount between
+            K<min> and K<max>." with toLocaleString thousands separators), `invalid_tenure`
+            ("Choose a tenure between <min> and <max> months."), `not_eligible`
+            (affordability or eligibility message), `missing_documents` ("These documents
+            haven’t finished uploading: <labels>. Wait a moment and submit again."),
+            `invalid_collateral`, `invalid_guarantors` (first problem message),
+            `consent_required` ("Please accept the terms before submitting."),
+            `agent_confirmation_required`, `consent_code_required`, `invalid_consent_code`
+            (OTP message with "The code entered" replaced by "The customer’s code"; also
+            "That code has expired. Please request a new one."), `location_required`,
+            `invalid_branch` ("Choose one of our branches, or leave it blank.").
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401':
+          description: "`invalid_token` - \"Your session has expired. Save your application again and resubmit.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: >-
+            `forbidden` ("Your role can’t submit applications for customers. Sign in as an
+            agent or relationship manager (with two-step sign-in set up, if your role needs
+            it).") when assisted without a qualifying session; `staff_account` ("This email
+            belongs to a staff account. Use a personal email to apply for a loan.");
+            `cross_origin`.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: >-
+            `email_changed` ("The email on your application changed since it was last saved.
+            Wait a moment and submit again."), `verification_required` ("Confirm your email
+            address or phone number with a code before you submit." or "You changed your
+            <phone number|email address> after confirming it. Confirm the new one with a code
+            before you submit.").
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429':
+          description: "`invalid_consent_code` with status 429 from checkOtp: \"Too many incorrect attempts. Please request a new code later.\" / \"...Please request a new code.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+    get:
+      operationId: listApplications
+      tags: [applications]
+      summary: Staff pipeline list with filters, counts and paging
+      description: >-
+        Rows are limited by scopeFor(viewer) (role scope all|team|own, stage rule, branch
+        rule). Status and state tab counts ignore the `status` and `state` filters. Rows omit
+        `data` and `submissionKey`. Ordered by the chosen sort only (no tie-breaker).
+      security: [{ sessionCookie: [] }]
+      x-permission: staff
+      x-source: api/_handlers/applications.js:496
+      x-side-effects: [none]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 }, description: 'Number(x)||1, then max(1,..). Non-numeric -> 1.' }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 25 }, description: 'Number(x)||25 clamped to 1..200 (0 -> 25).' }
+        - { name: status, in: query, schema: { type: string }, description: "`open` (OPEN_STATUSES: submitted, in_review, info_requested, pending_approval) or a key of APPLICATION_STATUSES; anything else ignored." }
+        - { name: loanType, in: query, schema: { type: string, enum: [personal, business] }, description: 'Other values ignored.' }
+        - { name: product, in: query, schema: { type: string, maxLength: 40 }, description: 'Product id (trimmed, cut to 40). A built-in id (personal|business) also matches rows with null productId and that loanType.' }
+        - { name: channel, in: query, schema: { type: string, pattern: '^[a-z0-9_]{2,40}$' }, description: 'self or a role key; non-matching ignored.' }
+        - { name: assigned, in: query, schema: { type: string, enum: [me, unassigned, queue] }, description: 'me = assignedOfficer is viewer; unassigned = assignedOfficer null; queue = queueCondition(viewer) (workflow.js:321). Others ignored.' }
+        - { name: state, in: query, schema: { type: string, pattern: '^[a-z0-9_]{1,60}$' }, description: 'Workflow state id; non-matching ignored.' }
+        - { name: lms, in: query, schema: { type: string }, description: 'Exact lmsSyncStatus (not validated).' }
+        - { name: sourcedBy, in: query, schema: { type: string, pattern: '^[0-9a-fA-F-]{36}$' }, description: 'Non-matching ignored.' }
+        - { name: branch, in: query, schema: { type: string }, description: "Branch id or `none` (branchId is null). Applied only for role admin or staff with no branchId; otherwise ignored." }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: 'Trimmed, cut to 100; % _ \ escaped; ILIKE on reference, applicantName, applicantEmail, companyName.' }
+        - { name: sort, in: query, schema: { type: string, enum: [newest, oldest, amount, updated], default: newest }, description: 'newest=submittedAt desc, oldest=submittedAt asc, amount=amount desc, updated=updatedAt desc. Unknown -> newest.' }
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationListResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`forbidden` (\"This area is for staff.\"), `two_factor_setup_required`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/applications/{id}:
+    get:
+      operationId: getApplication
+      tags: [applications]
+      summary: The whole case page for staff
+      description: >-
+        404 (never 403) when the id is not a UUID-shaped string or the case is outside the
+        viewer's scope. For approved/accepted/disbursed cases, missing offer documents are
+        generated first (ensureOfferDocuments). Returns loadCase(), also used by the workflow
+        handlers.
+      security: [{ sessionCookie: [] }]
+      x-permission: staff
+      x-source: api/_handlers/applications.js:639
+      x-side-effects:
+        - 'KV set los:viewed:<viewerId>:<applicationId> = 1, EX 1800 s; when the key was absent: audit application.viewed {reference}'
+        - 'May generate offer letter / agreement PDFs (blob + application_documents rows) for approved statuses (offerDocuments.js:287)'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: '^[0-9a-fA-F-]{36}$' }, description: 'Application UUID. Not matching gives 404 not_found (never 400).' }
+      responses:
+        '200':
+          description: The case.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationCase' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`forbidden`, `two_factor_setup_required`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` - \"Application not found.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/applications/{id}/branch:
+    put:
+      operationId: moveApplicationBranch
+      tags: [applications]
+      summary: Move a case to another branch, or remove its branch (admin only)
+      description: >-
+        `branchId` null/'' removes the branch. When it changes, every assignee
+        (assignedOfficer, stateAssignee, assignedRm) who cannot see the new branch
+        (seesBranch) is cleared and named in `unassigned`. Optimistic concurrency: the update
+        is conditional on the `version` read; a mismatch gives 409 `stale`. Same branch: no
+        write, no event, no audit; still returns the case with `unassigned: []`.
+      security: [{ sessionCookie: [] }]
+      x-permission: "staff, role admin"
+      x-source: api/_handlers/applications.js:652
+      x-side-effects:
+        - 'DB update applications {branchId, cleared assignees, version+1, updatedAt}'
+        - "application_events type branch: \"Moved to <branch> by <name>\" / \"Branch removed by <name>\" [+ \". Unassigned A and B, who can’t see that branch’s cases\"], detail {from,to,unassigned?}"
+        - 'audit application.branch {from,to,unassigned?}'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: '^[0-9a-fA-F-]{36}$' }, description: 'Application UUID. Not matching gives 404 not_found (never 400).' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationBranchMoveRequest' }
+      responses:
+        '200':
+          description: The case after the move, plus the names unassigned.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationCaseWithUnassigned' }
+        '400':
+          description: "`invalid_branch` - \"Choose one of the active branches.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`forbidden` (\"Only an administrator can move a case to another branch.\" / \"This area is for staff.\"), `two_factor_setup_required`, `cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` - \"Application not found.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: "`stale` - \"Someone else has updated this case. Refresh and try again.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/applications/{id}/documents/{documentId}:
+    get:
+      operationId: getApplicationDocument
+      tags: [applications]
+      summary: Stream one stored document (staff or the customer)
+      description: >-
+        Any signed-in user who can see the application. Customers cannot open `system`
+        documents unless it is their current offer letter/agreement (customerOfferDocuments)
+        or a stage document sent to them / its signed copy (customerMaySee); those give 404.
+        `documentId` is NOT validated: a non-UUID value makes Postgres throw -> 500
+        server_error.
+      security: [{ sessionCookie: [] }]
+      x-permission: "any signed-in user (staff or customer)"
+      x-source: api/_handlers/applications.js:710
+      x-side-effects:
+        - 'Staff: audit application.document_viewed {document: label} on every request (not throttled)'
+        - 'Customer opening a system stage document for the first time: application_documents.meta.viewedAt = now (ISO)'
+        - 'May generate offer documents (ensureOfferDocuments) for a customer on an approved case'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: '^[0-9a-fA-F-]{36}$' }, description: 'Application UUID. Not matching gives 404 not_found (never 400).' }
+        - { name: documentId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The file. Body is the raw bytes.
+          headers:
+            Content-Type: { schema: { type: string }, description: 'The stored type if it is one of application/pdf, image/jpeg, image/png, image/webp, image/gif; otherwise application/octet-stream.' }
+            Content-Disposition: { schema: { type: string }, description: 'inline; filename="<name>" for the inline types, attachment; filename="<name>" otherwise. Quotes, backslashes, CR and LF removed from the name; default "document".' }
+            Content-Length: { schema: { type: integer } }
+            Cache-Control: { schema: { type: string, enum: ['private, no-store'] } }
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+            image/gif: { schema: { type: string, format: binary } }
+            application/octet-stream: { schema: { type: string, format: binary } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`two_factor_setup_required`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` - \"Application not found.\" / \"Document not found.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '410':
+          description: "`gone` - \"This file is no longer in storage.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/applications/{id}/lms/send:
+    post:
+      operationId: sendApplicationToLms
+      tags: [applications]
+      summary: Hand the case to the LMS now
+      description: >-
+        Allowed from lmsSyncStatus waiting, pending or failed. Sets `pending`, then runs the
+        hand-off synchronously inside the request (syncApplicationToLms, which itself never
+        throws for LMS problems and records synced / failed / uncertain). No read-only stage
+        check. Returns the reloaded case.
+      security: [{ sessionCookie: [] }]
+      x-permission: [cases.disburse]
+      x-source: api/_handlers/applications.js:746
+      x-side-effects:
+        - 'DB update applications.lmsSyncStatus = pending, then sending -> synced|failed|uncertain (lmsReference, lmsSyncedAt, lmsError, lmsAttempts+1)'
+        - 'audit application.lms_send'
+        - 'Outside call: Frappe LMS (findByReference on resend, uploadFile per document without lmsFileUrl, createApplication); application_documents.lmsFileUrl set'
+        - "application_events type lms (\"Sent to the LMS as <ref>\" / \"Already in the LMS as ...\" / \"Sending to the LMS failed: ...\" / \"The LMS did not confirm receipt...\")"
+        - 'On failure: notify credit staff (lms_problem, in-app + email)'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: '^[0-9a-fA-F-]{36}$' }, description: 'Application UUID. Not matching gives 404 not_found (never 400).' }
+      responses:
+        '200':
+          description: The case after the attempt.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationCase' }
+        '400':
+          description: "`lms_not_configured` - \"No LMS is connected to this workspace.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`forbidden`, `two_factor_setup_required`, `cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` - \"Application not found.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: >-
+            `conditions_open` ("Tick off the offer’s conditions first: <a>; <b>."),
+            `lms_state` ("Check the LMS and reconcile this case first." when uncertain, else
+            "This case is already in the LMS or on its way.").
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/applications/{id}/lms/reconcile:
+    post:
+      operationId: reconcileApplicationLms
+      tags: [applications]
+      summary: Settle an `uncertain` LMS hand-off
+      description: >-
+        `{found: true, reference}` records it as synced; `{found: false}` marks it failed
+        with lmsError "Confirmed not in the LMS; ready to send again." so it can be sent again.
+        `found` is coerced with Boolean().
+      security: [{ sessionCookie: [] }]
+      x-permission: [cases.disburse]
+      x-source: api/_handlers/applications.js:767
+      x-side-effects:
+        - 'DB update applications (found: lmsSyncStatus synced, lmsReference, lmsSyncedAt, lmsError null; not found: lmsSyncStatus failed, lmsError)'
+        - "application_events type lms: \"Confirmed in the LMS as <ref>\" / \"Confirmed not in the LMS\""
+        - 'audit application.lms_reconciled {found, reference|null}'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: '^[0-9a-fA-F-]{36}$' }, description: 'Application UUID. Not matching gives 404 not_found (never 400).' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationLmsReconcileRequest' }
+      responses:
+        '200':
+          description: The case.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationCase' }
+        '400':
+          description: "`invalid_input` - \"Enter the loan reference from the LMS.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`forbidden`, `two_factor_setup_required`, `cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` - \"Application not found.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: "`lms_state` - \"Only an unconfirmed hand-off needs reconciling.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # -------------------------------------------------------------------------
+  # Customer views
+  # -------------------------------------------------------------------------
+  /api/v1/me/applications:
+    get:
+      operationId: myApplications
+      tags: [applications]
+      summary: The signed-in customer's applications
+      description: >-
+        Rows where customerId = viewer.id OR applicantEmail = viewer.email, newest first,
+        plus `earlier`: LMS applications for the email not filed through the portal
+        (filtered out by lmsReference). LMS errors are swallowed ([]).
+      security: [{ sessionCookie: [] }]
+      x-permission: customer
+      x-source: api/_handlers/applications.js:852
+      x-side-effects: ['Outside call: LMS listByEmail (when an LMS is configured)']
+      responses:
+        '200':
+          description: Summaries.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationMyListResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`forbidden` - \"Your role does not have access to this.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/me/applications/{id}:
+    get:
+      operationId: myApplication
+      tags: [applications]
+      summary: One of the customer's applications with its customer-visible timeline
+      security: [{ sessionCookie: [] }]
+      x-permission: customer
+      x-source: api/_handlers/applications.js:873
+      x-side-effects: ['May generate offer documents (ensureOfferDocuments) on approved/accepted/disbursed cases']
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: '^[0-9a-fA-F-]{36}$' }, description: 'Application UUID. Not matching gives 404 not_found (never 400).' }
+      responses:
+        '200':
+          description: Detail.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationMyDetailResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`forbidden`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` - \"Application not found.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # -------------------------------------------------------------------------
+  # Prefill and draft file (draft token)
+  # -------------------------------------------------------------------------
+  /api/v1/prefill:
+    get:
+      operationId: prefillFromLastLoan
+      tags: [applications]
+      summary: Fill a new form from the applicant's last loan
+      description: >-
+        Requires the caller's draft token. Returns `{formState: null}` when Settings ->
+        customerOptions.prefillFromLastLoan is false, when the draft has no `verified`
+        contact, or nothing is found. Looks up the latest portal application of this
+        loanType by the verified email (exact) or phone (last 9 digits compared after
+        stripping non-digits), else (email channel only) the LMS. Attachments are replaced
+        by null. Loan data is always `{amount: 4000, tenure: 6}`.
+      security: []
+      x-draft-token: required
+      x-permission: public (draft token)
+      x-source: api/_handlers/applications.js:928
+      x-side-effects: ['Outside call: LMS listByEmail (errors swallowed -> {formState: null})']
+      parameters:
+        - { name: type, in: query, required: true, schema: { type: string, enum: [personal, business] } }
+      responses:
+        '200':
+          description: Form state or null.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationPrefillResponse' }
+        '400':
+          description: "`invalid_input` - \"Choose a loan type.\" (checked before the token)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401':
+          description: "`invalid_token` - \"Confirm it’s you first.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/drafts/file:
+    get:
+      operationId: getDraftFile
+      tags: [applications]
+      summary: Download a file from the caller's own draft
+      description: >-
+        Matched before /drafts/{id} (route order in api/v1/[...path].js). `path` is the
+        draft's documents key (the wizard fieldKey).
+      security: []
+      x-draft-token: required
+      x-permission: public (draft token)
+      x-source: api/_handlers/applications.js:975
+      x-side-effects: [none]
+      parameters:
+        - { name: path, in: query, required: true, schema: { type: string }, description: 'Key in draft.documents, e.g. payslips or director.0.nrc.' }
+      responses:
+        '200':
+          description: The file (same headers as getApplicationDocument).
+          headers:
+            Content-Type: { schema: { type: string }, description: 'Inline types (pdf, jpeg, png, webp, gif) as is, else application/octet-stream.' }
+            Content-Disposition: { schema: { type: string } }
+            Content-Length: { schema: { type: integer } }
+            Cache-Control: { schema: { type: string, enum: ['private, no-store'] } }
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+            image/gif: { schema: { type: string, format: binary } }
+            application/octet-stream: { schema: { type: string, format: binary } }
+        '401':
+          description: "`invalid_token` - \"Missing or invalid draft token.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` - \"File not found in this draft.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '410':
+          description: "`gone` - \"This file is no longer in storage.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # -------------------------------------------------------------------------
+  # Drafts for staff
+  # -------------------------------------------------------------------------
+  /api/v1/drafts:
+    get:
+      operationId: listDrafts
+      tags: [drafts]
+      summary: Unfinished applications the viewer may follow up
+      description: >-
+        application_drafts rows within scopeDrafts(viewer) (listable = startedByStaff or
+        contactConsentAt set; then role scope; then branch), newest lastSavedAt first, LIMIT
+        200 in SQL, then rows with expiresAt <= now dropped in JS. `privateCount`: for scope
+        `all` only, unexpired drafts in the viewer's branch reach that are NOT listable; 0
+        otherwise.
+      security: [{ sessionCookie: [] }]
+      x-permission: [drafts.view]
+      x-source: api/_handlers/drafts.js:50
+      x-side-effects: [none]
+      responses:
+        '200':
+          description: Drafts.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DraftListResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`forbidden`, `two_factor_setup_required`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/drafts/{id}:
+    get:
+      operationId: getDraft
+      tags: [drafts]
+      summary: One draft with what has been entered so far
+      security: [{ sessionCookie: [] }]
+      x-permission: [drafts.view]
+      x-source: api/_handlers/drafts.js:74
+      x-side-effects:
+        - 'audit draft.viewed {email} on every request'
+        - 'When the KV record draft:<email> is missing or has another id: application_drafts row deleted (unindexDraft) before the 404'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: '^[0-9a-fA-F-]{36}$' }, description: 'application_drafts id. Not matching gives 404 "Draft not found.".' }
+      responses:
+        '200':
+          description: Draft.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DraftDetailResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`forbidden`, `two_factor_setup_required`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` - \"Draft not found.\" (bad id / out of scope) or \"This draft has expired or been submitted.\" (KV gone)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/drafts/{id}/resume:
+    post:
+      operationId: resumeDraft
+      tags: [drafts]
+      summary: Continue a draft in the wizard as staff (issues a draft token)
+      security: [{ sessionCookie: [] }]
+      x-permission: [drafts.view, applications.assist]
+      x-source: api/_handlers/drafts.js:91
+      x-side-effects:
+        - 'KV set draftToken:<new 48-hex token> = draft email, EX 604800 s (7 days)'
+        - 'audit draft.resumed {email}'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: '^[0-9a-fA-F-]{36}$' }, description: 'application_drafts id. Not matching gives 404 "Draft not found.".' }
+      responses:
+        '200':
+          description: Token and the full KV draft record.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DraftResumeResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`forbidden` (\"Your role can’t fill in applications for customers.\" when lacking applications.assist), `two_factor_setup_required`, `cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` - \"Draft not found.\" / \"This draft has expired or been submitted.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/drafts/{id}/remind:
+    post:
+      operationId: remindDraftApplicant
+      tags: [drafts]
+      summary: Email the applicant a nudge to finish (at most once per 24 h)
+      security: [{ sessionCookie: [] }]
+      x-permission: [drafts.view]
+      x-source: api/_handlers/drafts.js:102
+      x-side-effects:
+        - 'Email: sendDraftReminderEmail(draft.email, {name: first word of applicantName, product: lower-cased loan type label, url: <appOrigin>/?resume=1, staffName})'
+        - 'DB update application_drafts.remindedAt = now'
+        - 'audit draft.reminded {email}'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: '^[0-9a-fA-F-]{36}$' }, description: 'application_drafts id. Not matching gives 404 "Draft not found.".' }
+      responses:
+        '200':
+          description: Sent.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DraftRemindResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`no_consent` (\"The applicant hasn’t agreed to be contacted about this draft.\"; neither contactConsentAt nor startedByStaff), `forbidden`, `two_factor_setup_required`, `cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429':
+          description: "`recently_reminded` - \"A reminder already went out in the last 24 hours.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '502':
+          description: "`email_failed` - \"The reminder couldn’t be emailed. Check the email settings and try again.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # -------------------------------------------------------------------------
+  # Dashboard, referral banner, overview
+  # -------------------------------------------------------------------------
+  /api/v1/dashboard:
+    get:
+      operationId: getDashboard
+      tags: [dashboard]
+      summary: Home dashboard figures for the signed-in staff member
+      description: >-
+        Every figure (except lmsHealth) is limited to scopeFor(viewer). The period is the last
+        `days` days ending now; `previous` is the same length before it. Optional sections:
+        leaderboard (reports.team), lmsHealth (system.health, NOT scoped), queue (cases.work),
+        drafts (drafts.view), recent (applications.assist).
+      security: [{ sessionCookie: [] }]
+      x-permission: staff
+      x-source: api/_handlers/dashboard.js:29
+      x-side-effects: [none]
+      parameters:
+        - { name: days, in: query, schema: { type: integer, minimum: 7, maximum: 365, default: 30 }, description: 'Number(x)||30 clamped to 7..365.' }
+      responses:
+        '200':
+          description: Dashboard.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DashboardResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`forbidden`, `two_factor_setup_required`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/referrals/{code}:
+    get:
+      operationId: getReferral
+      tags: [dashboard]
+      summary: Who a referral link belongs to (landing banner)
+      description: >-
+        `code` upper-cased and cut to 20 chars. Matches an active user whose role holds
+        applications.assist. Unknown -> `{referrer: null}` with 200.
+      security: []
+      x-permission: public
+      x-source: api/_handlers/dashboard.js:228
+      x-side-effects: [none]
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Referrer or null.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DashboardReferralResponse' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/overview:
+    get:
+      operationId: getOverview
+      tags: [dashboard]
+      summary: People and activity panel of the home page
+      security: [{ sessionCookie: [] }]
+      x-permission: "staff (sections: audit.view, team.lead)"
+      x-source: api/_handlers/overview.js:15
+      x-side-effects: [none]
+      responses:
+        '200':
+          description: Overview.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OverviewResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`forbidden`, `two_factor_setup_required`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # -------------------------------------------------------------------------
+  # Reports (JSON only; no CSV/Excel endpoint exists server-side)
+  # -------------------------------------------------------------------------
+  /api/v1/reports/branches:
+    get:
+      operationId: getBranchReport
+      tags: [reports]
+      summary: Branch performance for a period (administrators)
+      description: >-
+        Lists active branches, retired ones still having staff or cases, and a `none`
+        bucket when cases without a branch exist. Figures counted by their own event date
+        on the Lusaka calendar (UTC+2).
+      security: [{ sessionCookie: [] }]
+      x-permission: "signed-in, role admin"
+      x-source: api/_handlers/reports.js:306
+      x-side-effects: [none]
+      parameters:
+        - { name: period, in: query, required: false, schema: { type: string, default: this-month, pattern: '^(this-month|last-month|30|60|90|all|month:\d{4}-(0[1-9]|1[0-2]))$' }, description: 'this-month (default), last-month, 30, 60, 90, all, or month:YYYY-MM (2000-01 to the current Lusaka month). Else 400 invalid_period.' }
+      responses:
+        '200':
+          description: Report.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportBranchesResponse' }
+        '400':
+          description: "`invalid_period` - \"Choose this month, last month, a past month, 30, 60 or 90 days, or all time.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`forbidden` - \"Only an administrator can see branch performance.\"; `two_factor_setup_required`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/reports/branches/{id}:
+    get:
+      operationId: getBranchDetail
+      tags: [reports]
+      summary: One branch (or `none`) with staff, figures and open cases by stage
+      security: [{ sessionCookie: [] }]
+      x-permission: "signed-in, role admin"
+      x-source: api/_handlers/reports.js:339
+      x-side-effects: [none]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: '^(none|[a-z0-9][a-z0-9-]{1,39})$' }, description: '`none` or a branch id (BRANCH_ID_PATTERN) present in Settings -> Branches (retired included).' }
+        - { name: period, in: query, required: false, schema: { type: string, default: this-month, pattern: '^(this-month|last-month|30|60|90|all|month:\d{4}-(0[1-9]|1[0-2]))$' }, description: 'this-month (default), last-month, 30, 60, 90, all, or month:YYYY-MM (2000-01 to the current Lusaka month). Else 400 invalid_period.' }
+      responses:
+        '200':
+          description: Branch detail.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportBranchDetailResponse' }
+        '400':
+          description: "`invalid_period` (checked before the branch)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`forbidden` - \"Only an administrator can see branch performance.\"; `two_factor_setup_required`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` - \"Branch not found.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/reports/agents:
+    get:
+      operationId: getAgentReport
+      tags: [reports]
+      summary: Agent performance for a period
+      description: >-
+        Agents = users whose role has applications.assist and not team.lead. Reach: scope
+        `all` everyone, `team` users whose managerId is the viewer, otherwise only the viewer.
+        Disabled/deleted agents only while they have submitted>0 or drafts>0. Sorted by
+        submitted desc, disbursedValue desc, name asc (localeCompare). A viewer with a branch
+        has figures limited to their branch's cases (+ no-branch cases).
+      security: [{ sessionCookie: [] }]
+      x-permission: [reports.team]
+      x-source: api/_handlers/reports.js:189
+      x-side-effects: [none]
+      parameters:
+        - { name: period, in: query, required: false, schema: { type: string, default: this-month, pattern: '^(this-month|last-month|30|60|90|all|month:\d{4}-(0[1-9]|1[0-2]))$' }, description: 'this-month (default), last-month, 30, 60, 90, all, or month:YYYY-MM (2000-01 to the current Lusaka month). Else 400 invalid_period.' }
+      responses:
+        '200':
+          description: Report.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportAgentsResponse' }
+        '400':
+          description: "`invalid_period`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`forbidden`, `two_factor_setup_required`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/reports/agents/{id}:
+    get:
+      operationId: getAgentDetail
+      tags: [reports]
+      summary: One agent with every compared period side by side
+      description: >-
+        Columns: COMPARED_PERIODS (this-month, last-month, 30, 60, 90, all), preceded by
+        `period` when it is valid and not equal (by range) to one of them. An invalid
+        `period` is silently ignored (no 400). Unknown or out-of-reach agent -> 404.
+      security: [{ sessionCookie: [] }]
+      x-permission: [reports.team]
+      x-source: api/_handlers/reports.js:216
+      x-side-effects: [none]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: '^[0-9a-fA-F-]{36}$' } }
+        - { name: period, in: query, required: false, schema: { type: string }, description: 'Optional extra column (e.g. month:2026-08).' }
+      responses:
+        '200':
+          description: Agent detail.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportAgentDetailResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`forbidden`, `two_factor_setup_required`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` - \"Agent not found.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # -------------------------------------------------------------------------
+  # Standalone: the applicant's draft (api/draft/index.js)
+  # -------------------------------------------------------------------------
+  /api/draft:
+    post:
+      operationId: createDraft
+      tags: [draft-standalone]
+      summary: Start (or claim) the draft for an email and get a draft token
+      description: >-
+        Standalone function, not the v1 router: no same-origin check, no Cache-Control.
+        The draft is kept in KV `draft:<email>`. If one already exists, the caller must hold
+        a token for that same draft (Bearer) or a fresh `verificationTicket` whose contact
+        matches the existing draft's form contact; else 409 draft_exists. Fields merged from
+        the body: loanType, currentStep, personalData, businessData, loanData (only those
+        present). Attribution is fixed on the first save that can tell (assisted staff
+        session with applications.assist, else referralCode). Contact consent recorded once
+        when Settings helpWithFinishing. Self-service drafts need a verified contact when
+        Settings verifyAtStart (default true) -> otherwise 401 verification_required.
+        Unknown methods: 405 only for callers holding a valid token; without a token any
+        non-POST method gets 401 invalid_token first.
+      security: [{}, { sessionCookie: [] }]
+      x-draft-token: optional
+      x-permission: public (session cookie optional, used when assisted=true)
+      x-source: api/draft/index.js:115
+      x-side-effects:
+        - 'KV set draft:<email> (EX 604800; SET NX when new; plain SET when continuing an existing draft)'
+        - 'KV set draftToken:<new token> = email, EX 604800'
+        - 'KV get+del verify-ticket:<ticket> (redeemTicket, single use)'
+        - 'KV set kyc-draft:<draftId> (EX 604800) when the ticket carried a KYC lookup, or kycReference from the agent own lookup (kyc-lookup:<ref>)'
+        - 'DB upsert application_drafts summary row (indexDraft, best effort, never fails the request)'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DraftCreateRequest' }
+      responses:
+        '200':
+          description: Draft saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DraftCreateResponse' }
+        '400':
+          description: "No code: {\"message\":\"A valid email address is required.\"}. Also from server.js: {\"message\":\"Invalid JSON body.\"}."
+          content: { application/json: { schema: { $ref: '#/components/schemas/DraftBareError' } } }
+        '401':
+          description: "`verification_required` - \"Confirm your email address or phone number with the code we send you before your application is saved.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: "`draft_exists` - \"An application is already in progress for this email. Resume it with the code we email to that address.\" (also when a concurrent request won the SET NX)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '413':
+          description: "server.js only: {\"message\":\"The request is too large.\"} (JSON body > 6 MB)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/DraftBareError' } } }
+        '500':
+          description: "{\"message\":\"Something went wrong on our side.\"} (server.js)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/DraftBareError' } } }
+    put:
+      operationId: updateDraft
+      tags: [draft-standalone]
+      summary: Save the draft held by the token
+      description: >-
+        Never refuses for a missing KV record: it restarts the draft from `{documents: {}}`.
+        The draft is written under every alias (previous aliases + token email + the form's
+        current email, deduped, last 5 kept), skipping aliases that hold a different draft
+        id. The token is re-pointed to the form's current email. A `verificationTicket`
+        re-verifies a changed contact.
+      security: [{}, { sessionCookie: [] }]
+      x-draft-token: required
+      x-permission: public (draft token)
+      x-source: api/draft/index.js:165
+      x-side-effects:
+        - 'KV set draft:<alias> for each alias kept (EX 604800)'
+        - 'KV set draftToken:<token> = form email (EX 604800, sliding)'
+        - 'KV get+del verify-ticket:<ticket>; KV set kyc-draft:<draftId> as for POST'
+        - 'DB upsert application_drafts (best effort)'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DraftSaveRequest' }
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DraftSaveResponse' }
+        '400':
+          description: "`invalid_ticket` - \"That confirmation has expired, or was for other contact details. Ask for a new code.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401':
+          description: "`invalid_token` - \"Missing or invalid draft token.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: "`email_in_use` - \"Another application is already in progress for this email. Use a different email, or resume that application instead.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500':
+          description: "{\"message\":\"Something went wrong on our side.\"}"
+          content: { application/json: { schema: { $ref: '#/components/schemas/DraftBareError' } } }
+    get:
+      operationId: getOwnDraft
+      tags: [draft-standalone]
+      summary: Read the draft held by the token
+      security: []
+      x-draft-token: required
+      x-permission: public (draft token)
+      x-source: api/draft/index.js:211
+      x-side-effects: [none]
+      responses:
+        '200':
+          description: Draft.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DraftSaveResponse' }
+        '401':
+          description: "`invalid_token` - \"Missing or invalid draft token.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "No code: {\"message\":\"Draft not found.\"}"
+          content: { application/json: { schema: { $ref: '#/components/schemas/DraftBareError' } } }
+        '500':
+          description: "{\"message\":\"Something went wrong on our side.\"}"
+          content: { application/json: { schema: { $ref: '#/components/schemas/DraftBareError' } } }
+    delete:
+      operationId: deleteOwnDraft
+      tags: [draft-standalone]
+      summary: Discard the draft held by the token
+      description: Always 200 once the token is valid, even when the draft is already gone.
+      security: []
+      x-draft-token: required
+      x-permission: public (draft token)
+      x-source: api/draft/index.js:219
+      x-side-effects:
+        - 'Blob delete of every draft document; KV del kyc-draft:<draftId>'
+        - 'KV del draft:<alias> for every alias + token email; KV del draftToken:<token>'
+        - 'DB delete application_drafts row (best effort)'
+      responses:
+        '200':
+          description: "{\"message\":\"Draft cleared.\"}"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DraftClearedResponse' }
+        '401':
+          description: "`invalid_token` - \"Missing or invalid draft token.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500':
+          description: "{\"message\":\"Something went wrong on our side.\"}"
+          content: { application/json: { schema: { $ref: '#/components/schemas/DraftBareError' } } }
+
+  /api/draft/documents:
+    post:
+      operationId: uploadDraftDocument
+      tags: [draft-standalone]
+      summary: Upload one file into the draft (multipart)
+      description: >-
+        Only POST (other methods 405 {"message":"Method not allowed"} with Allow POST). The
+        file type is sniffed from its bytes: PDF only, unless the fieldKey ends with
+        `passportPhoto` or its slot accepts photos (acceptsPhotos, src/utils/documentSlots.js),
+        in which case PDF, JPEG, PNG, WEBP, HEIC are accepted. Optional ClamAV scan
+        (CLAMAV_HOST). Max file 4.5 MB (formidable maxFileSize = 4718592 bytes; Vercel caps
+        bodies at 4.5 MB). Stored at blob path drafts/<email>/<fieldKey>-<originalFilename>
+        (sanitised, random suffix on Vercel Blob).
+      security: []
+      x-draft-token: required
+      x-permission: public (draft token)
+      x-source: api/draft/documents.js:23
+      x-side-effects:
+        - 'Blob put drafts/<email>/<fieldKey>-<filename>'
+        - 'KV set draft:<email> with documents[fieldKey] replaced, savedAt = now, EX 604800 (only the token email key, not aliases)'
+        - 'DB upsert application_drafts (documentCount) - best effort'
+        - 'Outside call: ClamAV clamd INSTREAM when CLAMAV_HOST is set'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/DraftUploadRequest' }
+      responses:
+        '200':
+          description: Stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DraftUploadResponse' }
+        '400':
+          description: >-
+            No code: "Could not read the uploaded file." / "fieldKey and file are required.".
+            With code `unsupported_type` ("This file isn’t a PDF or a photo we can accept.
+            Upload a PDF, JPG or PNG." / "Upload this document as a PDF." / "This file type
+            isn’t accepted here.") or `infected` ("This file failed our security scan and
+            wasn’t accepted. Upload a different copy.").
+          content: { application/json: { schema: { $ref: '#/components/schemas/DraftBareError' } } }
+        '401':
+          description: "`invalid_token` - \"Missing or invalid draft token.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "No code: {\"message\":\"Draft not found.\"}"
+          content: { application/json: { schema: { $ref: '#/components/schemas/DraftBareError' } } }
+        '405':
+          description: "{\"message\":\"Method not allowed\"}; header Allow: POST."
+          headers:
+            Allow: { schema: { type: string, enum: [POST] } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/DraftBareError' } } }
+        '413':
+          description: "No code: {\"message\":\"That file is too large. Upload a file of 4 MB or less.\"}"
+          content: { application/json: { schema: { $ref: '#/components/schemas/DraftBareError' } } }
+        '503':
+          description: "`scan_unavailable` - \"We can’t check uploads right now. Try again in a few minutes.\" (only with CLAMAV_REQUIRED=true)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500':
+          description: "{\"message\":\"Something went wrong on our side.\"} (e.g. blob store not configured)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/DraftBareError' } } }
+
+  # -------------------------------------------------------------------------
+  # Standalone: AI checks in the wizard (api/ai/*)
+  # -------------------------------------------------------------------------
+  /api/ai/analyze-document:
+    post:
+      operationId: aiAnalyzeDocument
+      tags: [ai-standalone]
+      summary: AI check of one uploaded document (multipart)
+      description: >-
+        Order: method -> token (401) -> any AI provider configured (503 ai_unavailable,
+        BEFORE the body is read) -> multipart parse (413/400) -> docType known and file
+        present -> type sniffed from bytes (not PDF/photo -> 200 skipped) -> model can read
+        the type (else 200 skipped) -> AI quota (429) -> custom docType resolves to a
+        product document (else 200 skipped) -> model call (timeout budget
+        AI_TIMEOUT_SECONDS, default 85 s). With `fieldKey`, the result is stored in KV
+        for the draft's lifetime so submit uses the server's own copy.
+      security: []
+      x-draft-token: required
+      x-permission: public (draft token)
+      x-source: api/ai/analyze-document.js:46
+      x-side-effects:
+        - 'Quota counters (INCR, EXPIRE 86400 on first): aiQuota:<email> (limit AI_DAILY_LIMIT_PER_APPLICANT=60), los:ai-ip:<sha256(ip)> (AI_DAILY_LIMIT_PER_IP=300), aiQuota:global (AI_DAILY_LIMIT_GLOBAL=5000); every call counts on all three'
+        - 'KV set aiAnalysis:<email>:<fieldKey> = {analysis, docType, filename, size, at}, EX 604800, when fieldKey is non-empty'
+        - 'Outside call: configured AI provider(s) with fallbacks, optional OCR engine'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/AiAnalyzeDocumentRequest' }
+      responses:
+        '200':
+          description: Analysed or skipped.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiAnalyzeDocumentResponse' }
+        '400':
+          description: >-
+            `bad_request` ("Could not read the uploaded file."), or without code: "A known
+            docType and a file are required.".
+          content: { application/json: { schema: { $ref: '#/components/schemas/AiBareError' } } }
+        '401':
+          description: "`invalid_token` - \"Missing or invalid draft token.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '405':
+          description: "{\"message\":\"Method not allowed\"}; header Allow: POST."
+          headers:
+            Allow: { schema: { type: string, enum: [POST] } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/AiBareError' } } }
+        '413':
+          description: "`file_too_large` - \"That file is too large to check.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429':
+          description: "`quota_exceeded` - \"Daily document check limit reached.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '502':
+          description: "`check_failed` - \"The automatic check failed.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '503':
+          description: >-
+            `ai_unavailable` ("AI analysis is not configured for this deployment.") or
+            `provider_unavailable` ("Automatic checks are unavailable right now."; provider
+            402/403/429/5xx or quota/billing text).
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '504':
+          description: "`timeout` - \"The automatic check timed out.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/ai/prescreen:
+    post:
+      operationId: aiPrescreen
+      tags: [ai-standalone]
+      summary: AI review of the whole application before submission
+      description: >-
+        Order: method -> token -> AI insights enabled (Settings ai.enabled and ai.insights)
+        -> provider -> body (loanType personal|business and loan present) -> quota -> model.
+        The response carries the staff-only verdict too; the wizard renders only
+        applicantGuidance.
+      security: []
+      x-draft-token: required
+      x-permission: public (draft token)
+      x-source: api/ai/prescreen.js:25
+      x-side-effects:
+        - 'Quota counters as analyze-document (shared: aiQuota:<email>, los:ai-ip:<hash>, aiQuota:global)'
+        - 'Outside call: AI provider'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AiPrescreenRequest' }
+      responses:
+        '200':
+          description: Review.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiPrescreenResponse' }
+        '400':
+          description: "No code: {\"message\":\"loanType and loan are required.\"}"
+          content: { application/json: { schema: { $ref: '#/components/schemas/AiBareError' } } }
+        '401':
+          description: "`invalid_token` - \"Missing or invalid draft token.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '405':
+          description: "{\"message\":\"Method not allowed\"}; header Allow: POST."
+          headers:
+            Allow: { schema: { type: string, enum: [POST] } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/AiBareError' } } }
+        '429':
+          description: "`quota_exceeded` - \"Daily prescreen limit reached.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '502':
+          description: "`check_failed`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '503':
+          description: "`ai_insights_off` (\"AI insights are switched off.\"), `ai_unavailable`, `provider_unavailable`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '504':
+          description: "`timeout`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+tags:
+  - name: applications
+    description: Submitting, listing and reading loan applications (api/_handlers/applications.js).
+  - name: drafts
+    description: Staff view of unfinished applications (api/_handlers/drafts.js).
+  - name: dashboard
+    description: Home dashboard, overview and referral banner (dashboard.js, overview.js).
+  - name: reports
+    description: Agent and branch performance (api/_handlers/reports.js).
+  - name: draft-standalone
+    description: The applicant's own draft, token-authorised (api/draft/*.js, not under /api/v1).
+  - name: ai-standalone
+    description: AI checks in the wizard (api/ai/*.js, not under /api/v1).
+
+components:
+  schemas:
+    # ---------------------------------------------------------------- errors
+    DraftBareError:
+      type: object
+      description: Error body of the standalone draft functions. `code` is absent on some responses (see each response).
+      required: [message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+    AiBareError:
+      type: object
+      description: Error body of the standalone AI functions. `code` is absent on some responses.
+      required: [message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+
+    # ---------------------------------------------------------------- application rows
+    ApplicationRowBase:
+      type: object
+      description: An applications row (schema.js:181) without `data` and `submissionKey`.
+      properties:
+        id: { type: string, format: uuid }
+        reference: { type: string, example: LOS-2026-000123 }
+        loanType: { type: string, enum: [personal, business] }
+        productId: { type: string, nullable: true }
+        status: { type: string, enum: [submitted, in_review, info_requested, pending_approval, approved, accepted, declined, withdrawn, expired, disbursed] }
+        version: { type: integer }
+        customerId: { type: string, format: uuid, nullable: true }
+        applicantEmail: { type: string }
+        applicantName: { type: string }
+        applicantPhone: { type: string, nullable: true }
+        companyName: { type: string, nullable: true }
+        amount: { type: number, description: 'numeric(14,2) mode number' }
+        tenure: { type: integer }
+        totalRepayable: { type: number }
+        monthlyInstalment: { type: number }
+        channel: { type: string, description: 'self or a role key' }
+        sourcedBy: { type: string, format: uuid, nullable: true }
+        assignedRm: { type: string, format: uuid, nullable: true }
+        assignedOfficer: { type: string, format: uuid, nullable: true }
+        referralCode: { type: string, nullable: true }
+        infoRequest: { type: object, nullable: true, additionalProperties: true }
+        checks: { type: object, additionalProperties: true }
+        stageProgress: { type: object, additionalProperties: true }
+        verifications: { type: object, additionalProperties: true }
+        valuations: { type: object, additionalProperties: true }
+        preApproval: { type: object, nullable: true, additionalProperties: true }
+        terms: { type: object, nullable: true, additionalProperties: true }
+        contactVerification:
+          type: object
+          nullable: true
+          properties:
+            channel: { type: string, enum: [email, phone] }
+            value: { type: string }
+            at: { type: integer, description: epoch ms }
+        identityFlags: { type: array, nullable: true, items: { type: object, additionalProperties: true } }
+        kyc: { type: object, nullable: true, additionalProperties: true }
+        state: { type: string, nullable: true }
+        workflowVersion: { type: integer, nullable: true }
+        stateAssignee: { type: string, format: uuid, nullable: true }
+        stateEnteredAt: { type: string, format: date-time, nullable: true }
+        approvedAmount: { type: number, nullable: true }
+        approvedTenure: { type: integer, nullable: true }
+        lmsSyncStatus: { type: string, enum: [not_configured, waiting, pending, sending, synced, failed, uncertain] }
+        lmsReference: { type: string, nullable: true }
+        lmsError: { type: string, nullable: true }
+        lmsAttempts: { type: integer }
+        lmsSyncedAt: { type: string, format: date-time, nullable: true }
+        submittedAt: { type: string, format: date-time }
+        decidedAt: { type: string, format: date-time, nullable: true }
+        offerExpiresAt: { type: string, format: date-time, nullable: true }
+        acceptedAt: { type: string, format: date-time, nullable: true }
+        withdrawnAt: { type: string, format: date-time, nullable: true }
+        closedReason: { type: string, nullable: true }
+        branchId: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ApplicationRow:
+      description: Full applications row without `submissionKey`.
+      allOf:
+        - $ref: '#/components/schemas/ApplicationRowBase'
+        - type: object
+          properties:
+            data: { type: object, additionalProperties: true, description: "Wizard personalData/businessData; attachments as {__draftFile__: <draft path>} markers; plus collateral, guarantors, eligibility added at submit." }
+    ApplicationListItem:
+      allOf:
+        - $ref: '#/components/schemas/ApplicationRowBase'
+        - type: object
+          properties:
+            productName: { type: string }
+            branchName: { type: string, description: 'Branch name, "No branch" when null, or the id when no longer listed.' }
+            sourcedByName: { type: string, nullable: true }
+            assignedOfficerName: { type: string, nullable: true }
+            prescreenOutcome: { type: string, nullable: true, enum: [pass, refer, decline, null] }
+    ApplicationListResponse:
+      type: object
+      required: [applications, products, total, page, pageSize, statusCounts, stateCounts, slaDays]
+      properties:
+        applications: { type: array, items: { $ref: '#/components/schemas/ApplicationListItem' } }
+        products:
+          type: array
+          description: Every product including disabled and deleted, for the filter.
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              enabled: { type: boolean }
+              deleted: { type: boolean }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        statusCounts: { type: object, additionalProperties: { type: integer }, description: 'status -> count, ignoring status and state filters' }
+        stateCounts: { type: object, additionalProperties: { type: integer }, description: 'workflow state -> count (null states dropped), ignoring status and state filters' }
+        slaDays: { type: integer, description: 'Settings -> workflow.slaDays (default 3)' }
+
+    # ---------------------------------------------------------------- submit
+    ApplicationSubmitRequest:
+      type: object
+      required: [submissionKey, loanType, data, loanData, consents, location]
+      properties:
+        submissionKey: { type: string, minLength: 8, maxLength: 100, description: 'Trimmed; cut to 100.' }
+        loanType: { type: string, enum: [personal, business] }
+        data: { type: object, additionalProperties: true, description: 'personalData (personalInfo.{firstName,middleName,surname,email,phone}, ...) or businessData (directorInfo.{applicantFirstName,applicantMiddleName,applicantLastName,applicantEmail,applicantPhone}, businessInfo.companyName, ...); attachments as {__draftFile__: "<draft documents key>"}.' }
+        loanData:
+          type: object
+          required: [amount, tenure]
+          properties:
+            amount: { type: number }
+            tenure: { type: integer }
+            productId: { type: string, maxLength: 40, description: 'Defaults to loanType (built-in product). match-* ids refused.' }
+            matchType: { description: 'Truthy -> route "match" (documents decide); else route "finder".' }
+            income: { description: 'Stated income (number or string).' }
+            commitments: { description: 'Stated commitments; non-digits stripped.' }
+            acceptDocumentIssues: { type: boolean, description: 'Only exactly true counts.' }
+        consents:
+          type: object
+          required: [dataProcessing]
+          properties:
+            dataProcessing: { type: boolean }
+            crb: { type: boolean, description: 'Recorded when a bureau is configured, CRB applies (NRC holder) and Settings crb.askConsent.' }
+            location: { type: boolean, description: 'Not read; a location consent row is always written.' }
+            agentConfirmed: { type: boolean, description: 'Assisted with the customer code switched off.' }
+        location:
+          type: object
+          required: [latitude, longitude]
+          properties:
+            latitude: { type: number, minimum: -90, maximum: 90 }
+            longitude: { type: number, minimum: -180, maximum: 180 }
+            accuracy: { type: number }
+        referralCode: { type: string, maxLength: 20 }
+        branchId: { type: string, description: 'Optional active branch id; ignored when the person credited has a branch.' }
+        assisted: { type: boolean }
+        consentCode: { type: string, maxLength: 12, description: 'Customer OTP (purpose consent) when assisted.' }
+    ApplicationSubmitResponse:
+      type: object
+      required: [id, reference]
+      properties:
+        id: { type: string, format: uuid }
+        reference: { type: string }
+        duplicate: { type: boolean, enum: [true], description: 'Only present when the submissionKey was already filed.' }
+
+    # ---------------------------------------------------------------- case page
+    ApplicationDocumentPublic:
+      type: object
+      description: application_documents row without url, pathname, lmsFileUrl.
+      properties:
+        id: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        slot: { type: string }
+        docType: { type: string }
+        label: { type: string }
+        filename: { type: string }
+        contentType: { type: string, nullable: true }
+        size: { type: integer, nullable: true }
+        source: { type: string, enum: [applicant, staff, info_response, system, signed_copy] }
+        aiAnalysis: { allOf: [{ $ref: '#/components/schemas/AiDocumentAnalysis' }], nullable: true }
+        meta: { type: object, additionalProperties: true }
+        uploadedBy: { type: string, format: uuid, nullable: true }
+        createdAt: { type: string, format: date-time }
+        inLms: { type: boolean }
+        supersededBy: { type: string, format: uuid, nullable: true }
+    ApplicationEvent:
+      type: object
+      properties:
+        id: { type: integer }
+        applicationId: { type: string, format: uuid }
+        at: { type: string, format: date-time }
+        actorId: { type: string, format: uuid, nullable: true }
+        actorLabel: { type: string }
+        type: { type: string }
+        fromStatus: { type: string, nullable: true }
+        toStatus: { type: string, nullable: true }
+        message: { type: string, nullable: true }
+        detail: { type: object, additionalProperties: true }
+        visibleToCustomer: { type: boolean }
+    ApplicationPrescreenRow:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        rulesetVersion: { type: integer }
+        facts: { type: object, additionalProperties: true }
+        ruleResults: { type: array, items: { type: object, additionalProperties: true } }
+        outcome: { type: string, enum: [pass, refer, decline] }
+        aiReview: { type: object, nullable: true, additionalProperties: true }
+        aiError: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ApplicationAppraisal:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        kind: { type: string, description: 'recommendation | decision' }
+        verdict: { type: string, enum: [approve, decline, return] }
+        amount: { type: number, nullable: true }
+        tenure: { type: integer, nullable: true }
+        conditions: { type: string, nullable: true }
+        rationale: { type: string }
+        officerId: { type: string, format: uuid, nullable: true }
+        officerName: { type: string }
+        createdAt: { type: string, format: date-time }
+    ApplicationConsent:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        type:
+          type: string
+          enum: [data_processing, draft_contact, location, crb, crb_notice, partner_notice, offer]
+          description: "`offer` is written when an offer is accepted (api/_handlers/workflow.js:885, api/_lib/workflow.js:879, api/_lib/earlyOffer.js:88)."
+        granted: { type: boolean }
+        noticeVersion: { type: string }
+        method:
+          type: string
+          enum: [applicant_checkbox, customer_code, agent_confirmed, signature_and_code, staff_approved, early_offer_signed]
+          description: >-
+            Submission consents: applicant_checkbox | customer_code | agent_confirmed (api/_handlers/applications.js:357).
+            Offer acceptance: signature_and_code or applicant_checkbox (customer), staff_approved (stage approval),
+            early_offer_signed (signed early offer).
+        capturedBy: { type: string, format: uuid, nullable: true }
+        ip: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    ApplicationLocation:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        source: { type: string, enum: [applicant, field_visit] }
+        latitude: { type: number, description: 'numeric(9,6) mode number' }
+        longitude: { type: number }
+        accuracyMeters: { type: integer, nullable: true }
+        note: { type: string, nullable: true }
+        capturedBy: { type: string, format: uuid, nullable: true }
+        capturedByName: { type: string, nullable: true }
+        capturedAt: { type: string, format: date-time }
+    ApplicationCrbReport:
+      type: object
+      description: >-
+        crb_reports row. With cases.work: the newest (index 0) has the full `report`; older
+        ones have `report` without `reportData`. Without cases.work: `report` is reduced to
+        {band, summary, sample, found, grade, testIdentity?: {nrc}, restricted: true}.
+      properties:
+        id: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        provider: { type: string }
+        score: { type: integer, nullable: true }
+        report: { type: object, additionalProperties: true }
+        requestedBy: { type: string, format: uuid, nullable: true }
+        createdAt: { type: string, format: date-time }
+    ApplicationSignature:
+      type: object
+      description: signatures row without `seal`, plus sealValid.
+      properties:
+        id: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        signerName: { type: string }
+        signerEmail: { type: string }
+        method: { type: string, enum: [drawn, typed] }
+        image: { type: string }
+        codeVerified: { type: boolean }
+        capturedBy: { type: string, format: uuid, nullable: true }
+        ip: { type: string, nullable: true }
+        userAgent: { type: string, nullable: true }
+        documents: { type: array, items: { type: object, additionalProperties: true } }
+        signedAt: { type: string, format: date-time }
+        sealValid: { type: boolean }
+    ApplicationStageDocument:
+      type: object
+      description: stageDocumentsOf() entry (api/_lib/stageDocuments.js:56).
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string }
+        label: { type: string }
+        filename: { type: string }
+        stage: { type: string, nullable: true }
+        stageLabel: { type: string, nullable: true }
+        required: { type: boolean }
+        offer: { type: boolean }
+        requiresSignature: { type: boolean }
+        status: { type: string, enum: [ready, sent, viewed, uploaded, signed, received] }
+        done: { type: boolean }
+        terms: { type: object, nullable: true, additionalProperties: true }
+        createdAt: { type: string, format: date-time }
+        sentAt: { type: string, nullable: true, description: ISO string from meta }
+        viewedAt: { type: string, nullable: true }
+        signedDocumentId: { type: string, format: uuid, nullable: true }
+        signedAt: { type: string, format: date-time, nullable: true }
+        uploadedDocumentId: { type: string, format: uuid, nullable: true }
+        uploadedAt: { type: string, format: date-time, nullable: true }
+        receivedAt: { type: string, nullable: true }
+        receivedByName: { type: string, nullable: true }
+        receivedNote: { type: string, nullable: true }
+    ApplicationWorkflowView:
+      type: object
+      description: workflowView() (api/_lib/workflow.js:1132). Nested objects are documented in the workflow group.
+      properties:
+        version: { type: integer }
+        legacy: { type: boolean }
+        preApproval: { type: object, nullable: true, additionalProperties: true, description: 'application.preApproval + issueBlocked (string|null) + maxAmount' }
+        checklist: { type: array, items: { type: object, additionalProperties: true } }
+        state:
+          type: object
+          properties:
+            id: { type: string }
+            label: { type: string }
+            stepName: { type: string }
+            description: { type: string }
+            type: { type: string }
+            roles: { type: array, items: { type: string } }
+            askApplicant: { type: boolean }
+            trackProgress: { type: boolean }
+            requiredChecks: { type: array, items: { type: string } }
+            checks: { type: array, items: { type: string } }
+            onAcceptLabel: { type: string, nullable: true }
+            documentsOutstanding: { type: array, items: { type: string } }
+            legalReview: { type: object, nullable: true, properties: { required: { type: boolean } } }
+            approvalHold: { nullable: true }
+            valuationHold: { nullable: true }
+            appraisal: { type: boolean }
+            work: { type: string, nullable: true }
+            termsHold: { nullable: true }
+            underwriting: { nullable: true }
+            underwritingRequires: { type: object, additionalProperties: true }
+        workStages: { type: object, additionalProperties: { type: string, enum: [current, ahead, passed] } }
+        phase: { type: string, nullable: true }
+        offer: { type: object, nullable: true, additionalProperties: true }
+        worksHere: { type: boolean }
+        readOnly: { type: boolean }
+        steps:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              label: { type: string }
+              description: { type: string }
+              phase: { type: string, nullable: true }
+              roles: { type: array, items: { type: string } }
+              checks: { type: array, items: { type: string } }
+              current: { type: boolean }
+              progress: { type: object, nullable: true, additionalProperties: true }
+              reopenable: { type: boolean }
+              moveActionId: { type: string, nullable: true }
+        actions:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              label: { type: string }
+              kind: { type: string }
+              tone: { type: string }
+              to: { type: string }
+              toLabel: { type: string }
+              singleStep: { type: boolean }
+              claim: { type: boolean }
+              fourEyes: { type: boolean }
+              requireNote: { type: boolean }
+              checks: { type: array, items: { type: string } }
+              blocked: { type: string, nullable: true }
+              roleBlocked: { type: boolean }
+    ApplicationCase:
+      type: object
+      description: loadCase() (api/_handlers/applications.js:580). Also returned by the workflow handlers.
+      properties:
+        application:
+          allOf:
+            - $ref: '#/components/schemas/ApplicationRow'
+            - type: object
+              properties:
+                sourcedByName: { type: string, nullable: true }
+                sourcedByRole: { type: string, nullable: true }
+                assignedOfficerName: { type: string, nullable: true }
+                assignedRmName: { type: string, nullable: true }
+                branchName: { type: string }
+        documents: { type: array, items: { $ref: '#/components/schemas/ApplicationDocumentPublic' }, description: oldest first }
+        events: { type: array, items: { $ref: '#/components/schemas/ApplicationEvent' }, description: 'newest first (id desc)' }
+        prescreen: { allOf: [{ $ref: '#/components/schemas/ApplicationPrescreenRow' }], nullable: true }
+        appraisals: { type: array, items: { $ref: '#/components/schemas/ApplicationAppraisal' }, description: newest first }
+        consents: { type: array, items: { $ref: '#/components/schemas/ApplicationConsent' } }
+        locations: { type: array, items: { $ref: '#/components/schemas/ApplicationLocation' }, description: oldest first }
+        crbReports: { type: array, items: { $ref: '#/components/schemas/ApplicationCrbReport' }, description: newest first }
+        lmsConfigured: { type: boolean }
+        aiInsights: { type: boolean }
+        offersRequireAcceptance: { type: boolean }
+        stages: { type: object, additionalProperties: true, description: "Settings 'stages' value as stored/merged" }
+        offersRequireSignature: { type: boolean }
+        signatures: { type: array, items: { $ref: '#/components/schemas/ApplicationSignature' } }
+        stageDocuments: { type: array, items: { $ref: '#/components/schemas/ApplicationStageDocument' } }
+        earlyOffer:
+          type: object
+          nullable: true
+          properties:
+            label: { type: string }
+            matches: { type: boolean }
+            reason: { type: string, nullable: true }
+        workflow: { $ref: '#/components/schemas/ApplicationWorkflowView' }
+        crbProvider: { type: string, nullable: true }
+        product: { $ref: '#/components/schemas/ProductConfig' }
+        collateralCatalog: { $ref: '#/components/schemas/ProductCollateralCatalog' }
+    ApplicationCaseWithUnassigned:
+      allOf:
+        - $ref: '#/components/schemas/ApplicationCase'
+        - type: object
+          required: [unassigned]
+          properties:
+            unassigned: { type: array, items: { type: string }, description: 'Names of people taken off the case.' }
+    ApplicationBranchMoveRequest:
+      type: object
+      properties:
+        branchId: { type: string, nullable: true, description: 'Active branch id; null or "" removes the branch. Trimmed.' }
+    ApplicationLmsReconcileRequest:
+      type: object
+      properties:
+        found: { type: boolean, description: 'Coerced with Boolean().' }
+        reference: { type: string, maxLength: 100, description: 'Required (non-empty after trim) when found.' }
+
+    # ---------------------------------------------------------------- customer views
+    ApplicationCustomerOffer:
+      type: object
+      properties:
+        amount: { type: number }
+        tenure: { type: integer }
+        monthlyInstalment: { type: number }
+        totalRepayable: { type: number }
+        expiresAt: { type: string, format: date-time }
+        frequency: { type: string, description: 'Only with appraised terms.' }
+        totalCharges: { type: number }
+        netDisbursed: { type: number }
+        conditions: { type: string, nullable: true, description: 'Detail view only.' }
+        requireSignature: { type: boolean, description: 'Detail view only.' }
+        byStaff: { type: boolean, description: 'Detail view only: staff approve this offer, nothing to accept.' }
+    ApplicationCustomerSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        reference: { type: string }
+        loanType: { type: string }
+        productName: { type: string }
+        amount: { type: number }
+        tenure: { type: integer }
+        totalRepayable: { type: number }
+        monthlyInstalment: { type: number }
+        repaymentFrequency: { type: string, description: "terms.frequency once approvedAmount is set, else 'monthly'" }
+        status: { type: string }
+        statusLabel: { type: string, nullable: true }
+        statusDetail: { type: string, nullable: true, description: "'Review and accept your offer to go ahead.' when an offer is waiting" }
+        submittedAt: { type: string, format: date-time }
+        decidedAt: { type: string, format: date-time, nullable: true }
+        infoRequest: { type: object, nullable: true, additionalProperties: true }
+        offer: { allOf: [{ $ref: '#/components/schemas/ApplicationCustomerOffer' }], nullable: true, description: 'Only while status approved and offerExpiresAt set.' }
+        canWithdraw: { type: boolean }
+    ApplicationLegacyLms:
+      type: object
+      properties:
+        reference: { type: string }
+        loanType: { type: string, enum: [personal, business] }
+        amount: { type: number, nullable: true }
+        tenure: { type: number, nullable: true }
+        status: { type: string }
+        submittedAt: { type: string, nullable: true }
+    ApplicationMyListResponse:
+      type: object
+      properties:
+        applications: { type: array, items: { $ref: '#/components/schemas/ApplicationCustomerSummary' } }
+        earlier: { type: array, items: { $ref: '#/components/schemas/ApplicationLegacyLms' } }
+    ApplicationMyDetailResponse:
+      type: object
+      properties:
+        application: { $ref: '#/components/schemas/ApplicationCustomerSummary' }
+        events:
+          type: array
+          description: visibleToCustomer events, newest first; message replaced by detail.customerMessage when present.
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              at: { type: string, format: date-time }
+              type: { type: string }
+              toStatus: { type: string, nullable: true }
+              message: { type: string, nullable: true }
+        documents:
+          type: array
+          description: Non-system documents, oldest first.
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              label: { type: string }
+              filename: { type: string }
+              createdAt: { type: string, format: date-time }
+              source: { type: string }
+        offerDocuments:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              kind: { type: string }
+              label: { type: string }
+              signed: { type: boolean }
+        stageDocuments:
+          type: array
+          description: Non-offer stage documents, subset of ApplicationStageDocument.
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              kind: { type: string }
+              label: { type: string }
+              stageLabel: { type: string, nullable: true }
+              required: { type: boolean }
+              requiresSignature: { type: boolean }
+              status: { type: string }
+              done: { type: boolean }
+              sentAt: { type: string, nullable: true }
+              signedDocumentId: { type: string, nullable: true }
+              uploadedAt: { type: string, format: date-time, nullable: true }
+              receivedAt: { type: string, nullable: true }
+    ApplicationPrefillResponse:
+      type: object
+      required: [formState]
+      properties:
+        formState:
+          type: object
+          nullable: true
+          properties:
+            loanData: { type: object, properties: { amount: { type: number, enum: [4000] }, tenure: { type: integer, enum: [6] } } }
+            personalData: { type: object, additionalProperties: true }
+            businessData: { type: object, additionalProperties: true }
+        from:
+          type: object
+          nullable: true
+          description: 'Portal: {reference, submittedAt}. LMS: {reference: null, submittedAt: null}, or null when nothing was found. Absent when formState is null for other reasons.'
+          properties:
+            reference: { type: string, nullable: true }
+            submittedAt: { type: string, format: date-time, nullable: true }
+    ApplicationMatchRequest:
+      type: object
+      properties:
+        loanType: { type: string, maxLength: 40, description: 'Loan type key (Settings -> loanTypes).' }
+        data: { type: object, additionalProperties: true }
+        income: { description: 'Stated income; used only when documents give none.' }
+        commitments: { type: number }
+    ApplicationMatchResponse:
+      type: object
+      properties:
+        income:
+          type: object
+          properties:
+            income: { type: number, nullable: true }
+            source: { type: string, nullable: true, enum: [documents, stated, null] }
+            label: { type: string }
+        products:
+          type: array
+          description: eligible first, then by maxAmount desc.
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              status: { type: string, enum: [eligible, ineligible, unknown] }
+              canContinue: { type: boolean }
+              maxAmount: { type: number, nullable: true }
+              budget: { type: number, nullable: true }
+              reasons: { type: array, items: { type: string } }
+              unchecked: { type: array, items: { type: string } }
+        documentProblems:
+          type: array
+          items:
+            type: object
+            properties:
+              slot: { type: string }
+              label: { type: string }
+              problems: { type: array, items: { type: string } }
+
+    # ---------------------------------------------------------------- products
+    ProductCollateralCatalog:
+      type: object
+      properties:
+        types:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              label: { type: string }
+              haircut: { type: number }
+              ltv: { type: number }
+              retired: { type: boolean }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { type: string }
+              type: { type: string }
+              name: { type: string }
+              retired: { type: boolean }
+    ProductConfig:
+      type: object
+      description: A built product (src/config/loanProducts.js finish()/buildProducts()). Main fields listed; settings-defined extras pass through.
+      additionalProperties: true
+      properties:
+        id: { type: string }
+        form: { type: string, enum: [personal, business] }
+        name: { type: string }
+        tagline: { type: string }
+        description: { type: string }
+        enabled: { type: boolean }
+        deleted: { type: boolean }
+        purpose: { type: string, nullable: true }
+        interestType: { type: string }
+        minAmount: { type: number }
+        maxAmount: { type: number }
+        exampleAmount: { type: number }
+        minTenure: { type: integer }
+        maxTenure: { type: integer }
+        defaultTenure: { type: integer }
+        interestRate: { type: number }
+        interestBasis: { type: string }
+        loanType: { type: string }
+        subcategory: { type: string, nullable: true }
+        eligibility: { type: object, additionalProperties: true }
+        collateral: { type: object, additionalProperties: true }
+        guarantors: { type: object, additionalProperties: true }
+        preApproval:
+          type: object
+          additionalProperties: true
+          properties:
+            enabled: { type: boolean }
+            partnerId: { type: string, nullable: true }
+            partnerName: { type: string, nullable: true, description: 'Added by GET /products only for enabled pre-approval.' }
+        documents:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+            properties:
+              slot: { type: string }
+              label: { type: string }
+              description: { type: string }
+              required: { type: boolean }
+              docType: { type: string }
+        steps: { type: array, items: {} }
+        requiredDocuments: { type: array, items: { type: string } }
+        createdAt: { type: string }
+    ProductCatalogResponse:
+      type: object
+      properties:
+        products: { type: array, items: { $ref: '#/components/schemas/ProductConfig' }, description: enabled only }
+        loanTypes:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              label: { type: string }
+              description: { type: string }
+              form: { type: string }
+              subcategories: { type: array, items: { type: object, additionalProperties: true } }
+        collateralCatalog: { $ref: '#/components/schemas/ProductCollateralCatalog' }
+        creditCheck:
+          type: object
+          properties:
+            bureau: { type: boolean }
+            askConsent: { type: boolean }
+        applicantVerification:
+          type: object
+          properties:
+            required: { type: boolean }
+            sms: { type: boolean }
+        kyc:
+          type: object
+          nullable: true
+          properties:
+            nrc: { type: boolean }
+            passport: { type: boolean }
+            tpin: { type: boolean }
+        branches:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              town: { type: string }
+        assistedConsentCode: { type: boolean }
+
+    # ---------------------------------------------------------------- drafts (staff)
+    DraftListItem:
+      type: object
+      description: application_drafts row + sourcedByName + nextStep.
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        loanType: { type: string, enum: [personal, business] }
+        applicantName: { type: string, nullable: true }
+        applicantPhone: { type: string, nullable: true }
+        companyName: { type: string, nullable: true }
+        amount: { type: number, nullable: true }
+        tenure: { type: integer, nullable: true }
+        currentStep: { type: integer }
+        stepCount: { type: integer }
+        documentCount: { type: integer }
+        channel: { type: string }
+        sourcedBy: { type: string, format: uuid, nullable: true }
+        assignedRm: { type: string, format: uuid, nullable: true }
+        startedByStaff: { type: boolean }
+        contactConsentAt: { type: string, format: date-time, nullable: true }
+        contactConsentVersion: { type: string, nullable: true }
+        remindedAt: { type: string, format: date-time, nullable: true }
+        lastSavedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        sourcedByName: { type: string, nullable: true }
+        nextStep: { type: string, nullable: true, description: 'STEP_TITLES[loanType][currentStep]' }
+    DraftListResponse:
+      type: object
+      properties:
+        drafts: { type: array, items: { $ref: '#/components/schemas/DraftListItem' } }
+        privateCount: { type: integer }
+    DraftDetailResponse:
+      type: object
+      properties:
+        draft: { $ref: '#/components/schemas/DraftListItem' }
+        data: { type: object, additionalProperties: true, description: 'personalData or businessData from KV, {} when missing' }
+        loanData: { type: object, additionalProperties: true }
+        documents:
+          type: array
+          items:
+            type: object
+            properties:
+              path: { type: string }
+              filename: { type: string }
+    DraftResumeResponse:
+      type: object
+      properties:
+        draftToken: { type: string, pattern: '^[0-9a-f]{48}$' }
+        draft: { $ref: '#/components/schemas/DraftRecord' }
+    DraftRemindResponse:
+      type: object
+      properties:
+        ok: { type: boolean, enum: [true] }
+        remindedAt: { type: string, format: date-time }
+
+    # ---------------------------------------------------------------- drafts (applicant, KV)
+    DraftDocumentRef:
+      type: object
+      properties:
+        url: { type: string, description: 'Blob URL (or /local-blob/... locally). Sent to the draft holder as is.' }
+        pathname: { type: string }
+        filename: { type: string }
+        contentType: { type: string }
+        size: { type: integer }
+        uploadedAt: { type: integer, description: epoch ms }
+    DraftRecord:
+      type: object
+      description: The KV record draft:<email> (TTL 7 days), returned whole.
+      additionalProperties: true
+      properties:
+        id: { type: string, format: uuid }
+        loanType: { type: string }
+        currentStep: { type: integer }
+        personalData: { type: object, additionalProperties: true }
+        businessData: { type: object, additionalProperties: true }
+        loanData: { type: object, additionalProperties: true }
+        documents: { type: object, additionalProperties: { $ref: '#/components/schemas/DraftDocumentRef' } }
+        savedAt: { type: integer, description: epoch ms }
+        aliases: { type: array, items: { type: string }, maxItems: 5 }
+        attribution:
+          type: object
+          properties:
+            channel: { type: string }
+            sourcedBy: { type: string, nullable: true }
+            assignedRm: { type: string, nullable: true }
+            referralCode: { type: string, nullable: true }
+            startedByStaff: { type: boolean }
+        contactConsent:
+          type: object
+          properties:
+            at: { type: integer, description: epoch ms }
+            version: { type: string }
+        verified:
+          type: object
+          properties:
+            channel: { type: string, enum: [email, phone] }
+            value: { type: string }
+            at: { type: integer }
+        kyc: { type: object, additionalProperties: true }
+    DraftFilingBranch:
+      type: object
+      nullable: true
+      description: Branch of the active staff member who started the draft; null otherwise.
+      properties:
+        id: { type: string }
+        name: { type: string }
+    DraftSaveFields:
+      type: object
+      properties:
+        loanType: { type: string, enum: [personal, business] }
+        currentStep: { type: integer }
+        personalData: { type: object, additionalProperties: true, description: 'personalInfo.email is the draft key for personal' }
+        businessData: { type: object, additionalProperties: true, description: 'directorInfo.applicantEmail is the draft key for business' }
+        loanData: { type: object, additionalProperties: true }
+        assisted: { type: boolean }
+        referralCode: { type: string }
+        verificationTicket: { type: string, pattern: '^[0-9a-f]{48}$' }
+        kycReference: { type: string, description: "An agent's own KYC lookup reference (only for staff-started drafts)." }
+    DraftCreateRequest:
+      allOf:
+        - $ref: '#/components/schemas/DraftSaveFields'
+        - type: object
+          required: [email]
+          properties:
+            email: { type: string, format: email, description: 'Trimmed, lower-cased, must match ^[^\s@]+@[^\s@]+\.[^\s@]+$' }
+    DraftSaveRequest:
+      $ref: '#/components/schemas/DraftSaveFields'
+    DraftCreateResponse:
+      type: object
+      properties:
+        draftToken: { type: string, pattern: '^[0-9a-f]{48}$' }
+        draft: { $ref: '#/components/schemas/DraftRecord' }
+        filingBranch: { $ref: '#/components/schemas/DraftFilingBranch' }
+    DraftSaveResponse:
+      type: object
+      properties:
+        draft: { $ref: '#/components/schemas/DraftRecord' }
+        filingBranch: { $ref: '#/components/schemas/DraftFilingBranch' }
+    DraftClearedResponse:
+      type: object
+      properties:
+        message: { type: string, enum: ['Draft cleared.'] }
+    DraftUploadRequest:
+      type: object
+      required: [fieldKey, file]
+      properties:
+        fieldKey: { type: string, description: 'Wizard field key, e.g. payslips, director.0.nrc, collateral.0.1' }
+        file: { type: string, format: binary, description: 'Max 4.5 MB; PDF, or PDF/JPEG/PNG/WEBP/HEIC where photos are accepted.' }
+    DraftUploadResponse:
+      allOf:
+        - $ref: '#/components/schemas/DraftDocumentRef'
+        - type: object
+          properties:
+            fieldKey: { type: string }
+
+    # ---------------------------------------------------------------- dashboard / overview
+    DashboardPeriodStats:
+      type: object
+      properties:
+        submitted: { type: integer }
+        approved: { type: integer }
+        declined: { type: integer }
+        approvalRate: { type: number, nullable: true }
+        approvedValue: { type: number }
+        decisionHours: { type: number, nullable: true }
+    DashboardCountValue:
+      type: object
+      properties:
+        count: { type: integer }
+        value: { type: number }
+    DashboardResponse:
+      type: object
+      required: [role, permissions, days, kpis, funnel, trend, mix, prescreenOutcomes, decisions, openByStatus]
+      properties:
+        role: { type: string }
+        permissions: { type: array, items: { type: string } }
+        days: { type: integer }
+        kpis:
+          type: object
+          properties:
+            current: { $ref: '#/components/schemas/DashboardPeriodStats' }
+            previous: { $ref: '#/components/schemas/DashboardPeriodStats' }
+            pipeline: { $ref: '#/components/schemas/DashboardCountValue' }
+        funnel:
+          type: array
+          items: { type: object, properties: { status: { type: string }, count: { type: integer }, value: { type: number } } }
+        trend:
+          type: array
+          items: { type: object, properties: { day: { type: string, example: '2026-11-30' }, channel: { type: string }, count: { type: integer } } }
+        mix:
+          type: array
+          items: { type: object, properties: { loanType: { type: string }, count: { type: integer }, value: { type: number } } }
+        prescreenOutcomes: { type: object, additionalProperties: { type: integer } }
+        decisions:
+          type: array
+          items:
+            type: object
+            properties:
+              day: { type: string }
+              approved: { type: integer }
+              declined: { type: integer }
+              approvedValue: { type: number }
+              decisionHours: { type: number, nullable: true }
+        openByStatus:
+          type: array
+          items: { type: object, properties: { status: { type: string }, count: { type: integer }, value: { type: number } } }
+        leaderboard:
+          type: array
+          description: reports.team only; top 10 by submissions in the period.
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              role: { type: string }
+              submitted: { type: integer }
+              approved: { type: integer }
+              conversion: { type: number, nullable: true }
+              approvedValue: { type: number }
+        lmsHealth: { type: object, additionalProperties: { type: integer }, description: 'system.health only; lmsSyncStatus -> count over ALL applications except not_configured' }
+        queue:
+          type: object
+          description: cases.work only.
+          properties:
+            inMyQueue: { type: integer }
+            unassigned: { type: integer }
+            mine: { type: integer }
+            awaitingDecision: { type: integer }
+            waitingOnApplicant: { type: integer }
+            overdue: { type: integer }
+            slaDays: { type: integer }
+            myJudgements: { type: integer }
+            myApprovals: { type: integer }
+        drafts: { $ref: '#/components/schemas/DashboardCountValue' }
+        recent:
+          type: array
+          description: applications.assist only; 8 newest in scope.
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              reference: { type: string }
+              applicantName: { type: string }
+              loanType: { type: string }
+              amount: { type: number }
+              status: { type: string }
+              submittedAt: { type: string, format: date-time }
+    DashboardReferralResponse:
+      type: object
+      properties:
+        referrer:
+          type: object
+          nullable: true
+          properties:
+            firstName: { type: string }
+            role: { type: string }
+            roleLabel: { type: string }
+            code: { type: string }
+    OverviewAuditEntry:
+      type: object
+      properties:
+        id: { type: integer }
+        at: { type: string, format: date-time }
+        actorId: { type: string, format: uuid, nullable: true }
+        actorLabel: { type: string }
+        action: { type: string }
+        entityType: { type: string, nullable: true }
+        entityId: { type: string, nullable: true }
+        detail: { type: object, additionalProperties: true }
+        ip: { type: string, nullable: true }
+        userAgent: { type: string, nullable: true }
+    OverviewResponse:
+      type: object
+      required: [role, permissions]
+      properties:
+        role: { type: string }
+        permissions: { type: array, items: { type: string } }
+        userCounts:
+          type: array
+          description: audit.view only; demo users included only when demo access is on.
+          items: { type: object, properties: { role: { type: string }, status: { type: string }, count: { type: integer } } }
+        recentActivity: { type: array, items: { $ref: '#/components/schemas/OverviewAuditEntry' }, description: 'audit.view only; 8 newest' }
+        activityByDay:
+          type: array
+          description: audit.view only; last 14 days, days with entries only.
+          items: { type: object, properties: { day: { type: string, example: '2026-11-30' }, count: { type: integer } } }
+        team:
+          type: array
+          description: team.lead only; users whose managerId is the viewer, by name.
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              email: { type: string }
+              role: { type: string }
+              status: { type: string }
+              referralCode: { type: string, nullable: true }
+
+    # ---------------------------------------------------------------- reports
+    ReportFigures:
+      type: object
+      properties:
+        submitted: { type: integer }
+        requested: { type: number }
+        approved: { type: integer, description: 'decided in period with status <> declined' }
+        declined: { type: integer }
+        disbursed: { type: integer }
+        disbursedValue: { type: number }
+        closed: { type: integer, description: withdrawn or expired in period }
+        personal: { type: integer }
+        business: { type: integer }
+        approvalRate: { type: number, nullable: true }
+        decisionDays: { type: number, nullable: true }
+    ReportActivity:
+      type: object
+      properties:
+        open: { type: integer }
+        openValue: { type: number }
+        drafts: { type: integer }
+        draftsValue: { type: number }
+        lastActive: { type: string, format: date-time, nullable: true }
+    ReportPerson:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string, nullable: true, description: null for deleted users }
+        role: { type: string }
+        roleLabel: { type: string }
+        status: { type: string }
+        managerId: { type: string, format: uuid, nullable: true }
+        managerName: { type: string, nullable: true }
+    ReportAgent:
+      allOf:
+        - $ref: '#/components/schemas/ReportPerson'
+        - $ref: '#/components/schemas/ReportFigures'
+        - $ref: '#/components/schemas/ReportActivity'
+    ReportAgentTotals:
+      type: object
+      properties:
+        agents: { type: integer }
+        active: { type: integer }
+        submitted: { type: integer }
+        requested: { type: number }
+        open: { type: integer }
+        openValue: { type: number }
+        approved: { type: integer }
+        declined: { type: integer }
+        disbursed: { type: integer }
+        disbursedValue: { type: number }
+        closed: { type: integer }
+        drafts: { type: integer }
+        approvalRate: { type: number, nullable: true }
+    ReportPeriodInfo:
+      type: object
+      properties:
+        period: { type: string }
+        label: { type: string, example: This month }
+        dates: { type: string, nullable: true, example: '1 Sep – 30 Sep 2026' }
+    ReportAgentsResponse:
+      allOf:
+        - $ref: '#/components/schemas/ReportPeriodInfo'
+        - type: object
+          properties:
+            scope: { type: string }
+            agents: { type: array, items: { $ref: '#/components/schemas/ReportAgent' } }
+            totals: { $ref: '#/components/schemas/ReportAgentTotals' }
+    ReportAgentDetailResponse:
+      type: object
+      properties:
+        scope: { type: string }
+        agent:
+          allOf:
+            - $ref: '#/components/schemas/ReportPerson'
+            - $ref: '#/components/schemas/ReportActivity'
+            - type: object
+              properties:
+                phone: { type: string, nullable: true }
+                joinedAt: { type: string, format: date-time }
+        periods:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/ReportPeriodInfo'
+              - $ref: '#/components/schemas/ReportFigures'
+        recent:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              reference: { type: string }
+              applicantName: { type: string }
+              companyName: { type: string, nullable: true }
+              loanType: { type: string }
+              amount: { type: number }
+              status: { type: string }
+              submittedAt: { type: string, format: date-time }
+    ReportBranch:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        town: { type: string }
+        phone: { type: string }
+        active: { type: boolean }
+    ReportBranchRow:
+      allOf:
+        - $ref: '#/components/schemas/ReportBranch'
+        - $ref: '#/components/schemas/ReportFigures'
+        - type: object
+          properties:
+            staff: { type: integer }
+            open: { type: integer }
+            openValue: { type: number }
+    ReportBranchesResponse:
+      allOf:
+        - $ref: '#/components/schemas/ReportPeriodInfo'
+        - type: object
+          properties:
+            branches: { type: array, items: { $ref: '#/components/schemas/ReportBranchRow' } }
+            totals:
+              type: object
+              properties:
+                submitted: { type: integer }
+                requested: { type: number }
+                open: { type: integer }
+                openValue: { type: number }
+                approved: { type: integer }
+                declined: { type: integer }
+                disbursed: { type: integer }
+                disbursedValue: { type: number }
+                closed: { type: integer }
+                approvalRate: { type: number, nullable: true }
+                staff: { type: integer }
+    ReportBranchDetailResponse:
+      allOf:
+        - $ref: '#/components/schemas/ReportPeriodInfo'
+        - type: object
+          properties:
+            branch: { $ref: '#/components/schemas/ReportBranch' }
+            figures:
+              allOf:
+                - $ref: '#/components/schemas/ReportFigures'
+                - type: object
+                  properties:
+                    open: { type: integer }
+                    openValue: { type: number }
+            staff:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+                  email: { type: string }
+                  role: { type: string }
+                  status: { type: string }
+                  roleLabel: { type: string }
+            stages:
+              type: array
+              description: OPEN_STATUSES order, only statuses with cases.
+              items:
+                type: object
+                properties:
+                  status: { type: string }
+                  label: { type: string }
+                  count: { type: integer }
+                  value: { type: number }
+
+    # ---------------------------------------------------------------- AI
+    AiDocumentAnalysis:
+      type: object
+      description: analyzeDocument() result (api/_lib/ai/documents.js:246).
+      properties:
+        docType: { type: string }
+        detectedType: { type: string }
+        matchesExpectedType: { type: boolean }
+        legibility: { type: string, enum: [clear, partly_legible, illegible] }
+        extracted: { type: object, additionalProperties: { type: string }, description: 'Fields of the docType spec; "" when absent' }
+        issues:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { type: string, enum: [wrong_document, illegible, incomplete, expired, outdated, other] }
+              message: { type: string }
+        authenticityConcerns: { type: array, items: { type: string } }
+        provider: { type: string }
+        model: { type: string }
+        analyzedAt: { type: string, format: date-time }
+    AiAnalyzeDocumentRequest:
+      type: object
+      required: [docType, file]
+      properties:
+        docType: { type: string, enum: [payslips, bankStatements, nrcCopy, tpin, passportPhoto, pacraCertificate, form2, latestTaxComplianceReturn, orderOrInvoice, taxClearance, boardResolution, directorNrc, directorPassportPhoto, passport, collateral, custom] }
+        file: { type: string, format: binary, description: Max 4.5 MB }
+        fieldKey: { type: string, maxLength: 100, description: 'Cut to 100. When set, the result is stored in KV aiAnalysis:<email>:<fieldKey>. For custom: the product document slot.' }
+        productId: { type: string, maxLength: 40, description: 'Required for docType custom.' }
+    AiAnalyzeDocumentResponse:
+      oneOf:
+        - type: object
+          required: [status, analysis]
+          properties:
+            status: { type: string, enum: [analyzed] }
+            analysis: { $ref: '#/components/schemas/AiDocumentAnalysis' }
+        - type: object
+          required: [status, reason]
+          properties:
+            status: { type: string, enum: [skipped] }
+            reason: { type: string, description: "\"This file is not a PDF or a photo.\" | \"<model> cannot read <mime>.\" | \"This document isn’t one the product asks for.\" | AiUnsupportedInputError message" }
+    AiPrescreenRequest:
+      type: object
+      required: [loanType, loan]
+      properties:
+        loanType: { type: string, enum: [personal, business] }
+        applicant: { type: object, additionalProperties: true, description: 'personalData/businessData; only a few non-sensitive fields are read (pickApplicant).' }
+        loan: { type: object, additionalProperties: true, description: '{amount, tenure, pricing?, monthlyInstalment?, totalRepayable?}' }
+        documents:
+          type: array
+          description: Up to 20 with a known docType are used.
+          items:
+            type: object
+            properties:
+              docType: { type: string }
+              slot: { type: string }
+              required: { type: boolean }
+              attached: { type: boolean }
+              analysis: { $ref: '#/components/schemas/AiDocumentAnalysis' }
+              formMismatches: { type: array, items: { type: string } }
+    AiPrescreenResult:
+      type: object
+      properties:
+        recommendation: { type: string, enum: [proceed, review, decline_likely] }
+        riskLevel: { type: string, enum: [low, medium, high] }
+        score: { type: integer, minimum: 0, maximum: 100, nullable: true }
+        summary: { type: string }
+        flags:
+          type: array
+          items:
+            type: object
+            properties:
+              category: { type: string, enum: [affordability, documents, consistency, completeness, authenticity, other] }
+              severity: { type: string, enum: [low, medium, high] }
+              detail: { type: string }
+              documents: { type: array, items: { type: string, example: D1 } }
+        missingInformation: { type: array, items: { type: string } }
+        applicantGuidance: { type: array, maxItems: 6, items: { type: string } }
+        metrics: { type: object, additionalProperties: true, description: 'amount, tenureMonths, monthlyRepayment, totalRepayable, averageMonthlyCredits, repaymentToAverageMonthlyCredits, + netPay/repaymentToNetPay (personal) or declaredTurnover/orderOrInvoiceAmount/loanToOrderAmount (business)' }
+        documentFindings: { type: array, items: { type: object, additionalProperties: true } }
+        provider: { type: string }
+        model: { type: string }
+        generatedAt: { type: string, format: date-time }
+    AiPrescreenResponse:
+      type: object
+      properties:
+        prescreen: { $ref: '#/components/schemas/AiPrescreenResult' }

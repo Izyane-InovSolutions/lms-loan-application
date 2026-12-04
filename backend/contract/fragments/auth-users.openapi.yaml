@@ -1,0 +1,2453 @@
+# Group: auth-users
+# Handlers: api/_handlers/{auth,users,roles,audit,notifications,verification,kyc,health}.js (under /api/v1)
+# Standalone: api/otp/request.js, api/otp/verify.js, api/otp/verify-email.js
+#
+# Conventions specific to this fragment:
+#   x-truncate-at: N   the Node code passes the value through text(value, N) (api/_lib/http.js:164):
+#                      String(value ?? '').trim().slice(0, N). Longer input is silently TRUNCATED,
+#                      never rejected. Do not turn this into a 400 in Django.
+#   Every /api/v1 mutating operation can also answer 403 `cross_origin` (api/_lib/http.js:89-100).
+#   Every /api/v1 response carries Cache-Control: no-store and X-Content-Type-Options: nosniff
+#   (api/_lib/http.js:126-127). The three /api/otp/* endpoints do NOT set Cache-Control.
+#   Any uncaught error on /api/v1 is 500 {code: server_error, message: "Something went wrong on our side. Please try again."}.
+openapi: 3.0.3
+info:
+  title: auth-users fragment
+  version: 1.0.0
+tags:
+  - name: Auth
+    description: Staff and customer sign-in, two-step sign-in, sessions and password links (api/_handlers/auth.js).
+  - name: Users
+    description: Team directory and staff account management (api/_handlers/users.js).
+  - name: Roles
+    description: Team → Roles, the workspace's RBAC roles (api/_handlers/roles.js, api/_lib/roles.js).
+  - name: Audit
+    description: The audit log (api/_handlers/audit.js).
+  - name: Notifications
+    description: Staff bell notifications and notification preferences (api/_handlers/notifications.js).
+  - name: Verification
+    description: Applicant contact verification codes at the start of an application (api/_handlers/verification.js).
+  - name: KYC
+    description: Customer record lookups on the institution's platform (api/_handlers/kyc.js).
+  - name: Health
+    description: Browser error reports and Admin → System health (api/_handlers/health.js).
+  - name: OTP
+    description: Standalone emailed-code endpoints outside /api/v1 (api/otp/*.js). They do not use the router's error format.
+
+paths:
+  # ===================================================================================
+  # AUTH
+  # ===================================================================================
+  /api/v1/auth/me:
+    get:
+      operationId: authMe
+      tags: [Auth]
+      summary: The signed-in user (or null), whether demo sign-in is on, and feature flags.
+      description: >-
+        Never fails for a missing/expired session: it answers `user: null`. Not gated by
+        requireUser, so a staff member who still has to set up two-step sign-in gets their
+        user with `twoFactorSetupRequired: true` (the admin app redirects them to /admin/profile).
+        Reading the session may delete it (expired, idle or non-active user) and may bump
+        `sessions.last_seen_at` (at most every 5 minutes).
+      security: []
+      x-permission: public
+      x-source: api/_handlers/auth.js:90
+      x-side-effects:
+        - "getSessionUser: deletes the session row if expired/idle/user not active; updates sessions.last_seen_at if older than 5 min"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthMeResponse' }
+
+  /api/v1/auth/login:
+    post:
+      operationId: authLogin
+      tags: [Auth]
+      summary: Staff password sign-in (first step).
+      description: >-
+        Staff only (any role other than `customer`). On success without two-step sign-in, sets the
+        session cookie and returns `{user}`. With two-step sign-in on, returns
+        `{twoFactorRequired: true, challenge}` and sets NO cookie; continue with POST /auth/login/verify.
+
+
+        Order of checks: input (400) → rate limits (429; both counters are incremented on every
+        attempt that passes input validation, success included) → bootstrap admin → lookup →
+        401 for unknown email / customer / no password hash (after a dummy scrypt for equal timing)
+        → 401 + audit `auth.login_failed` for a wrong password → 401 for status != active →
+        two-step challenge or session.
+
+
+        The returned `user` is the DB row read BEFORE the session was created, so `lastLoginAt` is
+        the previous sign-in time (null on first sign-in). It has no `permissions/scope/roleLabel`.
+      security: []
+      x-permission: public
+      x-source: api/_handlers/auth.js:103
+      x-side-effects:
+        - "Rate limit counters (fixed window, 900 s): KV los:login:<sha256(email|ip)> max 10; KV los:login-ip:<sha256(ip)> max 50. Both INCR on each attempt; the first is deleted on success (or on 2FA success)."
+        - "bootstrapAdmin: if LOS_ADMIN_EMAIL and LOS_ADMIN_PASSWORD are set and there is no non-demo non-customer user, inserts an active admin (name LOS_ADMIN_NAME or 'Administrator'), ON CONFLICT DO NOTHING"
+        - "Audit auth.login_failed (entityType user) on a wrong password for an existing staff account with a password"
+        - "On success without 2FA: inserts sessions row, sets users.last_login_at, Set-Cookie los_session, audit auth.login"
+        - "With 2FA: KV los:2fa-challenge:<sha256(challenge)> = {userId, loginRateKey}, TTL 300 s"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthLoginRequest' }
+      responses:
+        '200':
+          description: Signed in, or a second step is required.
+          headers:
+            Set-Cookie:
+              description: "Only when `user` is returned: `los_session=<token>; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200[; Secure]`."
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/AuthUserResponse'
+                  - $ref: '#/components/schemas/AuthTwoFactorChallenge'
+        '400':
+          description: "`invalid_input`: \"Enter your email and password.\" (email fails the pattern after trim+lowercase+254 cap, or password is not a non-empty string)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401':
+          description: "`invalid_credentials`: \"That email and password don’t match an active staff account.\" (same text for every failure)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429':
+          description: "`rate_limited`: \"Too many sign-in attempts. Try again in 15 minutes.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/auth/login/verify:
+    post:
+      operationId: authLoginVerify
+      tags: [Auth]
+      summary: Second step of sign-in with an authenticator code or a recovery code.
+      description: >-
+        `code` is tried as a 6-digit TOTP (whitespace removed, ±1 step of 30 s). A TOTP step
+        already used to sign in (KV los:totp-used:<userId> >= step) is treated as not matching,
+        and then the code is tried as a recovery code (hyphens removed, upper-cased, SHA-256,
+        compared to `users.recovery_codes`). A used recovery code is removed from the list.
+        Returns `user` from the DB row (no permissions; `lastLoginAt` is the previous value).
+      security: []
+      x-permission: public
+      x-source: api/_handlers/auth.js:150
+      x-side-effects:
+        - "INCR KV los:2fa-challenge:<sha256(challenge)>:attempts (TTL 300 s) before checking; > 5 → challenge deleted + 429"
+        - "Reads KV los:2fa-fail:<sha256(userId)>; >= 10 → challenge deleted + 429. A wrong code INCRs it (TTL 900 s)"
+        - "Success: KV los:totp-used:<userId> = step (TTL 300 s) for a TOTP; or users.recovery_codes updated for a recovery code; deletes the challenge, the 2fa-fail counter and the stored login rate key; inserts a session; Set-Cookie; audit auth.login or auth.login_recovery_code"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthLoginVerifyRequest' }
+      responses:
+        '200':
+          description: Signed in.
+          headers:
+            Set-Cookie:
+              description: "`los_session=<token>; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200[; Secure]`."
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthLoginVerifyResponse' }
+        '400':
+          description: "`invalid_code`: \"That code isn’t right. Check your authenticator app and try again.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401':
+          description: "`challenge_expired`: \"That sign-in has expired. Enter your password again.\" (unknown/expired challenge, or the user is no longer active / no longer has 2FA)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429':
+          description: "`rate_limited`: \"Too many wrong codes. Wait 15 minutes, then enter your password again.\" The frontend restarts sign-in on `challenge_expired` or `rate_limited`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/auth/2fa/setup:
+    post:
+      operationId: authTwoFactorSetup
+      tags: [Auth]
+      summary: Start two-step sign-in setup; returns a new TOTP secret and otpauth URL.
+      description: >-
+        Generates a new base32 secret (20 random bytes → 32 chars), stores it AES-256-GCM encrypted
+        in users.totp_secret (not yet active). Calling it again replaces the pending secret.
+        Issuer in the URL is the workspace brand name.
+        On a deployment without LOS_SECRETS_KEY, encryption throws → 500 server_error.
+      security: [{ sessionCookie: [] }]
+      x-permission: staff
+      x-two-factor-exempt: true
+      x-source: api/_handlers/auth.js:192
+      x-side-effects:
+        - "UPDATE users SET totp_secret=enc(secret), updated_at=now()"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthTwoFactorSetupResponse' }
+        '401':
+          description: "`unauthenticated`: \"Please sign in to continue.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`forbidden`: \"This area is for staff.\" (customer); `cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: "`already_enabled`: \"Two-step sign-in is already on. Turn it off first to set up a new phone.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500':
+          description: "`server_error` (e.g. LOS_SECRETS_KEY missing on a deployment)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/auth/2fa/enable:
+    post:
+      operationId: authTwoFactorEnable
+      tags: [Auth]
+      summary: Confirm setup with a first code; returns 10 recovery codes (shown once).
+      description: >-
+        Does not check whether 2FA is already on: with it on, a valid code re-stamps
+        totp_enabled_at and REPLACES the recovery codes. The code is not replay-protected here.
+      security: [{ sessionCookie: [] }]
+      x-permission: staff
+      x-two-factor-exempt: true
+      x-source: api/_handlers/auth.js:202
+      x-side-effects:
+        - "UPDATE users SET totp_enabled_at=now(), recovery_codes=[sha256 hashes], updated_at=now()"
+        - "Audit auth.two_factor_enabled"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthTwoFactorCodeRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthTwoFactorEnableResponse' }
+        '400':
+          description: >-
+            `no_setup`: "Start the setup again." (no decryptable pending secret);
+            `invalid_code`: "That code isn’t right. Enter the six digits your app shows now."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`forbidden` (\"This area is for staff.\"), `cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/auth/2fa/disable:
+    post:
+      operationId: authTwoFactorDisable
+      tags: [Auth]
+      summary: Turn two-step sign-in off, proven by a current code or the password.
+      description: >-
+        If 2FA is not on, returns `{ok: true}` immediately with no proof and no audit.
+        Proof: a valid TOTP `code` OR a correct `password`. Refused when the user's role is in
+        Settings → Security requireTwoFactorRoles (unless the user is a demo user).
+      security: [{ sessionCookie: [] }]
+      x-permission: staff
+      x-two-factor-exempt: true
+      x-source: api/_handlers/auth.js:215
+      x-side-effects:
+        - "UPDATE users SET totp_secret=NULL, totp_enabled_at=NULL, recovery_codes=NULL, updated_at=now()"
+        - "Audit auth.two_factor_disabled"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthTwoFactorDisableRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ok' }
+        '400':
+          description: "`invalid_code`: \"Enter a current code from your app, or your password.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: >-
+            `required_by_policy`: "Your role requires two-step sign-in, so it can’t be turned off.";
+            `forbidden` ("This area is for staff."); `cross_origin`.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/auth/sessions:
+    get:
+      operationId: authListSessions
+      tags: [Auth]
+      summary: The signed-in staff member's sessions, most recent activity first.
+      security: [{ sessionCookie: [] }]
+      x-permission: staff
+      x-two-factor-exempt: true
+      x-source: api/_handlers/auth.js:231
+      x-side-effects: []
+      responses:
+        '200':
+          description: OK. Ordered by lastSeenAt DESC. Expired rows that were never presented again are still listed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthSessionsResponse' }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`forbidden` (\"This area is for staff.\")."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/auth/sessions/revoke:
+    post:
+      operationId: authRevokeSessions
+      tags: [Auth]
+      summary: Sign out other browsers (one by id prefix, or all).
+      description: >-
+        Never revokes the current session. `all` truthy → every other session. Otherwise every
+        other session whose id (SHA-256 hex of the token) starts with `text(id, 16)`. NOTE: an
+        absent/empty `id` is the empty prefix, which matches EVERY other session. Always audited,
+        even when nothing was revoked.
+      security: [{ sessionCookie: [] }]
+      x-permission: staff
+      x-two-factor-exempt: true
+      x-source: api/_handlers/auth.js:249
+      x-side-effects:
+        - "DELETE sessions rows"
+        - "Audit auth.sessions_revoked detail {count}"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthRevokeSessionsRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthRevokeSessionsResponse' }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`forbidden`, `cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/auth/logout:
+    post:
+      operationId: authLogout
+      tags: [Auth]
+      summary: Sign out this browser.
+      description: Works with or without a valid session; always clears the cookie.
+      security: []
+      x-permission: public
+      x-source: api/_handlers/auth.js:260
+      x-side-effects:
+        - "DELETE the session row for the presented cookie (if any)"
+        - "Audit auth.logout when the session was valid"
+      responses:
+        '200':
+          description: OK
+          headers:
+            Set-Cookie:
+              description: "`los_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0[; Secure]`."
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ok' }
+        '403':
+          description: "`cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/auth/password/forgot:
+    post:
+      operationId: authForgotPassword
+      tags: [Auth]
+      summary: Email a password link to a staff account (same answer whether or not it exists).
+      description: >-
+        For an existing staff account whose status is not disabled/deleted: issues a one-time link
+        (purpose `invite` if status is `invited`, else `reset`) and emails it. Email failures are
+        swallowed. The response is constant.
+        In production without APP_URL, issuing the link throws 500 `app_url_missing`, but ONLY
+        when the account exists (this leaks existence; keep the behaviour or fix deliberately).
+      security: []
+      x-permission: public
+      x-source: api/_handlers/auth.js:298
+      x-side-effects:
+        - "Rate limit KV los:forgot:<sha256(email)> max 3 per 3600 s (counted for every valid email, existing or not)"
+        - "DELETE unused password_tokens of the user; INSERT password_tokens {id: sha256(token), purpose, expiresAt: now+1h (reset) or now+7d (invite), createdBy: null}"
+        - "Email: sendPasswordLinkEmail with url <APP_URL>/admin/set-password?token=<token>"
+        - "Audit auth.password_reset_requested (actor = the account itself)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthEmailRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthForgotPasswordResponse' }
+        '400':
+          description: "`invalid_input`: \"Enter a valid email address.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429':
+          description: "`rate_limited`: \"Too many reset requests. Try again later.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500':
+          description: "`app_url_missing`: \"Set APP_URL to this site’s address before it can email password links.\" (production, no APP_URL/Vercel URL, account exists)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/auth/password/token:
+    get:
+      operationId: authDescribePasswordToken
+      tags: [Auth]
+      summary: Describe a password link before the set-password form is shown.
+      description: Valid = token hash exists, unused, not expired, and the user is not disabled/deleted. Not rate limited.
+      security: []
+      x-permission: public
+      x-source: api/_handlers/auth.js:334
+      x-side-effects: []
+      parameters:
+        - name: token
+          in: query
+          required: true
+          description: The raw token from the emailed link (base64url, 43 chars). Missing → 404.
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthPasswordTokenInfo' }
+        '404':
+          description: "`invalid_token`: \"This link has expired or has already been used. Ask for a new one.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/auth/password/set:
+    post:
+      operationId: authSetPassword
+      tags: [Auth]
+      summary: Set a password from an invite or reset link; signs in (or asks for the 2FA code).
+      description: >-
+        Password is validated BEFORE the token is checked (400 weak_password wins over 404).
+        Marks the token used, sets password_hash (scrypt `salt:hash` hex, N=16384 default, keylen 64),
+        status=active, signs the user out everywhere, audits, then either starts a 2FA challenge
+        (`{twoFactorRequired, challenge}`, no cookie, no login rate key) or creates a session and
+        returns `{user}` (row from UPDATE … RETURNING: lastLoginAt is the previous value).
+      security: []
+      x-permission: public
+      x-source: api/_handlers/auth.js:340
+      x-side-effects:
+        - "UPDATE password_tokens SET used_at=now(); UPDATE users SET password_hash, status='active', updated_at"
+        - "DELETE all sessions of the user"
+        - "Audit auth.invite_accepted (purpose invite) or auth.password_reset"
+        - "Either KV 2fa challenge (TTL 300 s) or a new session + Set-Cookie + users.last_login_at"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthSetPasswordRequest' }
+      responses:
+        '200':
+          description: Password set.
+          headers:
+            Set-Cookie:
+              description: "Only when `user` is returned: `los_session=<token>; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200[; Secure]` (staff) — Max-Age is 43200 for customers too."
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/AuthUserResponse'
+                  - $ref: '#/components/schemas/AuthTwoFactorChallenge'
+        '400':
+          description: "`weak_password`: \"Use a password between 12 and 128 characters.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`invalid_token`: \"This link has expired or has already been used. Ask for a new one.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/auth/customer:
+    post:
+      operationId: authCustomerSignIn
+      tags: [Auth]
+      summary: Customer sign-in with an emailed code (purpose `login`, from POST /api/otp/request).
+      description: >-
+        Creates the customer on first use (name = local part of the email, status active) and
+        attaches every application with that applicant_email and no customer_id. Staff emails
+        are refused. The OTP is consumed only after the staff/disabled checks pass.
+        NOTE: every OTP failure, including the 429 ones, is sent with code `invalid_code`.
+      security: []
+      x-permission: public
+      x-source: api/_handlers/auth.js:376
+      x-side-effects:
+        - "checkOtp(purpose login): INCR otp-attempts:login:<email>:<recordId> (TTL 600); on a wrong code INCR los:otp-fail-email:<sha256(email)> (TTL 86400) and los:otp-fail-ip:<sha256(ip)> (TTL 3600)"
+        - "DEL otp:login:<email>"
+        - "INSERT users (role customer) if new; UPDATE applications SET customer_id WHERE applicant_email=email AND customer_id IS NULL"
+        - "New session (customer: absolute 12 h, idle 1 h) + Set-Cookie; users.last_login_at"
+        - "Audit auth.customer_login"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthCustomerSignInRequest' }
+      responses:
+        '200':
+          description: Signed in.
+          headers:
+            Set-Cookie:
+              description: "`los_session=<token>; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200[; Secure]`."
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthUserResponse' }
+        '400':
+          description: >-
+            `invalid_input`: "Enter your email and the code we sent you.";
+            `invalid_code`: "That code has expired. Please request a new one." | "The code entered is incorrect."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: >-
+            `staff_account`: "This email belongs to a staff account. Sign in on the staff page instead.";
+            `disabled`: "This account has been disabled."; `cross_origin`.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429':
+          description: >-
+            Code `invalid_code` (sic): "Too many incorrect attempts. Please request a new code later."
+            (address/IP locked) | "Too many incorrect attempts. Please request a new code." (>5 tries on this code; the code is deleted).
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/auth/demo:
+    post:
+      operationId: authDemoSignIn
+      tags: [Auth]
+      summary: Sign in as a sample user for a role (demo mode only).
+      description: >-
+        Enabled when LOS_DEMO_ENABLED=true, or locally (not VERCEL, NODE_ENV != production) unless
+        LOS_DEMO_ENABLED=false. The demo user `demo.<role with FIRST '_' → '-'>@demo.los.local` is
+        created on first use (is_demo=true, fixed names, referral code DEMO<ROLE> for dsa/rm; the
+        demo dsa reports to the demo rm). Any existing session is destroyed first.
+      security: []
+      x-permission: public
+      x-source: api/_handlers/auth.js:446
+      x-side-effects:
+        - "INSERT demo users ON CONFLICT DO NOTHING"
+        - "DELETE current session; INSERT new session; Set-Cookie (the clearing cookie is overwritten: only the new cookie is sent)"
+        - "Audit auth.demo_login"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthDemoSignInRequest' }
+      responses:
+        '200':
+          description: Signed in.
+          headers:
+            Set-Cookie:
+              description: "`los_session=<token>; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200[; Secure]`."
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthUserResponse' }
+        '400':
+          description: "`invalid_input`: \"Choose a role to try.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`demo_disabled`: \"Demo access is turned off.\"; `cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  # ===================================================================================
+  # USERS
+  # ===================================================================================
+  /api/v1/users:
+    get:
+      operationId: usersList
+      tags: [Users]
+      summary: The team directory (max 500).
+      description: >-
+        Visibility: users.manage → everyone; else scope `all` → all non-customers; else the viewer
+        and their direct reports. Customers are listed only with `role=customer`. Deleted accounts
+        are never listed. Ordered by status ASC (text sort: active, disabled, invited) then
+        createdAt DESC. Limit 500, no paging.
+      security: [{ sessionCookie: [] }]
+      x-permission: [users.view]
+      x-source: api/_handlers/users.js:80
+      x-side-effects: []
+      parameters:
+        - name: role
+          in: query
+          required: false
+          description: >-
+            Filter by role when it is `customer` or an existing role key; any other value is ignored
+            and customers are excluded.
+          schema: { type: string }
+        - name: status
+          in: query
+          required: false
+          description: Exact match on users.status; not validated.
+          schema: { type: string }
+        - name: q
+          in: query
+          required: false
+          description: Case-insensitive substring of name or email (% _ \ escaped). Trimmed, truncated to 100.
+          schema: { type: string }
+          x-truncate-at: 100
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserListResponse' }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`forbidden` (\"Your role does not have access to this.\"), `two_factor_setup_required`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    post:
+      operationId: usersInvite
+      tags: [Users]
+      summary: Invite a staff member (creates the account and emails a set-password link).
+      description: >-
+        Check order: name → email → role is an existing staff role → role within actor's access
+        → managerId (only kept when the role has applications.assist and not team.lead) →
+        partnerId (required for partner-scope roles, else null) → branchId → email not taken →
+        approval band. Referral code (8 chars from ABCDEFGHJKLMNPQRSTUVWXYZ23456789) is generated
+        when the role has applications.assist. The invite link is valid 7 days.
+        `inviteUrl` is present ONLY when the email could not be sent.
+        NOTE: the user row is inserted BEFORE the link origin is resolved, so a 500
+        `app_url_missing` leaves an invited user behind.
+      security: [{ sessionCookie: [] }]
+      x-permission: [users.manage]
+      x-source: api/_handlers/users.js:145
+      x-side-effects:
+        - "INSERT users (status invited, createdBy actor)"
+        - "DELETE unused password_tokens; INSERT password_tokens (purpose invite, expires now+7d, createdBy actor)"
+        - "Email: invite link (failure swallowed → emailed:false)"
+        - "Audit user.invited detail {email, role, managerId, emailed}"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserInviteRequest' }
+      responses:
+        '200':
+          description: Invited.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserInviteResponse' }
+        '400':
+          description: >-
+            `invalid_input`: "Enter the person’s full name." | "Enter a valid email address." |
+            "Choose a staff role." | "The minimum approval amount must be a whole number of 0 or more." |
+            "The maximum approval amount must be a whole number of 0 or more." |
+            "The maximum approval amount cannot be less than the minimum.";
+            `invalid_manager`: "Choose an active relationship manager.";
+            `invalid_partner`: "Choose the partner this person works for.";
+            `invalid_branch`: "Choose an active branch."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: >-
+            `beyond_own_access`: "You can’t invite someone to a role with more access than your own.";
+            `forbidden`; `two_factor_setup_required`; `cross_origin`.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: >-
+            `email_taken`: "This email is registered as a customer. Staff need a separate work email." |
+            "Someone with this email already has an account."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500':
+          description: "`app_url_missing` (production without APP_URL); `server_error` (e.g. no unique referral code in 5 tries)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/users/managers:
+    get:
+      operationId: usersListManagers
+      tags: [Users]
+      summary: Active team leads for the "reports to" picker.
+      description: 'Users whose role has `team.lead` and status not disabled/deleted, ordered by name ASC. `{managers: []}` when no role has team.lead.'
+      security: [{ sessionCookie: [] }]
+      x-permission: [users.manage]
+      x-source: api/_handlers/users.js:354
+      x-side-effects: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserManagersResponse' }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`forbidden`, `two_factor_setup_required`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: User UUID. NOT validated before the query; a non-UUID makes Postgres fail → 500 server_error.
+        schema: { type: string }
+    patch:
+      operationId: usersUpdate
+      tags: [Users]
+      summary: Change a user's details, role, manager, partner, branch, status, approval band or reset their 2FA.
+      description: >-
+        Only fields present in the body are considered. Returns the unchanged user when nothing
+        changes (no audit). Rules: target must exist and not be deleted; for a staff target other
+        than the actor, the target's role must be within the actor's access. `resetTwoFactor`
+        must be exactly `true`. Status `active` for someone without a password becomes `invited`.
+        The manager/partner are re-evaluated when `managerId`/`partnerId` is sent or the role changes.
+        After saving: sessions destroyed when disabled, role changed or 2FA reset; open cases the
+        person can no longer see (branch/role change) are unassigned with a timeline entry.
+      security: [{ sessionCookie: [] }]
+      x-permission: [users.manage]
+      x-source: api/_handlers/users.js:240
+      x-side-effects:
+        - "UPDATE users (changes + updated_at)"
+        - "DELETE all sessions of the user when status→disabled, role changed or resetTwoFactor"
+        - "When branchId or role changed (non-admin with a branch): for each open application (OPEN_STATUSES) where they are assigned_officer/state_assignee and can't see its branch: clear that field, version+1, updated_at, and add an application_events row type 'assignment' ('Unassigned from <name>, who moved to <branch> and can’t see this branch’s cases') — one transaction"
+        - "Audit user.updated detail {before, after} (secrets excluded; resetTwoFactor shown as twoFactor true/false)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserUpdateRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserResponse' }
+        '400':
+          description: >-
+            `invalid_input`: "Enter the person’s full name." | "Choose a staff role." | "Unknown status." |
+            approval band messages (see POST /users);
+            `self_change`: "Turn off your own two-step sign-in from your profile." | "You can’t change your own role." |
+            "You can’t change your own branch." (non-admin) | "You can’t disable your own account." |
+            "You can’t change your own approval limits." (non-admin);
+            `invalid_manager`: "Someone can’t be their own manager." | "Choose an active relationship manager.";
+            `invalid_partner`: "Choose the partner this person works for.";
+            `invalid_branch`: "Choose an active branch."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: >-
+            `beyond_own_access`: "This person’s role has more access than your own, so only an administrator can change their account." |
+            "You can’t give someone a role with more access than your own."; `forbidden`; `two_factor_setup_required`; `cross_origin`.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found`: \"User not found.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500':
+          description: "`server_error`: the id is not a UUID, so the query fails (keep-or-fix #1: Django answers 404 `not_found`)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    delete:
+      operationId: usersDelete
+      tags: [Users]
+      summary: Delete a staff account (hard delete, or anonymise when it has history).
+      description: >-
+        History = any application (sourced_by/assigned_rm/assigned_officer/state_assignee),
+        draft (sourced_by/assigned_rm), application event, appraisal, audit entry (actor), signature,
+        location, CRB report, data request (handled_by) or non-deleted direct report.
+        With history: direct reports' manager_id cleared, and the user set to status deleted,
+        email `deleted-<id>@deleted.invalid`, phone/password/2FA/recovery/referral/manager cleared,
+        notification_prefs {} (one transaction). Without: DELETE row.
+      security: [{ sessionCookie: [] }]
+      x-permission: [users.manage]
+      x-source: api/_handlers/users.js:406
+      x-side-effects:
+        - "DELETE all sessions of the user"
+        - "Soft-delete/anonymise or DELETE users row (see description)"
+        - "Audit user.deleted detail {name, role, historyKept}"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDeleteResponse' }
+        '400':
+          description: "`self_change`: \"You can’t delete your own account.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: >-
+            `beyond_own_access`: "This person’s role has more access than your own, so only an administrator can delete their account.";
+            `forbidden`; `two_factor_setup_required`; `cross_origin`.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found`: \"User not found.\" (missing, deleted, or a customer)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: "`last_admin`: \"This is the only active administrator. Make someone else an administrator first.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500':
+          description: "`server_error`: the id is not a UUID, so the query fails (keep-or-fix #1: Django answers 404 `not_found`)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/users/{id}/password-link:
+    post:
+      operationId: usersSendPasswordLink
+      tags: [Users]
+      summary: Resend an invite, or send a reset link to an active member.
+      description: >-
+        Purpose is `invite` when status is invited, else `reset`. `inviteUrl` is returned ONLY
+        for an invite whose email failed; a reset link is never returned.
+      security: [{ sessionCookie: [] }]
+      x-permission: [users.manage]
+      x-source: api/_handlers/users.js:329
+      x-side-effects:
+        - "DELETE unused password_tokens; INSERT password_tokens (invite 7 d / reset 1 h, createdBy actor)"
+        - "Email the link (failure swallowed)"
+        - "Audit user.invite_resent or user.password_reset_sent detail {emailed}"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: User UUID (not validated; non-UUID → 500).
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserPasswordLinkResponse' }
+        '400':
+          description: "`disabled`: \"Enable the account before sending a link.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: >-
+            `beyond_own_access`: "This person’s role has more access than your own, so only an administrator can send them a link.";
+            `forbidden`; `two_factor_setup_required`; `cross_origin`.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found`: \"User not found.\" (missing, customer, or deleted)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500':
+          description: "`app_url_missing` (production without APP_URL)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  # ===================================================================================
+  # ROLES
+  # ===================================================================================
+  /api/v1/roles:
+    get:
+      operationId: rolesList
+      tags: [Roles]
+      summary: Every staff role (built-ins first, then custom by label).
+      description: >-
+        Any staff member may read. With roles.manage, each role also carries `members` and the
+        response carries `removed` (deleted built-in roles). Member counts include every status
+        except `disabled` (so invited AND deleted accounts are counted). Roles are cached 30 s per instance.
+      security: [{ sessionCookie: [] }]
+      x-permission: staff
+      x-source: api/_handlers/roles.js:43
+      x-side-effects: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleListResponse' }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`forbidden` (\"This area is for staff.\"), `two_factor_setup_required`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    post:
+      operationId: rolesCreate
+      tags: [Roles]
+      summary: Add a custom role.
+      description: >-
+        Key = slug of the label (lowercase, NFKD, non [a-z0-9] runs → '_', trimmed, max 40, or
+        'role'), with `_2`, `_3`… appended while it collides with an existing key or a reserved one
+        (customer, system, self). The new role must be within the actor's access
+        (admins always pass; otherwise every permission held by the actor and scope rank
+        partner(-1) < own(0) < team(1) < all(2) no wider).
+      security: [{ sessionCookie: [] }]
+      x-permission: [roles.manage]
+      x-source: api/_handlers/roles.js:50
+      x-side-effects:
+        - "INSERT roles row; roles cache cleared"
+        - "Audit role.created (entityType role, entityId null) detail {key, label, scope, permissions}"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoleCreateRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleResponse' }
+        '400':
+          description: >-
+            `invalid_input`: "Give the role a name." | "Choose which applications the role sees." |
+            "Choose the role’s permissions." | "Unknown permission: <a, b>."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`beyond_own_access`: \"A new role can’t have more access than your own.\"; `forbidden`; `two_factor_setup_required`; `cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/roles/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        description: Role key (built-in or custom slug).
+        schema: { type: string }
+    patch:
+      operationId: rolesUpdate
+      tags: [Roles]
+      summary: Change a role's label, description, scope or permissions.
+      description: >-
+        Partial update. Upserts the roles row (built-ins get a row on first change). Refused when
+        the result would leave a role named on a state of the PUBLISHED workflow without a
+        permission that state's actions need.
+      security: [{ sessionCookie: [] }]
+      x-permission: [roles.manage]
+      x-source: api/_handlers/roles.js:57
+      x-side-effects:
+        - "INSERT … ON CONFLICT (key) DO UPDATE roles; roles cache cleared"
+        - "Audit role.updated detail {key, before:{label,scope,permissions}, after:{…}}"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoleUpdateRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleResponse' }
+        '400':
+          description: "`invalid_input` (same messages as POST /roles, for the fields sent)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: >-
+            `locked_role`: "The administrator role’s permissions are fixed.";
+            `beyond_own_access`: "You can only manage roles that have no more access than your own." |
+            "A role can’t be given more access than your own."; `forbidden`; `two_factor_setup_required`; `cross_origin`.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found`: \"Role not found.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: >-
+            `role_in_workflow`: "<Role label> works on “<State>” (needs “<Permission label>”, …); … in the workflow.
+            Untick the role there in Policy → Workflow and publish first, or keep the permission."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    delete:
+      operationId: rolesDelete
+      tags: [Roles]
+      summary: Delete a role nobody holds.
+      description: >-
+        Custom role: row deleted. Built-in role: its row deleted and its key added to setting
+        `removedRoles.keys` (hidden until restored). Removes the key from setting
+        `security.requireTwoFactorRoles` if present. Refused while any non-deleted user holds it or
+        while the PUBLISHED or DRAFT workflow names it on a state.
+      security: [{ sessionCookie: [] }]
+      x-permission: [roles.manage]
+      x-source: api/_handlers/roles.js:71
+      x-side-effects:
+        - "DELETE roles row; settings removedRoles / security updated (updatedBy actor); roles cache cleared"
+        - "Audit role.deleted detail {key, label, scope, permissions}"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ok' }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: >-
+            `locked_role`: "The administrator role can’t be deleted.";
+            `beyond_own_access`: "You can only manage roles that have no more access than your own.";
+            `forbidden`; `two_factor_setup_required`; `cross_origin`.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found`: \"Role not found.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: >-
+            `role_in_use`: "<n> person has this role. Give them another role first." / "<n> people have this role. Give them another role first.";
+            `role_in_workflow`: "<Role label> works on “<State>”, … in the workflow. Untick the role there in Policy → Workflow (and publish) first."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/roles/{key}/reset:
+    post:
+      operationId: rolesReset
+      tags: [Roles]
+      summary: Restore a built-in role's default label, scope and permissions.
+      security: [{ sessionCookie: [] }]
+      x-permission: [roles.manage]
+      x-source: api/_handlers/roles.js:64
+      x-side-effects:
+        - "DELETE roles row for the key; roles cache cleared"
+        - "Audit role.reset detail {key, before, after}"
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleResponse' }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: >-
+            `locked_role`: "The administrator role’s permissions are fixed.";
+            `beyond_own_access`: "You can only manage roles that have no more access than your own." |
+            "This role’s defaults have more access than your own, so only an administrator can reset it.";
+            `forbidden`; `two_factor_setup_required`; `cross_origin`.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found`: \"Only built-in roles can be reset.\" (unknown, custom or removed key)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: "`role_in_workflow` (defaults would break the published workflow; see PATCH)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/roles/{key}/restore:
+    post:
+      operationId: rolesRestore
+      tags: [Roles]
+      summary: Bring back a deleted built-in role with its defaults.
+      description: No beyond-own-access check here (any roles.manage holder may restore).
+      security: [{ sessionCookie: [] }]
+      x-permission: [roles.manage]
+      x-source: api/_handlers/roles.js:78
+      x-side-effects:
+        - "settings removedRoles.keys minus key (updatedBy actor); roles cache cleared"
+        - "Audit role.restored detail {key, label, scope, permissions}"
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleResponse' }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`forbidden`, `two_factor_setup_required`, `cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found`: \"That role hasn’t been deleted.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  # ===================================================================================
+  # AUDIT
+  # ===================================================================================
+  /api/v1/audit:
+    get:
+      operationId: auditList
+      tags: [Audit]
+      summary: Audit log entries, newest first, 50 per page, keyset-paged by id.
+      security: [{ sessionCookie: [] }]
+      x-permission: [audit.view]
+      x-source: api/_handlers/audit.js:16
+      x-side-effects: []
+      parameters:
+        - name: action
+          in: query
+          required: false
+          description: Exact action, or a prefix when it ends with '.' (ILIKE '<action>%'; % and _ are NOT escaped).
+          schema: { type: string }
+          x-truncate-at: 100
+        - name: actor
+          in: query
+          required: false
+          description: Actor user id; must be a UUID.
+          schema: { type: string, pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' }
+        - name: entity
+          in: query
+          required: false
+          description: "`<entityType>` or `<entityType>:<entityId>` (split on ':'; only the first two parts are used)."
+          schema: { type: string }
+          x-truncate-at: 200
+        - name: q
+          in: query
+          required: false
+          description: ILIKE substring over actor_label, action, entity_id and detail::text (% _ \ escaped).
+          schema: { type: string }
+          x-truncate-at: 100
+        - name: from
+          in: query
+          required: false
+          description: at >= from. Parsed with JS Date.parse; unparseable values are ignored. A date-only value is UTC midnight; a date-time without zone is SERVER-local time.
+          schema: { type: string }
+        - name: to
+          in: query
+          required: false
+          description: at <= to. A bare YYYY-MM-DD means the end of that UTC day (23:59:59.999). Unparseable values are ignored.
+          schema: { type: string }
+        - name: before
+          in: query
+          required: false
+          description: Cursor = nextCursor of the previous page (id < before). Ignored unless a positive integer.
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditListResponse' }
+        '400':
+          description: "`invalid_actor`: \"That person id is not valid.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`forbidden`, `two_factor_setup_required`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/audit/actions:
+    get:
+      operationId: auditListActions
+      tags: [Audit]
+      summary: Distinct audit actions with counts, for the filter menu.
+      security: [{ sessionCookie: [] }]
+      x-permission: [audit.view]
+      x-source: api/_handlers/audit.js:64
+      x-side-effects: []
+      responses:
+        '200':
+          description: OK, ordered by action ASC.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditActionsResponse' }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`forbidden`, `two_factor_setup_required`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  # ===================================================================================
+  # NOTIFICATIONS
+  # ===================================================================================
+  /api/v1/notifications:
+    get:
+      operationId: notificationsList
+      tags: [Notifications]
+      summary: The signed-in staff member's latest 30 notifications and the unread count.
+      security: [{ sessionCookie: [] }]
+      x-permission: staff
+      x-source: api/_handlers/notifications.js:9
+      x-side-effects: []
+      responses:
+        '200':
+          description: OK, ordered by createdAt DESC, limit 30. `unread` counts all unread rows (not only the 30).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationListResponse' }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`forbidden` (\"This area is for staff.\"), `two_factor_setup_required`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/notifications/read:
+    post:
+      operationId: notificationsMarkRead
+      tags: [Notifications]
+      summary: Mark some (`ids`) or all (`all`) of the viewer's unread notifications read.
+      description: >-
+        `all` truthy wins over `ids`. Ids not matching /^[0-9a-f-]{36}$/i are dropped; an empty
+        list matches nothing. Only the viewer's own unread rows are touched.
+      security: [{ sessionCookie: [] }]
+      x-permission: staff
+      x-source: api/_handlers/notifications.js:17
+      x-side-effects:
+        - "UPDATE notifications SET read_at=now()"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NotificationMarkReadRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationUnreadResponse' }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`forbidden`, `two_factor_setup_required`, `cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/me/preferences:
+    put:
+      operationId: notificationsSavePreferences
+      tags: [Notifications]
+      summary: Save the viewer's notification email preference.
+      description: "`email` is true unless the body has exactly `email: false`. Other existing keys in notification_prefs are kept. Not audited."
+      security: [{ sessionCookie: [] }]
+      x-permission: staff
+      x-source: api/_handlers/notifications.js:30
+      x-side-effects:
+        - "UPDATE users SET notification_prefs, updated_at"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NotificationPreferencesRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPreferencesResponse' }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`forbidden`, `two_factor_setup_required`, `cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  # ===================================================================================
+  # VERIFICATION
+  # ===================================================================================
+  /api/v1/verification/start:
+    post:
+      operationId: verificationStart
+      tags: [Verification]
+      summary: Send an applicant a code (purpose `start`) by email or SMS.
+      description: >-
+        Target: with `reference` (from POST /kyc/lookup) and `contact` mobile|email, the code goes
+        to that contact ON THE RECORD (unmasked, not normalised). Otherwise the typed contact
+        (`channel` + `email`/`phone`); when a lookup found a record and settings
+        kyc.otherContact.policy is `refuse`, a typed contact is refused.
+        Check order: lookup → target → staff email refusal (email channel) → SMS availability →
+        60 s cooldown (from the stored code's createdAt) → rate limits → send.
+        OTP subject (KV key part) is `email:<address>` or `phone:<+260…>`.
+      security: []
+      x-permission: public
+      x-source: api/_handlers/verification.js:65
+      x-side-effects:
+        - "Rate limits: los:verify-start-ip:<sha256(ip)> max 30 / 3600 s; los:verify-start-contact:<sha256(subject)> max 15 / 86400 s (INCR on every request that reaches them)"
+        - "KV otp:start:<subject> = {id, code, createdAt} TTL 600 s (deleted again if sending fails)"
+        - "Email 'Your code to start your loan application', or SMS \"Your code to start your loan application is <code>. It expires in 10 minutes. Don't share it with anyone.\""
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VerificationStartRequest' }
+      responses:
+        '200':
+          description: Sent (also when sending failed but LOS_DEV_LOG_CODES=true locally).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VerificationStartResponse' }
+        '400':
+          description: >-
+            `lookup_expired`: "That lookup has expired. Enter your ID number again.";
+            `invalid_input`: "There’s no such contact on your record." | "Choose email or phone." |
+            "Enter a valid email address." | "Enter a valid Zambian mobile number.";
+            `sms_unavailable`: "Codes can’t be sent by text message here. Use your email instead."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: >-
+            `other_contact_refused`: "Use one of the contacts on your record. If they’re out of date, please contact us.";
+            `staff_account`: "This email belongs to a staff account. Use a personal email to apply for a loan.";
+            `cross_origin`.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429':
+          description: >-
+            `too_soon`: "Please wait a moment before asking for another code.";
+            `rate_limited`: "Too many codes requested. Please try again later."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '502':
+          description: >-
+            `send_failed`: "We couldn’t send the email. Please try again." |
+            "We couldn’t send the text message. Try again, or use your email."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/verification/check:
+    post:
+      operationId: verificationCheck
+      tags: [Verification]
+      summary: Check the start code; returns a single-use ticket (30 min) and, with a lookup, the record's values.
+      description: >-
+        Same target resolution as /verification/start (no staff-email or SMS check). With a lookup,
+        `fill.values` = all record values when the code went to a record contact, otherwise per
+        settings kyc.otherContact.policy (`all` → all, `fields` → only listed fields, else {}).
+      security: []
+      x-permission: public
+      x-source: api/_handlers/verification.js:98
+      x-side-effects:
+        - "checkOtp(purpose start, subject): attempt counters as for every OTP (see /api/otp/verify)"
+        - "DEL otp:start:<subject>"
+        - "KV verify-ticket:<ticket> = {channel, value[, kyc:{reference, contact}]} TTL 1800 s"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VerificationCheckRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VerificationCheckResponse' }
+        '400':
+          description: >-
+            `lookup_expired`, `invalid_input` (as /verification/start);
+            `invalid_code`: "That code has expired. Please request a new one." | "The code entered is incorrect."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`other_contact_refused`, `cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429':
+          description: >-
+            `rate_limited`: "Too many incorrect attempts. Please request a new code later." |
+            "Too many incorrect attempts. Please request a new code."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  # ===================================================================================
+  # KYC
+  # ===================================================================================
+  /api/v1/kyc/lookup:
+    post:
+      operationId: kycLookup
+      tags: [KYC]
+      summary: Public customer lookup by ID; says only whether a reachable record exists and its masked contacts.
+      description: >-
+        The record is kept server-side under `reference` (KV kyc-lookup:<reference>, 30 min) for
+        /verification/*. `found` is true only when the platform found the record AND it has a
+        mobile or email. Validation happens before the rate limit is counted.
+      security: []
+      x-permission: public
+      x-source: api/_handlers/kyc.js:32
+      x-side-effects:
+        - "Rate limits (settings kyc.limits, defaults perIpPerHour 20, perIdPerHour 5): los:kyc-lookup-ip:<sha256(ip)>, los:kyc-lookup-id:<sha256(idType:id)>, window 3600 s"
+        - "Outbound HTTP call to the configured KYC platform (timeout settings kyc.timeoutSeconds, 1–60, default 10; OAuth token may be fetched)"
+        - "On platform error: error_reports row (source kyc, route 'customer lookup')"
+        - "KV kyc-lookup:<reference> = entry TTL 1800 s"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/KycLookupRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/KycLookupResponse' }
+        '400':
+          description: >-
+            `invalid_id`: "Enter your NRC as 123456/78/9." | "Enter the 10-digit TPIN." |
+            "Enter your passport number: 6 to 12 letters and numbers."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`kyc_off`: \"Customer lookups aren’t available.\" (KYC disabled, unknown idType, or that lookup not enabled / no path)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429':
+          description: "`rate_limited`: \"Too many lookups. Please try again later, or fill the form in yourself.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/kyc/lookup/assisted:
+    post:
+      operationId: kycAssistedLookup
+      tags: [KYC]
+      summary: Agent lookup; returns the record's values at once (no code). Falls back to the latest application with that ID.
+      description: >-
+        Not rate limited. Permission is checked before the input. When the platform has no record,
+        the latest application (by submitted_at) of the matching loan type with the same ID
+        (alphanumerics, case-insensitive) supplies the person's details as form paths.
+      security: [{ sessionCookie: [] }]
+      x-permission: [applications.assist]
+      x-source: api/_handlers/kyc.js:55
+      x-side-effects:
+        - "Outbound HTTP call to the KYC platform; error_reports on platform error"
+        - "KV kyc-lookup:<reference> = entry (by: actor id) TTL 1800 s"
+        - "Audit kyc.looked_up entityType customer, entityId '<idType>:<last 4 of id>', detail {idType, found, failed[, fromApplication]}"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/KycLookupRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/KycAssistedLookupResponse' }
+        '400':
+          description: "`invalid_id` (as /kyc/lookup)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`forbidden`, `two_factor_setup_required`, `cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`kyc_off`: \"Customer lookups aren’t available.\""
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  # ===================================================================================
+  # HEALTH
+  # ===================================================================================
+  /api/v1/client-errors:
+    post:
+      operationId: healthReportClientError
+      tags: [Health]
+      summary: Browser error report (public, silently rate limited).
+      description: >-
+        Over 30 reports per IP per hour the request still answers `{ok: true}` and nothing is stored.
+        Stored grouped by fingerprint sha1(source|normalised message|route); a recurrence
+        increments count, updates last_seen_at/message/stack and clears resolved_at.
+      security: []
+      x-permission: public
+      x-source: api/_handlers/health.js:21
+      x-side-effects:
+        - "INCR KV los:client-errors:<sha256(ip or 'unknown')> (TTL 3600 s on first)"
+        - "UPSERT error_reports (source 'browser', route = url without origin/query/hash, UUIDs → ':id'; detail {userAgent (≤200)})"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HealthClientErrorRequest' }
+      responses:
+        '200':
+          description: OK (always, unless cross-origin)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ok' }
+        '403':
+          description: "`cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/admin/health:
+    get:
+      operationId: healthGet
+      tags: [Health]
+      summary: System health checks, the last daily-maintenance run and grouped errors.
+      description: >-
+        The database check runs `select 1`; failures are reported in the body (not as an error).
+        `crb` forces a reload of the saved CRB setting first.
+      security: [{ sessionCookie: [] }]
+      x-permission: [system.health]
+      x-source: api/_handlers/health.js:39
+      x-side-effects:
+        - "KV EXISTS los:health:probe (redis check)"
+        - "refreshCrb({force:true}) reloads the crb setting cache"
+      parameters:
+        - name: resolved
+          in: query
+          required: false
+          description: "`1` includes resolved errors; anything else lists only open ones."
+          schema: { type: string, enum: ['1'] }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HealthResponse' }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`forbidden`, `two_factor_setup_required`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/admin/health/errors/{id}/resolve:
+    post:
+      operationId: healthResolveError
+      tags: [Health]
+      summary: Mark a grouped error resolved.
+      description: 'An integer id that matches nothing still returns `{ok: true}`. Not audited.'
+      security: [{ sessionCookie: [] }]
+      x-permission: [system.health]
+      x-source: api/_handlers/health.js:89
+      x-side-effects:
+        - "UPDATE error_reports SET resolved_at=now(), detail = detail || {resolvedBy: actor.name}"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Error report id; Number(id) must be an integer (e.g. '1e3' is accepted as 1000).
+          schema: { type: integer }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ok' }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`forbidden`, `two_factor_setup_required`, `cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found`: \"Not found.\" (id not an integer)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/admin/health/run-maintenance:
+    post:
+      operationId: healthRunMaintenance
+      tags: [Health]
+      summary: Run the daily maintenance now; returns its summary.
+      description: Synchronous; each step's failure is swallowed and reported as null/false in the summary.
+      security: [{ sessionCookie: [] }]
+      x-permission: [system.health]
+      x-source: api/_handlers/health.js:99
+      x-side-effects:
+        - "runDailyMaintenance(appOrigin(req)): purge expired sessions, expire draft summaries, expire offers (emails), overdue digest notifications/emails, data retention deletes, LMS stale-send release/retries/disbursement pull, orphaned draft blob sweep"
+        - "KV los:cron:last-run = {at, …summary} TTL 30 d"
+        - "Audit system.maintenance_run (entityType null) detail = summary"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HealthMaintenanceSummary' }
+        '401':
+          description: "`unauthenticated`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: "`forbidden`, `two_factor_setup_required`, `cross_origin`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  # ===================================================================================
+  # OTP (standalone; not under /api/v1)
+  # ===================================================================================
+  /api/otp/request:
+    post:
+      operationId: otpRequest
+      tags: [OTP]
+      summary: Email a one-time code for a purpose (default `resume`).
+      description: >-
+        Standalone handler (server.js route table): NO same-origin check, NO Cache-Control header,
+        errors are `{message}` only (no `code`). Any method other than POST → 405 with
+        `Allow: POST` and `{"message":"Method not allowed"}` (no trailing period).
+        Body parsing (server.js): invalid JSON → 400 {"message":"Invalid JSON body."}; > 6 MB → 413 {"message":"The request is too large."}.
+        Unknown/missing `purpose` silently becomes `resume`. For purposes consent/offer, the email
+        names the signed-in staff member (session cookie read if present), never a name from the body.
+      security: []
+      x-permission: public
+      x-source: api/otp/request.js:15
+      x-side-effects:
+        - "Cooldown: 429 if KV otp:<purpose>:<email> exists and was created < 60 s ago"
+        - "Rate limits: los:otp-request-ip:<sha256(ip)> max 30 / 3600 s; los:otp-request-email:<sha256(email)> max 15 / 86400 s"
+        - "KV otp:<purpose>:<email> = {id: uuid, code: 6 digits, createdAt: ms} TTL 600 s (deleted if the email fails)"
+        - "Email the code (template per purpose)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OtpRequestBody' }
+      responses:
+        '200':
+          description: "Sent: `{\"message\":\"OTP sent.\"}` (also when sending failed but LOS_DEV_LOG_CODES=true locally)."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpMessage' }
+        '400':
+          description: "\"Enter a valid email address.\" (or \"Invalid JSON body.\" from server.js)."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpMessage' }
+        '405':
+          description: "\"Method not allowed\"; header `Allow: POST`."
+          headers:
+            Allow:
+              schema: { type: string, enum: [POST] }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpMessage' }
+        '429':
+          description: >-
+            "Please wait a moment before requesting another code." (cooldown) |
+            "Too many codes requested. Please try again later." (rate limits)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpMessage' }
+        '502':
+          description: "\"Could not send the verification email. Please try again.\""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpMessage' }
+
+  /api/otp/verify:
+    post:
+      operationId: otpVerify
+      tags: [OTP]
+      summary: Check a `resume` code and hand back the in-progress draft with a draft token.
+      description: >-
+        Standalone (see /api/otp/request for method/body/headers behaviour). The code is consumed
+        only when a draft exists. A draft without `verified` (and with an id) is marked verified
+        by email and re-saved under every alias key. The draft object is returned as stored in KV
+        (see the drafts fragment) plus `filingBranch`.
+      security: []
+      x-permission: public
+      x-source: api/otp/verify.js:8
+      x-side-effects:
+        - "checkOtp(resume): INCR otp-attempts:resume:<email>:<id> (TTL 600); > 5 → DEL code + 429; wrong code → INCR los:otp-fail-email:<sha256(email)> (TTL 86400, lock at 20) and los:otp-fail-ip:<sha256(ip)> (TTL 3600, lock at 50)"
+        - "DEL otp:resume:<email> (only once the draft is found)"
+        - "KV draft:<key> re-set for each alias + email with verified={channel:'email', value, at} TTL 7 d (only if not yet verified)"
+        - "KV draftToken:<token> = email TTL 604800 s"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OtpVerifyRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpVerifyResponse' }
+        '400':
+          description: >-
+            "Email and code are required." | "That code has expired. Please request a new one." |
+            "The code entered is incorrect." | "Invalid JSON body."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpMessage' }
+        '404':
+          description: "\"No in-progress application found for this email.\""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpMessage' }
+        '405':
+          description: "\"Method not allowed\"; header `Allow: POST`."
+          headers:
+            Allow:
+              schema: { type: string, enum: [POST] }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpMessage' }
+        '429':
+          description: >-
+            "Too many incorrect attempts. Please request a new code later." (address/IP locked) |
+            "Too many incorrect attempts. Please request a new code." (> 5 tries on this code)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpMessage' }
+
+  /api/otp/verify-email:
+    post:
+      operationId: otpVerifyEmail
+      tags: [OTP]
+      summary: Check a `resume` code to prove ownership of an email (no draft lookup).
+      description: Standalone (see /api/otp/request). Consumes the code on success.
+      security: []
+      x-permission: public
+      x-source: api/otp/verify-email.js:7
+      x-side-effects:
+        - "checkOtp(resume) counters as in /api/otp/verify"
+        - "DEL otp:resume:<email>"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OtpVerifyRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpVerifyEmailResponse' }
+        '400':
+          description: >-
+            "Email and code are required." | "That code has expired. Please request a new one." |
+            "The code entered is incorrect." | "Invalid JSON body."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpMessage' }
+        '405':
+          description: "\"Method not allowed\"; header `Allow: POST`."
+          headers:
+            Allow:
+              schema: { type: string, enum: [POST] }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpMessage' }
+        '429':
+          description: >-
+            "Too many incorrect attempts. Please request a new code later." |
+            "Too many incorrect attempts. Please request a new code."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpMessage' }
+
+components:
+  schemas:
+    # ---------------------------------------------------------------- Auth
+    AuthPublicUser:
+      type: object
+      description: >-
+        publicUser() (api/_lib/auth/sessions.js:44). The safe subset of a users row. The three
+        fields permissions/scope/roleLabel are present only when the user came from the session
+        (GET /auth/me); every other endpoint returns the DB row shape without them.
+      required: [id, email, name, phone, role, status, managerId, partnerId, branchId, referralCode, approvalMin, approvalMax, isDemo, lastLoginAt, createdAt, notificationPrefs, twoFactorEnabled]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        name: { type: string }
+        phone: { type: string, nullable: true }
+        role: { type: string, description: "Role key: a built-in, custom role key, or `customer`." }
+        status: { type: string, enum: [invited, active, disabled, deleted] }
+        managerId: { type: string, format: uuid, nullable: true }
+        partnerId: { type: string, nullable: true }
+        branchId: { type: string, nullable: true }
+        referralCode: { type: string, nullable: true }
+        approvalMin: { type: integer, description: "users.approval_min (0 default)." }
+        approvalMax: { type: integer, nullable: true, description: "null = no upper limit." }
+        isDemo: { type: boolean }
+        lastLoginAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        notificationPrefs:
+          type: object
+          additionalProperties: true
+          properties:
+            email: { type: boolean, description: "false turns off notification emails." }
+        twoFactorEnabled: { type: boolean, description: "Boolean(totp_enabled_at)." }
+        permissions:
+          type: array
+          items: { type: string }
+          description: Session only. [] for customers and for staff whose role no longer exists.
+        scope:
+          type: string
+          enum: [all, team, own, partner]
+          description: Session only. `own` for customers.
+        roleLabel:
+          type: string
+          description: Session only. 'Customer' for customers; the role key when the role no longer exists.
+    AuthSessionUser:
+      description: The session user as returned by GET /auth/me.
+      allOf:
+        - $ref: '#/components/schemas/AuthPublicUser'
+        - type: object
+          required: [permissions, scope, roleLabel, twoFactorSetupRequired]
+          properties:
+            twoFactorSetupRequired:
+              type: boolean
+              description: Staff whose role is in Settings → Security requireTwoFactorRoles, not demo, without 2FA. Always false for customers.
+    AuthMeResponse:
+      type: object
+      required: [user, demoEnabled, features]
+      properties:
+        user:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/AuthSessionUser'
+        demoEnabled: { type: boolean }
+        features:
+          type: object
+          required: [dataWipe, retentionSettings]
+          properties:
+            dataWipe: { type: boolean, description: "LOS_DATA_WIPE_ENABLED === 'true', or not deployed and !== 'false'." }
+            retentionSettings: { type: boolean, description: "LOS_RETENTION_SETTINGS_ENABLED, same rule." }
+    AuthLoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          description: Trimmed, truncated to 254, lower-cased, then must match ^[^\s@]+@[^\s@]+\.[^\s@]+$.
+          x-truncate-at: 254
+        password:
+          type: string
+          minLength: 1
+          description: Any non-empty string. Over 128 chars never matches (verifyPassword returns false → 401).
+    AuthUserResponse:
+      type: object
+      required: [user]
+      properties:
+        user: { $ref: '#/components/schemas/AuthPublicUser' }
+    AuthTwoFactorChallenge:
+      type: object
+      required: [twoFactorRequired, challenge]
+      properties:
+        twoFactorRequired: { type: boolean, enum: [true] }
+        challenge: { type: string, description: "32 random bytes, base64url (43 chars). Valid 5 minutes." }
+    AuthLoginVerifyRequest:
+      type: object
+      required: [challenge, code]
+      properties:
+        challenge: { type: string, x-truncate-at: 100 }
+        code:
+          type: string
+          description: 6-digit TOTP (whitespace ignored) or a recovery code like 7K2Q-9MXD (hyphens and case ignored).
+          x-truncate-at: 20
+    AuthLoginVerifyResponse:
+      type: object
+      required: [user, usedRecoveryCode]
+      properties:
+        user: { $ref: '#/components/schemas/AuthPublicUser' }
+        usedRecoveryCode: { type: boolean }
+    AuthTwoFactorSetupResponse:
+      type: object
+      required: [secret, otpauthUrl]
+      properties:
+        secret: { type: string, description: "Base32 (RFC 4648 alphabet, no padding), 32 chars." }
+        otpauthUrl:
+          type: string
+          description: "otpauth://totp/<encodeURIComponent(issuer:email)>?secret=<secret>&issuer=<encodeURIComponent(issuer)>&algorithm=SHA1&digits=6&period=30"
+    AuthTwoFactorCodeRequest:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string, description: "6 digits; whitespace stripped; ±1 time step accepted." }
+    AuthTwoFactorEnableResponse:
+      type: object
+      required: [recoveryCodes]
+      properties:
+        recoveryCodes:
+          type: array
+          minItems: 10
+          maxItems: 10
+          items: { type: string, pattern: '^[A-Z2-7]{4}-[A-Z2-7]{4}$' }
+    AuthTwoFactorDisableRequest:
+      type: object
+      properties:
+        code: { type: string, description: A current TOTP code. }
+        password: { type: string, description: The account password (used when code is absent or wrong). }
+    AuthSession:
+      type: object
+      required: [id, current, createdAt, lastSeenAt, ip, userAgent]
+      properties:
+        id: { type: string, description: "First 16 hex chars of sessions.id (sha256 of the cookie token)." }
+        current: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        lastSeenAt: { type: string, format: date-time }
+        ip: { type: string, nullable: true }
+        userAgent: { type: string, nullable: true }
+    AuthSessionsResponse:
+      type: object
+      required: [sessions]
+      properties:
+        sessions:
+          type: array
+          items: { $ref: '#/components/schemas/AuthSession' }
+    AuthRevokeSessionsRequest:
+      type: object
+      properties:
+        all: { type: boolean, description: Truthy → every other session. }
+        id: { type: string, description: "Session id prefix as listed. Empty/missing matches every other session.", x-truncate-at: 16 }
+    AuthRevokeSessionsResponse:
+      type: object
+      required: [revoked]
+      properties:
+        revoked: { type: integer, minimum: 0 }
+    AuthEmailRequest:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, description: "Trimmed, truncated to 254, lower-cased, must match ^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$.", x-truncate-at: 254 }
+    AuthForgotPasswordResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          enum: ['If that email belongs to a staff account, we’ve sent a link to set a new password.']
+    AuthPasswordTokenInfo:
+      type: object
+      required: [purpose, email, name, role]
+      properties:
+        purpose: { type: string, enum: [invite, reset] }
+        email: { type: string }
+        name: { type: string }
+        role: { type: string }
+    AuthSetPasswordRequest:
+      type: object
+      required: [token, password]
+      properties:
+        token: { type: string }
+        password: { type: string, minLength: 12, maxLength: 128, description: "Rejected (400 weak_password) outside 12..128 chars or when not a string." }
+    AuthCustomerSignInRequest:
+      type: object
+      required: [email, code]
+      properties:
+        email: { type: string, x-truncate-at: 254 }
+        code: { type: string, x-truncate-at: 12 }
+    AuthDemoSignInRequest:
+      type: object
+      required: [role]
+      properties:
+        role:
+          type: string
+          enum: [admin, sales_manager, loan_officer, rm, legal_officer, partner_staff, dsa, customer]
+          description: Keys of ROLES in src/config/roles.js (built-ins + customer); custom roles are not accepted.
+
+    # ---------------------------------------------------------------- Users
+    UserListItem:
+      allOf:
+        - $ref: '#/components/schemas/AuthPublicUser'
+        - type: object
+          required: [managerName]
+          properties:
+            managerName: { type: string, nullable: true }
+    UserListResponse:
+      type: object
+      required: [users]
+      properties:
+        users:
+          type: array
+          maxItems: 500
+          items: { $ref: '#/components/schemas/UserListItem' }
+    UserApprovalBand:
+      type: object
+      properties:
+        approvalMin:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: "Number(raw) must be an integer >= 0 (numeric strings accepted). '', null → 0."
+        approvalMax:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: "Number(raw) must be an integer >= 0. '', null → null (no limit). Must be >= the effective minimum."
+    UserInviteRequest:
+      allOf:
+        - $ref: '#/components/schemas/UserApprovalBand'
+        - type: object
+          required: [name, email, role]
+          properties:
+            name: { type: string, minLength: 2, description: "Trimmed + truncated to 100, then must be >= 2 chars.", x-truncate-at: 100 }
+            email: { type: string, x-truncate-at: 254 }
+            role: { type: string, description: Existing non-customer role key. }
+            phone: { type: string, nullable: true, description: "Empty → null.", x-truncate-at: 30 }
+            managerId: { type: string, format: uuid, nullable: true, description: Only kept for roles with applications.assist and without team.lead; must be an active team lead. }
+            partnerId: { type: string, nullable: true, description: Required for partner-scope roles; ignored (null) otherwise. }
+            branchId: { type: string, nullable: true, description: "An active branch id; '' / null → none." }
+    UserInviteResponse:
+      type: object
+      required: [user, emailed]
+      properties:
+        user: { $ref: '#/components/schemas/AuthPublicUser' }
+        emailed: { type: boolean }
+        inviteUrl: { type: string, description: "Present only when emailed is false: <origin>/admin/set-password?token=<token>." }
+    UserManager:
+      type: object
+      required: [id, name, email, role]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string }
+        role: { type: string }
+    UserManagersResponse:
+      type: object
+      required: [managers]
+      properties:
+        managers:
+          type: array
+          items: { $ref: '#/components/schemas/UserManager' }
+    UserUpdateRequest:
+      allOf:
+        - $ref: '#/components/schemas/UserApprovalBand'
+        - type: object
+          properties:
+            name: { type: string, description: ">= 2 chars after trim/truncate.", x-truncate-at: 100 }
+            phone: { type: string, nullable: true, x-truncate-at: 30 }
+            resetTwoFactor: { type: boolean, description: "Exactly true clears the target's 2FA (not allowed on self)." }
+            role: { type: string, description: Staff role key; target must currently be staff. }
+            managerId: { type: string, format: uuid, nullable: true }
+            partnerId: { type: string, nullable: true }
+            branchId: { type: string, nullable: true }
+            status: { type: string, enum: [active, disabled] }
+    UserResponse:
+      type: object
+      required: [user]
+      properties:
+        user: { $ref: '#/components/schemas/AuthPublicUser' }
+    UserPasswordLinkResponse:
+      type: object
+      required: [emailed, purpose]
+      properties:
+        emailed: { type: boolean }
+        purpose: { type: string, enum: [invite, reset] }
+        inviteUrl: { type: string, description: "Only when purpose is invite and emailed is false." }
+    UserDeleteResponse:
+      type: object
+      required: [ok, historyKept]
+      properties:
+        ok: { type: boolean, enum: [true] }
+        historyKept: { type: boolean }
+
+    # ---------------------------------------------------------------- Roles
+    RoleRole:
+      type: object
+      description: A resolved role (api/_lib/roles.js:29-53).
+      required: [key, builtIn, locked, customized, label, description, scope, permissions]
+      properties:
+        key: { type: string }
+        builtIn: { type: boolean }
+        locked: { type: boolean, description: true only for admin. }
+        customized: { type: boolean, description: "Built-in with a saved row, or any custom role (always true). false for admin." }
+        label: { type: string }
+        description: { type: string, description: "Custom: row description or ''. Built-in: saved description or the default." }
+        scope: { type: string, enum: [all, team, own, partner] }
+        permissions:
+          type: array
+          items: { type: string }
+          description: Unique, known permission keys. Admin always has every permission except applications.assist and team.lead.
+    RoleListItem:
+      allOf:
+        - $ref: '#/components/schemas/RoleRole'
+        - type: object
+          properties:
+            members: { type: integer, description: "Only for viewers with roles.manage: users with this role and status <> 'disabled'." }
+    RoleRemoved:
+      type: object
+      required: [key, label, description]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        description: { type: string }
+    RoleListResponse:
+      type: object
+      required: [roles]
+      properties:
+        roles:
+          type: array
+          items: { $ref: '#/components/schemas/RoleListItem' }
+        removed:
+          type: array
+          description: Only for viewers with roles.manage.
+          items: { $ref: '#/components/schemas/RoleRemoved' }
+    RoleCreateRequest:
+      type: object
+      required: [label, scope, permissions]
+      properties:
+        label: { type: string, description: ">= 2 chars after trim/truncate.", x-truncate-at: 60 }
+        description: { type: string, nullable: true, description: "Empty → null.", x-truncate-at: 300 }
+        scope: { type: string, enum: [all, team, own, partner] }
+        permissions:
+          type: array
+          items:
+            type: string
+            enum: [applications.assist, team.lead, drafts.view, applications.note, offers.record, cases.work, cases.assign, cases.recommend, cases.decide, cases.disburse, offers.issue, legal.verify, partner.confirm, pipeline.view, reports.team, rules.view, users.view, rules.manage, users.manage, roles.manage, settings.manage, audit.view, privacy.manage, system.health]
+          description: Duplicates removed. Any unknown key → 400.
+    RoleUpdateRequest:
+      type: object
+      description: Partial; only the fields present are validated and changed.
+      properties:
+        label: { type: string, x-truncate-at: 60 }
+        description: { type: string, nullable: true, x-truncate-at: 300 }
+        scope: { type: string, enum: [all, team, own, partner] }
+        permissions:
+          type: array
+          items: { type: string }
+    RoleResponse:
+      type: object
+      required: [role]
+      properties:
+        role: { $ref: '#/components/schemas/RoleRole' }
+
+    # ---------------------------------------------------------------- Audit
+    AuditEntry:
+      type: object
+      description: A whole audit_log row.
+      required: [id, at, actorId, actorLabel, action, entityType, entityId, detail, ip, userAgent]
+      properties:
+        id: { type: integer, format: int64, description: "bigserial, mode number → JSON number." }
+        at: { type: string, format: date-time }
+        actorId: { type: string, format: uuid, nullable: true }
+        actorLabel: { type: string, description: "'<name> <<email>>' or 'System'." }
+        action: { type: string }
+        entityType: { type: string, nullable: true }
+        entityId: { type: string, nullable: true }
+        detail: { type: object, additionalProperties: true }
+        ip: { type: string, nullable: true }
+        userAgent: { type: string, nullable: true }
+    AuditListResponse:
+      type: object
+      required: [entries, nextCursor]
+      properties:
+        entries:
+          type: array
+          maxItems: 50
+          items: { $ref: '#/components/schemas/AuditEntry' }
+        nextCursor: { type: integer, nullable: true, description: "Id of the last entry when there is another page, else null." }
+    AuditActionCount:
+      type: object
+      required: [action, count]
+      properties:
+        action: { type: string }
+        count: { type: integer }
+    AuditActionsResponse:
+      type: object
+      required: [actions]
+      properties:
+        actions:
+          type: array
+          items: { $ref: '#/components/schemas/AuditActionCount' }
+
+    # ---------------------------------------------------------------- Notifications
+    NotificationRow:
+      type: object
+      description: A whole notifications row.
+      required: [id, userId, type, title, body, applicationId, readAt, emailedAt, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        type: { type: string }
+        title: { type: string }
+        body: { type: string, nullable: true }
+        applicationId: { type: string, format: uuid, nullable: true }
+        readAt: { type: string, format: date-time, nullable: true }
+        emailedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+    NotificationListResponse:
+      type: object
+      required: [notifications, unread]
+      properties:
+        notifications:
+          type: array
+          maxItems: 30
+          items: { $ref: '#/components/schemas/NotificationRow' }
+        unread: { type: integer }
+    NotificationMarkReadRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          items: { type: string, pattern: '^[0-9a-fA-F-]{36}$' }
+          description: Non-matching entries are dropped silently.
+        all: { type: boolean }
+    NotificationUnreadResponse:
+      type: object
+      required: [unread]
+      properties:
+        unread: { type: integer }
+    NotificationPreferencesRequest:
+      type: object
+      properties:
+        email: { type: boolean, description: "Only exactly false turns emails off; anything else (missing, null, 'no') → true." }
+    NotificationPreferencesResponse:
+      type: object
+      required: [notificationPrefs]
+      properties:
+        notificationPrefs:
+          type: object
+          additionalProperties: true
+          required: [email]
+          properties:
+            email: { type: boolean }
+
+    # ---------------------------------------------------------------- Verification
+    VerificationTarget:
+      type: object
+      description: >-
+        Either a lookup contact ({reference, contact}) or a typed contact ({channel, email|phone}).
+        With `reference` but `contact` not mobile/email, the typed contact is used.
+      properties:
+        reference: { type: string, pattern: '^[0-9a-f]{48}$', description: "From POST /kyc/lookup. A malformed or expired one → 400 lookup_expired." }
+        contact: { type: string, enum: [mobile, email] }
+        channel: { type: string, enum: [email, phone] }
+        email: { type: string, description: "Trimmed + lower-cased; must match ^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$ (no length cap)." }
+        phone: { type: string, description: "Digits only: 9 digits, 0+9 digits, or 260+9 digits → +260XXXXXXXXX." }
+    VerificationStartRequest:
+      allOf:
+        - $ref: '#/components/schemas/VerificationTarget'
+    VerificationStartResponse:
+      type: object
+      required: [sent]
+      properties:
+        sent: { type: boolean, enum: [true] }
+    VerificationCheckRequest:
+      allOf:
+        - $ref: '#/components/schemas/VerificationTarget'
+        - type: object
+          required: [code]
+          properties:
+            code: { type: string, description: "Compared (trimmed, timing-safe) with the stored 6-digit code." }
+    VerificationCheckResponse:
+      type: object
+      required: [ticket, channel, value]
+      properties:
+        ticket: { type: string, pattern: '^[0-9a-f]{48}$', description: "Single use, 30 minutes; redeemed by the draft endpoint." }
+        channel: { type: string, enum: [email, phone] }
+        value: { type: string, description: "The verified email or phone (record value, unmasked, when sent to a record contact)." }
+        fill:
+          type: object
+          description: Present only when the request carried a valid lookup reference.
+          required: [values, idField, id]
+          properties:
+            values:
+              type: object
+              additionalProperties: { type: string }
+              description: Form path → value (e.g. "personalInfo.firstName").
+            idField: { type: string, enum: [personalInfo.nrc, personalInfo.passportNumber, businessInfo.tpin] }
+            id: { type: string }
+
+    # ---------------------------------------------------------------- KYC
+    KycLookupRequest:
+      type: object
+      required: [idType, id]
+      properties:
+        idType: { type: string, enum: [nrc, passport, tpin] }
+        id:
+          type: string
+          description: >-
+            Truncated to 40, then cleaned: nrc → whitespace removed, 9 digits re-formatted as
+            NNNNNN/NN/N, must match ^\d{6}/\d{2}/\d$; passport → whitespace removed, upper-cased,
+            ^[A-Z0-9]{6,12}$; tpin → digits only, exactly 10.
+          x-truncate-at: 40
+    KycMaskedContacts:
+      type: object
+      required: [mobile, email]
+      properties:
+        mobile: { type: string, nullable: true, description: "'+260 NN…NNN' from the last 9 digits, or null." }
+        email: { type: string, nullable: true, description: "'<first char>…@<domain>', or null." }
+    KycLookupResponse:
+      type: object
+      required: [found, reference, id]
+      properties:
+        found: { type: boolean, description: Record found AND has a mobile or email. }
+        reference: { type: string, pattern: '^[0-9a-f]{48}$' }
+        id: { type: string, description: The cleaned ID. }
+        contacts: { $ref: '#/components/schemas/KycMaskedContacts' }
+        otherContactAllowed: { type: boolean, description: "Present only when found: settings kyc.otherContact.policy !== 'refuse'." }
+    KycAssistedLookupResponse:
+      type: object
+      required: [found, failed, from, reference, id, idField, values]
+      properties:
+        found: { type: boolean, description: Record found or an earlier application found. }
+        failed: { type: boolean, description: The platform call errored. }
+        from: { type: string, nullable: true, enum: [records, application, null] }
+        reference: { type: string, pattern: '^[0-9a-f]{48}$' }
+        id: { type: string }
+        idField: { type: string, enum: [personalInfo.nrc, personalInfo.passportNumber, businessInfo.tpin] }
+        values:
+          type: object
+          additionalProperties: { type: string }
+          description: Form path → value. {} when nothing was found.
+        application:
+          type: object
+          description: Present only when the values came from an earlier application.
+          required: [reference, submittedAt]
+          properties:
+            reference: { type: string }
+            submittedAt: { type: string, format: date-time, nullable: true }
+
+    # ---------------------------------------------------------------- Health
+    HealthClientErrorRequest:
+      type: object
+      properties:
+        message: { type: string, description: "Default 'Unknown browser error'.", x-truncate-at: 500 }
+        stack: { type: string, nullable: true, x-truncate-at: 4000 }
+        url: { type: string, description: "Page URL; query/hash and origin stripped, UUIDs → ':id'.", x-truncate-at: 300 }
+    HealthOk:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+    HealthOkKind:
+      type: object
+      required: [ok, kind]
+      properties:
+        ok: { type: boolean }
+        kind: { type: string, nullable: true }
+    HealthErrorReport:
+      type: object
+      description: A whole error_reports row.
+      required: [id, fingerprint, source, message, stack, route, count, firstSeenAt, lastSeenAt, resolvedAt, detail]
+      properties:
+        id: { type: integer, format: int64 }
+        fingerprint: { type: string }
+        source: { type: string, description: "e.g. server, browser, kyc." }
+        message: { type: string }
+        stack: { type: string, nullable: true }
+        route: { type: string, nullable: true }
+        count: { type: integer }
+        firstSeenAt: { type: string, format: date-time }
+        lastSeenAt: { type: string, format: date-time }
+        resolvedAt: { type: string, format: date-time, nullable: true }
+        detail: { type: object, additionalProperties: true }
+    HealthMaintenanceSummary:
+      type: object
+      required: [scanned, deleted, sessionsPurged, draftsExpired, lms, offersExpired, retention, overdue]
+      properties:
+        scanned: { type: integer, description: Draft blob files scanned (0 if the sweep failed). }
+        deleted: { type: integer, description: Orphaned draft blob files deleted. }
+        sessionsPurged: { type: boolean }
+        draftsExpired: { type: integer, nullable: true }
+        lms:
+          type: object
+          nullable: true
+          properties:
+            attempted: { type: integer }
+            checked: { type: integer }
+            disbursed: { type: integer }
+        offersExpired: { type: integer, nullable: true }
+        retention:
+          type: object
+          nullable: true
+          additionalProperties: { type: integer }
+          description: Deleted counts keyed by application status, plus auditEntries.
+        overdue: { type: integer, nullable: true, description: Number of overdue cases notified about. }
+    HealthResponse:
+      type: object
+      required: [checks, cron, errors, openErrors]
+      properties:
+        checks:
+          type: object
+          required: [database, storage, redis, email, lms, ai, crb, sms, virusScan, secretsKey]
+          properties:
+            database:
+              type: object
+              required: [ok, kind]
+              properties:
+                ok: { type: boolean }
+                milliseconds: { type: integer, description: Only when ok. }
+                message: { type: string, description: Only when not ok. }
+                kind: { type: string, enum: [postgres, local] }
+            storage:
+              type: object
+              required: [ok, kind]
+              properties:
+                ok: { type: boolean }
+                kind: { type: string, description: "'Vercel Blob (private)' | 'Vercel Blob (public)' | 'not configured' | 'local folder' | 'local folder, not writable (<code>)'." }
+            redis:
+              type: object
+              required: [ok, kind]
+              properties:
+                ok: { type: boolean }
+                kind: { type: string, enum: [Redis, Upstash Redis, local file] }
+            email: { $ref: '#/components/schemas/HealthOk' }
+            lms:
+              type: object
+              required: [connected, source]
+              properties:
+                connected: { type: boolean }
+                source: { type: string, nullable: true, enum: [settings, environment, null] }
+                baseUrl: { type: string }
+                missingCredentials: { type: boolean }
+            ai:
+              $ref: '#/components/schemas/HealthOkKind'
+            crb:
+              type: object
+              required: [ok, kind, missing, source]
+              properties:
+                ok: { type: boolean }
+                kind: { type: string, nullable: true }
+                missing: { type: array, items: { type: string } }
+                source: { type: string, nullable: true }
+            sms: { $ref: '#/components/schemas/HealthOk' }
+            virusScan: { $ref: '#/components/schemas/HealthOk' }
+            secretsKey: { $ref: '#/components/schemas/HealthOk' }
+        cron:
+          nullable: true
+          description: The last maintenance run (KV los:cron:last-run), or null.
+          allOf:
+            - $ref: '#/components/schemas/HealthMaintenanceSummary'
+            - type: object
+              required: [at]
+              properties:
+                at: { type: string, format: date-time }
+        errors:
+          type: array
+          maxItems: 100
+          description: Ordered by lastSeenAt DESC; only unresolved unless resolved=1.
+          items: { $ref: '#/components/schemas/HealthErrorReport' }
+        openErrors: { type: integer }
+
+    # ---------------------------------------------------------------- OTP (standalone)
+    OtpMessage:
+      type: object
+      description: Body of every standalone /api/otp/* error and of the request success. No `code` field.
+      required: [message]
+      properties:
+        message: { type: string }
+    OtpRequestBody:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, description: "Trimmed + lower-cased; must match ^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$ (no length cap)." }
+        purpose:
+          type: string
+          enum: [resume, login, consent, offer, sign, start]
+          default: resume
+          description: Anything else (or missing) silently becomes resume.
+    OtpVerifyRequest:
+      type: object
+      required: [email, code]
+      properties:
+        email: { type: string }
+        code: { type: string, description: "String(code || '').trim(); empty → 400." }
+    OtpVerifyResponse:
+      type: object
+      required: [draftToken, draft]
+      properties:
+        draftToken: { type: string, pattern: '^[0-9a-f]{48}$', description: "Valid 7 days (KV draftToken:<token> = email)." }
+        draft:
+          type: object
+          additionalProperties: true
+          description: The KV draft object as stored (owned by the drafts group), with `verified` possibly just set, plus filingBranch.
+          required: [filingBranch]
+          properties:
+            filingBranch:
+              type: object
+              nullable: true
+              description: Branch of the active staff member who started the draft (attribution.startedByStaff), else null.
+              required: [id, name]
+              properties:
+                id: { type: string }
+                name: { type: string }
+    OtpVerifyEmailResponse:
+      type: object
+      required: [verified]
+      properties:
+        verified: { type: boolean, enum: [true] }

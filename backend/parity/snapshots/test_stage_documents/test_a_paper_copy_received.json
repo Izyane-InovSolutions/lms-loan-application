@@ -1,0 +1,1489 @@
+[
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications/<id:3>/stage-documents/<id:23>/received",
+      "body": {}
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "aiInsights": true,
+      "application": {
+        "acceptedAt": "<timestamp>",
+        "amount": 5000,
+        "applicantEmail": "customer@parity.test",
+        "applicantName": "Chipo Customer",
+        "applicantPhone": "971234567",
+        "approvedAmount": 5000,
+        "approvedTenure": 6,
+        "assignedOfficer": "<id:1>",
+        "assignedOfficerName": "Oscar Officer",
+        "assignedRm": null,
+        "assignedRmName": null,
+        "branchId": null,
+        "branchName": "No branch",
+        "channel": "self",
+        "checks": {
+          "conditions": []
+        },
+        "closedReason": null,
+        "companyName": null,
+        "contactVerification": {
+          "at": "<at>",
+          "channel": "email",
+          "value": "customer@parity.test"
+        },
+        "createdAt": "<timestamp>",
+        "customerId": "<id:2>",
+        "data": {
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "eligibility": {
+            "budget": 10000,
+            "commitments": 0,
+            "documentIncome": null,
+            "documentIssuesAccepted": false,
+            "failed": [],
+            "income": 25000,
+            "incomeSource": "stated",
+            "maxAmount": 100000,
+            "repaymentShare": 0.4,
+            "route": "finder",
+            "unchecked": []
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Customer",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "customer@parity.test",
+            "firstName": "Chipo",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Customer",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "decidedAt": "<timestamp>",
+        "id": "<id:3>",
+        "identityFlags": [],
+        "infoRequest": null,
+        "kyc": null,
+        "lmsAttempts": 0,
+        "lmsError": null,
+        "lmsReference": null,
+        "lmsSyncStatus": "not_configured",
+        "lmsSyncedAt": null,
+        "loanType": "personal",
+        "monthlyInstalment": 875,
+        "offerExpiresAt": "<timestamp>",
+        "preApproval": null,
+        "productId": "personal",
+        "reference": "LOS-<year>-000001",
+        "referralCode": null,
+        "sourcedBy": null,
+        "sourcedByName": null,
+        "sourcedByRole": null,
+        "stageProgress": {},
+        "state": "accepted",
+        "stateAssignee": null,
+        "stateEnteredAt": "<timestamp>",
+        "status": "accepted",
+        "submittedAt": "<timestamp>",
+        "tenure": 6,
+        "terms": {
+          "amount": 5000,
+          "annualRate": 10,
+          "calculation": "flat",
+          "charges": [
+            {
+              "name": "Facility fee",
+              "type": "fixed",
+              "value": 175
+            }
+          ],
+          "effectiveDate": "<date>",
+          "frequency": "monthly",
+          "interestType": "fixed",
+          "savedAt": "<timestamp>",
+          "savedBy": "<id:1>",
+          "savedByName": "Oscar Officer",
+          "summary": {
+            "firstDue": "<date>",
+            "instalment": 875,
+            "lastDue": "<date>",
+            "netDisbursed": 4825,
+            "periods": 6,
+            "totalCharges": 175,
+            "totalInterest": 250,
+            "totalRepayable": 5250
+          },
+          "tenure": 6
+        },
+        "totalRepayable": 5250,
+        "updatedAt": "<timestamp>",
+        "valuations": {},
+        "verifications": "<verifications>",
+        "version": 7,
+        "withdrawnAt": null,
+        "workflowVersion": 1
+      },
+      "appraisals": [
+        {
+          "amount": 5000,
+          "applicationId": "<id:3>",
+          "conditions": null,
+          "createdAt": "<timestamp>",
+          "id": "<id:4>",
+          "kind": "decision",
+          "officerId": "<id:5>",
+          "officerName": "Mapalo Manager",
+          "rationale": "Agreed.",
+          "tenure": 6,
+          "verdict": "approve"
+        },
+        {
+          "amount": 5000,
+          "applicationId": "<id:3>",
+          "conditions": null,
+          "createdAt": "<timestamp>",
+          "id": "<id:6>",
+          "kind": "recommendation",
+          "officerId": "<id:1>",
+          "officerName": "Oscar Officer",
+          "rationale": "Affordable and well documented.",
+          "tenure": 6,
+          "verdict": "approve"
+        }
+      ],
+      "collateralCatalog": {
+        "items": [
+          {
+            "code": "<code>",
+            "name": "Residential property",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Commercial property",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Vacant plot",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Passenger vehicle",
+            "retired": false,
+            "type": "motor_vehicle"
+          },
+          {
+            "code": "<code>",
+            "name": "Commercial vehicle or truck",
+            "retired": false,
+            "type": "motor_vehicle"
+          },
+          {
+            "code": "<code>",
+            "name": "Equipment and machinery",
+            "retired": false,
+            "type": "equipment"
+          },
+          {
+            "code": "<code>",
+            "name": "Stock / inventory",
+            "retired": false,
+            "type": "stock"
+          },
+          {
+            "code": "<code>",
+            "name": "Fixed deposit",
+            "retired": false,
+            "type": "cash_deposit"
+          },
+          {
+            "code": "<code>",
+            "name": "Unpaid invoices",
+            "retired": false,
+            "type": "receivables"
+          },
+          {
+            "code": "<code>",
+            "name": "Other asset",
+            "retired": false,
+            "type": "other"
+          }
+        ],
+        "types": [
+          {
+            "haircut": 0.2,
+            "key": "land_buildings",
+            "label": "Land and buildings",
+            "ltv": 0.8,
+            "retired": false
+          },
+          {
+            "haircut": 0.3,
+            "key": "motor_vehicle",
+            "label": "Motor vehicle",
+            "ltv": 0.7,
+            "retired": false
+          },
+          {
+            "haircut": 0.4,
+            "key": "equipment",
+            "label": "Equipment and machinery",
+            "ltv": 0.6,
+            "retired": false
+          },
+          {
+            "haircut": 0.5,
+            "key": "stock",
+            "label": "Stock / inventory",
+            "ltv": 0.5,
+            "retired": false
+          },
+          {
+            "haircut": 0,
+            "key": "cash_deposit",
+            "label": "Cash or fixed deposit",
+            "ltv": 0.9,
+            "retired": false
+          },
+          {
+            "haircut": 0.4,
+            "key": "receivables",
+            "label": "Receivables / invoices",
+            "ltv": 0.6,
+            "retired": false
+          },
+          {
+            "haircut": 0.5,
+            "key": "other",
+            "label": "Other",
+            "ltv": 0.5,
+            "retired": false
+          }
+        ]
+      },
+      "consents": [
+        {
+          "applicationId": "<id:3>",
+          "capturedBy": null,
+          "createdAt": "<timestamp>",
+          "granted": true,
+          "id": "<id:7>",
+          "ip": "127.0.0.1",
+          "method": "applicant_checkbox",
+          "noticeVersion": "terms-v1+privacy-v1",
+          "type": "data_processing"
+        },
+        {
+          "applicationId": "<id:3>",
+          "capturedBy": null,
+          "createdAt": "<timestamp>",
+          "granted": true,
+          "id": "<id:8>",
+          "ip": "127.0.0.1",
+          "method": "applicant_checkbox",
+          "noticeVersion": "draft-2026-10",
+          "type": "draft_contact"
+        },
+        {
+          "applicationId": "<id:3>",
+          "capturedBy": null,
+          "createdAt": "<timestamp>",
+          "granted": true,
+          "id": "<id:9>",
+          "ip": "127.0.0.1",
+          "method": "applicant_checkbox",
+          "noticeVersion": "loc-2026-10",
+          "type": "location"
+        },
+        {
+          "applicationId": "<id:3>",
+          "capturedBy": null,
+          "createdAt": "<timestamp>",
+          "granted": true,
+          "id": "<id:10>",
+          "ip": "127.0.0.1",
+          "method": "applicant_checkbox",
+          "noticeVersion": "crb-notice-2026-11",
+          "type": "crb_notice"
+        },
+        {
+          "applicationId": "<id:3>",
+          "capturedBy": "<id:2>",
+          "createdAt": "<timestamp>",
+          "granted": true,
+          "id": "<id:11>",
+          "ip": "127.0.0.1",
+          "method": "signature_and_code",
+          "noticeVersion": "offer:K5000x6m:total K5250:signature <id:12>",
+          "type": "offer"
+        }
+      ],
+      "crbProvider": "demo",
+      "crbReports": [
+        {
+          "applicationId": "<id:3>",
+          "createdAt": "<timestamp>",
+          "id": "<id:13>",
+          "provider": "demo",
+          "report": {
+            "accountsInArrears": 2,
+            "band": "High risk",
+            "enquiriesLast6Months": 2,
+            "openAccounts": 2,
+            "sample": true,
+            "summary": "2 accounts in arrears. Sample data, not a real bureau report."
+          },
+          "requestedBy": null,
+          "score": 385
+        }
+      ],
+      "documents": [
+        {
+          "aiAnalysis": null,
+          "applicationId": "<id:3>",
+          "contentType": "application/pdf",
+          "createdAt": "<timestamp>",
+          "docType": "payslips",
+          "filename": "payslips.pdf",
+          "id": "<id:14>",
+          "inLms": false,
+          "label": "Latest three payslips",
+          "meta": {},
+          "size": "<size>",
+          "slot": "payslips",
+          "source": "applicant",
+          "supersededBy": null,
+          "uploadedBy": null
+        },
+        {
+          "aiAnalysis": null,
+          "applicationId": "<id:3>",
+          "contentType": "application/pdf",
+          "createdAt": "<timestamp>",
+          "docType": "bankStatements",
+          "filename": "bankStatements.pdf",
+          "id": "<id:15>",
+          "inLms": false,
+          "label": "Bank statements (3 months)",
+          "meta": {},
+          "size": "<size>",
+          "slot": "bankStatements",
+          "source": "applicant",
+          "supersededBy": null,
+          "uploadedBy": null
+        },
+        {
+          "aiAnalysis": null,
+          "applicationId": "<id:3>",
+          "contentType": "application/pdf",
+          "createdAt": "<timestamp>",
+          "docType": "nrcCopy",
+          "filename": "nrcCopy.pdf",
+          "id": "<id:16>",
+          "inLms": false,
+          "label": "NRC copy",
+          "meta": {},
+          "size": "<size>",
+          "slot": "nrcCopy",
+          "source": "applicant",
+          "supersededBy": null,
+          "uploadedBy": null
+        },
+        {
+          "aiAnalysis": null,
+          "applicationId": "<id:3>",
+          "contentType": "application/pdf",
+          "createdAt": "<timestamp>",
+          "docType": "tpin",
+          "filename": "tpin.pdf",
+          "id": "<id:17>",
+          "inLms": false,
+          "label": "TPIN certificate",
+          "meta": {},
+          "size": "<size>",
+          "slot": "tpin",
+          "source": "applicant",
+          "supersededBy": null,
+          "uploadedBy": null
+        },
+        {
+          "aiAnalysis": null,
+          "applicationId": "<id:3>",
+          "contentType": "image/png",
+          "createdAt": "<timestamp>",
+          "docType": "passportPhoto",
+          "filename": "passportPhoto.png",
+          "id": "<id:18>",
+          "inLms": false,
+          "label": "Passport-sized photo",
+          "meta": {},
+          "size": "<size>",
+          "slot": "passportPhoto",
+          "source": "applicant",
+          "supersededBy": null,
+          "uploadedBy": null
+        },
+        {
+          "aiAnalysis": null,
+          "applicationId": "<id:3>",
+          "contentType": "application/pdf",
+          "createdAt": "<timestamp>",
+          "docType": "offer_letter",
+          "filename": "offer-letter-LOS-<year>-000001.pdf",
+          "id": "<id:19>",
+          "inLms": false,
+          "label": "Offer letter",
+          "meta": {
+            "kind": "offer_letter",
+            "required": false,
+            "sentAt": "<timestamp>",
+            "sentCount": 1,
+            "sha256": "<id:20>",
+            "signatureSpots": [
+              {
+                "date": {
+                  "x": 316,
+                  "y": 473.88999999999976
+                },
+                "height": 56,
+                "pageIndex": 1,
+                "width": 212,
+                "x": 60,
+                "y": 472.88999999999976
+              }
+            ],
+            "signed": false,
+            "stage": "approved",
+            "stageLabel": "Offer Issuance",
+            "templateSource": "text",
+            "templateVersion": 1
+          },
+          "size": "<size>",
+          "slot": "offer.offer_letter",
+          "source": "system",
+          "supersededBy": null,
+          "uploadedBy": null
+        },
+        {
+          "aiAnalysis": null,
+          "applicationId": "<id:3>",
+          "contentType": "application/pdf",
+          "createdAt": "<timestamp>",
+          "docType": "offer_letter_signed",
+          "filename": "offer-letter-LOS-<year>-000001-signed.pdf",
+          "id": "<id:21>",
+          "inLms": false,
+          "label": "Offer letter (signed)",
+          "meta": {
+            "kind": "offer_letter",
+            "sha256": "<id:22>",
+            "signatureId": "<id:12>",
+            "signed": true,
+            "signedFrom": "<id:19>",
+            "templateVersion": 1
+          },
+          "size": "<size>",
+          "slot": "offer.offer_letter.signed",
+          "source": "system",
+          "supersededBy": null,
+          "uploadedBy": null
+        },
+        {
+          "aiAnalysis": null,
+          "applicationId": "<id:3>",
+          "contentType": "application/pdf",
+          "createdAt": "<timestamp>",
+          "docType": "loan_agreement",
+          "filename": "facility-letter-LOS-<year>-000001.pdf",
+          "id": "<id:23>",
+          "inLms": false,
+          "label": "Facility letter",
+          "meta": {
+            "kind": "loan_agreement",
+            "receivedAt": "<timestamp>",
+            "receivedBy": "<id:1>",
+            "receivedByName": "Oscar Officer",
+            "receivedNote": null,
+            "required": false,
+            "requiresSignature": true,
+            "sentAt": "<timestamp>",
+            "sentCount": 1,
+            "sha256": "<id:24>",
+            "signatureSpots": [
+              {
+                "date": {
+                  "x": 316,
+                  "y": 257.5899999999998
+                },
+                "height": 56,
+                "pageIndex": 1,
+                "width": 212,
+                "x": 60,
+                "y": 256.5899999999998
+              }
+            ],
+            "signed": false,
+            "stage": "accepted",
+            "stageLabel": "Loan Booking",
+            "templateSource": "text",
+            "templateVersion": 1,
+            "terms": {
+              "amount": 5000,
+              "tenure": 6,
+              "total": 5250
+            }
+          },
+          "size": "<size>",
+          "slot": "stage.loan_agreement",
+          "source": "system",
+          "supersededBy": null,
+          "uploadedBy": null
+        }
+      ],
+      "earlyOffer": null,
+      "events": [
+        {
+          "actorId": "<id:1>",
+          "actorLabel": "Oscar Officer",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {
+            "customerMessage": "We received your signed facility letter."
+          },
+          "fromStatus": null,
+          "id": 21,
+          "message": "Facility letter received (a paper copy)",
+          "toStatus": null,
+          "type": "document",
+          "visibleToCustomer": true
+        },
+        {
+          "actorId": "<id:2>",
+          "actorLabel": "Chipo Customer",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {},
+          "fromStatus": null,
+          "id": 20,
+          "message": "Sent to the applicant to sign: Facility letter",
+          "toStatus": null,
+          "type": "document",
+          "visibleToCustomer": true
+        },
+        {
+          "actorId": null,
+          "actorLabel": "System",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {},
+          "fromStatus": null,
+          "id": 19,
+          "message": "Made for the applicant: Facility letter",
+          "toStatus": null,
+          "type": "document",
+          "visibleToCustomer": false
+        },
+        {
+          "actorId": "<id:2>",
+          "actorLabel": "Chipo Customer",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {
+            "fromState": "approved",
+            "toState": "accepted"
+          },
+          "fromStatus": "approved",
+          "id": 18,
+          "message": "Offer accepted and signed by Chipo Customer",
+          "toStatus": "accepted",
+          "type": "status",
+          "visibleToCustomer": true
+        },
+        {
+          "actorId": "<id:5>",
+          "actorLabel": "Mapalo Manager",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {},
+          "fromStatus": null,
+          "id": 17,
+          "message": "Sent to the applicant to sign: Offer letter",
+          "toStatus": null,
+          "type": "document",
+          "visibleToCustomer": true
+        },
+        {
+          "actorId": "<id:5>",
+          "actorLabel": "Mapalo Manager",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {
+            "fromState": "pending_approval",
+            "toState": "approved"
+          },
+          "fromStatus": "pending_approval",
+          "id": 16,
+          "message": "Approved K5,000 over 6 months",
+          "toStatus": "approved",
+          "type": "decision",
+          "visibleToCustomer": true
+        },
+        {
+          "actorId": "<id:1>",
+          "actorLabel": "Oscar Officer",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {
+            "fromState": "decision",
+            "toState": "pending_approval"
+          },
+          "fromStatus": "in_review",
+          "id": 15,
+          "message": "Recommended approval of K5,000 over 6 months: Affordable and well documented.",
+          "toStatus": "pending_approval",
+          "type": "recommendation",
+          "visibleToCustomer": false
+        },
+        {
+          "actorId": "<id:1>",
+          "actorLabel": "Oscar Officer",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {
+            "fromState": "in_review",
+            "toState": "decision"
+          },
+          "fromStatus": null,
+          "id": 14,
+          "message": "Approve",
+          "toStatus": null,
+          "type": "status",
+          "visibleToCustomer": false
+        },
+        {
+          "actorId": "<id:1>",
+          "actorLabel": "Oscar Officer",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {
+            "key": "<id:18>",
+            "status": "verified",
+            "target": "document"
+          },
+          "fromStatus": null,
+          "id": 13,
+          "message": "Verified the passport-sized photo",
+          "toStatus": null,
+          "type": "verification",
+          "visibleToCustomer": false
+        },
+        {
+          "actorId": "<id:1>",
+          "actorLabel": "Oscar Officer",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {
+            "key": "<id:17>",
+            "status": "verified",
+            "target": "document"
+          },
+          "fromStatus": null,
+          "id": 12,
+          "message": "Verified the tpin certificate",
+          "toStatus": null,
+          "type": "verification",
+          "visibleToCustomer": false
+        },
+        {
+          "actorId": "<id:1>",
+          "actorLabel": "Oscar Officer",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {
+            "key": "<id:16>",
+            "status": "verified",
+            "target": "document"
+          },
+          "fromStatus": null,
+          "id": 11,
+          "message": "Verified the nrc copy",
+          "toStatus": null,
+          "type": "verification",
+          "visibleToCustomer": false
+        },
+        {
+          "actorId": "<id:1>",
+          "actorLabel": "Oscar Officer",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {
+            "key": "<id:15>",
+            "status": "verified",
+            "target": "document"
+          },
+          "fromStatus": null,
+          "id": 10,
+          "message": "Verified the bank statements (3 months)",
+          "toStatus": null,
+          "type": "verification",
+          "visibleToCustomer": false
+        },
+        {
+          "actorId": "<id:1>",
+          "actorLabel": "Oscar Officer",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {
+            "key": "<id:14>",
+            "status": "verified",
+            "target": "document"
+          },
+          "fromStatus": null,
+          "id": 9,
+          "message": "Verified the latest three payslips",
+          "toStatus": null,
+          "type": "verification",
+          "visibleToCustomer": false
+        },
+        {
+          "actorId": "<id:1>",
+          "actorLabel": "Oscar Officer",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {
+            "fromState": "appraisal",
+            "toState": "in_review"
+          },
+          "fromStatus": null,
+          "id": 8,
+          "message": "Approve",
+          "toStatus": null,
+          "type": "status",
+          "visibleToCustomer": false
+        },
+        {
+          "actorId": "<id:1>",
+          "actorLabel": "Oscar Officer",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {},
+          "fromStatus": null,
+          "id": 7,
+          "message": "Loan terms saved: K5,000 over 6 months, 10% a year (flat), 6 instalments of K875",
+          "toStatus": null,
+          "type": "note",
+          "visibleToCustomer": false
+        },
+        {
+          "actorId": "<id:1>",
+          "actorLabel": "Oscar Officer",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {
+            "fromState": "submitted",
+            "toState": "appraisal"
+          },
+          "fromStatus": "submitted",
+          "id": 6,
+          "message": "Review started",
+          "toStatus": "in_review",
+          "type": "status",
+          "visibleToCustomer": true
+        },
+        {
+          "actorId": null,
+          "actorLabel": "System",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {
+            "outcome": "refer",
+            "rulesetVersion": 1
+          },
+          "fromStatus": null,
+          "id": 5,
+          "message": "Credit rules v1: refer to an officer (1 concern)",
+          "toStatus": null,
+          "type": "prescreen",
+          "visibleToCustomer": false
+        },
+        {
+          "actorId": null,
+          "actorLabel": "System",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {},
+          "fromStatus": null,
+          "id": 4,
+          "message": "Pre-screening: Credit bureau score 385 (sample data)",
+          "toStatus": null,
+          "type": "crb",
+          "visibleToCustomer": false
+        },
+        {
+          "actorId": null,
+          "actorLabel": "System",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {
+            "outcome": "refer",
+            "rulesetVersion": 1
+          },
+          "fromStatus": null,
+          "id": 3,
+          "message": "Credit rules v1: refer to an officer (1 concern)",
+          "toStatus": null,
+          "type": "prescreen",
+          "visibleToCustomer": false
+        },
+        {
+          "actorId": null,
+          "actorLabel": "System",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {},
+          "fromStatus": null,
+          "id": 2,
+          "message": "Application submitted",
+          "toStatus": "submitted",
+          "type": "status",
+          "visibleToCustomer": true
+        },
+        {
+          "actorId": null,
+          "actorLabel": "System",
+          "applicationId": "<id:3>",
+          "at": "<at>",
+          "detail": {
+            "accuracy": 12.4,
+            "latitude": -15.416667,
+            "longitude": 28.283333
+          },
+          "fromStatus": null,
+          "id": 1,
+          "message": "GPS location recorded at submission: -15.416667, 28.283333, accurate to about 12 m",
+          "toStatus": null,
+          "type": "location",
+          "visibleToCustomer": false
+        }
+      ],
+      "lmsConfigured": false,
+      "locations": [
+        {
+          "accuracyMeters": 12,
+          "applicationId": "<id:3>",
+          "capturedAt": "<timestamp>",
+          "capturedBy": null,
+          "capturedByName": null,
+          "id": "<id:25>",
+          "latitude": -15.416667,
+          "longitude": 28.283333,
+          "note": null,
+          "source": "applicant"
+        }
+      ],
+      "offersRequireAcceptance": true,
+      "offersRequireSignature": true,
+      "prescreen": {
+        "aiError": null,
+        "aiReview": null,
+        "applicationId": "<id:3>",
+        "createdAt": "<timestamp>",
+        "facts": {
+          "_notes": {
+            "location": {
+              "address": {
+                "found": null,
+                "label": null,
+                "typed": "Plot 12, Kabulonga, Lusaka"
+              },
+              "gps": {
+                "accuracy": 12,
+                "latitude": -15.416667,
+                "longitude": 28.283333,
+                "place": null
+              },
+              "km": null
+            },
+            "reasons": {
+              "address_found": "They submitted from -15.41667, 28.28333, but address look-up isn’t set up (GEOCODER), so the home address can’t be placed on the map to compare. Compare the two by hand on the location map below. To do it automatically, set GEOCODER=nominatim on the server.",
+              "annual_turnover": "No tax return was uploaded. Ask the applicant for one, or enter the turnover under “Figures from documents”.",
+              "average_monthly_credits": "The bank statement wasn’t read: AI document checks are switched off or no AI model is connected (Settings → AI document checks). Enter the average monthly money paid in under “Figures from documents”.",
+              "business_age_months": "There’s no valid date the business was established on the application. Ask the applicant to correct it.",
+              "collateral_cover": "The applicant didn’t pledge any collateral, so there is nothing to compare with the loan.",
+              "collateral_lending_cover": "The applicant didn’t pledge any collateral, so there is nothing to compare with the loan.",
+              "collateral_lending_value": "The applicant didn’t pledge any collateral.",
+              "collateral_unvalued": "The applicant didn’t pledge any collateral, so there is nothing to value.",
+              "collateral_value": "The applicant didn’t pledge any collateral.",
+              "debt_to_income": "The instalment can’t be compared with take-home pay: the payslip wasn’t read: AI document checks are switched off or no AI model is connected (Settings → AI document checks). Enter the net (take-home) pay under “Figures from documents”.",
+              "directors_count": "No directors are listed on the application. Ask the applicant to correct it.",
+              "income_vs_stated": "The net pay couldn’t be read from the payslips, so there is nothing to compare with what was stated. Enter the figure from the documents on the case.",
+              "instalment_to_credits": "The instalment can’t be compared with money paid into the account: the bank statement wasn’t read: AI document checks are switched off or no AI model is connected (Settings → AI document checks). Enter the average monthly money paid in under “Figures from documents”.",
+              "kyc_confirmed_on_record": "The applicant wasn’t looked up on the customer records.",
+              "loan_to_order": "The loan can’t be compared with the order it finances: no order or invoice was uploaded (it’s optional). Ask the applicant for one, or enter the order value under “Figures from documents”.",
+              "loan_to_turnover": "The loan can’t be compared with turnover: no tax return was uploaded. Ask the applicant for one, or enter the turnover under “Figures from documents”.",
+              "location_distance_km": "They submitted from -15.41667, 28.28333, but address look-up isn’t set up (GEOCODER), so the home address can’t be placed on the map to compare. Compare the two by hand on the location map below. To do it automatically, set GEOCODER=nominatim on the server.",
+              "net_monthly_pay": "The payslip wasn’t read: AI document checks are switched off or no AI model is connected (Settings → AI document checks). Enter the net (take-home) pay under “Figures from documents”.",
+              "order_value": "No order or invoice was uploaded (it’s optional). Ask the applicant for one, or enter the order value under “Figures from documents”."
+            },
+            "sources": {}
+          },
+          "address_found": null,
+          "age_at_maturity": 36.5,
+          "amount": 5000,
+          "applicant_age": 36,
+          "authenticity_concerns": 0,
+          "average_monthly_credits": null,
+          "collateral_cover": null,
+          "collateral_lending_cover": null,
+          "collateral_lending_value": null,
+          "collateral_unvalued": null,
+          "collateral_value": null,
+          "crb_score": 385,
+          "debt_to_income": null,
+          "documents_illegible": 0,
+          "documents_outdated": 0,
+          "documents_unchecked": 4,
+          "documents_wrong_type": 0,
+          "id_contact_mismatch": false,
+          "identity_mismatches": 0,
+          "income_vs_stated": null,
+          "instalment_to_credits": null,
+          "kyc_confirmed_on_record": null,
+          "location_distance_km": null,
+          "location_provided": true,
+          "monthly_instalment": 904.17,
+          "net_monthly_pay": null,
+          "stated_income": 25000,
+          "tenure": 6
+        },
+        "id": "<id:26>",
+        "outcome": "refer",
+        "ruleResults": [
+          {
+            "actual": null,
+            "fact": "debt_to_income",
+            "id": "r11",
+            "message": "The instalment is more than 40% of net pay.",
+            "operator": "gt",
+            "outcome": "refer",
+            "reason": "The instalment can’t be compared with take-home pay: the payslip wasn’t read: AI document checks are switched off or no AI model is connected (Settings → AI document checks). Enter the net (take-home) pay under “Figures from documents”.",
+            "reasonDetail": {
+              "action": "enter_figure",
+              "fix": "Enter the net (take-home) pay under “Figures from documents”.",
+              "why": "The instalment can’t be compared with take-home pay: the payslip wasn’t read: AI document checks are switched off or no AI model is connected (Settings → AI document checks)."
+            },
+            "state": "not_evaluated",
+            "value": 0.4
+          },
+          {
+            "actual": null,
+            "fact": "net_monthly_pay",
+            "id": "r12",
+            "message": "Net pay could not be read from the payslips, so affordability is unverified.",
+            "operator": "missing",
+            "outcome": "refer",
+            "reason": "The payslip wasn’t read: AI document checks are switched off or no AI model is connected (Settings → AI document checks). Enter the net (take-home) pay under “Figures from documents”.",
+            "reasonDetail": {
+              "action": "enter_figure",
+              "fix": "Enter the net (take-home) pay under “Figures from documents”.",
+              "why": "The payslip wasn’t read: AI document checks are switched off or no AI model is connected (Settings → AI document checks)."
+            },
+            "state": "fired",
+            "value": null
+          },
+          {
+            "actual": 36.5,
+            "fact": "age_at_maturity",
+            "id": "r16",
+            "message": "The loan runs past the usual retirement age.",
+            "operator": "gt",
+            "outcome": "refer",
+            "state": "passed",
+            "value": 65
+          },
+          {
+            "actual": null,
+            "fact": "instalment_to_credits",
+            "id": "r13",
+            "message": "The instalment is more than half of average monthly bank credits.",
+            "operator": "gt",
+            "outcome": "warn",
+            "reason": "The instalment can’t be compared with money paid into the account: the bank statement wasn’t read: AI document checks are switched off or no AI model is connected (Settings → AI document checks). Enter the average monthly money paid in under “Figures from documents”.",
+            "reasonDetail": {
+              "action": "enter_figure",
+              "fix": "Enter the average monthly money paid in under “Figures from documents”.",
+              "why": "The instalment can’t be compared with money paid into the account: the bank statement wasn’t read: AI document checks are switched off or no AI model is connected (Settings → AI document checks)."
+            },
+            "state": "not_evaluated",
+            "value": 0.5
+          },
+          {
+            "actual": null,
+            "fact": "income_vs_stated",
+            "id": "r14",
+            "message": "The documents show at least 10% less income than the applicant stated when they qualified.",
+            "operator": "lt",
+            "outcome": "refer",
+            "reason": "The net pay couldn’t be read from the payslips, so there is nothing to compare with what was stated. Enter the figure from the documents on the case.",
+            "reasonDetail": {
+              "action": "enter_figure",
+              "fix": "Enter the figure from the documents on the case.",
+              "why": "The net pay couldn’t be read from the payslips, so there is nothing to compare with what was stated."
+            },
+            "state": "not_evaluated",
+            "value": 0.9
+          },
+          {
+            "actual": 36,
+            "fact": "applicant_age",
+            "id": "r15",
+            "message": "The applicant is under 18.",
+            "operator": "lt",
+            "outcome": "decline",
+            "state": "passed",
+            "value": 18
+          },
+          {
+            "actual": 0,
+            "fact": "documents_wrong_type",
+            "id": "r20",
+            "message": "At least one upload is not the document that was asked for.",
+            "operator": "gt",
+            "outcome": "refer",
+            "state": "passed",
+            "value": 0
+          },
+          {
+            "actual": 0,
+            "fact": "documents_outdated",
+            "id": "r21",
+            "message": "At least one document is outdated or expired.",
+            "operator": "gt",
+            "outcome": "refer",
+            "state": "passed",
+            "value": 0
+          },
+          {
+            "actual": 0,
+            "fact": "documents_illegible",
+            "id": "r22",
+            "message": "At least one document is hard to read.",
+            "operator": "gt",
+            "outcome": "warn",
+            "state": "passed",
+            "value": 0
+          },
+          {
+            "actual": 0,
+            "fact": "identity_mismatches",
+            "id": "r23",
+            "message": "A name or NRC on a document does not match the form.",
+            "operator": "gt",
+            "outcome": "refer",
+            "state": "passed",
+            "value": 0
+          },
+          {
+            "actual": 0,
+            "fact": "authenticity_concerns",
+            "id": "r24",
+            "message": "A document may have been edited. Check the original.",
+            "operator": "gt",
+            "outcome": "refer",
+            "state": "passed",
+            "value": 0
+          },
+          {
+            "actual": true,
+            "fact": "location_provided",
+            "id": "r25",
+            "message": "The applicant did not share their location.",
+            "operator": "eq",
+            "outcome": "warn",
+            "state": "passed",
+            "value": false
+          },
+          {
+            "actual": null,
+            "fact": "location_distance_km",
+            "id": "r26",
+            "message": "The applicant was more than 50 km from their stated address.",
+            "operator": "gt",
+            "outcome": "warn",
+            "reason": "They submitted from -15.41667, 28.28333, but address look-up isn’t set up (GEOCODER), so the home address can’t be placed on the map to compare. Compare the two by hand on the location map below. To do it automatically, set GEOCODER=nominatim on the server.",
+            "reasonDetail": {
+              "action": null,
+              "fix": "Compare the two by hand on the location map below. To do it automatically, set GEOCODER=nominatim on the server.",
+              "why": "They submitted from -15.41667, 28.28333, but address look-up isn’t set up (GEOCODER), so the home address can’t be placed on the map to compare."
+            },
+            "state": "not_evaluated",
+            "value": 50
+          },
+          {
+            "actual": null,
+            "fact": "address_found",
+            "id": "r27",
+            "message": "The home address the applicant typed couldn’t be found on the map. Check it with them.",
+            "operator": "eq",
+            "outcome": "refer",
+            "reason": "They submitted from -15.41667, 28.28333, but address look-up isn’t set up (GEOCODER), so the home address can’t be placed on the map to compare. Compare the two by hand on the location map below. To do it automatically, set GEOCODER=nominatim on the server.",
+            "reasonDetail": {
+              "action": null,
+              "fix": "Compare the two by hand on the location map below. To do it automatically, set GEOCODER=nominatim on the server.",
+              "why": "They submitted from -15.41667, 28.28333, but address look-up isn’t set up (GEOCODER), so the home address can’t be placed on the map to compare."
+            },
+            "state": "not_evaluated",
+            "value": false
+          }
+        ],
+        "rulesetVersion": 1,
+        "updatedAt": "<timestamp>"
+      },
+      "product": {
+        "collateral": {
+          "mustCover": false,
+          "requiredFrom": null,
+          "requirement": "none",
+          "types": []
+        },
+        "defaultTenure": 6,
+        "deleted": false,
+        "description": "Borrow against your salary for school fees, medical costs, home improvements or any personal need. Repay over a tenure you choose.",
+        "documents": [
+          {
+            "description": "Net pay is read from these for affordability.",
+            "docType": "payslips",
+            "label": "Latest three payslips",
+            "required": true,
+            "slot": "payslips"
+          },
+          {
+            "description": "Money paid in is read from these.",
+            "docType": "bankStatements",
+            "label": "Bank statements (3 months)",
+            "required": true,
+            "slot": "bankStatements"
+          },
+          {
+            "description": "",
+            "docType": "nrcCopy",
+            "label": "NRC copy",
+            "required": true,
+            "slot": "nrcCopy"
+          },
+          {
+            "description": "",
+            "docType": "tpin",
+            "label": "TPIN certificate",
+            "required": true,
+            "slot": "tpin"
+          },
+          {
+            "description": "",
+            "docType": "passportPhoto",
+            "label": "Passport-sized photo",
+            "required": true,
+            "slot": "passportPhoto"
+          }
+        ],
+        "eligibility": {
+          "minIncome": null,
+          "repaymentShare": 0.4
+        },
+        "enabled": true,
+        "exampleAmount": 5000,
+        "facilityFee": 175,
+        "facilityFeeType": "fixed",
+        "form": "personal",
+        "guarantors": {
+          "requirement": "none"
+        },
+        "id": "personal",
+        "interestBasis": "loan",
+        "interestRate": 0.05,
+        "interestType": "fixed",
+        "loanType": "personal",
+        "maxAmount": 100000,
+        "maxTenure": 24,
+        "minAmount": 500,
+        "minTenure": 1,
+        "name": "Personal Loan",
+        "preApproval": {
+          "enabled": false,
+          "maxAmount": null,
+          "partnerId": null
+        },
+        "purpose": null,
+        "requiredDocuments": [
+          "Latest three payslips",
+          "Bank statements (3 months)",
+          "NRC copy",
+          "TPIN certificate",
+          "Passport-sized photo"
+        ],
+        "steps": [
+          "Personal information",
+          "Residence & Employment",
+          "Documents",
+          "Loan Terms",
+          "Overview"
+        ],
+        "subcategory": "non-asset",
+        "tagline": "For salaried applicants"
+      },
+      "signatures": [
+        {
+          "applicationId": "<id:3>",
+          "capturedBy": null,
+          "codeVerified": true,
+          "documents": [
+            {
+              "documentId": "<id:19>",
+              "kind": "offer_letter",
+              "label": "Offer letter",
+              "sha256": "<id:20>",
+              "signedDocumentId": "<id:21>",
+              "signedSha256": "<id:22>",
+              "templateVersion": 1
+            }
+          ],
+          "id": "<id:12>",
+          "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgAAACAAFUok9dAAAAAElFTkSuQmCC",
+          "ip": "127.0.0.1",
+          "method": "drawn",
+          "sealValid": true,
+          "signedAt": "<timestamp>",
+          "signerEmail": "customer@parity.test",
+          "signerName": "Chipo Customer",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "stageDocuments": [
+        {
+          "createdAt": "<timestamp>",
+          "done": true,
+          "filename": "offer-letter-LOS-<year>-000001.pdf",
+          "id": "<id:19>",
+          "kind": "offer_letter",
+          "label": "Offer letter",
+          "offer": true,
+          "receivedAt": null,
+          "receivedByName": null,
+          "receivedNote": null,
+          "required": false,
+          "requiresSignature": true,
+          "sentAt": "<timestamp>",
+          "signedAt": "<timestamp>",
+          "signedDocumentId": "<id:21>",
+          "stage": "approved",
+          "stageLabel": "Offer Issuance",
+          "status": "signed",
+          "terms": null,
+          "uploadedAt": null,
+          "uploadedDocumentId": null,
+          "viewedAt": null
+        },
+        {
+          "createdAt": "<timestamp>",
+          "done": true,
+          "filename": "facility-letter-LOS-<year>-000001.pdf",
+          "id": "<id:23>",
+          "kind": "loan_agreement",
+          "label": "Facility letter",
+          "offer": false,
+          "receivedAt": "<timestamp>",
+          "receivedByName": "Oscar Officer",
+          "receivedNote": null,
+          "required": false,
+          "requiresSignature": true,
+          "sentAt": "<timestamp>",
+          "signedAt": null,
+          "signedDocumentId": null,
+          "stage": "accepted",
+          "stageLabel": "Loan Booking",
+          "status": "received",
+          "terms": {
+            "amount": 5000,
+            "tenure": 6,
+            "total": 5250
+          },
+          "uploadedAt": null,
+          "uploadedDocumentId": null,
+          "viewedAt": null
+        }
+      ],
+      "stages": {
+        "approval": [],
+        "checklist": [
+          {
+            "hint": "NRC matches the applicant and the photo.",
+            "key": "identity",
+            "label": "Identity verified",
+            "requiredToApprove": false
+          },
+          {
+            "hint": "Every document is present, genuine and current.",
+            "key": "documents",
+            "label": "Documents reviewed",
+            "requiredToApprove": false
+          },
+          {
+            "hint": "Payslips or bank statements support the repayment.",
+            "key": "income",
+            "label": "Income or cash flow verified",
+            "requiredToApprove": false
+          },
+          {
+            "hint": "No adverse listings, or they are explained.",
+            "key": "crb",
+            "label": "Credit bureau reviewed",
+            "requiredToApprove": false
+          },
+          {
+            "hint": "Business premises or residence visited.",
+            "key": "site_visit",
+            "label": "Site visit",
+            "requiredToApprove": false
+          }
+        ],
+        "closing": [],
+        "labels": {},
+        "review": []
+      },
+      "workflow": {
+        "actions": [
+          {
+            "blocked": null,
+            "checks": [],
+            "claim": false,
+            "fourEyes": false,
+            "id": "pay_out",
+            "kind": "pay_out",
+            "label": "Mark as paid out",
+            "requireNote": false,
+            "roleBlocked": false,
+            "singleStep": false,
+            "to": "paid_out",
+            "toLabel": "Paid out",
+            "tone": "forward"
+          }
+        ],
+        "checklist": [
+          {
+            "hint": "NRC matches the applicant and the photo.",
+            "key": "identity",
+            "label": "Identity verified",
+            "requiredToApprove": false
+          },
+          {
+            "hint": "Every document is present, genuine and current.",
+            "key": "documents",
+            "label": "Documents reviewed",
+            "requiredToApprove": false
+          },
+          {
+            "hint": "Payslips or bank statements support the repayment.",
+            "key": "income",
+            "label": "Income or cash flow verified",
+            "requiredToApprove": false
+          },
+          {
+            "hint": "No adverse listings, or they are explained.",
+            "key": "crb",
+            "label": "Credit bureau reviewed",
+            "requiredToApprove": false
+          },
+          {
+            "hint": "Business premises or residence visited.",
+            "key": "site_visit",
+            "label": "Site visit",
+            "requiredToApprove": false
+          }
+        ],
+        "legacy": true,
+        "offer": null,
+        "phase": "accepted",
+        "preApproval": null,
+        "readOnly": false,
+        "state": {
+          "appraisal": false,
+          "approvalHold": null,
+          "askApplicant": false,
+          "checks": [],
+          "description": "",
+          "documentsOutstanding": [],
+          "id": "accepted",
+          "label": "Loan Booking",
+          "legalReview": null,
+          "onAcceptLabel": null,
+          "requiredChecks": [],
+          "roles": [],
+          "stepName": "Loan Booking",
+          "termsHold": null,
+          "trackProgress": false,
+          "type": "work",
+          "underwriting": null,
+          "underwritingRequires": {
+            "requireLegalReview": true,
+            "requireValuation": true
+          },
+          "valuationHold": null,
+          "work": null
+        },
+        "steps": [],
+        "version": 1,
+        "workStages": {
+          "terms": "passed",
+          "underwriting": "passed"
+        },
+        "worksHere": true
+      }
+    }
+  }
+]

@@ -1,0 +1,64 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/reports/agents"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "agents": [
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "drafts": 0,
+          "draftsValue": 0,
+          "email": "dsa@parity.test",
+          "id": "<id:1>",
+          "lastActive": "<timestamp>",
+          "managerId": "<id:2>",
+          "managerName": "Ruth Relationship",
+          "name": "Daniel Agent",
+          "open": 1,
+          "openValue": 5000,
+          "personal": 1,
+          "requested": 5000,
+          "role": "dsa",
+          "roleLabel": "Direct sales agent",
+          "status": "active",
+          "submitted": 1
+        }
+      ],
+      "dates": "1 Dec – 4 Dec 2026",
+      "label": "This month",
+      "period": "this-month",
+      "scope": "all",
+      "totals": {
+        "active": 1,
+        "agents": 1,
+        "approvalRate": null,
+        "approved": 0,
+        "closed": 0,
+        "declined": 0,
+        "disbursed": 0,
+        "disbursedValue": 0,
+        "drafts": 0,
+        "open": 1,
+        "openValue": 5000,
+        "requested": 5000,
+        "submitted": 1
+      }
+    }
+  }
+]

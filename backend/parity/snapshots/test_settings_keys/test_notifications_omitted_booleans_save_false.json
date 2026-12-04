@@ -1,0 +1,24 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/notifications",
+      "body": {
+        "customerSms": true
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "notifications": {
+        "customerSms": true,
+        "staffEmail": false
+      }
+    }
+  }
+]

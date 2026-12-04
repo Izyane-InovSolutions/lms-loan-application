@@ -1,0 +1,23 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/customer",
+      "body": {
+        "code": "<code>",
+        "email": "customer@parity.test"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_code",
+      "message": "That code has expired. Please request a new one."
+    }
+  }
+]

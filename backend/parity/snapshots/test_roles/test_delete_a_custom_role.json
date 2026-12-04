@@ -1,0 +1,271 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/v1/roles/field_agent"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "ok": true
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/roles"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "removed": [],
+      "roles": [
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Manages users, roles, policy rules and settings. Sees everything, but doesn’t bring business in.",
+          "key": "admin",
+          "label": "Administrator",
+          "locked": true,
+          "members": 1,
+          "permissions": [
+            "drafts.view",
+            "applications.note",
+            "offers.record",
+            "cases.work",
+            "cases.assign",
+            "cases.recommend",
+            "cases.decide",
+            "cases.disburse",
+            "offers.issue",
+            "legal.verify",
+            "partner.confirm",
+            "pipeline.view",
+            "reports.team",
+            "rules.view",
+            "users.view",
+            "rules.manage",
+            "users.manage",
+            "roles.manage",
+            "settings.manage",
+            "audit.view",
+            "privacy.manage",
+            "system.health"
+          ],
+          "scope": "all"
+        },
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Runs sales and credit day to day: everything a relationship manager and a loan officer can do, across all applications.",
+          "key": "sales_manager",
+          "label": "Sales manager",
+          "locked": false,
+          "members": 1,
+          "permissions": [
+            "applications.assist",
+            "team.lead",
+            "drafts.view",
+            "applications.note",
+            "offers.record",
+            "pipeline.view",
+            "reports.team",
+            "users.view",
+            "cases.assign",
+            "cases.work",
+            "cases.recommend",
+            "cases.decide",
+            "cases.disburse",
+            "offers.issue",
+            "rules.view"
+          ],
+          "scope": "all"
+        },
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Appraises applications and makes credit decisions.",
+          "key": "loan_officer",
+          "label": "Loan officer",
+          "locked": false,
+          "members": 1,
+          "permissions": [
+            "applications.note",
+            "offers.record",
+            "cases.work",
+            "cases.recommend",
+            "cases.decide",
+            "cases.disburse",
+            "offers.issue",
+            "rules.view"
+          ],
+          "scope": "all"
+        },
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Manages a portfolio of customers and the agents assigned to them.",
+          "key": "rm",
+          "label": "Relationship manager",
+          "locked": false,
+          "members": 1,
+          "permissions": [
+            "applications.assist",
+            "team.lead",
+            "drafts.view",
+            "applications.note",
+            "offers.record",
+            "pipeline.view",
+            "reports.team",
+            "users.view",
+            "cases.assign"
+          ],
+          "scope": "team"
+        },
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Checks the collateral pledged on applications, and its proof documents, during underwriting. Doesn’t work or decide cases.",
+          "key": "legal_officer",
+          "label": "Legal officer",
+          "locked": false,
+          "members": 1,
+          "permissions": [
+            "legal.verify"
+          ],
+          "scope": "all"
+        },
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Someone at an MoU partner, usually HR: confirms whether applicants for the partner’s pre-approved loans work there. Sees nothing else.",
+          "key": "partner_staff",
+          "label": "Partner staff",
+          "locked": false,
+          "members": 0,
+          "permissions": [
+            "partner.confirm"
+          ],
+          "scope": "partner"
+        },
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Refers customers and fills in applications on their behalf.",
+          "key": "dsa",
+          "label": "Direct sales agent",
+          "locked": false,
+          "members": 1,
+          "permissions": [
+            "applications.assist",
+            "drafts.view",
+            "applications.note",
+            "offers.record",
+            "pipeline.view"
+          ],
+          "scope": "own"
+        }
+      ]
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/v1/roles/field_agent"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Role not found."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/roles/field_agent/restore"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "That role hasn’t been deleted."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=role."
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "role.deleted",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "key": "field_agent",
+            "label": "Field agent",
+            "permissions": [
+              "drafts.view"
+            ],
+            "scope": "own"
+          },
+          "entityId": null,
+          "entityType": "role",
+          "id": 5,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "role.created",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "key": "field_agent",
+            "label": "Field agent",
+            "permissions": [
+              "drafts.view"
+            ],
+            "scope": "own"
+          },
+          "entityId": null,
+          "entityType": "role",
+          "id": 4,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

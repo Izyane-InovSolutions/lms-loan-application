@@ -1,0 +1,23 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/admin/templates/offer_letter/draft",
+      "body": {
+        "body": "Dear {{customer_name}},\n\nWe offer you {{amount}} over {{tenure}}. {{nonsense_field}}\n\n{{lender_name}}",
+        "title": "X"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Give the document a title."
+    }
+  }
+]

@@ -1,0 +1,108 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "body": {
+        "email": "admin@parity.test",
+        "password": "parity-password-123"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [
+      "los_session=<value>; HttpOnly; Max-Age=43200; Path=/; SameSite=Lax"
+    ],
+    "body": {
+      "user": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "admin@parity.test",
+        "id": "<id:1>",
+        "isDemo": false,
+        "lastLoginAt": "<timestamp>",
+        "managerId": null,
+        "name": "Ada Admin",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "phone": null,
+        "referralCode": null,
+        "role": "admin",
+        "status": "active",
+        "twoFactorEnabled": false
+      }
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/auth/me"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "demoEnabled": true,
+      "features": {
+        "dataWipe": true,
+        "retentionSettings": true
+      },
+      "user": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "admin@parity.test",
+        "id": "<id:1>",
+        "isDemo": false,
+        "lastLoginAt": "<timestamp>",
+        "managerId": null,
+        "name": "Ada Admin",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "permissions": [
+          "drafts.view",
+          "applications.note",
+          "offers.record",
+          "cases.work",
+          "cases.assign",
+          "cases.recommend",
+          "cases.decide",
+          "cases.disburse",
+          "offers.issue",
+          "legal.verify",
+          "partner.confirm",
+          "pipeline.view",
+          "reports.team",
+          "rules.view",
+          "users.view",
+          "rules.manage",
+          "users.manage",
+          "roles.manage",
+          "settings.manage",
+          "audit.view",
+          "privacy.manage",
+          "system.health"
+        ],
+        "phone": null,
+        "referralCode": null,
+        "role": "admin",
+        "roleLabel": "Administrator",
+        "scope": "all",
+        "status": "active",
+        "twoFactorEnabled": false,
+        "twoFactorSetupRequired": false
+      }
+    }
+  }
+]

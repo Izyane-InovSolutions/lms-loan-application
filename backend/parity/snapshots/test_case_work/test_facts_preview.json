@@ -1,0 +1,81 @@
+[
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications/<id:1>/facts"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "facts": {
+        "address_found": null,
+        "age_at_maturity": 36.5,
+        "amount": 5000,
+        "applicant_age": 36,
+        "authenticity_concerns": 0,
+        "average_monthly_credits": null,
+        "collateral_cover": null,
+        "collateral_lending_cover": null,
+        "collateral_lending_value": null,
+        "collateral_unvalued": null,
+        "collateral_value": null,
+        "crb_score": 385,
+        "debt_to_income": null,
+        "documents_illegible": 0,
+        "documents_outdated": 0,
+        "documents_unchecked": 4,
+        "documents_wrong_type": 0,
+        "id_contact_mismatch": false,
+        "identity_mismatches": 0,
+        "income_vs_stated": null,
+        "instalment_to_credits": null,
+        "kyc_confirmed_on_record": null,
+        "location_distance_km": null,
+        "location_provided": true,
+        "monthly_instalment": 904.17,
+        "net_monthly_pay": null,
+        "stated_income": 25000,
+        "tenure": 6
+      }
+    }
+  },
+  {
+    "actor": "dsa",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications/<id:1>/facts"
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "Your role does not have access to this."
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications/<id:2>/facts"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Application not found."
+    }
+  }
+]

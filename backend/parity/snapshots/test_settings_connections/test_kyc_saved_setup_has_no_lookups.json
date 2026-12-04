@@ -1,0 +1,28 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/settings/kyc/test",
+      "body": {
+        "id": "123456/78/1",
+        "idType": "nonsense"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "contacts": {},
+      "error": "Lookups by NRC aren’t set up.",
+      "httpStatus": null,
+      "ms": "<ms>",
+      "raw": null,
+      "status": "error",
+      "values": {}
+    }
+  }
+]

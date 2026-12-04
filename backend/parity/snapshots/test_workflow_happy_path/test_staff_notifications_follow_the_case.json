@@ -1,0 +1,82 @@
+[
+  {
+    "actor": "sales_manager",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/notifications"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "notifications": [
+        {
+          "applicationId": "<id:1>",
+          "body": "Oscar Officer recommended it. Chipo Customer",
+          "createdAt": "<timestamp>",
+          "emailedAt": "<timestamp>",
+          "id": "<id:2>",
+          "readAt": null,
+          "title": "LOS-<year>-000001 is waiting for a decision",
+          "type": "awaiting_decision",
+          "userId": "<id:3>"
+        },
+        {
+          "applicationId": "<id:1>",
+          "body": "Chipo Customer, K5,000",
+          "createdAt": "<timestamp>",
+          "emailedAt": "<timestamp>",
+          "id": "<id:4>",
+          "readAt": null,
+          "title": "New application LOS-<year>-000001",
+          "type": "new_application",
+          "userId": "<id:3>"
+        }
+      ],
+      "unread": 2
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/notifications"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "notifications": [
+        {
+          "applicationId": "<id:1>",
+          "body": "Chipo Customer",
+          "createdAt": "<timestamp>",
+          "emailedAt": "<timestamp>",
+          "id": "<id:5>",
+          "readAt": null,
+          "title": "LOS-<year>-000001 was approved",
+          "type": "decided",
+          "userId": "<id:6>"
+        },
+        {
+          "applicationId": "<id:1>",
+          "body": "Chipo Customer, K5,000",
+          "createdAt": "<timestamp>",
+          "emailedAt": "<timestamp>",
+          "id": "<id:7>",
+          "readAt": null,
+          "title": "New application LOS-<year>-000001",
+          "type": "new_application",
+          "userId": "<id:6>"
+        }
+      ],
+      "unread": 2
+    }
+  }
+]

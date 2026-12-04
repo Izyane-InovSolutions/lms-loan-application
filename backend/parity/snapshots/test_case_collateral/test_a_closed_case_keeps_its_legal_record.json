@@ -1,0 +1,69 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/applications/<id:1>/legal/0",
+      "body": {
+        "checks": {
+          "encumbrance": {
+            "done": false,
+            "note": "Lien pending."
+          },
+          "ownership": {
+            "done": true,
+            "note": "Matches the NRC."
+          },
+          "title_authenticity": {
+            "done": true
+          }
+        },
+        "documents": {
+          "other_1": {
+            "label": "RTSA print-out"
+          }
+        },
+        "remark": "One lien to clear.",
+        "title": {
+          "details": "Registered at RTSA Lusaka.",
+          "number": "WHITEBOOK-778",
+          "owner": "Chipo Customer"
+        },
+        "verifiedBy": {
+          "firm": "In house",
+          "licence": "LAZ-1",
+          "name": "Lungu Legal",
+          "role": "legal_officer"
+        }
+      }
+    },
+    "status": 409,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_state",
+      "message": "This case is closed: its legal verification can no longer change."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications/<id:1>/legal/0/documents/title_deed",
+      "body": "<multipart 234 bytes>"
+    },
+    "status": 409,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_state",
+      "message": "This case is closed: its legal verification can no longer change."
+    }
+  }
+]

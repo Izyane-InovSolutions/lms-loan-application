@@ -1,0 +1,67 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/verification/start",
+      "body": {
+        "channel": "email",
+        "email": "applicant@parity.test",
+        "reference": "<id:1>"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "sent": true
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/verification/check",
+      "body": {
+        "channel": "email",
+        "code": "<code>",
+        "email": "applicant@parity.test",
+        "reference": "<id:1>"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "channel": "email",
+      "fill": {
+        "id": "111111/11/1",
+        "idField": "personalInfo.nrc",
+        "values": {
+          "employmentInfo.employerName": "ZAMBIA BREWERIES",
+          "employmentInfo.nationality": "Zambia",
+          "employmentInfo.nextOfKinName": "Mapalo Phiri",
+          "employmentInfo.nextOfKinPhone": "966000111",
+          "employmentInfo.nextOfKinRelationship": "Spouse",
+          "employmentInfo.occupation": "Employed",
+          "employmentInfo.residentialAddress": "Plot 12, Kabulonga, Lusaka",
+          "personalInfo.birthDate": "<date>",
+          "personalInfo.email": "zawadi.phiri@example.com",
+          "personalInfo.firstName": "Zawadi",
+          "personalInfo.gender": "Female",
+          "personalInfo.maritalStatus": "Married",
+          "personalInfo.phone": "971234567",
+          "personalInfo.surname": "Phiri"
+        }
+      },
+      "ticket": "<ticket>",
+      "value": "applicant@parity.test"
+    }
+  }
+]

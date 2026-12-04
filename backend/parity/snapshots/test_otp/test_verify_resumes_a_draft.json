@@ -1,0 +1,60 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/otp/verify",
+      "body": {
+        "code": "<code>",
+        "email": "applicant@parity.test"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "draft": {
+        "aliases": [
+          "applicant@parity.test"
+        ],
+        "data": {
+          "personalInfo": {
+            "email": "applicant@parity.test",
+            "firstName": "Ann"
+          }
+        },
+        "filingBranch": null,
+        "id": "<id:1>",
+        "loanType": "personal",
+        "step": 2,
+        "verified": {
+          "at": "<at>",
+          "channel": "email",
+          "value": "applicant@parity.test"
+        }
+      },
+      "draftToken": "<draftToken>"
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/otp/verify",
+      "body": {
+        "code": "<code>",
+        "email": "applicant@parity.test"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "That code has expired. Please request a new one."
+    }
+  }
+]

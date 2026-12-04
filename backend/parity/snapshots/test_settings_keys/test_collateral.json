@@ -1,0 +1,717 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/collateral",
+      "body": {
+        "items": [
+          {
+            "code": "<code>",
+            "name": "Residential property",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Commercial property",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Vacant plot",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Passenger vehicle",
+            "retired": false,
+            "type": "motor_vehicle"
+          },
+          {
+            "code": "<code>",
+            "name": "Commercial vehicle or truck",
+            "retired": false,
+            "type": "motor_vehicle"
+          },
+          {
+            "code": "<code>",
+            "name": "Equipment and machinery",
+            "retired": false,
+            "type": "equipment"
+          },
+          {
+            "code": "<code>",
+            "name": "Stock / inventory",
+            "retired": false,
+            "type": "stock"
+          },
+          {
+            "code": "<code>",
+            "name": "Fixed deposit",
+            "retired": false,
+            "type": "cash_deposit"
+          },
+          {
+            "code": "<code>",
+            "name": "Unpaid invoices",
+            "retired": false,
+            "type": "receivables"
+          },
+          {
+            "code": "<code>",
+            "name": "Other asset",
+            "retired": false,
+            "type": "other"
+          },
+          {
+            "code": "<code>",
+            "name": "Cattle",
+            "type": "livestock"
+          }
+        ],
+        "types": [
+          {
+            "haircut": 0.25,
+            "key": "land_buildings",
+            "label": "Land and buildings",
+            "ltv": 0.8,
+            "retired": false
+          },
+          {
+            "haircut": 0.3,
+            "key": "motor_vehicle",
+            "label": "Motor vehicle",
+            "ltv": 0.7,
+            "retired": false
+          },
+          {
+            "haircut": 0.4,
+            "key": "equipment",
+            "label": "Equipment and machinery",
+            "ltv": 0.6,
+            "retired": false
+          },
+          {
+            "haircut": 0.5,
+            "key": "stock",
+            "label": "Stock / inventory",
+            "ltv": 0.5,
+            "retired": false
+          },
+          {
+            "haircut": 0,
+            "key": "cash_deposit",
+            "label": "Cash or fixed deposit",
+            "ltv": 0.9,
+            "retired": false
+          },
+          {
+            "haircut": 0.4,
+            "key": "receivables",
+            "label": "Receivables / invoices",
+            "ltv": 0.6,
+            "retired": false
+          },
+          {
+            "haircut": 0.5,
+            "key": "other",
+            "label": "Other",
+            "ltv": 0.5,
+            "retired": false
+          },
+          {
+            "haircut": "0.6",
+            "key": "livestock",
+            "label": "Livestock",
+            "ltv": 0.4
+          }
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "collateral": {
+        "items": [
+          {
+            "code": "<code>",
+            "name": "Residential property",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Commercial property",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Vacant plot",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Passenger vehicle",
+            "retired": false,
+            "type": "motor_vehicle"
+          },
+          {
+            "code": "<code>",
+            "name": "Commercial vehicle or truck",
+            "retired": false,
+            "type": "motor_vehicle"
+          },
+          {
+            "code": "<code>",
+            "name": "Equipment and machinery",
+            "retired": false,
+            "type": "equipment"
+          },
+          {
+            "code": "<code>",
+            "name": "Stock / inventory",
+            "retired": false,
+            "type": "stock"
+          },
+          {
+            "code": "<code>",
+            "name": "Fixed deposit",
+            "retired": false,
+            "type": "cash_deposit"
+          },
+          {
+            "code": "<code>",
+            "name": "Unpaid invoices",
+            "retired": false,
+            "type": "receivables"
+          },
+          {
+            "code": "<code>",
+            "name": "Other asset",
+            "retired": false,
+            "type": "other"
+          },
+          {
+            "code": "<code>",
+            "name": "Cattle",
+            "retired": false,
+            "type": "livestock"
+          }
+        ],
+        "types": [
+          {
+            "haircut": 0.25,
+            "key": "land_buildings",
+            "label": "Land and buildings",
+            "ltv": 0.8,
+            "retired": false
+          },
+          {
+            "haircut": 0.3,
+            "key": "motor_vehicle",
+            "label": "Motor vehicle",
+            "ltv": 0.7,
+            "retired": false
+          },
+          {
+            "haircut": 0.4,
+            "key": "equipment",
+            "label": "Equipment and machinery",
+            "ltv": 0.6,
+            "retired": false
+          },
+          {
+            "haircut": 0.5,
+            "key": "stock",
+            "label": "Stock / inventory",
+            "ltv": 0.5,
+            "retired": false
+          },
+          {
+            "haircut": 0,
+            "key": "cash_deposit",
+            "label": "Cash or fixed deposit",
+            "ltv": 0.9,
+            "retired": false
+          },
+          {
+            "haircut": 0.4,
+            "key": "receivables",
+            "label": "Receivables / invoices",
+            "ltv": 0.6,
+            "retired": false
+          },
+          {
+            "haircut": 0.5,
+            "key": "other",
+            "label": "Other",
+            "ltv": 0.5,
+            "retired": false
+          },
+          {
+            "haircut": 0.6,
+            "key": "livestock",
+            "label": "Livestock",
+            "ltv": 0.4,
+            "retired": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/collateral",
+      "body": {
+        "types": [
+          {
+            "haircut": 0.25,
+            "key": "land_buildings",
+            "label": "Land and buildings",
+            "ltv": 0.8,
+            "retired": false
+          },
+          {
+            "haircut": 0.3,
+            "key": "motor_vehicle",
+            "label": "Motor vehicle",
+            "ltv": 0.7,
+            "retired": false
+          },
+          {
+            "haircut": 0.4,
+            "key": "equipment",
+            "label": "Equipment and machinery",
+            "ltv": 0.6,
+            "retired": false
+          },
+          {
+            "haircut": 0.5,
+            "key": "stock",
+            "label": "Stock / inventory",
+            "ltv": 0.5,
+            "retired": false
+          },
+          {
+            "haircut": 0,
+            "key": "cash_deposit",
+            "label": "Cash or fixed deposit",
+            "ltv": 0.9,
+            "retired": false
+          },
+          {
+            "haircut": 0.4,
+            "key": "receivables",
+            "label": "Receivables / invoices",
+            "ltv": 0.6,
+            "retired": false
+          },
+          {
+            "haircut": 0.5,
+            "key": "other",
+            "label": "Other",
+            "ltv": 0.5,
+            "retired": false
+          },
+          {
+            "haircut": "0.6",
+            "key": "livestock",
+            "label": "Livestock",
+            "ltv": 0.4
+          }
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "collateral": {
+        "items": [
+          {
+            "code": "<code>",
+            "name": "Residential property",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Commercial property",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Vacant plot",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Passenger vehicle",
+            "retired": false,
+            "type": "motor_vehicle"
+          },
+          {
+            "code": "<code>",
+            "name": "Commercial vehicle or truck",
+            "retired": false,
+            "type": "motor_vehicle"
+          },
+          {
+            "code": "<code>",
+            "name": "Equipment and machinery",
+            "retired": false,
+            "type": "equipment"
+          },
+          {
+            "code": "<code>",
+            "name": "Stock / inventory",
+            "retired": false,
+            "type": "stock"
+          },
+          {
+            "code": "<code>",
+            "name": "Fixed deposit",
+            "retired": false,
+            "type": "cash_deposit"
+          },
+          {
+            "code": "<code>",
+            "name": "Unpaid invoices",
+            "retired": false,
+            "type": "receivables"
+          },
+          {
+            "code": "<code>",
+            "name": "Other asset",
+            "retired": false,
+            "type": "other"
+          },
+          {
+            "code": "<code>",
+            "name": "Cattle",
+            "retired": false,
+            "type": "livestock"
+          }
+        ],
+        "types": [
+          {
+            "haircut": 0.25,
+            "key": "land_buildings",
+            "label": "Land and buildings",
+            "ltv": 0.8,
+            "retired": false
+          },
+          {
+            "haircut": 0.3,
+            "key": "motor_vehicle",
+            "label": "Motor vehicle",
+            "ltv": 0.7,
+            "retired": false
+          },
+          {
+            "haircut": 0.4,
+            "key": "equipment",
+            "label": "Equipment and machinery",
+            "ltv": 0.6,
+            "retired": false
+          },
+          {
+            "haircut": 0.5,
+            "key": "stock",
+            "label": "Stock / inventory",
+            "ltv": 0.5,
+            "retired": false
+          },
+          {
+            "haircut": 0,
+            "key": "cash_deposit",
+            "label": "Cash or fixed deposit",
+            "ltv": 0.9,
+            "retired": false
+          },
+          {
+            "haircut": 0.4,
+            "key": "receivables",
+            "label": "Receivables / invoices",
+            "ltv": 0.6,
+            "retired": false
+          },
+          {
+            "haircut": 0.5,
+            "key": "other",
+            "label": "Other",
+            "ltv": 0.5,
+            "retired": false
+          },
+          {
+            "haircut": 0.6,
+            "key": "livestock",
+            "label": "Livestock",
+            "ltv": 0.4,
+            "retired": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/collateral",
+      "body": {
+        "items": [
+          {
+            "code": "<code>",
+            "name": "Residential property",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Commercial property",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Vacant plot",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Passenger vehicle",
+            "retired": false,
+            "type": "motor_vehicle"
+          },
+          {
+            "code": "<code>",
+            "name": "Commercial vehicle or truck",
+            "retired": false,
+            "type": "motor_vehicle"
+          },
+          {
+            "code": "<code>",
+            "name": "Equipment and machinery",
+            "retired": false,
+            "type": "equipment"
+          },
+          {
+            "code": "<code>",
+            "name": "Stock / inventory",
+            "retired": false,
+            "type": "stock"
+          },
+          {
+            "code": "<code>",
+            "name": "Fixed deposit",
+            "retired": false,
+            "type": "cash_deposit"
+          },
+          {
+            "code": "<code>",
+            "name": "Unpaid invoices",
+            "retired": false,
+            "type": "receivables"
+          },
+          {
+            "code": "<code>",
+            "name": "Cattle",
+            "retired": false,
+            "type": "livestock"
+          }
+        ],
+        "types": [
+          {
+            "haircut": 0.25,
+            "key": "land_buildings",
+            "label": "Land and buildings",
+            "ltv": 0.8,
+            "retired": false
+          },
+          {
+            "haircut": 0.3,
+            "key": "motor_vehicle",
+            "label": "Motor vehicle",
+            "ltv": 0.7,
+            "retired": false
+          },
+          {
+            "haircut": 0.4,
+            "key": "equipment",
+            "label": "Equipment and machinery",
+            "ltv": 0.6,
+            "retired": false
+          },
+          {
+            "haircut": 0.5,
+            "key": "stock",
+            "label": "Stock / inventory",
+            "ltv": 0.5,
+            "retired": false
+          },
+          {
+            "haircut": 0,
+            "key": "cash_deposit",
+            "label": "Cash or fixed deposit",
+            "ltv": 0.9,
+            "retired": false
+          },
+          {
+            "haircut": 0.4,
+            "key": "receivables",
+            "label": "Receivables / invoices",
+            "ltv": 0.6,
+            "retired": false
+          },
+          {
+            "haircut": "0.6",
+            "key": "livestock",
+            "label": "Livestock",
+            "ltv": 0.4
+          }
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "collateral": {
+        "items": [
+          {
+            "code": "<code>",
+            "name": "Residential property",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Commercial property",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Vacant plot",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Passenger vehicle",
+            "retired": false,
+            "type": "motor_vehicle"
+          },
+          {
+            "code": "<code>",
+            "name": "Commercial vehicle or truck",
+            "retired": false,
+            "type": "motor_vehicle"
+          },
+          {
+            "code": "<code>",
+            "name": "Equipment and machinery",
+            "retired": false,
+            "type": "equipment"
+          },
+          {
+            "code": "<code>",
+            "name": "Stock / inventory",
+            "retired": false,
+            "type": "stock"
+          },
+          {
+            "code": "<code>",
+            "name": "Fixed deposit",
+            "retired": false,
+            "type": "cash_deposit"
+          },
+          {
+            "code": "<code>",
+            "name": "Unpaid invoices",
+            "retired": false,
+            "type": "receivables"
+          },
+          {
+            "code": "<code>",
+            "name": "Cattle",
+            "retired": false,
+            "type": "livestock"
+          }
+        ],
+        "types": [
+          {
+            "haircut": 0.25,
+            "key": "land_buildings",
+            "label": "Land and buildings",
+            "ltv": 0.8,
+            "retired": false
+          },
+          {
+            "haircut": 0.3,
+            "key": "motor_vehicle",
+            "label": "Motor vehicle",
+            "ltv": 0.7,
+            "retired": false
+          },
+          {
+            "haircut": 0.4,
+            "key": "equipment",
+            "label": "Equipment and machinery",
+            "ltv": 0.6,
+            "retired": false
+          },
+          {
+            "haircut": 0.5,
+            "key": "stock",
+            "label": "Stock / inventory",
+            "ltv": 0.5,
+            "retired": false
+          },
+          {
+            "haircut": 0,
+            "key": "cash_deposit",
+            "label": "Cash or fixed deposit",
+            "ltv": 0.9,
+            "retired": false
+          },
+          {
+            "haircut": 0.4,
+            "key": "receivables",
+            "label": "Receivables / invoices",
+            "ltv": 0.6,
+            "retired": false
+          },
+          {
+            "haircut": 0.6,
+            "key": "livestock",
+            "label": "Livestock",
+            "ltv": 0.4,
+            "retired": false
+          }
+        ]
+      }
+    }
+  }
+]

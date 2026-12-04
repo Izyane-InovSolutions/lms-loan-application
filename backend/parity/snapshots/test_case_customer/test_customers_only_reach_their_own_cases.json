@@ -1,0 +1,138 @@
+[
+  {
+    "actor": "other customer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/me/applications/<id:1>"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Application not found."
+    }
+  },
+  {
+    "actor": "other customer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/me/applications/<id:1>/withdraw",
+      "body": {}
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Application not found."
+    }
+  },
+  {
+    "actor": "other customer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/me/applications/<id:1>/accept",
+      "body": {
+        "agreed": true,
+        "signature": {
+          "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgAAACAAFUok9dAAAAAElFTkSuQmCC",
+          "method": "drawn",
+          "name": "Chipo Customer"
+        }
+      }
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Application not found."
+    }
+  },
+  {
+    "actor": "other customer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/me/applications/<id:1>/respond",
+      "body": {
+        "message": "Hello"
+      }
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Application not found."
+    }
+  },
+  {
+    "actor": "other customer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/me/applications/<id:1>/documents",
+      "body": "<multipart 234 bytes>"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Application not found."
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/me/applications/<id:1>/withdraw",
+      "body": {}
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "Your role does not have access to this."
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/me/applications/<id:1>/respond",
+      "body": {
+        "message": "Hello"
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "Your role does not have access to this."
+    }
+  }
+]

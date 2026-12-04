@@ -1,0 +1,21 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people?page=3&pageSize=10"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "page": 1,
+      "pageSize": 10,
+      "people": [],
+      "total": 0
+    }
+  }
+]

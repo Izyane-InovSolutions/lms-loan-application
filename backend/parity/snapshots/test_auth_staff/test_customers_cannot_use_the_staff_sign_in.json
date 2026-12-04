@@ -1,0 +1,23 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "body": {
+        "email": "customer@parity.test",
+        "password": "parity-password-123"
+      }
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_credentials",
+      "message": "That email and password don’t match an active staff account."
+    }
+  }
+]

@@ -1,0 +1,612 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/dashboard?days=7"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "days": 7,
+      "decisions": [],
+      "drafts": {
+        "count": 0,
+        "value": 0
+      },
+      "funnel": [
+        {
+          "count": 1,
+          "status": "submitted",
+          "value": 5000
+        }
+      ],
+      "kpis": {
+        "current": {
+          "approvalRate": null,
+          "approved": 0,
+          "approvedValue": 0,
+          "decisionHours": null,
+          "declined": 0,
+          "submitted": 1
+        },
+        "pipeline": {
+          "count": 1,
+          "value": 5000
+        },
+        "previous": {
+          "approvalRate": null,
+          "approved": 0,
+          "approvedValue": 0,
+          "decisionHours": null,
+          "declined": 0,
+          "submitted": 0
+        }
+      },
+      "leaderboard": [
+        {
+          "approved": 0,
+          "approvedValue": 0,
+          "conversion": null,
+          "id": "<id:1>",
+          "name": "Daniel Agent",
+          "role": "dsa",
+          "submitted": 1
+        }
+      ],
+      "lmsHealth": {},
+      "mix": [
+        {
+          "count": 1,
+          "loanType": "personal",
+          "value": 5000
+        }
+      ],
+      "openByStatus": [
+        {
+          "count": 1,
+          "status": "submitted",
+          "value": 5000
+        }
+      ],
+      "permissions": [
+        "drafts.view",
+        "applications.note",
+        "offers.record",
+        "cases.work",
+        "cases.assign",
+        "cases.recommend",
+        "cases.decide",
+        "cases.disburse",
+        "offers.issue",
+        "legal.verify",
+        "partner.confirm",
+        "pipeline.view",
+        "reports.team",
+        "rules.view",
+        "users.view",
+        "rules.manage",
+        "users.manage",
+        "roles.manage",
+        "settings.manage",
+        "audit.view",
+        "privacy.manage",
+        "system.health"
+      ],
+      "prescreenOutcomes": {
+        "refer": 1
+      },
+      "queue": {
+        "awaitingDecision": 0,
+        "inMyQueue": 1,
+        "mine": 0,
+        "myApprovals": 0,
+        "myJudgements": 0,
+        "overdue": 0,
+        "slaDays": 3,
+        "unassigned": 1,
+        "waitingOnApplicant": 0
+      },
+      "role": "admin",
+      "trend": [
+        {
+          "channel": "dsa",
+          "count": 1,
+          "day": "<date>"
+        }
+      ]
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/dashboard?days=90"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "days": 90,
+      "decisions": [],
+      "drafts": {
+        "count": 0,
+        "value": 0
+      },
+      "funnel": [
+        {
+          "count": 1,
+          "status": "submitted",
+          "value": 5000
+        }
+      ],
+      "kpis": {
+        "current": {
+          "approvalRate": null,
+          "approved": 0,
+          "approvedValue": 0,
+          "decisionHours": null,
+          "declined": 0,
+          "submitted": 1
+        },
+        "pipeline": {
+          "count": 1,
+          "value": 5000
+        },
+        "previous": {
+          "approvalRate": null,
+          "approved": 0,
+          "approvedValue": 0,
+          "decisionHours": null,
+          "declined": 0,
+          "submitted": 0
+        }
+      },
+      "leaderboard": [
+        {
+          "approved": 0,
+          "approvedValue": 0,
+          "conversion": null,
+          "id": "<id:1>",
+          "name": "Daniel Agent",
+          "role": "dsa",
+          "submitted": 1
+        }
+      ],
+      "lmsHealth": {},
+      "mix": [
+        {
+          "count": 1,
+          "loanType": "personal",
+          "value": 5000
+        }
+      ],
+      "openByStatus": [
+        {
+          "count": 1,
+          "status": "submitted",
+          "value": 5000
+        }
+      ],
+      "permissions": [
+        "drafts.view",
+        "applications.note",
+        "offers.record",
+        "cases.work",
+        "cases.assign",
+        "cases.recommend",
+        "cases.decide",
+        "cases.disburse",
+        "offers.issue",
+        "legal.verify",
+        "partner.confirm",
+        "pipeline.view",
+        "reports.team",
+        "rules.view",
+        "users.view",
+        "rules.manage",
+        "users.manage",
+        "roles.manage",
+        "settings.manage",
+        "audit.view",
+        "privacy.manage",
+        "system.health"
+      ],
+      "prescreenOutcomes": {
+        "refer": 1
+      },
+      "queue": {
+        "awaitingDecision": 0,
+        "inMyQueue": 1,
+        "mine": 0,
+        "myApprovals": 0,
+        "myJudgements": 0,
+        "overdue": 0,
+        "slaDays": 3,
+        "unassigned": 1,
+        "waitingOnApplicant": 0
+      },
+      "role": "admin",
+      "trend": [
+        {
+          "channel": "dsa",
+          "count": 1,
+          "day": "<date>"
+        }
+      ]
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/dashboard?days=3"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "days": 7,
+      "decisions": [],
+      "drafts": {
+        "count": 0,
+        "value": 0
+      },
+      "funnel": [
+        {
+          "count": 1,
+          "status": "submitted",
+          "value": 5000
+        }
+      ],
+      "kpis": {
+        "current": {
+          "approvalRate": null,
+          "approved": 0,
+          "approvedValue": 0,
+          "decisionHours": null,
+          "declined": 0,
+          "submitted": 1
+        },
+        "pipeline": {
+          "count": 1,
+          "value": 5000
+        },
+        "previous": {
+          "approvalRate": null,
+          "approved": 0,
+          "approvedValue": 0,
+          "decisionHours": null,
+          "declined": 0,
+          "submitted": 0
+        }
+      },
+      "leaderboard": [
+        {
+          "approved": 0,
+          "approvedValue": 0,
+          "conversion": null,
+          "id": "<id:1>",
+          "name": "Daniel Agent",
+          "role": "dsa",
+          "submitted": 1
+        }
+      ],
+      "lmsHealth": {},
+      "mix": [
+        {
+          "count": 1,
+          "loanType": "personal",
+          "value": 5000
+        }
+      ],
+      "openByStatus": [
+        {
+          "count": 1,
+          "status": "submitted",
+          "value": 5000
+        }
+      ],
+      "permissions": [
+        "drafts.view",
+        "applications.note",
+        "offers.record",
+        "cases.work",
+        "cases.assign",
+        "cases.recommend",
+        "cases.decide",
+        "cases.disburse",
+        "offers.issue",
+        "legal.verify",
+        "partner.confirm",
+        "pipeline.view",
+        "reports.team",
+        "rules.view",
+        "users.view",
+        "rules.manage",
+        "users.manage",
+        "roles.manage",
+        "settings.manage",
+        "audit.view",
+        "privacy.manage",
+        "system.health"
+      ],
+      "prescreenOutcomes": {
+        "refer": 1
+      },
+      "queue": {
+        "awaitingDecision": 0,
+        "inMyQueue": 1,
+        "mine": 0,
+        "myApprovals": 0,
+        "myJudgements": 0,
+        "overdue": 0,
+        "slaDays": 3,
+        "unassigned": 1,
+        "waitingOnApplicant": 0
+      },
+      "role": "admin",
+      "trend": [
+        {
+          "channel": "dsa",
+          "count": 1,
+          "day": "<date>"
+        }
+      ]
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/dashboard?days=1000"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "days": 365,
+      "decisions": [],
+      "drafts": {
+        "count": 0,
+        "value": 0
+      },
+      "funnel": [
+        {
+          "count": 1,
+          "status": "submitted",
+          "value": 5000
+        }
+      ],
+      "kpis": {
+        "current": {
+          "approvalRate": null,
+          "approved": 0,
+          "approvedValue": 0,
+          "decisionHours": null,
+          "declined": 0,
+          "submitted": 1
+        },
+        "pipeline": {
+          "count": 1,
+          "value": 5000
+        },
+        "previous": {
+          "approvalRate": null,
+          "approved": 0,
+          "approvedValue": 0,
+          "decisionHours": null,
+          "declined": 0,
+          "submitted": 0
+        }
+      },
+      "leaderboard": [
+        {
+          "approved": 0,
+          "approvedValue": 0,
+          "conversion": null,
+          "id": "<id:1>",
+          "name": "Daniel Agent",
+          "role": "dsa",
+          "submitted": 1
+        }
+      ],
+      "lmsHealth": {},
+      "mix": [
+        {
+          "count": 1,
+          "loanType": "personal",
+          "value": 5000
+        }
+      ],
+      "openByStatus": [
+        {
+          "count": 1,
+          "status": "submitted",
+          "value": 5000
+        }
+      ],
+      "permissions": [
+        "drafts.view",
+        "applications.note",
+        "offers.record",
+        "cases.work",
+        "cases.assign",
+        "cases.recommend",
+        "cases.decide",
+        "cases.disburse",
+        "offers.issue",
+        "legal.verify",
+        "partner.confirm",
+        "pipeline.view",
+        "reports.team",
+        "rules.view",
+        "users.view",
+        "rules.manage",
+        "users.manage",
+        "roles.manage",
+        "settings.manage",
+        "audit.view",
+        "privacy.manage",
+        "system.health"
+      ],
+      "prescreenOutcomes": {
+        "refer": 1
+      },
+      "queue": {
+        "awaitingDecision": 0,
+        "inMyQueue": 1,
+        "mine": 0,
+        "myApprovals": 0,
+        "myJudgements": 0,
+        "overdue": 0,
+        "slaDays": 3,
+        "unassigned": 1,
+        "waitingOnApplicant": 0
+      },
+      "role": "admin",
+      "trend": [
+        {
+          "channel": "dsa",
+          "count": 1,
+          "day": "<date>"
+        }
+      ]
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/dashboard?days=soon"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "days": 30,
+      "decisions": [],
+      "drafts": {
+        "count": 0,
+        "value": 0
+      },
+      "funnel": [
+        {
+          "count": 1,
+          "status": "submitted",
+          "value": 5000
+        }
+      ],
+      "kpis": {
+        "current": {
+          "approvalRate": null,
+          "approved": 0,
+          "approvedValue": 0,
+          "decisionHours": null,
+          "declined": 0,
+          "submitted": 1
+        },
+        "pipeline": {
+          "count": 1,
+          "value": 5000
+        },
+        "previous": {
+          "approvalRate": null,
+          "approved": 0,
+          "approvedValue": 0,
+          "decisionHours": null,
+          "declined": 0,
+          "submitted": 0
+        }
+      },
+      "leaderboard": [
+        {
+          "approved": 0,
+          "approvedValue": 0,
+          "conversion": null,
+          "id": "<id:1>",
+          "name": "Daniel Agent",
+          "role": "dsa",
+          "submitted": 1
+        }
+      ],
+      "lmsHealth": {},
+      "mix": [
+        {
+          "count": 1,
+          "loanType": "personal",
+          "value": 5000
+        }
+      ],
+      "openByStatus": [
+        {
+          "count": 1,
+          "status": "submitted",
+          "value": 5000
+        }
+      ],
+      "permissions": [
+        "drafts.view",
+        "applications.note",
+        "offers.record",
+        "cases.work",
+        "cases.assign",
+        "cases.recommend",
+        "cases.decide",
+        "cases.disburse",
+        "offers.issue",
+        "legal.verify",
+        "partner.confirm",
+        "pipeline.view",
+        "reports.team",
+        "rules.view",
+        "users.view",
+        "rules.manage",
+        "users.manage",
+        "roles.manage",
+        "settings.manage",
+        "audit.view",
+        "privacy.manage",
+        "system.health"
+      ],
+      "prescreenOutcomes": {
+        "refer": 1
+      },
+      "queue": {
+        "awaitingDecision": 0,
+        "inMyQueue": 1,
+        "mine": 0,
+        "myApprovals": 0,
+        "myJudgements": 0,
+        "overdue": 0,
+        "slaDays": 3,
+        "unassigned": 1,
+        "waitingOnApplicant": 0
+      },
+      "role": "admin",
+      "trend": [
+        {
+          "channel": "dsa",
+          "count": 1,
+          "day": "<date>"
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/roles",
+      "body": {
+        "label": "X",
+        "permissions": [],
+        "scope": "own"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Give the role a name."
+    }
+  }
+]

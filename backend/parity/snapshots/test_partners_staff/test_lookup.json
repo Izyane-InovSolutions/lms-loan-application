@@ -1,0 +1,152 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff?nrc=123456%2F10%2F1"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "employeeNumber": null,
+      "found": false,
+      "name": null
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff?nrc=123456%2F10%2F1"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "employeeNumber": "EMP-0001",
+      "found": true,
+      "name": "Thandiwe Banda"
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff?nrc=+123+456%2F10%2F1+"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "employeeNumber": "EMP-0001",
+      "found": true,
+      "name": "Thandiwe Banda"
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff?nrc=999999%2F99%2F9"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "employeeNumber": null,
+      "found": false,
+      "name": null
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=partner.staff_looked_up"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "partner.staff_looked_up",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "found": false,
+            "partnerName": "Acme Mining"
+          },
+          "entityId": "acme-mining",
+          "entityType": "partner",
+          "id": 9,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "partner.staff_looked_up",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "found": true,
+            "partnerName": "Acme Mining"
+          },
+          "entityId": "acme-mining",
+          "entityType": "partner",
+          "id": 8,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "partner.staff_looked_up",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "found": true,
+            "partnerName": "Acme Mining"
+          },
+          "entityId": "acme-mining",
+          "entityType": "partner",
+          "id": 7,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "partner.staff_looked_up",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "found": false,
+            "partnerName": "Acme Mining"
+          },
+          "entityId": "acme-mining",
+          "entityType": "partner",
+          "id": 5,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

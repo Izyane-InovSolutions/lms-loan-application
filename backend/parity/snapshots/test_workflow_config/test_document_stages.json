@@ -1,0 +1,220 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/admin/workflow/documents/offer_letter",
+      "body": {
+        "stages": [
+          {
+            "required": true,
+            "stateId": "approved"
+          },
+          {
+            "stateId": "accepted"
+          }
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "openOnOlder": 0,
+      "sending": {
+        "loan_agreement": [
+          {
+            "required": false,
+            "stateId": "accepted"
+          }
+        ],
+        "offer_letter": [
+          {
+            "required": true,
+            "stateId": "approved"
+          },
+          {
+            "required": false,
+            "stateId": "accepted"
+          }
+        ]
+      },
+      "states": [
+        {
+          "id": "submitted",
+          "label": "Pre-screening",
+          "type": "work"
+        },
+        {
+          "id": "appraisal",
+          "label": "Appraisal",
+          "type": "work"
+        },
+        {
+          "id": "in_review",
+          "label": "Underwriting",
+          "type": "work"
+        },
+        {
+          "id": "decision",
+          "label": "Credit decision",
+          "type": "work"
+        },
+        {
+          "id": "pending_approval",
+          "label": "Underwriting: approval",
+          "type": "work"
+        },
+        {
+          "id": "approved",
+          "label": "Offer Issuance",
+          "type": "offer"
+        },
+        {
+          "id": "accepted",
+          "label": "Loan Booking",
+          "type": "work"
+        }
+      ],
+      "version": 469561
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/workflow/documents"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "sending": {
+        "loan_agreement": [
+          {
+            "required": false,
+            "stateId": "accepted"
+          }
+        ],
+        "offer_letter": [
+          {
+            "required": true,
+            "stateId": "approved"
+          },
+          {
+            "required": false,
+            "stateId": "accepted"
+          }
+        ]
+      },
+      "states": [
+        {
+          "id": "submitted",
+          "label": "Pre-screening",
+          "type": "work"
+        },
+        {
+          "id": "appraisal",
+          "label": "Appraisal",
+          "type": "work"
+        },
+        {
+          "id": "in_review",
+          "label": "Underwriting",
+          "type": "work"
+        },
+        {
+          "id": "decision",
+          "label": "Credit decision",
+          "type": "work"
+        },
+        {
+          "id": "pending_approval",
+          "label": "Underwriting: approval",
+          "type": "work"
+        },
+        {
+          "id": "approved",
+          "label": "Offer Issuance",
+          "type": "offer"
+        },
+        {
+          "id": "accepted",
+          "label": "Loan Booking",
+          "type": "work"
+        }
+      ]
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/admin/workflow/documents/offer_letter",
+      "body": {
+        "stages": []
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "openOnOlder": 0,
+      "sending": {
+        "loan_agreement": [
+          {
+            "required": false,
+            "stateId": "accepted"
+          }
+        ]
+      },
+      "states": [
+        {
+          "id": "submitted",
+          "label": "Pre-screening",
+          "type": "work"
+        },
+        {
+          "id": "appraisal",
+          "label": "Appraisal",
+          "type": "work"
+        },
+        {
+          "id": "in_review",
+          "label": "Underwriting",
+          "type": "work"
+        },
+        {
+          "id": "decision",
+          "label": "Credit decision",
+          "type": "work"
+        },
+        {
+          "id": "pending_approval",
+          "label": "Underwriting: approval",
+          "type": "work"
+        },
+        {
+          "id": "approved",
+          "label": "Offer Issuance",
+          "type": "offer"
+        },
+        {
+          "id": "accepted",
+          "label": "Loan Booking",
+          "type": "work"
+        }
+      ],
+      "version": 469562
+    }
+  }
+]

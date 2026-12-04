@@ -1,0 +1,171 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/client-errors",
+      "body": {
+        "message": "TypeError: x is undefined",
+        "stack": "at f (app.js:1:2)",
+        "url": "https://lender.example/admin/applications/<id:1>?tab=2#top"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "ok": true
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/client-errors",
+      "body": {
+        "message": "TypeError: x is undefined",
+        "url": "http://127.0.0.1:53001/admin/applications/<id:1>"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "ok": true
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/client-errors",
+      "body": {}
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "ok": true
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/client-errors",
+      "body": {
+        "message": "  ",
+        "stack": "",
+        "url": ""
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "ok": true
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/health"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "checks": {
+        "ai": {
+          "kind": null,
+          "ok": false
+        },
+        "crb": {
+          "kind": "demo",
+          "missing": [],
+          "ok": true,
+          "source": "environment"
+        },
+        "database": {
+          "kind": "postgres",
+          "milliseconds": "<milliseconds>",
+          "ok": true
+        },
+        "email": {
+          "ok": true
+        },
+        "lms": {
+          "connected": false,
+          "source": null
+        },
+        "redis": {
+          "kind": "Redis",
+          "ok": true
+        },
+        "secretsKey": {
+          "ok": true
+        },
+        "sms": {
+          "ok": false
+        },
+        "storage": {
+          "kind": "local folder",
+          "ok": true
+        },
+        "virusScan": {
+          "ok": false
+        }
+      },
+      "cron": null,
+      "errors": [
+        {
+          "count": 2,
+          "detail": {
+            "userAgent": "python-httpx/0.28.1"
+          },
+          "fingerprint": "<id:2>",
+          "firstSeenAt": "<timestamp>",
+          "id": 3,
+          "lastSeenAt": "<timestamp>",
+          "message": "Unknown browser error",
+          "resolvedAt": null,
+          "route": null,
+          "source": "browser",
+          "stack": null
+        },
+        {
+          "count": 2,
+          "detail": {
+            "userAgent": "python-httpx/0.28.1"
+          },
+          "fingerprint": "<id:3>",
+          "firstSeenAt": "<timestamp>",
+          "id": 1,
+          "lastSeenAt": "<timestamp>",
+          "message": "TypeError: x is undefined",
+          "resolvedAt": null,
+          "route": "/admin/applications/:id",
+          "source": "browser",
+          "stack": null
+        }
+      ],
+      "openErrors": 2
+    }
+  }
+]

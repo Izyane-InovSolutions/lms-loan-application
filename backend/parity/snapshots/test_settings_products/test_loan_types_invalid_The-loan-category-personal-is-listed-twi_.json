@@ -1,0 +1,77 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/loanTypes",
+      "body": {
+        "types": [
+          {
+            "description": "Borrowed by an individual for personal, family or household needs.",
+            "form": "personal",
+            "key": "personal",
+            "label": "Personal loans",
+            "subcategories": [
+              {
+                "description": "To buy an asset you own — a vehicle or a home — usually pledged against the loan.",
+                "key": "asset",
+                "label": "Asset loans"
+              },
+              {
+                "description": "For needs like school fees, medical costs or bills, with nothing bought to pledge.",
+                "key": "non-asset",
+                "label": "Non-asset loans"
+              }
+            ]
+          },
+          {
+            "description": "Borrowed by an individual for personal, family or household needs.",
+            "form": "personal",
+            "key": "personal",
+            "label": "Personal loans",
+            "subcategories": [
+              {
+                "description": "To buy an asset you own — a vehicle or a home — usually pledged against the loan.",
+                "key": "asset",
+                "label": "Asset loans"
+              },
+              {
+                "description": "For needs like school fees, medical costs or bills, with nothing bought to pledge.",
+                "key": "non-asset",
+                "label": "Non-asset loans"
+              }
+            ]
+          },
+          {
+            "description": "Borrowed for business expenses, investment or growth.",
+            "form": "business",
+            "key": "business",
+            "label": "Business loans",
+            "subcategories": [
+              {
+                "description": "Equipment, vehicles, premises and longer-term investment in the business.",
+                "key": "asset-finance",
+                "label": "Asset & investment finance"
+              },
+              {
+                "description": "Stock, wages, orders and the day-to-day cash flow of the business.",
+                "key": "working-capital",
+                "label": "Working capital"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "The loan category \"personal\" is listed twice."
+    }
+  }
+]

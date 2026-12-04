@@ -1,0 +1,24 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/data-requests/ledger",
+      "body": {
+        "email": "a@parity.test",
+        "receivedAt": "yesterday-ish",
+        "type": "access"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "The date received isn’t valid."
+    }
+  }
+]

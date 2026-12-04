@@ -1,0 +1,184 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/reports/branches/lusaka"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "branch": {
+        "active": true,
+        "id": "lusaka",
+        "name": "Lusaka",
+        "phone": "",
+        "town": "Lusaka"
+      },
+      "dates": "1 Dec – 4 Dec 2026",
+      "figures": {
+        "approvalRate": null,
+        "approved": 0,
+        "business": 0,
+        "closed": 0,
+        "decisionDays": null,
+        "declined": 0,
+        "disbursed": 0,
+        "disbursedValue": 0,
+        "open": 1,
+        "openValue": 5000,
+        "personal": 1,
+        "requested": 5000,
+        "submitted": 1
+      },
+      "label": "This month",
+      "period": "this-month",
+      "staff": [
+        {
+          "email": "dsa@parity.test",
+          "id": "<id:1>",
+          "name": "Daniel Agent",
+          "role": "dsa",
+          "roleLabel": "Direct sales agent",
+          "status": "active"
+        }
+      ],
+      "stages": [
+        {
+          "count": 1,
+          "label": "Submitted",
+          "status": "submitted",
+          "value": 5000
+        }
+      ]
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/reports/branches/none?period=all"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "branch": {
+        "active": true,
+        "id": "none",
+        "name": "No branch",
+        "phone": "",
+        "town": ""
+      },
+      "dates": null,
+      "figures": {
+        "approvalRate": null,
+        "approved": 0,
+        "business": 0,
+        "closed": 0,
+        "decisionDays": null,
+        "declined": 0,
+        "disbursed": 0,
+        "disbursedValue": 0,
+        "open": 1,
+        "openValue": 5000,
+        "personal": 1,
+        "requested": 5000,
+        "submitted": 1
+      },
+      "label": "All time",
+      "period": "all",
+      "staff": [
+        {
+          "email": "legal@parity.test",
+          "id": "<id:2>",
+          "name": "Lungu Legal",
+          "role": "legal_officer",
+          "roleLabel": "Legal officer",
+          "status": "active"
+        },
+        {
+          "email": "officer@parity.test",
+          "id": "<id:3>",
+          "name": "Oscar Officer",
+          "role": "loan_officer",
+          "roleLabel": "Loan officer",
+          "status": "active"
+        },
+        {
+          "email": "rm@parity.test",
+          "id": "<id:4>",
+          "name": "Ruth Relationship",
+          "role": "rm",
+          "roleLabel": "Relationship manager",
+          "status": "active"
+        },
+        {
+          "email": "manager@parity.test",
+          "id": "<id:5>",
+          "name": "Mapalo Manager",
+          "role": "sales_manager",
+          "roleLabel": "Sales manager",
+          "status": "active"
+        }
+      ],
+      "stages": [
+        {
+          "count": 1,
+          "label": "Submitted",
+          "status": "submitted",
+          "value": 5000
+        }
+      ]
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/reports/branches/ndola?period=30"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "branch": {
+        "active": true,
+        "id": "ndola",
+        "name": "Ndola",
+        "phone": "",
+        "town": "Ndola"
+      },
+      "dates": "5 Nov – 4 Dec 2026",
+      "figures": {
+        "approvalRate": null,
+        "approved": 0,
+        "business": 0,
+        "closed": 0,
+        "decisionDays": null,
+        "declined": 0,
+        "disbursed": 0,
+        "disbursedValue": 0,
+        "open": 0,
+        "openValue": 0,
+        "personal": 0,
+        "requested": 0,
+        "submitted": 0
+      },
+      "label": "30 days",
+      "period": "30",
+      "staff": [],
+      "stages": []
+    }
+  }
+]

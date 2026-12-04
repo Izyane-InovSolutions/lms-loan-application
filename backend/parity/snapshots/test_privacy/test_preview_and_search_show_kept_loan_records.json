@@ -1,0 +1,102 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/preview?email=customer%40parity.test"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "canErase": false,
+      "counts": {
+        "account": 1,
+        "applications": 2,
+        "consents": 8,
+        "crbReports": 2,
+        "documents": 10,
+        "draft": 0,
+        "locations": 2
+      },
+      "email": "customer@parity.test",
+      "keptDetails": [
+        {
+          "keptUntil": null,
+          "reason": "A paid-out loan. The data retention settings keep these indefinitely.",
+          "reference": "LOS-<year>-000002",
+          "status": "disbursed"
+        },
+        {
+          "keptUntil": null,
+          "reason": "An approved loan that hasn’t been paid out yet. It becomes a loan record when it is, and the retention settings don’t remove it automatically.",
+          "reference": "LOS-<year>-000001",
+          "status": "approved"
+        }
+      ]
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests?email=customer%40parity.test"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "account": {
+        "createdAt": "<timestamp>",
+        "id": "<id:1>",
+        "lastLoginAt": null
+      },
+      "applications": [
+        {
+          "amount": 5000,
+          "id": "<id:2>",
+          "loanType": "personal",
+          "reference": "LOS-<year>-000002",
+          "status": "disbursed",
+          "submittedAt": "<timestamp>"
+        },
+        {
+          "amount": 5000,
+          "id": "<id:3>",
+          "loanType": "personal",
+          "reference": "LOS-<year>-000001",
+          "status": "approved",
+          "submittedAt": "<timestamp>"
+        }
+      ],
+      "blockedBy": [
+        "LOS-<year>-000002",
+        "LOS-<year>-000001"
+      ],
+      "canErase": false,
+      "documents": 10,
+      "email": "customer@parity.test",
+      "hasDraft": false,
+      "keptDetails": [
+        {
+          "keptUntil": null,
+          "reason": "A paid-out loan. The data retention settings keep these indefinitely.",
+          "reference": "LOS-<year>-000002",
+          "status": "disbursed"
+        },
+        {
+          "keptUntil": null,
+          "reason": "An approved loan that hasn’t been paid out yet. It becomes a loan record when it is, and the retention settings don’t remove it automatically.",
+          "reference": "LOS-<year>-000001",
+          "status": "approved"
+        }
+      ]
+    }
+  }
+]

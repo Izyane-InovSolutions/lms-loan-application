@@ -1,0 +1,38 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/products",
+      "body": {
+        "business": {
+          "defaultTenure": 3,
+          "enabled": true,
+          "exampleAmount": 2000,
+          "facilityFee": 0.02,
+          "facilityFeeType": "percent",
+          "interestBasis": "month",
+          "interestRate": 0.08,
+          "maxAmount": 20000,
+          "maxTenure": 6,
+          "minAmount": 500,
+          "minTenure": 1,
+          "name": "Business loan",
+          "preApproval": {
+            "enabled": true
+          }
+        }
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Business loan: only personal loans can be pre-approved for a partner's employees."
+    }
+  }
+]

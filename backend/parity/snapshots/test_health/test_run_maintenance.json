@@ -1,0 +1,191 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/health/run-maintenance"
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "unauthenticated",
+      "message": "Please sign in to continue."
+    }
+  },
+  {
+    "actor": "legal_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/health/run-maintenance"
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "Your role does not have access to this."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/health/run-maintenance"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "deleted": 0,
+      "draftsExpired": 0,
+      "lms": {
+        "attempted": 0,
+        "checked": 0,
+        "disbursed": 0
+      },
+      "offersExpired": 0,
+      "overdue": 0,
+      "retention": {
+        "declined": 0,
+        "expired": 0,
+        "withdrawn": 0
+      },
+      "scanned": 0,
+      "sessionsPurged": true
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/health"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "checks": {
+        "ai": {
+          "kind": null,
+          "ok": false
+        },
+        "crb": {
+          "kind": "demo",
+          "missing": [],
+          "ok": true,
+          "source": "environment"
+        },
+        "database": {
+          "kind": "postgres",
+          "milliseconds": "<milliseconds>",
+          "ok": true
+        },
+        "email": {
+          "ok": true
+        },
+        "lms": {
+          "connected": false,
+          "source": null
+        },
+        "redis": {
+          "kind": "Redis",
+          "ok": true
+        },
+        "secretsKey": {
+          "ok": true
+        },
+        "sms": {
+          "ok": false
+        },
+        "storage": {
+          "kind": "local folder",
+          "ok": true
+        },
+        "virusScan": {
+          "ok": false
+        }
+      },
+      "cron": {
+        "at": "<timestamp>",
+        "deleted": 0,
+        "draftsExpired": 0,
+        "lms": {
+          "attempted": 0,
+          "checked": 0,
+          "disbursed": 0
+        },
+        "offersExpired": 0,
+        "overdue": 0,
+        "retention": {
+          "declined": 0,
+          "expired": 0,
+          "withdrawn": 0
+        },
+        "scanned": 0,
+        "sessionsPurged": true
+      },
+      "errors": [],
+      "openErrors": 0
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=system.maintenance_run"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "system.maintenance_run",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "deleted": 0,
+            "draftsExpired": 0,
+            "lms": {
+              "attempted": 0,
+              "checked": 0,
+              "disbursed": 0
+            },
+            "offersExpired": 0,
+            "overdue": 0,
+            "retention": {
+              "declined": 0,
+              "expired": 0,
+              "withdrawn": 0
+            },
+            "scanned": 0,
+            "sessionsPurged": true
+          },
+          "entityId": null,
+          "entityType": null,
+          "id": 5,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

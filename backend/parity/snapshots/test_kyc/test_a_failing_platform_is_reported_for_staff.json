@@ -1,0 +1,100 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup",
+      "body": {
+        "id": "333333/33/3",
+        "idType": "nrc"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "found": false,
+      "id": "333333/33/3",
+      "reference": "<id:1>"
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/health"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "checks": {
+        "ai": {
+          "kind": null,
+          "ok": false
+        },
+        "crb": {
+          "kind": "demo",
+          "missing": [],
+          "ok": true,
+          "source": "environment"
+        },
+        "database": {
+          "kind": "postgres",
+          "milliseconds": "<milliseconds>",
+          "ok": true
+        },
+        "email": {
+          "ok": true
+        },
+        "lms": {
+          "connected": false,
+          "source": null
+        },
+        "redis": {
+          "kind": "Redis",
+          "ok": true
+        },
+        "secretsKey": {
+          "ok": true
+        },
+        "sms": {
+          "ok": false
+        },
+        "storage": {
+          "kind": "local folder",
+          "ok": true
+        },
+        "virusScan": {
+          "ok": false
+        }
+      },
+      "cron": null,
+      "errors": [
+        {
+          "count": 1,
+          "detail": {
+            "httpStatus": 500,
+            "idType": "nrc"
+          },
+          "fingerprint": "<id:2>",
+          "firstSeenAt": "<timestamp>",
+          "id": 1,
+          "lastSeenAt": "<timestamp>",
+          "message": "The platform answered 500.",
+          "resolvedAt": null,
+          "route": "customer lookup",
+          "source": "kyc",
+          "stack": null
+        }
+      ],
+      "openErrors": 1
+    }
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/zra",
+      "body": {
+        "baseUrl": "https://zra.example.test",
+        "timeoutSeconds": 121
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "The ZRA timeout must be a whole number from 5 to 120."
+    }
+  }
+]

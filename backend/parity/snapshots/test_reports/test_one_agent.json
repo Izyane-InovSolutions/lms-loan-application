@@ -1,0 +1,574 @@
+[
+  {
+    "actor": "sales_manager",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/reports/agents/<id:1>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "agent": {
+        "drafts": 0,
+        "draftsValue": 0,
+        "email": "dsa@parity.test",
+        "id": "<id:1>",
+        "joinedAt": "<timestamp>",
+        "lastActive": "<timestamp>",
+        "managerId": "<id:2>",
+        "managerName": "Ruth Relationship",
+        "name": "Daniel Agent",
+        "open": 1,
+        "openValue": 5000,
+        "phone": null,
+        "role": "dsa",
+        "roleLabel": "Direct sales agent",
+        "status": "active"
+      },
+      "periods": [
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": "1 Dec – 4 Dec 2026",
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "This month",
+          "period": "this-month",
+          "personal": 1,
+          "requested": 5000,
+          "submitted": 1
+        },
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": "1 Nov – 30 Nov 2026",
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "Last month",
+          "period": "last-month",
+          "personal": 0,
+          "requested": 0,
+          "submitted": 0
+        },
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": "5 Nov – 4 Dec 2026",
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "30 days",
+          "period": "30",
+          "personal": 1,
+          "requested": 5000,
+          "submitted": 1
+        },
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": "6 Oct – 4 Dec 2026",
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "60 days",
+          "period": "60",
+          "personal": 1,
+          "requested": 5000,
+          "submitted": 1
+        },
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": "6 Sept – 4 Dec 2026",
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "90 days",
+          "period": "90",
+          "personal": 1,
+          "requested": 5000,
+          "submitted": 1
+        },
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": null,
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "All time",
+          "period": "all",
+          "personal": 1,
+          "requested": 5000,
+          "submitted": 1
+        }
+      ],
+      "recent": [
+        {
+          "amount": 5000,
+          "applicantName": "Thandiwe Banda",
+          "companyName": null,
+          "id": "<id:3>",
+          "loanType": "personal",
+          "reference": "<reference>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>"
+        }
+      ],
+      "scope": "all"
+    }
+  },
+  {
+    "actor": "sales_manager",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/reports/agents/<id:1>?period=30"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "agent": {
+        "drafts": 0,
+        "draftsValue": 0,
+        "email": "dsa@parity.test",
+        "id": "<id:1>",
+        "joinedAt": "<timestamp>",
+        "lastActive": "<timestamp>",
+        "managerId": "<id:2>",
+        "managerName": "Ruth Relationship",
+        "name": "Daniel Agent",
+        "open": 1,
+        "openValue": 5000,
+        "phone": null,
+        "role": "dsa",
+        "roleLabel": "Direct sales agent",
+        "status": "active"
+      },
+      "periods": [
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": "1 Dec – 4 Dec 2026",
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "This month",
+          "period": "this-month",
+          "personal": 1,
+          "requested": 5000,
+          "submitted": 1
+        },
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": "1 Nov – 30 Nov 2026",
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "Last month",
+          "period": "last-month",
+          "personal": 0,
+          "requested": 0,
+          "submitted": 0
+        },
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": "5 Nov – 4 Dec 2026",
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "30 days",
+          "period": "30",
+          "personal": 1,
+          "requested": 5000,
+          "submitted": 1
+        },
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": "6 Oct – 4 Dec 2026",
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "60 days",
+          "period": "60",
+          "personal": 1,
+          "requested": 5000,
+          "submitted": 1
+        },
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": "6 Sept – 4 Dec 2026",
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "90 days",
+          "period": "90",
+          "personal": 1,
+          "requested": 5000,
+          "submitted": 1
+        },
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": null,
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "All time",
+          "period": "all",
+          "personal": 1,
+          "requested": 5000,
+          "submitted": 1
+        }
+      ],
+      "recent": [
+        {
+          "amount": 5000,
+          "applicantName": "Thandiwe Banda",
+          "companyName": null,
+          "id": "<id:3>",
+          "loanType": "personal",
+          "reference": "<reference>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>"
+        }
+      ],
+      "scope": "all"
+    }
+  },
+  {
+    "actor": "sales_manager",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/reports/agents/<id:1>?period=someday"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "agent": {
+        "drafts": 0,
+        "draftsValue": 0,
+        "email": "dsa@parity.test",
+        "id": "<id:1>",
+        "joinedAt": "<timestamp>",
+        "lastActive": "<timestamp>",
+        "managerId": "<id:2>",
+        "managerName": "Ruth Relationship",
+        "name": "Daniel Agent",
+        "open": 1,
+        "openValue": 5000,
+        "phone": null,
+        "role": "dsa",
+        "roleLabel": "Direct sales agent",
+        "status": "active"
+      },
+      "periods": [
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": "1 Dec – 4 Dec 2026",
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "This month",
+          "period": "this-month",
+          "personal": 1,
+          "requested": 5000,
+          "submitted": 1
+        },
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": "1 Nov – 30 Nov 2026",
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "Last month",
+          "period": "last-month",
+          "personal": 0,
+          "requested": 0,
+          "submitted": 0
+        },
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": "5 Nov – 4 Dec 2026",
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "30 days",
+          "period": "30",
+          "personal": 1,
+          "requested": 5000,
+          "submitted": 1
+        },
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": "6 Oct – 4 Dec 2026",
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "60 days",
+          "period": "60",
+          "personal": 1,
+          "requested": 5000,
+          "submitted": 1
+        },
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": "6 Sept – 4 Dec 2026",
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "90 days",
+          "period": "90",
+          "personal": 1,
+          "requested": 5000,
+          "submitted": 1
+        },
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": null,
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "All time",
+          "period": "all",
+          "personal": 1,
+          "requested": 5000,
+          "submitted": 1
+        }
+      ],
+      "recent": [
+        {
+          "amount": 5000,
+          "applicantName": "Thandiwe Banda",
+          "companyName": null,
+          "id": "<id:3>",
+          "loanType": "personal",
+          "reference": "<reference>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>"
+        }
+      ],
+      "scope": "all"
+    }
+  },
+  {
+    "actor": "rm",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/reports/agents/<id:1>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "agent": {
+        "drafts": 0,
+        "draftsValue": 0,
+        "email": "dsa@parity.test",
+        "id": "<id:1>",
+        "joinedAt": "<timestamp>",
+        "lastActive": "<timestamp>",
+        "managerId": "<id:2>",
+        "managerName": "Ruth Relationship",
+        "name": "Daniel Agent",
+        "open": 1,
+        "openValue": 5000,
+        "phone": null,
+        "role": "dsa",
+        "roleLabel": "Direct sales agent",
+        "status": "active"
+      },
+      "periods": [
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": "1 Dec – 4 Dec 2026",
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "This month",
+          "period": "this-month",
+          "personal": 1,
+          "requested": 5000,
+          "submitted": 1
+        },
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": "1 Nov – 30 Nov 2026",
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "Last month",
+          "period": "last-month",
+          "personal": 0,
+          "requested": 0,
+          "submitted": 0
+        },
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": "5 Nov – 4 Dec 2026",
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "30 days",
+          "period": "30",
+          "personal": 1,
+          "requested": 5000,
+          "submitted": 1
+        },
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": "6 Oct – 4 Dec 2026",
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "60 days",
+          "period": "60",
+          "personal": 1,
+          "requested": 5000,
+          "submitted": 1
+        },
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": "6 Sept – 4 Dec 2026",
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "90 days",
+          "period": "90",
+          "personal": 1,
+          "requested": 5000,
+          "submitted": 1
+        },
+        {
+          "approvalRate": null,
+          "approved": 0,
+          "business": 0,
+          "closed": 0,
+          "dates": null,
+          "decisionDays": null,
+          "declined": 0,
+          "disbursed": 0,
+          "disbursedValue": 0,
+          "label": "All time",
+          "period": "all",
+          "personal": 1,
+          "requested": 5000,
+          "submitted": 1
+        }
+      ],
+      "recent": [
+        {
+          "amount": 5000,
+          "applicantName": "Thandiwe Banda",
+          "companyName": null,
+          "id": "<id:3>",
+          "loanType": "personal",
+          "reference": "<reference>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>"
+        }
+      ],
+      "scope": "team"
+    }
+  }
+]

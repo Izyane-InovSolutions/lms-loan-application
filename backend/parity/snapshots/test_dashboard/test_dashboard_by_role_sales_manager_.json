@@ -1,0 +1,127 @@
+[
+  {
+    "actor": "sales_manager",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/dashboard"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "days": 30,
+      "decisions": [],
+      "drafts": {
+        "count": 0,
+        "value": 0
+      },
+      "funnel": [
+        {
+          "count": 1,
+          "status": "submitted",
+          "value": 5000
+        }
+      ],
+      "kpis": {
+        "current": {
+          "approvalRate": null,
+          "approved": 0,
+          "approvedValue": 0,
+          "decisionHours": null,
+          "declined": 0,
+          "submitted": 1
+        },
+        "pipeline": {
+          "count": 1,
+          "value": 5000
+        },
+        "previous": {
+          "approvalRate": null,
+          "approved": 0,
+          "approvedValue": 0,
+          "decisionHours": null,
+          "declined": 0,
+          "submitted": 0
+        }
+      },
+      "leaderboard": [
+        {
+          "approved": 0,
+          "approvedValue": 0,
+          "conversion": null,
+          "id": "<id:1>",
+          "name": "Daniel Agent",
+          "role": "dsa",
+          "submitted": 1
+        }
+      ],
+      "mix": [
+        {
+          "count": 1,
+          "loanType": "personal",
+          "value": 5000
+        }
+      ],
+      "openByStatus": [
+        {
+          "count": 1,
+          "status": "submitted",
+          "value": 5000
+        }
+      ],
+      "permissions": [
+        "applications.assist",
+        "team.lead",
+        "drafts.view",
+        "applications.note",
+        "offers.record",
+        "pipeline.view",
+        "reports.team",
+        "users.view",
+        "cases.assign",
+        "cases.work",
+        "cases.recommend",
+        "cases.decide",
+        "cases.disburse",
+        "offers.issue",
+        "rules.view"
+      ],
+      "prescreenOutcomes": {
+        "refer": 1
+      },
+      "queue": {
+        "awaitingDecision": 0,
+        "inMyQueue": 1,
+        "mine": 0,
+        "myApprovals": 0,
+        "myJudgements": 0,
+        "overdue": 0,
+        "slaDays": 3,
+        "unassigned": 1,
+        "waitingOnApplicant": 0
+      },
+      "recent": [
+        {
+          "amount": 5000,
+          "applicantName": "Thandiwe Banda",
+          "id": "<id:2>",
+          "loanType": "personal",
+          "reference": "<reference>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>"
+        }
+      ],
+      "role": "sales_manager",
+      "trend": [
+        {
+          "channel": "dsa",
+          "count": 1,
+          "day": "<date>"
+        }
+      ]
+    }
+  }
+]

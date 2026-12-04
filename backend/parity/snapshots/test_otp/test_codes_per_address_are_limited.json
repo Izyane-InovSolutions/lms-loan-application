@@ -1,0 +1,20 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/otp/request",
+      "body": {
+        "email": "one-more@parity.test"
+      }
+    },
+    "status": 429,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "Too many codes requested. Please try again later."
+    }
+  }
+]

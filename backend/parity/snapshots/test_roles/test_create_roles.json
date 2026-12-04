@@ -1,0 +1,474 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/roles",
+      "body": {
+        "description": " Visits customers ",
+        "label": "  Field agent ",
+        "permissions": [
+          "applications.assist",
+          "drafts.view",
+          "drafts.view"
+        ],
+        "scope": "own"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "role": {
+        "builtIn": false,
+        "customized": true,
+        "description": "Visits customers",
+        "key": "field_agent",
+        "label": "Field agent",
+        "locked": false,
+        "permissions": [
+          "applications.assist",
+          "drafts.view"
+        ],
+        "scope": "own"
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/roles",
+      "body": {
+        "label": "Field Agent!",
+        "permissions": [],
+        "scope": "team"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "role": {
+        "builtIn": false,
+        "customized": true,
+        "description": "",
+        "key": "field_agent_2",
+        "label": "Field Agent!",
+        "locked": false,
+        "permissions": [],
+        "scope": "team"
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/roles",
+      "body": {
+        "label": "Customer",
+        "permissions": [],
+        "scope": "all"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "role": {
+        "builtIn": false,
+        "customized": true,
+        "description": "",
+        "key": "customer_2",
+        "label": "Customer",
+        "locked": false,
+        "permissions": [],
+        "scope": "all"
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/roles",
+      "body": {
+        "label": "Ünïcode Désk",
+        "permissions": [
+          "partner.confirm"
+        ],
+        "scope": "partner"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "role": {
+        "builtIn": false,
+        "customized": true,
+        "description": "",
+        "key": "u_ni_code_de_sk",
+        "label": "Ünïcode Désk",
+        "locked": false,
+        "permissions": [
+          "partner.confirm"
+        ],
+        "scope": "partner"
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/roles"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "removed": [],
+      "roles": [
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Manages users, roles, policy rules and settings. Sees everything, but doesn’t bring business in.",
+          "key": "admin",
+          "label": "Administrator",
+          "locked": true,
+          "members": 1,
+          "permissions": [
+            "drafts.view",
+            "applications.note",
+            "offers.record",
+            "cases.work",
+            "cases.assign",
+            "cases.recommend",
+            "cases.decide",
+            "cases.disburse",
+            "offers.issue",
+            "legal.verify",
+            "partner.confirm",
+            "pipeline.view",
+            "reports.team",
+            "rules.view",
+            "users.view",
+            "rules.manage",
+            "users.manage",
+            "roles.manage",
+            "settings.manage",
+            "audit.view",
+            "privacy.manage",
+            "system.health"
+          ],
+          "scope": "all"
+        },
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Runs sales and credit day to day: everything a relationship manager and a loan officer can do, across all applications.",
+          "key": "sales_manager",
+          "label": "Sales manager",
+          "locked": false,
+          "members": 1,
+          "permissions": [
+            "applications.assist",
+            "team.lead",
+            "drafts.view",
+            "applications.note",
+            "offers.record",
+            "pipeline.view",
+            "reports.team",
+            "users.view",
+            "cases.assign",
+            "cases.work",
+            "cases.recommend",
+            "cases.decide",
+            "cases.disburse",
+            "offers.issue",
+            "rules.view"
+          ],
+          "scope": "all"
+        },
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Appraises applications and makes credit decisions.",
+          "key": "loan_officer",
+          "label": "Loan officer",
+          "locked": false,
+          "members": 1,
+          "permissions": [
+            "applications.note",
+            "offers.record",
+            "cases.work",
+            "cases.recommend",
+            "cases.decide",
+            "cases.disburse",
+            "offers.issue",
+            "rules.view"
+          ],
+          "scope": "all"
+        },
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Manages a portfolio of customers and the agents assigned to them.",
+          "key": "rm",
+          "label": "Relationship manager",
+          "locked": false,
+          "members": 1,
+          "permissions": [
+            "applications.assist",
+            "team.lead",
+            "drafts.view",
+            "applications.note",
+            "offers.record",
+            "pipeline.view",
+            "reports.team",
+            "users.view",
+            "cases.assign"
+          ],
+          "scope": "team"
+        },
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Checks the collateral pledged on applications, and its proof documents, during underwriting. Doesn’t work or decide cases.",
+          "key": "legal_officer",
+          "label": "Legal officer",
+          "locked": false,
+          "members": 1,
+          "permissions": [
+            "legal.verify"
+          ],
+          "scope": "all"
+        },
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Someone at an MoU partner, usually HR: confirms whether applicants for the partner’s pre-approved loans work there. Sees nothing else.",
+          "key": "partner_staff",
+          "label": "Partner staff",
+          "locked": false,
+          "members": 0,
+          "permissions": [
+            "partner.confirm"
+          ],
+          "scope": "partner"
+        },
+        {
+          "builtIn": true,
+          "customized": false,
+          "description": "Refers customers and fills in applications on their behalf.",
+          "key": "dsa",
+          "label": "Direct sales agent",
+          "locked": false,
+          "members": 1,
+          "permissions": [
+            "applications.assist",
+            "drafts.view",
+            "applications.note",
+            "offers.record",
+            "pipeline.view"
+          ],
+          "scope": "own"
+        },
+        {
+          "builtIn": false,
+          "customized": true,
+          "description": "",
+          "key": "customer_2",
+          "label": "Customer",
+          "locked": false,
+          "members": 0,
+          "permissions": [],
+          "scope": "all"
+        },
+        {
+          "builtIn": false,
+          "customized": true,
+          "description": "Visits customers",
+          "key": "field_agent",
+          "label": "Field agent",
+          "locked": false,
+          "members": 0,
+          "permissions": [
+            "applications.assist",
+            "drafts.view"
+          ],
+          "scope": "own"
+        },
+        {
+          "builtIn": false,
+          "customized": true,
+          "description": "",
+          "key": "field_agent_2",
+          "label": "Field Agent!",
+          "locked": false,
+          "members": 0,
+          "permissions": [],
+          "scope": "team"
+        },
+        {
+          "builtIn": false,
+          "customized": true,
+          "description": "",
+          "key": "u_ni_code_de_sk",
+          "label": "Ünïcode Désk",
+          "locked": false,
+          "members": 0,
+          "permissions": [
+            "partner.confirm"
+          ],
+          "scope": "partner"
+        }
+      ]
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=role."
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "role.created",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "key": "u_ni_code_de_sk",
+            "label": "Ünïcode Désk",
+            "permissions": [
+              "partner.confirm"
+            ],
+            "scope": "partner"
+          },
+          "entityId": null,
+          "entityType": "role",
+          "id": 7,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "role.created",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "key": "customer_2",
+            "label": "Customer",
+            "permissions": [],
+            "scope": "all"
+          },
+          "entityId": null,
+          "entityType": "role",
+          "id": 6,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "role.created",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "key": "field_agent_2",
+            "label": "Field Agent!",
+            "permissions": [],
+            "scope": "team"
+          },
+          "entityId": null,
+          "entityType": "role",
+          "id": 5,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "role.created",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "key": "field_agent",
+            "label": "Field agent",
+            "permissions": [
+              "applications.assist",
+              "drafts.view"
+            ],
+            "scope": "own"
+          },
+          "entityId": null,
+          "entityType": "role",
+          "id": 4,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/users?role=field_agent"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "users": [
+        {
+          "approvalMax": null,
+          "approvalMin": 0,
+          "branchId": null,
+          "createdAt": "<timestamp>",
+          "email": "agent@parity.test",
+          "id": "<id:2>",
+          "isDemo": false,
+          "lastLoginAt": null,
+          "managerId": null,
+          "managerName": null,
+          "name": "Field Person",
+          "notificationPrefs": {},
+          "partnerId": null,
+          "phone": null,
+          "referralCode": null,
+          "role": "field_agent",
+          "status": "active",
+          "twoFactorEnabled": false
+        }
+      ]
+    }
+  }
+]

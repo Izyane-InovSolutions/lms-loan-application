@@ -1,0 +1,159 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/kyc",
+      "body": {
+        "apiKeyHeader": "",
+        "authType": "apiKey",
+        "baseUrl": " https://kyc.parity.test ",
+        "enabled": true,
+        "foundPath": "found",
+        "foundValue": "true",
+        "headers": [
+          {
+            "name": "X-Tenant",
+            "value": "parity"
+          },
+          {
+            "name": "bad header",
+            "value": "x"
+          }
+        ],
+        "limits": {
+          "perIdPerHour": "3",
+          "perIpPerHour": null
+        },
+        "lookups": {
+          "nrc": {
+            "enabled": true,
+            "method": "GET",
+            "path": "/person/{id}"
+          },
+          "passport": {
+            "enabled": false,
+            "method": "PUT",
+            "path": "/passport"
+          },
+          "tpin": {
+            "body": "{\"tpin\":\"{id}\"}",
+            "enabled": true,
+            "method": "POST",
+            "path": "/business/{id}"
+          }
+        },
+        "mappings": {
+          "business": [],
+          "personal": [
+            {
+              "field": "personalInfo.firstName",
+              "path": "firstName"
+            },
+            {
+              "field": "contact.mobile",
+              "path": "phone",
+              "tidy": "phone"
+            },
+            {
+              "field": "",
+              "path": "x"
+            }
+          ]
+        },
+        "otherContact": {
+          "fields": [
+            "personalInfo.firstName",
+            "nonsense"
+          ],
+          "policy": "fields"
+        },
+        "preset": "nonsense",
+        "recordPath": "data",
+        "timeoutSeconds": 99
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "kyc": {
+        "apiKey": "",
+        "apiKeyHeader": "X-API-Key",
+        "apiKeySet": false,
+        "authType": "apiKey",
+        "baseUrl": "https://kyc.parity.test",
+        "bearerToken": "",
+        "bearerTokenSet": false,
+        "clientId": "",
+        "clientSecret": "",
+        "clientSecretSet": false,
+        "enabled": true,
+        "foundPath": "found",
+        "foundValue": "true",
+        "headers": [
+          {
+            "name": "X-Tenant",
+            "value": "parity"
+          }
+        ],
+        "limits": {
+          "perIdPerHour": 3,
+          "perIpPerHour": 20
+        },
+        "lookups": {
+          "nrc": {
+            "body": "",
+            "enabled": true,
+            "method": "GET",
+            "path": "/person/{id}"
+          },
+          "passport": {
+            "body": "",
+            "enabled": false,
+            "method": "GET",
+            "path": "/passport"
+          },
+          "tpin": {
+            "body": "{\"tpin\":\"{id}\"}",
+            "enabled": true,
+            "method": "POST",
+            "path": "/business/{id}"
+          }
+        },
+        "mappings": {
+          "business": [],
+          "personal": [
+            {
+              "field": "personalInfo.firstName",
+              "path": "firstName",
+              "tidy": "none"
+            },
+            {
+              "field": "contact.mobile",
+              "path": "phone",
+              "tidy": "phone"
+            }
+          ]
+        },
+        "otherContact": {
+          "fields": [
+            "personalInfo.firstName"
+          ],
+          "policy": "fields"
+        },
+        "password": "",
+        "passwordSet": false,
+        "preset": "custom",
+        "recordPath": "data",
+        "scope": "",
+        "timeoutSeconds": 60,
+        "tokenUrl": "",
+        "username": ""
+      }
+    }
+  }
+]

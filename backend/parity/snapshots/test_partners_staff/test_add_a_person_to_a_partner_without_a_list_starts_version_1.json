@@ -1,0 +1,148 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people",
+      "body": {
+        "employeeNumber": " EMP-7 ",
+        "name": " Mwila Banda ",
+        "nrc": " 145131/10/1 "
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "person": {
+        "employeeNumber": "EMP-7",
+        "id": "<id:1>",
+        "name": "Mwila Banda",
+        "nrc": "145131/10/1"
+      },
+      "staffList": {
+        "count": 1,
+        "editedAt": "<timestamp>",
+        "editedByName": "Ada Admin",
+        "uploadedAt": "<timestamp>",
+        "uploadedByName": null,
+        "version": 1
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people",
+      "body": {
+        "nrc": "224324/47/1"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "person": {
+        "employeeNumber": null,
+        "id": "<id:2>",
+        "name": null,
+        "nrc": "224324/47/1"
+      },
+      "staffList": {
+        "count": 2,
+        "editedAt": "<timestamp>",
+        "editedByName": "Ada Admin",
+        "uploadedAt": "<timestamp>",
+        "uploadedByName": null,
+        "version": 1
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "page": 1,
+      "pageSize": 25,
+      "people": [
+        {
+          "employeeNumber": "EMP-7",
+          "id": "<id:1>",
+          "name": "Mwila Banda",
+          "nrc": "145131/10/1"
+        },
+        {
+          "employeeNumber": null,
+          "id": "<id:2>",
+          "name": null,
+          "nrc": "224324/47/1"
+        }
+      ],
+      "total": 2
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=partner.staff_added"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "partner.staff_added",
+          "actorId": "<id:3>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 2,
+            "partnerName": "Acme Mining"
+          },
+          "entityId": "acme-mining",
+          "entityType": "partner",
+          "id": 6,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "partner.staff_added",
+          "actorId": "<id:3>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 1,
+            "partnerName": "Acme Mining"
+          },
+          "entityId": "acme-mining",
+          "entityType": "partner",
+          "id": 5,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

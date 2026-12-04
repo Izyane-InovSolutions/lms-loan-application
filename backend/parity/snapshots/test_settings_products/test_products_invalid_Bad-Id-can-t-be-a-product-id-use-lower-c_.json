@@ -1,0 +1,71 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/products",
+      "body": {
+        "Bad Id": {
+          "collateral": {
+            "mustCover": true,
+            "requiredFrom": 10000,
+            "requirement": "amount",
+            "types": [
+              "motor_vehicle",
+              "nope",
+              "motor_vehicle"
+            ]
+          },
+          "customPurpose": "Bridging to payday",
+          "defaultTenure": 3,
+          "description": "A short loan against your next salary.",
+          "documents": [
+            {
+              "required": true,
+              "slot": "payslips"
+            },
+            {
+              "description": "On letterhead.",
+              "label": "Employer letter",
+              "slot": "custom.employer-letter"
+            }
+          ],
+          "eligibility": {
+            "minIncome": 3000,
+            "repaymentShare": 0.5
+          },
+          "enabled": true,
+          "exampleAmount": 2000,
+          "facilityFee": 0.02,
+          "facilityFeeType": "percent",
+          "form": "personal",
+          "guarantors": {
+            "requirement": "optional"
+          },
+          "interestBasis": "month",
+          "interestRate": 0.08,
+          "interestType": "variable",
+          "loanType": "personal",
+          "maxAmount": 20000,
+          "maxTenure": 6,
+          "minAmount": 500,
+          "minTenure": 1,
+          "name": "Salary advance",
+          "purpose": "other",
+          "subcategory": "non-asset",
+          "tagline": "Until payday"
+        }
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "\"Bad Id\" can’t be a product id: use lower-case letters, numbers and dashes."
+    }
+  }
+]

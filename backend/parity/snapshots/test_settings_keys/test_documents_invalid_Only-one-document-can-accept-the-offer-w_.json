@@ -1,0 +1,33 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/documents",
+      "body": {
+        "kinds": [
+          {
+            "acceptsOffer": true,
+            "label": "One",
+            "requiresSignature": true
+          },
+          {
+            "acceptsOffer": true,
+            "label": "Two",
+            "requiresSignature": true
+          }
+        ]
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Only one document can accept the offer when signed."
+    }
+  }
+]

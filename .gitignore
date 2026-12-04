@@ -14,5 +14,11 @@ __pycache__/
 test-results/
 playwright-report/
 
+# Django backend: virtualenv; parity test runs (server folders, baselines, logs)
+.venv/
+backend/parity/.run/
+backend/parity/.node.log
+.pytest_cache/
+
 # Docker deployment: database and document backups
 deploy/docker/backups/

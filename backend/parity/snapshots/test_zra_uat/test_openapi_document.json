@@ -1,0 +1,336 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/zra/openapi.json"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "components": {
+        "schemas": {
+          "ApplicationLookupRequest": {
+            "additionalProperties": false,
+            "properties": {
+              "consent": {
+                "description": "Applicant consent to verify this identifier with ZRA.",
+                "enum": [
+                  true
+                ],
+                "type": "boolean"
+              },
+              "lookupType": {
+                "enum": [
+                  "NRC",
+                  "TPIN",
+                  "PASSPORT",
+                  "BRN"
+                ],
+                "type": "string"
+              },
+              "lookupValue": {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "lookupType",
+              "lookupValue",
+              "consent"
+            ],
+            "type": "object"
+          },
+          "Error": {
+            "properties": {
+              "code": "<code>",
+              "message": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "LookupRequest": {
+            "additionalProperties": false,
+            "properties": {
+              "lookupType": {
+                "enum": [
+                  "TPIN",
+                  "NRC",
+                  "PASSPORT",
+                  "BRN"
+                ],
+                "type": "string"
+              },
+              "lookupValue": {
+                "description": "Use a ZRA-approved UAT test identifier.",
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "lookupType",
+              "lookupValue"
+            ],
+            "type": "object"
+          },
+          "LookupResponse": {
+            "properties": {
+              "found": {
+                "type": "boolean"
+              },
+              "taxpayer": {
+                "properties": {
+                  "brn": {
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "idNumber": {
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "idType": {
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "tpin": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "found"
+            ],
+            "type": "object"
+          },
+          "ZraAuthenticationRequest": {
+            "additionalProperties": false,
+            "properties": {
+              "apiKey": {
+                "type": "string",
+                "writeOnly": true
+              },
+              "baseUrl": {
+                "description": "HTTPS origin only. Must be reachable from this machine over the approved ZRA network/VPN.",
+                "example": "https://zws.zra.org.zm",
+                "format": "uri",
+                "type": "string"
+              },
+              "password": {
+                "format": "password",
+                "type": "string",
+                "writeOnly": true
+              },
+              "username": {
+                "type": "string",
+                "writeOnly": true
+              }
+            },
+            "required": [
+              "baseUrl",
+              "apiKey",
+              "username",
+              "password"
+            ],
+            "type": "object"
+          }
+        }
+      },
+      "info": {
+        "description": "UAT-only proxy through the loan system backend. ZRA credentials and tokens are never sent to Swagger or the browser.",
+        "title": "ZRA UAT Taxpayer Lookup",
+        "version": "<version>"
+      },
+      "openapi": "3.0.3",
+      "paths": {
+        "/zra/application-lookup": {
+          "post": {
+            "description": "Accepts NRC, TPIN, passport, or BRN after applicant consent. In local loopback UAT, authenticate first with POST /zra/authenticate and this route reuses that in-memory client; otherwise it uses the encrypted database or server environment configuration. The backend manages ZRA tokens; never send credentials or tokens from the frontend. A found taxpayer includes TPIN and full name for application form population.",
+            "operationId": "zraApplicantLookup",
+            "requestBody": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ApplicationLookupRequest"
+                  }
+                }
+              },
+              "required": true
+            },
+            "responses": {
+              "200": {
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/LookupResponse"
+                    }
+                  }
+                },
+                "description": "Lookup completed; found=false means the identifier was not found."
+              },
+              "400": {
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  }
+                },
+                "description": "Invalid lookup input or required consent was not provided."
+              },
+              "404": {
+                "description": "Application lookup is disabled."
+              },
+              "429": {
+                "description": "Lookup rate limit reached."
+              },
+              "502": {
+                "description": "ZRA rejected the request or returned an upstream error."
+              },
+              "503": {
+                "description": "ZRA configuration or secure token storage is unavailable."
+              },
+              "504": {
+                "description": "ZRA request timed out."
+              }
+            },
+            "summary": "Verify an applicant identifier with ZRA",
+            "tags": [
+              "ZRA Integration"
+            ]
+          }
+        },
+        "/zra/authenticate": {
+          "post": {
+            "description": "Enter the ZRA UAT HTTPS base URL, API key, username, and password here. The request is accepted only from local loopback during development. The backend uses the credentials to authenticate, returns no secrets or tokens, and keeps the configured client in memory for subsequent UAT lookup tests. Do not use real applicant identifiers.",
+            "operationId": "zraAuthenticate",
+            "requestBody": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ZraAuthenticationRequest"
+                  }
+                }
+              },
+              "required": true
+            },
+            "responses": {
+              "200": {
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "properties": {
+                        "authenticated": {
+                          "example": true,
+                          "type": "boolean"
+                        },
+                        "message": {
+                          "example": "Authenticated with ZRA.",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  }
+                },
+                "description": "ZRA authentication succeeded."
+              },
+              "404": {
+                "description": "UAT operation is disabled or not running on local loopback."
+              },
+              "502": {
+                "description": "ZRA rejected credentials or could not be reached."
+              },
+              "503": {
+                "description": "ZRA configuration or encrypted token storage is unavailable."
+              }
+            },
+            "summary": "Authenticate the backend with ZRA",
+            "tags": [
+              "ZRA Integration"
+            ]
+          }
+        },
+        "/zra/lookup": {
+          "post": {
+            "description": "Local development only, served to loopback clients while both UAT flags are enabled. No LOS login is required. Call POST /zra/authenticate first; this request then uses the stored backend token. Use an approved UAT test identifier only.",
+            "operationId": "zraUatTaxpayerLookup",
+            "requestBody": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/LookupRequest"
+                  }
+                }
+              },
+              "required": true
+            },
+            "responses": {
+              "200": {
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/LookupResponse"
+                    }
+                  }
+                },
+                "description": "Lookup completed; found=false means ZRA did not find the taxpayer."
+              },
+              "400": {
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  }
+                },
+                "description": "Invalid lookup input."
+              },
+              "404": {
+                "description": "UAT lookup is disabled or the request is not from local development."
+              },
+              "429": {
+                "description": "Rate limit reached; wait two seconds before retrying."
+              },
+              "502": {
+                "description": "ZRA rejected the request or returned an upstream error."
+              },
+              "503": {
+                "description": "ZRA is not configured."
+              },
+              "504": {
+                "description": "ZRA request timed out."
+              }
+            },
+            "summary": "Look up a taxpayer in ZRA UAT",
+            "tags": [
+              "ZRA Integration"
+            ]
+          }
+        }
+      },
+      "servers": [
+        {
+          "url": "/api/v1"
+        }
+      ],
+      "tags": [
+        {
+          "description": "Authenticate the backend to ZRA, then test taxpayer lookups with an approved UAT identifier.",
+          "name": "ZRA Integration"
+        }
+      ]
+    }
+  }
+]

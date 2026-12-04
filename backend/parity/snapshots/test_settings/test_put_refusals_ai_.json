@@ -1,0 +1,56 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/ai",
+      "body": {}
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "unauthenticated",
+      "message": "Please sign in to continue."
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/ai",
+      "body": {}
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "Your role does not have access to this."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/ai",
+      "body": {}
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "cross_origin",
+      "message": "Cross-origin requests are not allowed."
+    }
+  }
+]

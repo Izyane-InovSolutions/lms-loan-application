@@ -1,0 +1,136 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/users",
+      "body": {
+        "email": "agent2@parity.test",
+        "managerId": "<id:1>",
+        "name": "Agent Two",
+        "role": "dsa"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "emailed": true,
+      "user": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "agent2@parity.test",
+        "id": "<id:2>",
+        "isDemo": false,
+        "lastLoginAt": null,
+        "managerId": "<id:1>",
+        "name": "Agent Two",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "phone": null,
+        "referralCode": "<referralCode>",
+        "role": "dsa",
+        "status": "invited",
+        "twoFactorEnabled": false
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/users",
+      "body": {
+        "email": "officer2@parity.test",
+        "managerId": "<id:1>",
+        "name": "Officer Two",
+        "role": "loan_officer"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "emailed": true,
+      "user": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "officer2@parity.test",
+        "id": "<id:3>",
+        "isDemo": false,
+        "lastLoginAt": null,
+        "managerId": null,
+        "name": "Officer Two",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "phone": null,
+        "referralCode": null,
+        "role": "loan_officer",
+        "status": "invited",
+        "twoFactorEnabled": false
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=user.invited"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "user.invited",
+          "actorId": "<id:4>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "email": "officer2@parity.test",
+            "emailed": true,
+            "managerId": null,
+            "role": "loan_officer"
+          },
+          "entityId": "<id:3>",
+          "entityType": "user",
+          "id": 5,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "user.invited",
+          "actorId": "<id:4>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "email": "agent2@parity.test",
+            "emailed": true,
+            "managerId": "<id:1>",
+            "role": "dsa"
+          },
+          "entityId": "<id:2>",
+          "entityType": "user",
+          "id": 4,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

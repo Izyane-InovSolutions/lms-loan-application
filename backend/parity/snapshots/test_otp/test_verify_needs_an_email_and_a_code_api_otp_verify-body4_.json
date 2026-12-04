@@ -1,0 +1,21 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/otp/verify",
+      "body": {
+        "code": "<code>",
+        "email": "applicant@parity.test"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "Email and code are required."
+    }
+  }
+]

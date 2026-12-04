@@ -1,0 +1,21 @@
+[
+  {
+    "actor": "dsa",
+    "request": {
+      "method": "POST",
+      "path": "/api/otp/request",
+      "body": {
+        "email": "applicant@parity.test",
+        "purpose": "resume"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "OTP sent."
+    }
+  }
+]

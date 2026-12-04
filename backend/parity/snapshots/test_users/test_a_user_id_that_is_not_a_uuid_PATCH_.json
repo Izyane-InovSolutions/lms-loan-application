@@ -1,0 +1,22 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/users/not-a-uuid",
+      "body": {
+        "name": "X Y"
+      }
+    },
+    "status": 500,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "server_error",
+      "message": "Something went wrong on our side. Please try again."
+    }
+  }
+]

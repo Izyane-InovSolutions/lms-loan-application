@@ -1,0 +1,107 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/data-requests/ledger",
+      "body": {
+        "email": " Someone@Parity.Test ",
+        "receivedAt": "<timestamp>",
+        "type": "erasure"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "completedAt": null,
+      "dueAt": "<timestamp>",
+      "emailHash": "<id:1>",
+      "handledBy": "<id:2>",
+      "id": "<id:3>",
+      "outcome": null,
+      "receivedAt": "<timestamp>",
+      "status": "open",
+      "type": "erasure"
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/data-requests/ledger",
+      "body": {
+        "email": "someone@parity.test",
+        "type": "access"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "completedAt": null,
+      "dueAt": "<timestamp>",
+      "emailHash": "<id:1>",
+      "handledBy": "<id:2>",
+      "id": "<id:4>",
+      "outcome": null,
+      "receivedAt": "<timestamp>",
+      "status": "open",
+      "type": "access"
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=privacy.request_logged"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "privacy.request_logged",
+          "actorId": "<id:2>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "dueAt": "<timestamp>",
+            "type": "access"
+          },
+          "entityId": "<id:4>",
+          "entityType": "data_request",
+          "id": 5,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "privacy.request_logged",
+          "actorId": "<id:2>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "dueAt": "<timestamp>",
+            "type": "erasure"
+          },
+          "entityId": "<id:3>",
+          "entityType": "data_request",
+          "id": 4,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

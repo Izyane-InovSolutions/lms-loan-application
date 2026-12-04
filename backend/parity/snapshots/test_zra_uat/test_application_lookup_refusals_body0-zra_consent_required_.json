@@ -1,0 +1,23 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/zra/application-lookup",
+      "body": {
+        "lookupType": "NRC",
+        "lookupValue": "123456/10/1"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "zra_consent_required",
+      "message": "Consent is required before sending an identifier to ZRA."
+    }
+  }
+]

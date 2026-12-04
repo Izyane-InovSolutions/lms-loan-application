@@ -1,0 +1,108 @@
+[
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/partner/requests/<id:4>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "request": {
+        "amount": 5000,
+        "applicant": {
+          "birthDate": "<date>",
+          "employerName": "Acme Mining",
+          "firstName": "Thandiwe",
+          "middleName": null,
+          "nationality": "Zambia",
+          "occupation": "Accountant",
+          "phone": "971234567",
+          "surname": "Banda"
+        },
+        "applicantName": "Thandiwe Banda",
+        "documents": [
+          {
+            "contentType": "application/pdf",
+            "filename": "payslips.pdf",
+            "id": "<id:1>",
+            "label": "Latest three payslips",
+            "slot": "payslips"
+          },
+          {
+            "contentType": "application/pdf",
+            "filename": "nrcCopy.pdf",
+            "id": "<id:2>",
+            "label": "NRC copy",
+            "slot": "nrcCopy"
+          },
+          {
+            "contentType": "image/png",
+            "filename": "passportPhoto.png",
+            "id": "<id:3>",
+            "label": "Passport-sized photo",
+            "slot": "passportPhoto"
+          }
+        ],
+        "employerName": "Acme Mining",
+        "id": "<id:4>",
+        "monthlyInstalment": 904.17,
+        "nrc": "123456/10/1",
+        "overLimit": null,
+        "partnerDecision": null,
+        "partnerId": "acme-mining",
+        "partnerName": "Acme Mining",
+        "passportNumber": null,
+        "reference": "LOS-<year>-000001",
+        "staffMatch": {
+          "employeeNumber": "EMP-0001",
+          "listVersion": 1,
+          "name": "Thandiwe Banda",
+          "onList": true
+        },
+        "stage": "partner",
+        "submittedAt": "<timestamp>",
+        "tenure": 6,
+        "version": 1
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=partner.request_viewed"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "partner.request_viewed",
+          "actorId": "<id:5>",
+          "actorLabel": "Hilda Acme-HR <hr@acme.parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "partner": "acme-mining",
+            "partnerName": "Acme Mining",
+            "reference": "LOS-<year>-000001"
+          },
+          "entityId": "<id:4>",
+          "entityType": "application",
+          "id": 11,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

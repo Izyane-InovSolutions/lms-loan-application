@@ -1,0 +1,123 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/overview"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "activityByDay": [
+        {
+          "count": 3,
+          "day": "<date>"
+        }
+      ],
+      "permissions": [
+        "drafts.view",
+        "applications.note",
+        "offers.record",
+        "cases.work",
+        "cases.assign",
+        "cases.recommend",
+        "cases.decide",
+        "cases.disburse",
+        "offers.issue",
+        "legal.verify",
+        "partner.confirm",
+        "pipeline.view",
+        "reports.team",
+        "rules.view",
+        "users.view",
+        "rules.manage",
+        "users.manage",
+        "roles.manage",
+        "settings.manage",
+        "audit.view",
+        "privacy.manage",
+        "system.health"
+      ],
+      "recentActivity": [
+        {
+          "action": "auth.login",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {},
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 3,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.logout",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {},
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 2,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.login",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {},
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 1,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "role": "admin",
+      "userCounts": [
+        {
+          "count": 1,
+          "role": "loan_officer",
+          "status": "active"
+        },
+        {
+          "count": 1,
+          "role": "admin",
+          "status": "active"
+        },
+        {
+          "count": 1,
+          "role": "customer",
+          "status": "active"
+        },
+        {
+          "count": 1,
+          "role": "rm",
+          "status": "active"
+        },
+        {
+          "count": 1,
+          "role": "sales_manager",
+          "status": "active"
+        },
+        {
+          "count": 1,
+          "role": "legal_officer",
+          "status": "active"
+        },
+        {
+          "count": 1,
+          "role": "dsa",
+          "status": "active"
+        }
+      ]
+    }
+  }
+]

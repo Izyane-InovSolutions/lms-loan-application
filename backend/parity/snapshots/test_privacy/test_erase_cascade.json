@@ -1,0 +1,229 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests?email=customer%40parity.test"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "account": {
+        "createdAt": "<timestamp>",
+        "id": "<id:1>",
+        "lastLoginAt": "<timestamp>"
+      },
+      "applications": [
+        {
+          "amount": 5000,
+          "id": "<id:2>",
+          "loanType": "personal",
+          "reference": "LOS-<year>-000001",
+          "status": "submitted",
+          "submittedAt": "<timestamp>"
+        }
+      ],
+      "blockedBy": [],
+      "canErase": true,
+      "documents": 5,
+      "email": "customer@parity.test",
+      "hasDraft": true,
+      "keptDetails": []
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/data-requests/erase",
+      "body": {
+        "confirm": "customer@parity.test",
+        "email": "customer@parity.test",
+        "requestId": "<id:3>"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "erased": {
+        "account": true,
+        "applications": 1,
+        "draft": true
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/preview?email=customer%40parity.test"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "canErase": true,
+      "counts": {
+        "account": 0,
+        "applications": 0,
+        "consents": 0,
+        "crbReports": 0,
+        "documents": 0,
+        "draft": 0,
+        "locations": 0
+      },
+      "email": "customer@parity.test",
+      "keptDetails": []
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?actor=<id:1>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "auth.customer_login",
+          "actorId": "<id:1>",
+          "actorLabel": "Erased customer",
+          "at": "<timestamp>",
+          "detail": {},
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 4,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=privacy.searched"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "privacy.searched",
+          "actorId": "<id:4>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "email": "customer@parity.test"
+          },
+          "entityId": null,
+          "entityType": null,
+          "id": 8,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=privacy.erased"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "privacy.erased",
+          "actorId": "<id:4>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "account": true,
+            "applications": 1,
+            "requestId": "<id:3>"
+          },
+          "entityId": null,
+          "entityType": null,
+          "id": 11,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": "<timestamp>",
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:5>",
+          "handledBy": "<id:4>",
+          "id": "<id:3>",
+          "outcome": "Erased 1 application and the account.",
+          "receivedAt": "<timestamp>",
+          "status": "completed",
+          "type": "erasure"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:5>",
+          "handledBy": "<id:4>",
+          "id": "<id:6>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        }
+      ],
+      "overdue": 0,
+      "page": 1,
+      "pageSize": 20,
+      "total": 2
+    }
+  }
+]

@@ -1,0 +1,46 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/verification/start",
+      "body": {
+        "code": "<code>",
+        "contact": "email",
+        "reference": "<id:1>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "lookup_expired",
+      "message": "That lookup has expired. Enter your ID number again."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/verification/check",
+      "body": {
+        "code": "<code>",
+        "contact": "email",
+        "reference": "<id:1>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "lookup_expired",
+      "message": "That lookup has expired. Enter your ID number again."
+    }
+  }
+]

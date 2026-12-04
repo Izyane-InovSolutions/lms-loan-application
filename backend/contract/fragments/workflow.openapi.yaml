@@ -1,0 +1,2773 @@
+# Workflow group: the loan-case engine (api/_handlers/workflow.js, api/_handlers/stageDocuments.js).
+# 32 operations = 28 route tuples in workflow.js (lines 1096-1123) + 4 in stageDocuments.js (lines 139-142).
+# Conventions: backend/contract/README.md. Shared components ($ref only): backend/contract/openapi.base.yaml.
+#
+# Notes that apply to every operation below:
+# - Every response carries `Cache-Control: no-store` and `X-Content-Type-Options: nosniff` (api/_lib/http.js:126-127).
+#   None of these handlers sets its own headers.
+# - A path that matches but with another method answers 405 `method_not_allowed` with an `Allow` header
+#   (api/_lib/http.js:136-139). An unknown path answers 404 `not_found`.
+# - Every POST/PUT/DELETE goes through the same-origin check first: 403 `cross_origin` (http.js:140).
+# - Any unexpected exception answers 500 `{code: server_error, message: "Something went wrong on our side. Please try again."}`.
+# - `{id}` is checked by findVisibleApplication (api/_lib/applications.js:60) against /^[0-9a-f-]{36}$/i and answers
+#   404 `not_found` "Application not found." when it does not match or the viewer cannot see the case (never 403).
+# - Money columns use drizzle `numeric(..., {mode: 'number'})` (api/_lib/db/schema.js:174), so amount, totalRepayable,
+#   monthlyInstalment, approvedAmount, appraisals.amount and locations.latitude/longitude are JSON NUMBERS, not strings.
+# - x-permission lists are "all of" unless `x-permission-any: true` (requireUser anyPermission, api/_lib/rbac.js:35).
+
+tags:
+  - name: Workflow
+    description: 'Case actions (the workflow engine, api/_lib/workflow.js) and the case work around them.'
+  - name: Case work
+    description: 'Verifications, valuations, legal review, conditions, figures, prescreen, CRB, visits, documents.'
+  - name: Customer case
+    description: 'What a signed-in customer does on their own application (reply, accept, withdraw, upload).'
+  - name: Stage documents
+    description: 'Documents sent to the applicant at a workflow stage (api/_lib/stageDocuments.js).'
+  - name: Rules
+    description: 'Credit rules (policies) and product eligibility rules, versioned in the `rulesets` table.'
+
+paths:
+  # ---------------------------------------------------------------------------
+  # Case actions
+  # ---------------------------------------------------------------------------
+  /api/v1/applications/{id}/actions:
+    post:
+      operationId: workflowApplyAction
+      tags: [Workflow]
+      summary: 'Apply one workflow action to a case'
+      description: |
+        The single entry point of the workflow engine. `action` selects one of 19 action types (see
+        WorkflowActionRequest and the action table in backend/docs/coverage/endpoints-workflow.md).
+
+        Order of checks (api/_handlers/workflow.js:191-246, api/_lib/workflow.js:957-1024):
+        1. requireUser staff (401 unauthenticated / 403 two_factor_setup_required / 403 forbidden "This area is for staff.").
+        2. findVisibleApplication(viewer, id, { change: !utility, hold: false }) where utility = action is `withdraw`,
+           `record_acceptance` or `note`, or `assign` with an `officerId` different from the viewer. When `change` is on
+           and the viewer is not admin: 403 `read_only` "This case is at a stage your role doesn’t work on." (worksOnStage).
+        3. `getSetting('offers')`. For `record_acceptance` only: the customer's emailed code is checked here (purpose
+           `offer`, with the caller's IP for guess limits), then, when offers.requireSignature is on, the offer documents
+           are signed (outside any transaction) and the new signature id is passed to the engine as `signatureId`.
+        4. applyAction: in ONE transaction, re-reads the row; 404 `not_found` "Application not found."; compares
+           `Number(body.version)` with the row's `version` -> 409 `stale`; 409 `held_for_partner` when the case is held for
+           its partner (status submitted and preApproval.stage in prescreen|partner) and the action is not `note` and the
+           viewer is not admin; then the "holds the case" check (403 `not_taken`) for every action except assign, take,
+           note, a staff withdraw by the agent who brought the case in (`sourcedBy`), and a graph move whose action has
+           options.claim or options.fourEyes; then the action itself; then `UPDATE applications SET ..., version = version + 1,
+           updatedAt = now() WHERE id = ? AND version = <read version>` (0 rows -> 409 `stale`); then the timeline event(s).
+        5. If the engine throws, a signature made in step 3 is deleted (discardSignature: signed PDFs, their blobs, the row).
+        6. After commit: audit, OTP consumption, offer documents, stage documents, staff notifications, customer email/SMS,
+           LMS hand-off (see x-side-effects). Returns the full case (loadCase) as the viewer sees it AFTER the change.
+      security: [{ sessionCookie: [] }]
+      x-permission: [staff]
+      x-permission-detail: Per action; see the `x-permission` of each WorkflowAction* schema.
+      x-source: api/_handlers/workflow.js:191
+      x-route: api/_handlers/workflow.js:1097
+      x-side-effects:
+        - "UPDATE applications (one transaction, version + 1, updatedAt) with the action's changes; INSERT application_events (the action's event, with detail.fromState/toState when the state changed and detail.customerMessage when the action has one)."
+        - "Branch pick-up: when the case has no branchId and the viewer is staff (not admin/customer/partner scope) with a branchId and the action is not `note` (or assign sets changes.branchId), branchId is set and a second event {type: branch, message: 'Picked up by <branch name>', detail: {from: null, to: <branchId>}} is written."
+        - "Graph actions may INSERT appraisals (recommend: kind recommendation; approve/reject: kind decision, or recommendation for singleStep) and set stageProgress, assignedOfficer, stateAssignee, decidedAt, approvedAmount, approvedTenure, totalRepayable, monthlyInstalment, checks.conditions, terms.paidOutOn (pay_out)."
+        - "approve_offer INSERTs consents {type: offer, method: staff_approved}. issue_offer INSERTs appraisals {kind: decision}."
+        - "audit_log action `application.<action>` (e.g. application.transition, application.record_acceptance) with detail {reference, status, actionLabel?, fromStage?, toStage?, verdict? (first 20 chars), ...auditDetail (save_terms: amount, tenure)}."
+        - "record_acceptance: KV delete of `otp:offer:<applicantEmail>` (consumeOtp) after commit; with signing on, signed PDFs (blob put) + application_documents rows (source system, meta.signed) + a sealed `signatures` row are written BEFORE the transaction."
+        - "result.approved (approve / issue_offer): background ensureOfferDocuments (offer letter PDF from the published template, blob put, application_documents row)."
+        - "State changed: background issueStageDocuments (generate the new state's documents, email them with PDFs attached: subject 'Documents to sign for <ref>' or 'Documents for <ref>')."
+        - "Background staff notifications (notifications rows + optional email): assign to someone else -> type assigned to the assignee; recommend landing in pending_approval -> type awaiting_decision to active cases.decide staff of the branch except the viewer; decided -> type decided to followers (sourcedBy, assignedRm, assignedOfficer) except the viewer; accepted -> type offer_accepted to followers except the viewer."
+        - "Background customer email (subject '<headline> — application <ref>') + SMS ('<headline> (<ref>). Details: <origin>/my-applications') when the action returns notify: reject, approve, issue_offer, request_info."
+        - "result.handToLms (target state has handToLms, record_acceptance/approve_offer/issue_offer into such a state): if offer conditions are open -> checks.lmsWaitsForConditions = true + event type lms 'Booking in the LMS waits for the offer’s conditions: ...'; else lmsSyncStatus = pending and a background LMS sync (Frappe)."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkflowActionRequest' }
+      responses:
+        '200':
+          description: 'The case as the viewer now sees it (loadCase, api/_handlers/applications.js:580).'
+          content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } }
+        '400':
+          description: |
+            Invalid input. Codes: invalid_input, invalid_amount, invalid_tenure, invalid_terms (extra `errors` object
+            {field: message}), checks_incomplete, invalid_officer, signature_required, invalid_signature, invalid_code
+            (wrong/expired emailed code: "The customer’s code is incorrect." / "That code has expired. Please request a new one.").
+            Exact messages per action: see each WorkflowAction* schema description.
+          x-error-codes: [invalid_input, invalid_amount, invalid_tenure, invalid_terms, checks_incomplete, invalid_officer, signature_required, invalid_signature, invalid_code]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: |
+            forbidden ("This area is for staff." / "Your role can’t do this on a case." / "Your role can’t complete “<step>”." /
+            "Your role doesn’t work on “<step>”." / "Your role can’t record acceptances."), two_factor_setup_required,
+            cross_origin, read_only, not_taken ("Take the case first: only the person who has taken it at this stage can change it."),
+            four_eyes, outside_approval_range ("<name> cannot be assigned applications outside K<min> to <max|no upper limit>."),
+            under_limit ("You can only approve amounts of K<min> or more."), over_limit ("Approvals above K<max> are outside your limit.").
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin, read_only, not_taken, four_eyes, outside_approval_range, under_limit, over_limit]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: |
+            stale ("Someone else has updated this case. Refresh to see their changes before you continue." when body.version
+            differs; "Someone else has updated this case. Refresh and try again." when the guarded UPDATE lost), held_for_partner
+            (heldReason text, see gotchas), invalid_state, offer_expired ("This offer has expired."), taken, stages_incomplete,
+            stage_order, valuation_incomplete, terms_incomplete, underwriting_incomplete, documents_outstanding, approval_held,
+            conditions_open.
+          x-error-codes: [stale, held_for_partner, invalid_state, offer_expired, taken, stages_incomplete, stage_order, valuation_incomplete, terms_incomplete, underwriting_incomplete, documents_outstanding, approval_held, conditions_open, document_changed]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '410':
+          description: 'gone (record_acceptance with signing on, an offer document is missing from storage; "... Ask us to reissue your offer.").'
+          x-error-codes: [gone]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429':
+          description: "record_acceptance: the emailed-code guess limits (status from checkOtp), code `invalid_code`: \"Too many incorrect attempts. Please request a new code later.\" or \"Too many incorrect attempts. Please request a new code.\""
+          x-error-codes: [invalid_code]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503':
+          description: 'documents_not_ready ("Your offer documents aren’t ready yet. Please try again in a minute.") - record_acceptance with signing on.'
+          x-error-codes: [documents_not_ready]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/applications/{id}/offer/accept-signed:
+    post:
+      operationId: workflowAcceptFromSignedOffer
+      tags: [Workflow]
+      summary: 'Accept the offer from the customer''s signed early offer document'
+      description: |
+        Staff accept the offer at the offer state from the lender's own offer document ("This is our offer letter",
+        Settings -> Documents) that the customer already signed (or that was marked received), when it shows the same
+        amount and tenure as the approval (api/_lib/earlyOffer.js). No request body is read.
+        Checks: requireUser (any signed-in user), requirePermission offers.record ("Your role can’t record acceptances."),
+        findVisibleApplication change+hold (403 read_only / 403 not_taken unless the case is held for its partner).
+        acceptThroughEarlyOffer returns null (-> 409) when: no document kind has acceptsOffer; status is not `approved`;
+        the offer has expired; the state is not an offer state with offer.onAccept; no done document of that kind; or the
+        terms differ (then, once per approval, meta.offerCheck is stored and a timeline event explains it).
+      security: [{ sessionCookie: [] }]
+      x-permission: [offers.record]
+      x-source: api/_handlers/workflow.js:125
+      x-route: api/_handlers/workflow.js:1096
+      x-side-effects:
+        - "Transaction: systemTransition to state.offer.onAccept (expectState = offer state; version guard; acceptedAt = now) + event {type: status, message: 'Offer accepted: the customer signed the <label> on these terms', visibleToCustomer: true} + INSERT consents {type: offer, granted: true, method: early_offer_signed, noticeVersion: 'offer:K<amount>x<tenure>m:total K<total>:document <signedDocumentId|documentId>'}."
+        - "audit application.offer_accepted {reference, through: <document label>} (actor = the viewer)."
+        - "Background staff notification type offer_accepted, title '<ref>: offer accepted', body 'The customer signed the <label>. Ready for payout.' to followers (or all cases.work staff of the branch when the case has no followers)."
+        - "Background issueStageDocuments for the new state; handToLms when the target state has handToLms."
+        - "When terms do not match (409): application_documents.meta.offerCheck updated and a document event written (once per approval)."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+      responses:
+        '200':
+          description: 'The case (loadCase).'
+          content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden ("Your role can’t record acceptances."), two_factor_setup_required, cross_origin, read_only, not_taken.'
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin, read_only, not_taken]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: 'invalid_state ("There is no signed offer on these terms to accept from."). Also when the guarded move lost a race.'
+          x-error-codes: [invalid_state]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ---------------------------------------------------------------------------
+  # Documents, verifications, valuations, legal review, conditions
+  # ---------------------------------------------------------------------------
+  /api/v1/applications/{id}/documents:
+    post:
+      operationId: caseAddStaffDocument
+      tags: [Case work]
+      summary: 'Staff add a document to a case'
+      description: |
+        Multipart upload of one `file`. Naming a known `slot` (requestableSlots of the case's product) files it as a new copy
+        of that document (the older copy is superseded); otherwise it is kept as `extra.<Date.now()>` with docType other.
+        Visibility: findVisibleApplication(viewer, id) first; if the viewer is NOT the agent who brought the case in
+        (`sourcedBy`), findVisibleApplication again with change (and hold) -> 403 read_only / not_taken.
+        A known slot is checked by the AI (when a provider is configured and the staff quota `staff:<userId>` allows), then
+        the rules run again (runPrescreen, awaited).
+      security: [{ sessionCookie: [] }]
+      x-permission: [applications.note]
+      x-source: api/_handlers/workflow.js:628
+      x-route: api/_handlers/workflow.js:1098
+      x-side-effects:
+        - "Blob put `applications/<id>/extra-<filename>`; INSERT application_documents {slot: <slot>|extra.<ms>, docType: <slot docType>|other, label: <slot label>|fields.label|filename, source: staff, aiAnalysis, uploadedBy}."
+        - "Outside call: AI document analysis (analyzeCaseUpload) for a known slot; consumes the AI quota."
+        - "Event {type: document, message: 'Added a new copy of the <label lower>, replacing the earlier one' | 'Added a document: <label>'}."
+        - "audit application.document_added {label, slot?}."
+        - "Known slot: runPrescreen (facts, rules, optional AI review, prescreens upsert, prescreen event, possible auto-decline system transition)."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/CaseStaffDocumentUpload' }
+      responses:
+        '200':
+          description: 'The case (loadCase).'
+          content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } }
+        '400':
+          description: 'bad_upload ("Could not read the uploaded file."), invalid_input ("Choose a file to upload."), unsupported_type ("This file isn’t a PDF or a photo we can accept. Upload a PDF, JPG or PNG."), infected ("This file failed our security scan and wasn’t accepted. Upload a different copy.").'
+          x-error-codes: [bad_upload, invalid_input, unsupported_type, infected]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required, cross_origin, read_only, not_taken.'
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin, read_only, not_taken]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '413':
+          description: 'file_too_large ("That file is too large. Upload a file of 4 MB or less.") - more than 4.5 MiB.'
+          x-error-codes: [file_too_large]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503':
+          description: 'scan_unavailable ("We can’t check uploads right now. Try again in a few minutes.") - only with CLAMAV_REQUIRED=true.'
+          x-error-codes: [scan_unavailable]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/applications/{id}/verifications:
+    post:
+      operationId: caseSetVerification
+      tags: [Case work]
+      summary: 'Mark a collateral item or a document verified, raise an issue, or clear it'
+      description: |
+        Legal review (legal.verify) and document verification. A viewer without legal.verify (cases.work only) may only
+        verify a `document` that is one of the case's required documents (requiredDocumentsFor: current copy of a required
+        slot, not collateral./valuation./legal. slots, not system-generated, not superseded); anything else -> 403 forbidden
+        "Your role does not have access to this.".
+        Check order: requireUser anyPermission -> findVisibleApplication change+hold -> assertNotHeld (409 held_for_partner)
+        -> status valid (400 invalid_input "Choose verified, issue or clear.") -> issue needs note >= 3 chars (400 note_required
+        "Say what the issue is.") -> target (404/400) -> permission narrowing (403).
+        Stored at applications.verifications.<group>.<key> with ONE jsonb statement (jsonb_set / `#-` for clear), so concurrent
+        checks on different items are not lost. Does NOT bump `version` (only updatedAt).
+      security: [{ sessionCookie: [] }]
+      x-permission: [legal.verify, cases.work]
+      x-permission-any: true
+      x-source: api/_handlers/workflow.js:283
+      x-route: api/_handlers/workflow.js:1099
+      x-side-effects:
+        - "UPDATE applications.verifications: set {<group>: {<key>: {status, note|null, by, byName, at}}} (group = collateral | documents) or remove the key for status clear; updatedAt = now."
+        - "Event {type: verification, message: '<Verified|Raised an issue with|Cleared the legal check on> <label>[: <note>]', detail: {target, key, status}}."
+        - "audit application.verification_<status> {reference, target, key}."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CaseVerificationRequest' }
+      responses:
+        '200':
+          description: 'The case (loadCase).'
+          content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } }
+        '400':
+          description: 'invalid_input ("Choose verified, issue or clear." / "Choose a collateral item or a document."), note_required ("Say what the issue is.").'
+          x-error-codes: [invalid_input, note_required]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required, cross_origin, read_only, not_taken.'
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin, read_only, not_taken]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found." / "That collateral item isn’t on this application." / "That document isn’t on this application.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: 'held_for_partner.'
+          x-error-codes: [held_for_partner]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/applications/{id}/verifications/comments:
+    post:
+      operationId: caseCommentOnVerification
+      tags: [Case work]
+      summary: 'Comment on one legal review item'
+      description: |
+        Appends a comment to verifications.comments['collateral:<index>' | 'document:<documentId>'] (oldest first) in ONE jsonb
+        statement. findVisibleApplication with change but `hold: false`: the commenter need not hold the case. No
+        assertNotHeld, no version bump, no audit entry.
+        Check order: auth -> visibility (read_only) -> text >= 2 chars (400) -> target (404/400).
+      security: [{ sessionCookie: [] }]
+      x-permission: [legal.verify, cases.work]
+      x-permission-any: true
+      x-source: api/_handlers/workflow.js:324
+      x-route: api/_handlers/workflow.js:1100
+      x-side-effects:
+        - "UPDATE applications.verifications.comments.<thread> ||= [{id: uuid, text, by, byName, at}]; updatedAt = now."
+        - "Event {type: note, message: 'On <label>: <text>', detail: {target, key}}."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CaseVerificationCommentRequest' }
+      responses:
+        '200':
+          description: 'The case (loadCase).'
+          content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } }
+        '400':
+          description: 'invalid_input ("Write the comment first." / "Choose a collateral item or a document.").'
+          x-error-codes: [invalid_input]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required, cross_origin, read_only.'
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin, read_only]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found." / "That collateral item isn’t on this application." / "That document isn’t on this application.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/applications/{id}/valuations/{index}:
+    put:
+      operationId: caseSaveValuation
+      tags: [Case work]
+      summary: 'Save the lender''s valuation of one pledged collateral item'
+      description: |
+        Writes applications.valuations[<index>] with one jsonb_set (no version bump), then runs the credit rules again
+        (the lending value is a rule input). A previously uploaded report (`reportId`) is kept.
+        In a state whose `work` is `underwriting`: the report must be attached first (400 report_required) and the valuer
+        name is optional but the asset description is required; in other states the valuer is required (>= 2 chars).
+        Validation order: report_required -> valuer -> marketValue -> forcedSaleValue -> forced > market -> method ->
+        asset description (underwriting) -> valuationAmount -> valuedOn -> inspectedOn.
+        Amount fields: strip everything but digits and '.', then Number; must be > 0. Dates: `new Date(value)`; invalid or
+        in the future -> 400; stored as YYYY-MM-DD (UTC).
+      security: [{ sessionCookie: [] }]
+      x-permission: [cases.work]
+      x-source: api/_handlers/workflow.js:373
+      x-route: api/_handlers/workflow.js:1101
+      x-side-effects:
+        - "UPDATE applications.valuations = jsonb_set(valuations, '{<index>}', <CaseValuation>); updatedAt = now."
+        - "Event {type: valuation, message: 'Valued collateral item <n> (<item label>) at K<market, en-US grouping>[ (the applicant estimated K<stated>)][, by <valuer, company>][, inspected <date>]'}."
+        - "audit application.collateral_valued {reference, item: <index>, marketValue}."
+        - "runPrescreen (awaited) with the viewer as actor; may auto-decline when Settings prescreen.autoDecline is on."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+        - { name: index, in: path, required: true, description: "Zero-based collateral item index (data.collateral.items). Parsed with JS Number(); must be an integer naming an item, else 404 not_found \"That collateral item isn’t on this application.\".", schema: { type: string, example: "0" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CaseValuationRequest' }
+      responses:
+        '200':
+          description: 'The case (loadCase).'
+          content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } }
+        '400':
+          description: |
+            report_required ("Attach the valuation report first."), invalid_input ("Say who valued it: the valuer or firm." /
+            "Enter the market value in kwacha." / "Enter the forced-sale value in kwacha." / "The forced-sale value can’t be more
+            than the market value." / "Choose how it was valued: market comparison, income, cost or other." / "Describe the asset." /
+            "Enter the valuation amount in kwacha." / "Enter the date it was valued, not in the future." / "Enter the date it was
+            inspected, not in the future.").
+          x-error-codes: [report_required, invalid_input]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required, cross_origin, read_only, not_taken.'
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin, read_only, not_taken]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found." / "That collateral item isn’t on this application.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: 'held_for_partner.'
+          x-error-codes: [held_for_partner]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/applications/{id}/valuations/{index}/report:
+    post:
+      operationId: caseUploadValuationReport
+      tags: [Case work]
+      summary: 'Upload the valuer''s report for one collateral item'
+      description: |
+        Multipart `file`. Filed as slot `valuation.<index>` and linked as valuations[<index>].reportId (a newer report
+        replaces the link). No audit entry. No version bump.
+      security: [{ sessionCookie: [] }]
+      x-permission: [cases.work]
+      x-source: api/_handlers/workflow.js:439
+      x-route: api/_handlers/workflow.js:1103
+      x-side-effects:
+        - "Blob put `applications/<id>/valuation-<index>-<filename>`; INSERT application_documents {slot: valuation.<index>, docType: valuation, label: 'Collateral <n> valuation report', source: staff, uploadedBy}."
+        - "UPDATE applications.valuations = jsonb_set(valuations, '{<index>}', {...previous, reportId}); updatedAt = now."
+        - "Event {type: document, message: 'Added the valuation report for collateral item <n>'}."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+        - { name: index, in: path, required: true, description: "Zero-based collateral item index (data.collateral.items). Parsed with JS Number(); must be an integer naming an item, else 404 not_found \"That collateral item isn’t on this application.\".", schema: { type: string, example: "0" } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/CaseFileUpload' }
+      responses:
+        '200':
+          description: 'The case (loadCase).'
+          content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } }
+        '400':
+          description: 'bad_upload, invalid_input ("Choose a file to upload."), unsupported_type, infected.'
+          x-error-codes: [bad_upload, invalid_input, unsupported_type, infected]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required, cross_origin, read_only, not_taken.'
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin, read_only, not_taken]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found." / "That collateral item isn’t on this application.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: 'held_for_partner.'
+          x-error-codes: [held_for_partner]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '413':
+          description: 'file_too_large.'
+          x-error-codes: [file_too_large]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503':
+          description: 'scan_unavailable.'
+          x-error-codes: [scan_unavailable]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/applications/{id}/conditions/{conditionId}:
+    post:
+      operationId: caseSetCondition
+      tags: [Case work]
+      summary: 'Tick one of the offer''s conditions off (or reopen it)'
+      description: |
+        `met` defaults to true: anything but the JSON literal `false` means met. Guarded by the version READ by this request
+        (no body version): `UPDATE ... SET checks.conditions, version = version + 1 WHERE version = <read>` -> 409 stale.
+        Reopening (met false) is refused once lmsSyncStatus is `synced`.
+        When the last condition is met and checks.lmsWaitsForConditions is true, booking goes now (handToLms).
+      security: [{ sessionCookie: [] }]
+      x-permission: [cases.work, cases.disburse]
+      x-permission-any: true
+      x-source: api/_handlers/workflow.js:73
+      x-route: api/_handlers/workflow.js:1102
+      x-side-effects:
+        - "UPDATE applications.checks.conditions[i] = {...condition, met, note, by, byName, at}; version + 1; updatedAt."
+        - "Event {type: condition, message: '<Condition met|Condition reopened>: <text>[ (<note>)]'}."
+        - "audit application.condition_met | application.condition_reopened {condition: <id>}."
+        - "All met while lmsWaitsForConditions: UPDATE checks.lmsWaitsForConditions = false (no version bump), event {type: lms, message: 'Every condition is met: booking the loan in the LMS'}, then lmsSyncStatus = pending + background LMS sync (when an LMS is configured)."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+        - name: conditionId
+          in: path
+          required: true
+          description: 'A condition id from checks.conditions (c1..c20, parseConditions). Unknown -> 404.'
+          schema: { type: string, example: c1 }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CaseConditionRequest' }
+      responses:
+        '200':
+          description: 'The case (loadCase).'
+          content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required, cross_origin, read_only, not_taken.'
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin, read_only, not_taken]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found." / "That condition isn’t on this offer.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: 'held_for_partner, invalid_state ("The loan is already booked in the LMS."), stale ("Someone else changed this case just now. Refresh and try again.").'
+          x-error-codes: [held_for_partner, invalid_state, stale]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/applications/{id}/legal/{index}:
+    put:
+      operationId: caseSaveLegal
+      tags: [Case work]
+      summary: 'Save the legal verification of one pledged asset'
+      description: |
+        Writes verifications.legal[<index>] with one jsonb statement (no version bump). The record's documents are re-read
+        from the database first so a file attached meanwhile is not unlinked; only names change here, and `other_<n>` slots
+        can be added. Each of the six LEGAL_CHECKS is stored as {done: body.checks[key].done === true, note}.
+        Refused once the case is closed (status not in submitted, in_review, info_requested, pending_approval).
+      security: [{ sessionCookie: [] }]
+      x-permission: [legal.verify]
+      x-source: api/_handlers/workflow.js:503
+      x-route: api/_handlers/workflow.js:1104
+      x-side-effects:
+        - "UPDATE applications.verifications.legal.<index> = CaseLegalRecord; updatedAt = now."
+        - "Event {type: verification, message: 'Saved the legal verification of collateral item <n> (<label>): <done> of 6 checks done'}."
+        - "audit application.legal_saved {reference, item, checksDone}."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+        - { name: index, in: path, required: true, description: "Zero-based collateral item index (data.collateral.items). Parsed with JS Number(); must be an integer naming an item, else 404 not_found \"That collateral item isn’t on this application.\".", schema: { type: string, example: "0" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CaseLegalRequest' }
+      responses:
+        '200':
+          description: 'The case (loadCase).'
+          content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } }
+        '400':
+          description: 'invalid_input ("That isn’t a legal document slot." / "Choose the verifier’s role: advocate, conveyancer, legal officer or other.").'
+          x-error-codes: [invalid_input]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required, cross_origin, read_only, not_taken.'
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin, read_only, not_taken]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found." / "That collateral item isn’t on this application.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: 'held_for_partner, invalid_state ("This case is closed: its legal verification can no longer change.").'
+          x-error-codes: [held_for_partner, invalid_state]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/applications/{id}/legal/{index}/documents/{slot}:
+    post:
+      operationId: caseUploadLegalDocument
+      tags: [Case work]
+      summary: 'Attach a legal document to one pledged asset''s slot'
+      description: |
+        Multipart `file` (+ `label` for a new other_<n> slot). Filed as slot `legal.<index>.<slot>` and linked in
+        verifications.legal[<index>].documents[<slot>].documentId (a newer upload replaces the link). The legal record is
+        re-read after the upload so a save made meanwhile is not overwritten.
+        Check order: auth -> visibility -> held -> closed (409) -> index (404) -> slot pattern (404) -> upload.
+      security: [{ sessionCookie: [] }]
+      x-permission: [legal.verify]
+      x-source: api/_handlers/workflow.js:555
+      x-route: api/_handlers/workflow.js:1105
+      x-side-effects:
+        - "Blob put `applications/<id>/legal-<index>-<slot>-<filename>`; INSERT application_documents {slot: legal.<index>.<slot>, docType: legal, label: 'Collateral <n> <slot label with first letter lower-cased>', source: staff, uploadedBy}."
+        - "UPDATE verifications.legal.<index> = {...previous, documents: {...documents, <slot>: {label, required, documentId}}}."
+        - "Event {type: document, message: 'Added the <slot label lower> for collateral item <n>'}."
+        - "audit application.legal_document_added {reference, item, slot}."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+        - { name: index, in: path, required: true, description: "Zero-based collateral item index (data.collateral.items). Parsed with JS Number(); must be an integer naming an item, else 404 not_found \"That collateral item isn’t on this application.\".", schema: { type: string, example: "0" } }
+        - name: slot
+          in: path
+          required: true
+          description: 'title_deed | search_report | legal_opinion | other_<1-2 digits> (LEGAL_SLOT_PATTERN). Anything else -> 404.'
+          schema: { type: string, pattern: '^(?:title_deed|search_report|legal_opinion|other_\d{1,2})$' }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/CaseLegalDocumentUpload' }
+      responses:
+        '200':
+          description: 'The case (loadCase).'
+          content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } }
+        '400':
+          description: 'bad_upload, invalid_input ("Choose a file to upload."), unsupported_type, infected.'
+          x-error-codes: [bad_upload, invalid_input, unsupported_type, infected]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required, cross_origin, read_only, not_taken.'
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin, read_only, not_taken]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found." / "That collateral item isn’t on this application." / "That isn’t a legal document slot.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: 'held_for_partner, invalid_state ("This case is closed: its legal verification can no longer change.").'
+          x-error-codes: [held_for_partner, invalid_state]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '413':
+          description: 'file_too_large.'
+          x-error-codes: [file_too_large]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503':
+          description: 'scan_unavailable.'
+          x-error-codes: [scan_unavailable]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  # ---------------------------------------------------------------------------
+  # Prescreen, figures, facts, visits, CRB
+  # ---------------------------------------------------------------------------
+  /api/v1/applications/{id}/prescreen:
+    post:
+      operationId: caseRerunPrescreen
+      tags: [Case work]
+      summary: 'Run the credit rules again'
+      description: 'No body. Recomputes facts and the published rules (runPrescreen, awaited) and returns the case.'
+      security: [{ sessionCookie: [] }]
+      x-permission: [cases.work]
+      x-source: api/_handlers/workflow.js:700
+      x-route: api/_handlers/workflow.js:1106
+      x-side-effects:
+        - "runPrescreen: may call the geocoder (geo.js, Nominatim or GEOCODER_URL) and the AI provider; UPSERT prescreens (by applicationId); event {type: prescreen, message: 'Credit rules v<n>: passed|refer to an officer|decline recommended[ (<k> concern(s))]', detail: {outcome, rulesetVersion}}; with prescreen.autoDecline on, outcome decline and status submitted: systemTransition to declined (expectState = start) + event 'Declined automatically by the credit rules' (visibleToCustomer)."
+        - "GET-time side effect of getPublishedRuleset: on an empty rulesets table inserts v1; once per process may publish a new version moving product minimum incomes into policies."
+        - "audit application.prescreen_rerun."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+      responses:
+        '200':
+          description: 'The case (loadCase).'
+          content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required, cross_origin, read_only, not_taken.'
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin, read_only, not_taken]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: 'held_for_partner.'
+          x-error-codes: [held_for_partner]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/applications/{id}/figures:
+    post:
+      operationId: caseSetFigures
+      tags: [Case work]
+      summary: 'Enter figures from documents by hand'
+      description: |
+        Officer-entered document figures used by the credit rules in place of the AI's. Allowed keys depend on loanType
+        (MANUAL_FIGURES): personal -> netPay, averageMonthlyCredits; business -> averageMonthlyCredits, annualTurnover,
+        orderValue. Other keys are ignored. A key present with null or "" clears it. A value is cleaned
+        (`String(v).replace(/[^0-9.]/g, '')`) then must be finite, > 0 and <= 1e9.
+        Writes `checks = {...<checks as read>, figures}` (whole-object write, NO version guard, no version bump).
+      security: [{ sessionCookie: [] }]
+      x-permission: [cases.work]
+      x-source: api/_handlers/workflow.js:669
+      x-route: api/_handlers/workflow.js:1107
+      x-side-effects:
+        - "UPDATE applications.checks.figures (each {value, by, byName, at, note}); updatedAt."
+        - "Event {type: note, message: 'Figures from documents entered: <Label K<value>|Label cleared>, ...[. <note>]'}."
+        - "audit application.figures_entered {reference, figures: {key: value}}."
+        - "runPrescreen (awaited)."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CaseFiguresRequest' }
+      responses:
+        '200':
+          description: 'The case (loadCase).'
+          content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } }
+        '400':
+          description: 'invalid_figure ("<Net monthly pay|Average monthly bank credits|Annual turnover|Order or invoice value> must be an amount in kwacha."), nothing_to_save ("Enter at least one figure.").'
+          x-error-codes: [invalid_figure, nothing_to_save]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required, cross_origin, read_only, not_taken.'
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin, read_only, not_taken]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: 'held_for_partner.'
+          x-error-codes: [held_for_partner]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/applications/{id}/facts:
+    get:
+      operationId: casePreviewFacts
+      tags: [Case work]
+      summary: 'The rule facts for a case, computed now'
+      description: |
+        For the "why" panel when no prescreen exists yet. computeFacts with the current (non-superseded) documents, the
+        locations and the latest CRB score; location_distance_km and address_found are always null here (no geocoding).
+        Read-only: findVisibleApplication without `change`.
+      security: [{ sessionCookie: [] }]
+      x-permission: [cases.work]
+      x-source: api/_handlers/workflow.js:1088
+      x-route: api/_handlers/workflow.js:1108
+      x-side-effects: []
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+      responses:
+        '200':
+          description: 'The facts.'
+          content: { application/json: { schema: { $ref: '#/components/schemas/CaseFactsResponse' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required.'
+          x-error-codes: [forbidden, two_factor_setup_required]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/applications/{id}/visits:
+    post:
+      operationId: caseLogVisit
+      tags: [Case work]
+      summary: 'Log a field visit with the device''s location'
+      description: |
+        Open on any case the viewer sees (no `change`, no hold, no held-for-partner check). latitude must be a finite
+        number within [-90, 90], longitude within [-180, 180] (Number() coercion, strings accepted). accuracy is rounded
+        when finite, else null.
+      security: [{ sessionCookie: [] }]
+      x-permission: [applications.note]
+      x-source: api/_handlers/workflow.js:713
+      x-route: api/_handlers/workflow.js:1109
+      x-side-effects:
+        - "INSERT locations {source: field_visit, latitude, longitude, accuracyMeters, note|null, capturedBy, capturedByName}."
+        - "Event {type: visit, message: 'Field visit: <note>' | 'Field visit logged'}."
+        - "audit application.visit_logged."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CaseVisitRequest' }
+      responses:
+        '200':
+          description: 'The case (loadCase).'
+          content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } }
+        '400':
+          description: 'invalid_location ("Your device did not provide a location.").'
+          x-error-codes: [invalid_location]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required, cross_origin.'
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/applications/{id}/crb:
+    post:
+      operationId: caseRunCreditCheck
+      tags: [Case work]
+      summary: 'Pull a credit bureau report now'
+      description: |
+        No body. pullCreditReport (api/_lib/crb/pull.js:57): refreshCrb(force) -> bureau configured? -> NRC holder? ->
+        consent row {type in (crb, crb_notice), granted} -> identity -> per-case lock -> bureau call (staff wait for it) ->
+        store -> rerun rules. CreditPullError is answered with its own status/code; the bureau's failure message gets
+        " It may still have recorded the enquiry." appended when the enquiry may have been recorded (error.uncertain).
+      security: [{ sessionCookie: [] }]
+      x-permission: [cases.work]
+      x-source: api/_handlers/workflow.js:744
+      x-route: api/_handlers/workflow.js:1110
+      x-side-effects:
+        - "KV lock `los:crb-pull:<applicationId>` (SET NX EX 180, value = actor id), deleted in finally."
+        - "Outside call: credit bureau (CRB Product 109 SOAP, crb/product109.js)."
+        - "Success: transaction INSERT crb_reports {provider, score, report, requestedBy} + event {type: crb, message: crbEventMessage}; audit application.crb_checked {provider, automatic: false, bureauRequest?, identityMismatch?}; runPrescreen."
+        - "Bureau failure: event {type: crb, message: 'Credit bureau check failed: <message>'}; audit application.crb_failed {provider, code, uncertain, automatic: false}; error_reports row (reportError source crb)."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+      responses:
+        '200':
+          description: 'The case (loadCase).'
+          content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } }
+        '400':
+          description: 'crb_not_configured ("No credit bureau is connected.").'
+          x-error-codes: [crb_not_configured]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required, cross_origin, read_only, not_taken, no_consent ("The applicant has not consented to a credit bureau check.").'
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin, read_only, not_taken, no_consent]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: 'held_for_partner, crb_in_progress ("A credit report is already being pulled for this application. Try again in a moment.").'
+          x-error-codes: [held_for_partner, crb_in_progress]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '422':
+          description: |
+            crb_not_applicable ("The applicant gave a passport, not an NRC: the credit bureau only checks NRC holders."),
+            crb_identity_incomplete ("The application has no <fields> for the applicant, so the bureau cannot be asked."),
+            crb_identity_invalid ("The applicant’s NRC is not in the 123456/78/9 format, so the bureau cannot be asked.").
+          x-error-codes: [crb_not_applicable, crb_identity_incomplete, crb_identity_invalid]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '502':
+          description: 'The bureau failed. crb_auth_failed, crb_tls_failed, crb_timeout, crb_unreachable, crb_fault, crb_server_error, crb_malformed_response, crb_wsdl_failed.'
+          x-error-codes: [crb_auth_failed, crb_tls_failed, crb_timeout, crb_unreachable, crb_fault, crb_server_error, crb_malformed_response, crb_wsdl_failed]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '503':
+          description: 'Our bureau setup is at fault. crb_not_configured, crb_contract_mismatch, crb_insecure_url.'
+          x-error-codes: [crb_not_configured, crb_contract_mismatch, crb_insecure_url]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  # ---------------------------------------------------------------------------
+  # Officers and assignees
+  # ---------------------------------------------------------------------------
+  /api/v1/officers:
+    get:
+      operationId: workflowListOfficers
+      tags: [Workflow]
+      summary: 'Active staff whose role works cases'
+      description: 'Active users whose role grants cases.work (rolesWith), ordered by name ascending.'
+      security: [{ sessionCookie: [] }]
+      x-permission: [staff]
+      x-source: api/_handlers/workflow.js:603
+      x-route: api/_handlers/workflow.js:1111
+      x-side-effects: []
+      responses:
+        '200':
+          description: 'The officers.'
+          content: { application/json: { schema: { $ref: '#/components/schemas/WorkflowOfficersResponse' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden ("This area is for staff."), two_factor_setup_required.'
+          x-error-codes: [forbidden, two_factor_setup_required]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/applications/{id}/assignees:
+    get:
+      operationId: workflowListAssignees
+      tags: [Workflow]
+      summary: 'Who the case can be assigned to at its current stage'
+      description: |
+        stageAssignees (api/_lib/workflow.js:282): active non-admin staff who see the case's branch (for an unbranched case,
+        the branch the viewer would pick it up for), whose role works on the stage (worksOn), whose approval band contains
+        the case amount, and - where an action of the stage is four-eyes - not the case's sourcedBy nor the latest
+        recommender. Sorted by name (localeCompare). openCases = their assigned cases in open statuses.
+      security: [{ sessionCookie: [] }]
+      x-permission: [cases.assign]
+      x-source: api/_handlers/workflow.js:595
+      x-route: api/_handlers/workflow.js:1112
+      x-side-effects: []
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+      responses:
+        '200':
+          description: 'The stage and its assignable people.'
+          content: { application/json: { schema: { $ref: '#/components/schemas/WorkflowAssigneesResponse' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required.'
+          x-error-codes: [forbidden, two_factor_setup_required]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ---------------------------------------------------------------------------
+  # Customer
+  # ---------------------------------------------------------------------------
+  /api/v1/me/applications/{id}/documents:
+    post:
+      operationId: caseCustomerAddDocument
+      tags: [Customer case]
+      summary: 'The customer uploads one file in reply to an information request'
+      description: |
+        Only while status is info_requested. A `slot` is honoured only if it is one the open request names
+        (infoRequest.documents[].slot); then the AI checks it (quota key = applicantEmail) and it replaces the earlier copy.
+        Otherwise it is kept as `response.<Date.now()>` docType other. NO timeline event and NO audit entry are written here
+        (the reply itself, POST /respond, writes them).
+      security: [{ sessionCookie: [] }]
+      x-permission: [customer]
+      x-source: api/_handlers/workflow.js:770
+      x-route: api/_handlers/workflow.js:1113
+      x-side-effects:
+        - "Blob put `applications/<id>/response-<filename>`; INSERT application_documents {source: info_response, slot, docType, label, aiAnalysis, uploadedBy}."
+        - "Outside call: AI document analysis for a requested slot."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/CaseStaffDocumentUpload' }
+      responses:
+        '200':
+          description: 'The stored document and what the applicant can act on from the AI check.'
+          content: { application/json: { schema: { $ref: '#/components/schemas/CaseCustomerDocumentResponse' } } }
+        '400':
+          description: 'bad_upload, invalid_input ("Choose a file to upload."), unsupported_type, infected.'
+          x-error-codes: [bad_upload, invalid_input, unsupported_type, infected]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden ("Your role does not have access to this." - not a customer), cross_origin.'
+          x-error-codes: [forbidden, cross_origin]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: 'invalid_state ("We are not waiting for anything from you on this application.").'
+          x-error-codes: [invalid_state]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '413':
+          description: 'file_too_large.'
+          x-error-codes: [file_too_large]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503':
+          description: 'scan_unavailable.'
+          x-error-codes: [scan_unavailable]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/me/applications/{id}/respond:
+    post:
+      operationId: caseCustomerRespond
+      tags: [Customer case]
+      summary: 'The customer answers an information request'
+      description: |
+        Needs a message, or at least one info_response document ever uploaded on the case (not only since this request).
+        Status goes back to the category of the case's state (the state never changed); infoRequest cleared.
+        Transaction: `UPDATE ... SET status, infoRequest = null, version + 1 WHERE id AND status = <read> AND version = <read>`.
+      security: [{ sessionCookie: [] }]
+      x-permission: [customer]
+      x-source: api/_handlers/workflow.js:803
+      x-route: api/_handlers/workflow.js:1114
+      x-side-effects:
+        - "UPDATE applications {status: categories[state], infoRequest: null, version + 1, updatedAt} + event {type: info_response, fromStatus: info_requested, toStatus, message: <message>|'Sent the requested documents', visibleToCustomer: true} (one transaction)."
+        - "audit application.info_response."
+        - "Background staff notification type customer_replied, title 'The applicant replied on <ref>', body <message>|'They sent the requested documents.' to the assignedOfficer (or all cases.work staff of the branch)."
+        - "Background runPrescreen (no actor)."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CaseRespondRequest' }
+      responses:
+        '200':
+          description: 'Done.'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Ok' } } }
+        '400':
+          description: 'invalid_input ("Write a reply or attach a document.").'
+          x-error-codes: [invalid_input]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, cross_origin.'
+          x-error-codes: [forbidden, cross_origin]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: 'invalid_state ("We are not waiting for anything from you on this application."), stale ("This application changed while you were replying. Refresh the page.").'
+          x-error-codes: [invalid_state, stale]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/me/applications/{id}/accept:
+    post:
+      operationId: caseCustomerAcceptOffer
+      tags: [Customer case]
+      summary: 'The customer accepts the approved offer'
+      description: |
+        Checks: state type is offer AND status approved (else 409 invalid_state); the offer state sends an offer document
+        (stateDocuments contains offer_letter-kind) else 409 invalid_state "We’re finalising your offer: there’s nothing for
+        you to accept here."; not expired (409 offer_expired). With Settings offers.requireSignature on: `agreed === true`
+        (400 agreement_required), signature parsed, offer documents signed BEFORE the transaction (confirmedBy sign_in: no
+        second code). Then a transaction: systemTransition to state.offer.onAccept (expectState = current state, version
+        guard; no body version needed) + consents row. On any failure the signature is discarded.
+      security: [{ sessionCookie: [] }]
+      x-permission: [customer]
+      x-source: api/_handlers/workflow.js:855
+      x-route: api/_handlers/workflow.js:1115
+      x-side-effects:
+        - "Signing on: blob put of each signed PDF `applications/<id>/offer.<kind>-signed-<file>-signed.pdf`, INSERT application_documents (source system, meta {kind, signed: true, sha256, signedFrom, signatureId, templateVersion}), INSERT signatures (sealed HMAC)."
+        - "Transaction: UPDATE applications to the onAccept state (status = its category, stateEnteredAt, stateAssignee = null, acceptedAt) + event {type: status, message: 'Offer accepted and signed by <name>' | 'Offer accepted', visibleToCustomer: true, detail: {fromState, toState}} + INSERT consents {type: offer, granted: true, method: signature_and_code | applicant_checkbox, noticeVersion: 'offer:K<approvedAmount??amount>x<approvedTenure??tenure>m:total K<totalRepayable>[:signature <id>]', capturedBy, ip}."
+        - "audit application.offer_accepted {reference, signature: <id>|null}."
+        - "Background staff notification type offer_accepted ('<ref>: offer accepted', 'Ready for payout.') to followers, else cases.work staff of the branch."
+        - "Background issueStageDocuments for the new state (e.g. the facility letter)."
+        - "handToLms when the target state has handToLms (awaited: may write lmsWaitsForConditions + event, or lmsSyncStatus pending + background sync)."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CaseAcceptOfferRequest' }
+      responses:
+        '200':
+          description: 'Done.'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Ok' } } }
+        '400':
+          description: 'agreement_required ("Confirm that you have read the offer letter."), signature_required ("Type your full name as your signature." / "Sign in the box first."), invalid_signature ("That signature could not be read. Clear it and sign again.").'
+          x-error-codes: [agreement_required, signature_required, invalid_signature]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, cross_origin.'
+          x-error-codes: [forbidden, cross_origin]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: |
+            invalid_state ("There is no offer waiting for you on this application." / "We’re finalising your offer: there’s
+            nothing for you to accept here."), offer_expired ("This offer has expired. You are welcome to apply again."),
+            stale ("This offer changed. Refresh the page."), document_changed ("The <label> has changed since it was issued. Ask us to reissue your offer.").
+          x-error-codes: [invalid_state, offer_expired, stale, document_changed]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '410':
+          description: 'gone ("The <label> is missing from storage. Ask us to reissue your offer.").'
+          x-error-codes: [gone]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503':
+          description: 'documents_not_ready ("Your offer documents aren’t ready yet. Please try again in a minute.").'
+          x-error-codes: [documents_not_ready]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/me/applications/{id}/withdraw:
+    post:
+      operationId: caseCustomerWithdraw
+      tags: [Customer case]
+      summary: 'The customer withdraws (or turns down the offer)'
+      description: |
+        Allowed from submitted, in_review, info_requested, pending_approval, approved. systemTransition to the `withdrawn`
+        final state with a version guard (no expectState). No staff notification, no customer email.
+      security: [{ sessionCookie: [] }]
+      x-permission: [customer]
+      x-source: api/_handlers/workflow.js:910
+      x-route: api/_handlers/workflow.js:1116
+      x-side-effects:
+        - "UPDATE applications {state: withdrawn, status: withdrawn, stateEnteredAt, stateAssignee: null, withdrawnAt, closedReason: <reason>|'Turned down the offer'|'Withdrawn by the applicant', version + 1} + event {type: status, message: 'Offer turned down: <why>' | 'Withdrawn: <why>', visibleToCustomer: true}."
+        - "audit application.withdrawn {reference}."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CaseWithdrawRequest' }
+      responses:
+        '200':
+          description: 'Done.'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Ok' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, cross_origin.'
+          x-error-codes: [forbidden, cross_origin]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: 'invalid_state ("This application can no longer be withdrawn."), stale ("This application changed a moment ago. Refresh the page to see where it stands.").'
+          x-error-codes: [invalid_state, stale]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ---------------------------------------------------------------------------
+  # Stage documents (api/_handlers/stageDocuments.js)
+  # ---------------------------------------------------------------------------
+  /api/v1/applications/{id}/stage-documents/send:
+    post:
+      operationId: stageDocumentsResend
+      tags: [Stage documents]
+      summary: 'Send the current stage''s documents again'
+      description: |
+        Makes any documents of the current state that are missing and emails every one not yet done (signed/received),
+        synchronously (not in the background). Closed = status declined, withdrawn or expired (NOT disbursed).
+        Error order: closed (409) -> email failure (502) -> state sends nothing (409 no_documents) -> nothing left (409 nothing_to_send).
+      security: [{ sessionCookie: [] }]
+      x-permission: [cases.work]
+      x-source: api/_handlers/stageDocuments.js:102
+      x-route: api/_handlers/stageDocuments.js:139
+      x-side-effects:
+        - "issueStageDocuments(resend: true), serialised per application in-process: may generate PDFs from published templates (blob put, application_documents source system, meta {kind, stage, stageLabel, required, requiresSignature, templateVersion, templateSource, sha256, signed: false, signatureSpots, terms}), event 'Made for the applicant: ...', audit application.documents_generated."
+        - "Email to the applicant with the unsigned PDFs attached (subject 'Documents to sign for <ref>' | 'Documents for <ref>'); meta.sentAt/sentCount updated; event {type: document, message: 'Sent again to the applicant[ to sign]: <labels>', visibleToCustomer: true}; audit application.documents_sent {reference, documents, resend: true}."
+        - "Email failure: event 'The documents email could not be sent: <error>' and 502."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+      responses:
+        '200':
+          description: 'The case (loadCase).'
+          content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required, cross_origin, read_only, not_taken.'
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin, read_only, not_taken]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: 'held_for_partner, invalid_state ("This case is closed."), no_documents ("This stage doesn’t send the applicant any documents."), nothing_to_send ("Every document at this stage is already signed or received.").'
+          x-error-codes: [held_for_partner, invalid_state, no_documents, nothing_to_send]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '502':
+          description: 'email_failed ("The email could not be sent. Try again in a moment.").'
+          x-error-codes: [email_failed]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/applications/{id}/stage-documents/{documentId}/received:
+    post:
+      operationId: stageDocumentsMarkReceived
+      tags: [Stage documents]
+      summary: 'Record that a stage document came back signed'
+      description: |
+        An uploaded signed copy checked, or a paper copy handed in. No closed-case check here. Writes the issued document's
+        meta (receivedAt ISO string, receivedBy, receivedByName, receivedNote) - not the application row (no version bump).
+      security: [{ sessionCookie: [] }]
+      x-permission: [cases.work]
+      x-source: api/_handlers/stageDocuments.js:115
+      x-route: api/_handlers/stageDocuments.js:140
+      x-side-effects:
+        - "UPDATE application_documents.meta of the issued copy."
+        - "Event {type: document, message: '<label> received (the uploaded copy checked|a paper copy)[: <note>]', detail: {customerMessage: 'We received your signed <label lower>.'}, visibleToCustomer: true}."
+        - "audit application.document_received {reference, kind, uploaded, note}."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+        - { name: documentId, in: path, required: true, description: "Id of an ISSUED stage document of this case (application_documents, source system, unsigned). Matched in memory; anything else -> 404 \"Document not found.\".", schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StageDocumentReceivedRequest' }
+      responses:
+        '200':
+          description: 'The case (loadCase).'
+          content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required, cross_origin, read_only, not_taken.'
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin, read_only, not_taken]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found." / "Document not found.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: 'held_for_partner, already_done ("This document is already signed online." / "This document is already marked received.").'
+          x-error-codes: [held_for_partner, already_done]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/me/applications/{id}/stage-documents/{documentId}/sign:
+    post:
+      operationId: stageDocumentsCustomerSign
+      tags: [Stage documents]
+      summary: 'The customer signs one stage document online'
+      description: |
+        Drawn or typed signature; no second code (the customer signed in with an emailed one). Check order: document exists
+        (404) -> not an offer document (409) -> case not declined/withdrawn/expired (409) -> not done (409 already_done) ->
+        requiresSignature (409) -> agreed === true (400) -> signature parsed (400) -> stored file still has the issued
+        sha256 (409 document_changed) / present (410 gone).
+      security: [{ sessionCookie: [] }]
+      x-permission: [customer]
+      x-source: api/_handlers/stageDocuments.js:50
+      x-route: api/_handlers/stageDocuments.js:141
+      x-side-effects:
+        - "signStageDocument: signPdf (signature image into signatureSpots, or a 'Signature record' page), blob put `applications/<id>/<slot>-signed-<file>-signed.pdf`, INSERT application_documents {slot: <slot>.signed, docType: <kind>_signed, label: '<label> (signed)', source: system, meta {kind, signed: true, sha256, signedFrom, signatureId, templateVersion}}, INSERT signatures (sealed)."
+        - "Event {type: document, message: '<label> signed by <signer name>', visibleToCustomer: true}."
+        - "audit application.document_signed {reference, kind, signature}."
+        - "Background staff notification type customer_replied, title '<ref>: <label lower> signed', body 'Signed online by the applicant.' to the assignedOfficer (or cases.work staff of the branch)."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+        - { name: documentId, in: path, required: true, description: "Id of an ISSUED stage document of this case (application_documents, source system, unsigned). Matched in memory; anything else -> 404 \"Document not found.\".", schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StageDocumentSignRequest' }
+      responses:
+        '200':
+          description: 'Done.'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Ok' } } }
+        '400':
+          description: 'agreement_required ("Confirm that you have read the <label lower>."), signature_required, invalid_signature.'
+          x-error-codes: [agreement_required, signature_required, invalid_signature]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, cross_origin.'
+          x-error-codes: [forbidden, cross_origin]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found." / "Document not found.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: 'invalid_state ("You sign this when you accept your offer." / "This application is closed." / "This document doesn’t need your signature."), already_done ("We already have this document signed."), document_changed ("The <label lower> has changed since it was issued. Ask us to send it again.").'
+          x-error-codes: [invalid_state, already_done, document_changed]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '410':
+          description: 'gone ("The <label lower> is missing from storage. Ask us to send it again.").'
+          x-error-codes: [gone]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/me/applications/{id}/stage-documents/{documentId}/upload:
+    post:
+      operationId: stageDocumentsCustomerUpload
+      tags: [Stage documents]
+      summary: 'The customer uploads a signed copy (scan or photo) of a stage document'
+      description: |
+        Same document checks as /sign (404, 409 x3, already_done, requiresSignature), then the upload; only PDF, JPEG or
+        PNG (detected from the bytes) are accepted here (webp/heic -> 400 unsupported_type). Staff then mark it received.
+      security: [{ sessionCookie: [] }]
+      x-permission: [customer]
+      x-source: api/_handlers/stageDocuments.js:67
+      x-route: api/_handlers/stageDocuments.js:142
+      x-side-effects:
+        - "Blob put `applications/<id>/<stage|offer>.<kind>.upload-<ms>-<filename>`; INSERT application_documents {slot: '<slotFor(kind)>.upload.<ms>', docType: '<kind>_signed_copy', label: '<label> (signed copy)', source: signed_copy, uploadedBy, meta {kind, uploadFor: <issued id>}}."
+        - "Event {type: document, message: 'Sent a signed copy of the <label lower>', visibleToCustomer: true}."
+        - "audit application.document_uploaded {reference, kind, filename}."
+        - "Background staff notification type customer_replied, title '<ref>: signed <label lower> to check', body 'The applicant uploaded a signed copy. Check it and mark it received.'."
+      parameters:
+        - { name: id, in: path, required: true, description: "Application id. Must match /^[0-9a-f-]{36}$/i, else 404 not_found \"Application not found.\" (never 400). Also 404 when the viewer cannot see the case.", schema: { type: string, pattern: "^[0-9a-fA-F-]{36}$" } }
+        - { name: documentId, in: path, required: true, description: "Id of an ISSUED stage document of this case (application_documents, source system, unsigned). Matched in memory; anything else -> 404 \"Document not found.\".", schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/CaseFileUpload' }
+      responses:
+        '200':
+          description: 'Done.'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Ok' } } }
+        '400':
+          description: 'bad_upload, invalid_input ("Choose a file to upload."), unsupported_type ("Upload the signed copy as a PDF, JPG or PNG." or the generic one), infected.'
+          x-error-codes: [bad_upload, invalid_input, unsupported_type, infected]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, cross_origin.'
+          x-error-codes: [forbidden, cross_origin]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("Application not found." / "Document not found.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: 'invalid_state, already_done (as /sign).'
+          x-error-codes: [invalid_state, already_done]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '413':
+          description: 'file_too_large.'
+          x-error-codes: [file_too_large]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503':
+          description: 'scan_unavailable.'
+          x-error-codes: [scan_unavailable]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  # ---------------------------------------------------------------------------
+  # Credit rules
+  # ---------------------------------------------------------------------------
+  /api/v1/rules:
+    get:
+      operationId: rulesGet
+      tags: [Rules]
+      summary: 'The published rules, the draft, history, and what the editor needs'
+      description: |
+        `getPublishedRuleset` may WRITE on a read: on an empty table it inserts version 1 (DEFAULT_POLICIES +
+        DEFAULT_ELIGIBILITY_RULES); once per process it may publish a new version that moves product minimum incomes into
+        "not eligible" policy rules and clears products' eligibility.minIncome in the products setting.
+      security: [{ sessionCookie: [] }]
+      x-permission: [rules.view, rules.manage]
+      x-permission-any: true
+      x-source: api/_handlers/workflow.js:959
+      x-route: api/_handlers/workflow.js:1117
+      x-side-effects:
+        - "Possible lazy INSERT/UPDATE of rulesets and settings.products (see description)."
+      responses:
+        '200':
+          description: 'The rules.'
+          content: { application/json: { schema: { $ref: '#/components/schemas/RulesGetResponse' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required.'
+          x-error-codes: [forbidden, two_factor_setup_required]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/rules/versions:
+    get:
+      operationId: rulesListVersions
+      tags: [Rules]
+      summary: 'Published and archived versions with their policies (newest first, at most 30)'
+      description: 'Every rulesets row whose status is not draft, ordered by version descending, limit 30. Each row as {version, status, note, publishedAt, policies (rulesToPolicies: legacy flat rule arrays are grouped into policies), eligibility (rulesetEligibility: defaults when the row has none)}. Read-only.'
+      security: [{ sessionCookie: [] }]
+      x-permission: [rules.view, rules.manage]
+      x-permission-any: true
+      x-source: api/_handlers/workflow.js:1010
+      x-route: api/_handlers/workflow.js:1118
+      x-side-effects: []
+      responses:
+        '200':
+          description: 'The versions.'
+          content: { application/json: { schema: { $ref: '#/components/schemas/RulesVersionsResponse' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required.'
+          x-error-codes: [forbidden, two_factor_setup_required]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/rules/restore:
+    post:
+      operationId: rulesRestoreVersion
+      tags: [Rules]
+      summary: 'Copy an earlier version into the draft'
+      description: |
+        `version` must be an integer (Number() coercion). The version's policies and eligibility rules are re-validated
+        (eligibility against the products and loan types that exist now) and saved as the draft with note
+        "Restored from version <n>" (replacing any existing draft). Nothing is published.
+      security: [{ sessionCookie: [] }]
+      x-permission: [rules.manage]
+      x-source: api/_handlers/workflow.js:1020
+      x-route: api/_handlers/workflow.js:1119
+      x-side-effects:
+        - "INSERT or UPDATE the single rulesets row with status draft {rules: {policies, eligibility}, note, createdBy}."
+        - "audit rules.version_restored {fromVersion, policies: <count>} (entityType ruleset, entityId draft id)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RulesRestoreRequest' }
+      responses:
+        '200':
+          description: 'The new draft.'
+          content: { application/json: { schema: { $ref: '#/components/schemas/RulesDraftResponse' } } }
+        '400':
+          description: 'invalid_version ("Choose a version to restore."), invalid_rules (the validator''s message).'
+          x-error-codes: [invalid_version, invalid_rules]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required, cross_origin.'
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: 'not_found ("That version does not exist.").'
+          x-error-codes: [not_found]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/rules/draft:
+    put:
+      operationId: rulesSaveDraft
+      tags: [Rules]
+      summary: 'Save the draft policies (and eligibility rules)'
+      description: |
+        `policies` is validated by validatePolicies; `eligibility`, when present, by validateEligibilityRules against the
+        live product ids and loan type keys (unknown ids are silently dropped, not errors). When `eligibility` is omitted
+        (undefined) the draft's (else the published) eligibility rules are kept. Any validator throw -> 400 invalid_rules
+        with the thrown message.
+      security: [{ sessionCookie: [] }]
+      x-permission: [rules.manage]
+      x-source: api/_handlers/workflow.js:981
+      x-route: api/_handlers/workflow.js:1120
+      x-side-effects:
+        - "INSERT or UPDATE the draft rulesets row {rules: {policies, eligibility}, note}."
+        - "audit rules.draft_saved {policies: <count>, eligibility: <count>}."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RulesDraftRequest' }
+      responses:
+        '200':
+          description: 'The saved draft (cleaned).'
+          content: { application/json: { schema: { $ref: '#/components/schemas/RulesDraftResponse' } } }
+        '400':
+          description: 'invalid_rules (e.g. "Policies must be a list of at most 50.", "Policy 1: give the policy a name.", "Policy 1, rule 2: choose what it checks (it must apply to Personal).", "Eligibility rule 1: enter a number to compare with.").'
+          x-error-codes: [invalid_rules]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required, cross_origin.'
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+    delete:
+      operationId: rulesDiscardDraft
+      tags: [Rules]
+      summary: 'Discard the draft'
+      description: 'Always `{ok: true}`, whether or not a draft existed.'
+      security: [{ sessionCookie: [] }]
+      x-permission: [rules.manage]
+      x-source: api/_handlers/workflow.js:998
+      x-route: api/_handlers/workflow.js:1121
+      x-side-effects:
+        - "DELETE the draft rulesets row; audit rules.draft_discarded (only when one existed)."
+      responses:
+        '200':
+          description: 'Done.'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Ok' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required, cross_origin.'
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/rules/simulate:
+    post:
+      operationId: rulesSimulate
+      tags: [Rules]
+      summary: 'Replay recent applications'' stored facts through proposed policies'
+      description: |
+        Takes the 300 most recently submitted applications that have a prescreen (inner join, ordered by submittedAt desc,
+        NOT scoped to the viewer), evaluates the flattened proposed policies against prescreens.facts, and compares with
+        prescreens.outcome. Eligibility (not_eligible) rules never change an outcome. Read-only.
+      security: [{ sessionCookie: [] }]
+      x-permission: [rules.manage]
+      x-source: api/_handlers/workflow.js:1046
+      x-route: api/_handlers/workflow.js:1122
+      x-side-effects: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RulesSimulateRequest' }
+      responses:
+        '200':
+          description: 'The simulation.'
+          content: { application/json: { schema: { $ref: '#/components/schemas/RulesSimulateResponse' } } }
+        '400':
+          description: 'invalid_rules (validatePolicies message).'
+          x-error-codes: [invalid_rules]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required, cross_origin.'
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/rules/publish:
+    post:
+      operationId: rulesPublish
+      tags: [Rules]
+      summary: 'Publish the draft as the next version'
+      description: |
+        One transaction: the draft becomes `published` with version = max(version) + 1, note = body.note || draft.note,
+        publishedBy, publishedAt; the previously published row becomes `archived`. The draft is NOT re-validated.
+        Existing prescreens are NOT re-run.
+      security: [{ sessionCookie: [] }]
+      x-permission: [rules.manage]
+      x-source: api/_handlers/workflow.js:1079
+      x-route: api/_handlers/workflow.js:1123
+      x-side-effects:
+        - "UPDATE rulesets (archive the published row, promote the draft)."
+        - "audit rules.published {version}."
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RulesPublishRequest' }
+      responses:
+        '200':
+          description: 'The published row, whole.'
+          content: { application/json: { schema: { $ref: '#/components/schemas/RulesPublishResponse' } } }
+        '400':
+          description: 'no_draft ("There is no draft to publish.").'
+          x-error-codes: [no_draft]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 'forbidden, two_factor_setup_required, cross_origin.'
+          x-error-codes: [forbidden, two_factor_setup_required, cross_origin]
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+components:
+  schemas:
+    # -------------------------------------------------------------------------
+    # Case actions: POST /applications/{id}/actions
+    # -------------------------------------------------------------------------
+    WorkflowCaseVersion:
+      type: integer
+      description: 'The case''s `version` as the client last read it. Compared with `Number(body.version)`; a numeric string works; missing or different -> 409 stale.'
+    WorkflowActionRequest:
+      description: 'One action. Discriminated by `action`. Unknown action names that are not legacy names -> 400 invalid_input "Unknown action.".'
+      oneOf:
+        - $ref: '#/components/schemas/WorkflowActionTransition'
+        - $ref: '#/components/schemas/WorkflowActionStartReview'
+        - $ref: '#/components/schemas/WorkflowActionRecommend'
+        - $ref: '#/components/schemas/WorkflowActionDecide'
+        - $ref: '#/components/schemas/WorkflowActionMarkDisbursed'
+        - $ref: '#/components/schemas/WorkflowActionCompleteStage'
+        - $ref: '#/components/schemas/WorkflowActionReopenStage'
+        - $ref: '#/components/schemas/WorkflowActionAssign'
+        - $ref: '#/components/schemas/WorkflowActionTake'
+        - $ref: '#/components/schemas/WorkflowActionNote'
+        - $ref: '#/components/schemas/WorkflowActionCheck'
+        - $ref: '#/components/schemas/WorkflowActionRequestInfo'
+        - $ref: '#/components/schemas/WorkflowActionCancelRequest'
+        - $ref: '#/components/schemas/WorkflowActionSaveTerms'
+        - $ref: '#/components/schemas/WorkflowActionRecordAcceptance'
+        - $ref: '#/components/schemas/WorkflowActionApproveOffer'
+        - $ref: '#/components/schemas/WorkflowActionWithdraw'
+        - $ref: '#/components/schemas/WorkflowActionIssueOffer'
+        - $ref: '#/components/schemas/WorkflowActionLeavePreApproval'
+      discriminator:
+        propertyName: action
+        mapping:
+          transition: '#/components/schemas/WorkflowActionTransition'
+          start_review: '#/components/schemas/WorkflowActionStartReview'
+          recommend: '#/components/schemas/WorkflowActionRecommend'
+          decide: '#/components/schemas/WorkflowActionDecide'
+          mark_disbursed: '#/components/schemas/WorkflowActionMarkDisbursed'
+          complete_stage: '#/components/schemas/WorkflowActionCompleteStage'
+          reopen_stage: '#/components/schemas/WorkflowActionReopenStage'
+          assign: '#/components/schemas/WorkflowActionAssign'
+          take: '#/components/schemas/WorkflowActionTake'
+          note: '#/components/schemas/WorkflowActionNote'
+          check: '#/components/schemas/WorkflowActionCheck'
+          request_info: '#/components/schemas/WorkflowActionRequestInfo'
+          cancel_request: '#/components/schemas/WorkflowActionCancelRequest'
+          save_terms: '#/components/schemas/WorkflowActionSaveTerms'
+          record_acceptance: '#/components/schemas/WorkflowActionRecordAcceptance'
+          approve_offer: '#/components/schemas/WorkflowActionApproveOffer'
+          withdraw: '#/components/schemas/WorkflowActionWithdraw'
+          issue_offer: '#/components/schemas/WorkflowActionIssueOffer'
+          leave_pre_approval: '#/components/schemas/WorkflowActionLeavePreApproval'
+
+    WorkflowActionTransition:
+      type: object
+      required: [action, version, actionId]
+      description: |
+        A graph action of the case's current state (state.actions[].id), run by runTransition (api/_lib/workflow.js:418).
+        Permission: the action's own `permission`, else its kind's (move/return: cases.work; recommend: cases.recommend;
+        approve/reject: cases.decide; pay_out: cases.disburse); where the state names roles, the viewer's role must be one
+        of them (admins always pass). Hold: required unless the action has options.claim or options.fourEyes.
+        Errors in order: 409 invalid_state "This case is closed." (final state); 400 invalid_input "Unknown action."
+        (no such actionId); 403 forbidden "Your role can’t complete “<step>”." / "Your role can’t do this on a case.";
+        409 invalid_state "This case is waiting on the applicant. Cancel the request, or wait for their reply.";
+        recommend: 400 invalid_input "Choose approve or decline."; rationale (3..2000 chars after trim) 400 invalid_input
+        "Explain the recommendation for the approver." (recommend) / "Explain the decision." (approve, reject) /
+        "Say why the case is being sent back." (return, or options.requireNote; read from rationale ?? reason ?? note);
+        recommend approve without saved terms: 400 invalid_amount "The amount must be between K<min> and K<max>." /
+        invalid_tenure "The tenure must be between <min> and <max> months."; 409 valuation_incomplete "<Recommending
+        approval|Moving on> waits for <hold>." (forward from a state with `appraisal`, except reject, or any recommend-approve);
+        409 terms_incomplete "Moving on waits for the loan terms." (forward from work=terms, not declining); 409
+        underwriting_incomplete "Moving on waits for: <hold>." (forward from work=underwriting, not declining); 400
+        checks_incomplete "Complete these checks first: <labels lower-cased>."; 403 four_eyes "A different person must decide a
+        case you recommended." / "A different person must decide a case you brought in." (options.fourEyes); 409
+        documents_outstanding "These documents must be signed or received before the case moves on: <labels>." (forward,
+        not reject, not recommend-decline); claim move without officer: 403 outside_approval_range; approve: 409 approval_held
+        "Approval waits for <hold>.", 403 under_limit, 403 over_limit; pay_out: 409 conditions_open "Tick off the offer’s
+        conditions first: <texts joined '; '>.".
+      x-permission: ["action.permission || ACTION_KINDS[kind].permission", "state.roles narrows"]
+      properties:
+        action: { type: string, enum: [transition] }
+        version: { $ref: '#/components/schemas/WorkflowCaseVersion' }
+        actionId: { type: string, description: 'The id of one of state.actions.' }
+        verdict: { type: string, enum: [approve, decline], description: 'Required for kind recommend.' }
+        rationale: { type: string, maxLength: 2000, description: "Required (>= 3 chars) for recommend, approve, reject, return and options.requireNote." }
+        reason: { type: string, description: 'Alias of rationale for return / requireNote.' }
+        note: { type: string, maxLength: 1000, description: "Free note for other kinds (move, pay_out); stored in stageProgress and the event. Alias of rationale for return." }
+        reference: { type: string, maxLength: 1000, description: 'Used as the note when `note` is absent (e.g. the payout reference).' }
+        amount: { type: number, description: "recommend-approve / approve when the case has no saved terms: approved amount (default: recommendation's, else asked). Number() coercion; '' or null = default." }
+        tenure: { type: integer, description: 'Same as amount, in months; must be an integer within the product limits.' }
+        conditions: { type: string, maxLength: 2000, description: "recommend / approve: the offer's conditions, one per line (or '; '); stored as checks.conditions (parseConditions, at most 20)." }
+    WorkflowActionStartReview:
+      type: object
+      required: [action, version]
+      description: |
+        Legacy name: resolves to the current state's `move` action with options.claim (default workflow: submitted ->
+        appraisal). Else 409 invalid_state "Only a newly submitted case can be started.". Then as a transition (claim moves
+        skip the hold check). Sets assignedOfficer (if none; the viewer's approval band must contain the amount, else 403
+        outside_approval_range), stateAssignee = viewer when the target state names roles the viewer works; event 'Review
+        started' (visibleToCustomer) or 'Review started (taken off the pre-approval route)' (and preApproval.stage = review).
+      x-permission: [cases.work]
+      properties:
+        action: { type: string, enum: [start_review] }
+        version: { $ref: '#/components/schemas/WorkflowCaseVersion' }
+        note: { type: string, maxLength: 1000 }
+    WorkflowActionRecommend:
+      type: object
+      required: [action, version, verdict, rationale]
+      description: |
+        Legacy name: the state's `recommend` action; else (four-eyes off) its singleStep `approve` (verdict approve) or
+        `reject` (verdict decline); else 409 stages_incomplete "Finish these stages first: <steps>." (review phase, not the
+        start) or 409 invalid_state "Start the review before recommending.". recommend kind: INSERT appraisals {kind:
+        recommendation, verdict, amount, tenure, conditions, rationale}; event 'Recommended approval of K<amount> over <tenure>
+        months: <rationale>' | 'Recommended decline: <rationale>'.
+      x-permission: [cases.recommend]
+      properties:
+        action: { type: string, enum: [recommend] }
+        version: { $ref: '#/components/schemas/WorkflowCaseVersion' }
+        verdict: { type: string, enum: [approve, decline] }
+        rationale: { type: string, minLength: 3, maxLength: 2000 }
+        amount: { type: number }
+        tenure: { type: integer }
+        conditions: { type: string, maxLength: 2000 }
+    WorkflowActionDecide:
+      type: object
+      required: [action, version, verdict, rationale]
+      description: |
+        Legacy name: verdict approve -> the state's non-singleStep `approve`; decline -> `reject`; return -> `return`.
+        Other verdicts: 400 invalid_input "Choose approve, decline or send back.". None found: 409 stages_incomplete (state
+        category pending_approval) or 409 invalid_state "This case is not waiting for a decision.".
+        approve: approval hold, approver band, INSERT appraisals {kind: decision, verdict: approve}, sets decidedAt,
+        approvedAmount, approvedTenure, checks.conditions, totalRepayable/monthlyInstalment (from terms.summary, or repriced
+        when amount/tenure changed); customer notify 'Your loan has been approved'. reject: INSERT appraisals {verdict:
+        decline}, decidedAt; event 'Declined: <rationale>' (customerMessage 'We were not able to approve this application.');
+        customer notify 'An update on your application'. return: clears stageProgress of the target and later steps in the
+        same phase; event 'Sent back for more work: <rationale>'.
+      x-permission: [cases.decide]
+      properties:
+        action: { type: string, enum: [decide] }
+        version: { $ref: '#/components/schemas/WorkflowCaseVersion' }
+        verdict: { type: string, enum: [approve, decline, return] }
+        rationale: { type: string, minLength: 3, maxLength: 2000 }
+        reason: { type: string }
+        note: { type: string }
+        amount: { type: number }
+        tenure: { type: integer }
+        conditions: { type: string, maxLength: 2000 }
+    WorkflowActionMarkDisbursed:
+      type: object
+      required: [action, version]
+      description: |
+        Legacy name: the state's `pay_out` action -> paid_out. Else: offer state -> 409 invalid_state "The customer must accept
+        the offer before it is paid out."; outside review phase -> 409 stages_incomplete; else 409 invalid_state "Only an
+        approved loan can be marked as paid out.". Open conditions -> 409 conditions_open. Sets terms.paidOutOn = Lusaka date
+        (when terms exist); event 'Paid out[ (<note>)]' (visibleToCustomer).
+      x-permission: [cases.disburse]
+      properties:
+        action: { type: string, enum: [mark_disbursed] }
+        version: { $ref: '#/components/schemas/WorkflowCaseVersion' }
+        note: { type: string, maxLength: 1000 }
+        reference: { type: string, maxLength: 1000 }
+    WorkflowActionCompleteStage:
+      type: object
+      required: [action, version, stage]
+      description: |
+        Legacy name: `stage` must be a trackProgress state that applies to the case (else 400 invalid_input "This stage isn’t
+        part of this case’s flow."). Same as the current state -> its first `move` (null -> 400 "Unknown action."). A later
+        state in the same phase -> 409 stage_order "Finish “<current step>” first."; already done -> 409 invalid_state "Every
+        stage here is already done."; else 409 invalid_state "“<step>” can only be done <phase label lower-cased>.". Marks
+        stageProgress[state] = {done, note, by, byName, at}; event '<step>: done[ (<note>)]' (type stage).
+      x-permission: [cases.work]
+      properties:
+        action: { type: string, enum: [complete_stage] }
+        version: { $ref: '#/components/schemas/WorkflowCaseVersion' }
+        stage: { type: string, description: 'A state id.' }
+        note: { type: string, maxLength: 1000 }
+    WorkflowActionReopenStage:
+      type: object
+      required: [action, version, stage, reason]
+      description: |
+        Sends the case back to a step it finished in the same phase. 400 invalid_input "This stage isn’t done."; 409
+        invalid_state "This part of the flow is over; the stage can no longer be reopened."; 400 invalid_input "Say why the
+        stage is being reopened.". Enters `stage` (status stays info_requested when it was), clears its and later progress;
+        event '<step>: reopened (<reason>)' (type stage).
+      x-permission: [cases.work]
+      properties:
+        action: { type: string, enum: [reopen_stage] }
+        version: { $ref: '#/components/schemas/WorkflowCaseVersion' }
+        stage: { type: string }
+        reason: { type: string, minLength: 3, maxLength: 2000 }
+    WorkflowActionAssign:
+      type: object
+      required: [action, version]
+      description: |
+        Take the case (officerId absent or = viewer; needs cases.work) or hand it to a colleague (needs cases.assign).
+        Hold-free. Errors: 409 invalid_state "This case is closed."; 403 forbidden "Your role can’t do this on a case.";
+        400 invalid_officer "Choose an active member of staff."; 403 outside_approval_range; 400 invalid_officer "<name> works at
+        another branch and can’t see this case."; self: 403 forbidden "Your role doesn’t work on “<step>”."; other: 400
+        invalid_officer "<name> can’t act on “<step>” for this case. Choose someone who works on this stage.".
+        Sets assignedOfficer = stateAssignee = person, branchId when the case had none (assigner's branch, else the
+        assignee's). Event {type: assignment, message: '<viewer> took the case' | 'Assigned to <name>'}. Notifies the
+        assignee (type assigned, '<ref> was assigned to you', '<who>, by <viewer>').
+      x-permission: ["cases.work (self) | cases.assign (someone else)"]
+      properties:
+        action: { type: string, enum: [assign] }
+        version: { $ref: '#/components/schemas/WorkflowCaseVersion' }
+        officerId: { type: string, format: uuid, nullable: true, description: 'Defaults to the viewer.' }
+    WorkflowActionTake:
+      type: object
+      required: [action, version]
+      description: |
+        Take the case from the state's queue. Hold-free. A legal-only viewer (legal.verify without cases.work) who works the
+        stage takes the legal checks instead: 409 taken "Someone else has taken the legal checks here."; sets
+        checks.legalHolder = {id, state}; event '<name> took the legal checks (<step>)'. Otherwise: 409 invalid_state "This
+        case is closed."; 403 forbidden "Your role doesn’t work on “<step>”."; 409 taken "Someone else has taken this case
+        here."; 403 outside_approval_range. Sets stateAssignee = viewer, assignedOfficer ||= viewer; event '<name> took the
+        case (<step>)' (type assignment).
+      x-permission: ["worksOn(state) (or legal.verify for the legal checks)"]
+      properties:
+        action: { type: string, enum: [take] }
+        version: { $ref: '#/components/schemas/WorkflowCaseVersion' }
+    WorkflowActionNote:
+      type: object
+      required: [action, version, message]
+      description: 'Hold-free, allowed on a held-for-partner case, no stage-worker check. 400 invalid_input "Write the note." (< 3 chars). Event {type: note, message}. Never picks up a branch.'
+      x-permission: [applications.note]
+      properties:
+        action: { type: string, enum: [note] }
+        version: { $ref: '#/components/schemas/WorkflowCaseVersion' }
+        message: { type: string, minLength: 3, maxLength: 2000 }
+    WorkflowActionCheck:
+      type: object
+      required: [action, version, check]
+      description: |
+        Ticks or clears a checklist item (definition.checklist). Locked (409 invalid_state "The checklist is locked once a
+        recommendation is made.") when status is not submitted/in_review/info_requested AND the key is not listed by the
+        current state (requiredChecks or an action's options.checks). 400 invalid_input "Unknown check.". Stores
+        checks[<key>] = {done, note, by: <viewer NAME>, at}; event '<label>: done|reopened[ (<note>)]' (type check).
+      x-permission: [cases.work]
+      properties:
+        action: { type: string, enum: [check] }
+        version: { $ref: '#/components/schemas/WorkflowCaseVersion' }
+        check: { type: string, description: 'A checklist key (identity, documents, income, crb, ... per workflow).' }
+        done: { type: boolean, description: 'Boolean() coercion.' }
+        note: { type: string, maxLength: 500 }
+    WorkflowActionRequestInfo:
+      type: object
+      required: [action, version]
+      description: |
+        Asks the applicant for something. 409 invalid_state "Information can only be requested while a case is being
+        reviewed." (state.askApplicant false or already info_requested). `documents` are filtered to the product's
+        requestable slots. message required (>= 3) unless documents were named; default 'Please send a new copy of: <labels>.'.
+        400 invalid_input "Say what the applicant needs to send or explain.". Sets status info_requested, infoRequest
+        {message, documents [{slot, label}], requestedBy: <viewer name>, requestedAt}; event type info_request
+        (visibleToCustomer); customer email+SMS headline 'We need something from you', body 'Please send us the following so
+        we can continue with your application: <message>'.
+      x-permission: [cases.work]
+      properties:
+        action: { type: string, enum: [request_info] }
+        version: { $ref: '#/components/schemas/WorkflowCaseVersion' }
+        message: { type: string, maxLength: 2000 }
+        documents: { type: array, items: { type: string }, description: 'Slot keys to ask a new copy of.' }
+    WorkflowActionCancelRequest:
+      type: object
+      required: [action, version]
+      description: '409 invalid_state "Nothing is waiting on the applicant." unless status is info_requested. Status back to the state''s category, infoRequest null; event type info_request ''Request to the applicant withdrawn[: <reason>]'' (customerMessage ''We no longer need anything from you for now.'', visibleToCustomer).'
+      x-permission: [cases.work]
+      properties:
+        action: { type: string, enum: [cancel_request] }
+        version: { $ref: '#/components/schemas/WorkflowCaseVersion' }
+        reason: { type: string, maxLength: 500 }
+    WorkflowActionSaveTerms:
+      type: object
+      required: [action, version]
+      description: |
+        Only in a state with work = terms (409 invalid_state "The loan terms are set at the appraisal stage."). `terms`
+        absent or not an object -> the product's defaultTerms. checkTerms errors -> 400 invalid_terms "Check the loan terms."
+        with extra `errors` {amount?, tenure?, annualRate?, frequency?, calculation?, interestType?, effectiveDate?, charges?}.
+        Stores terms = {...terms, summary, savedBy, savedByName, savedAt}; event type note 'Loan terms saved: K<amount> over
+        <tenure> months, <rate>% a year (flat|reducing balance), <periods> instalments of K<instalment>'; audit detail
+        {amount, tenure}.
+      x-permission: [cases.work]
+      properties:
+        action: { type: string, enum: [save_terms] }
+        version: { $ref: '#/components/schemas/WorkflowCaseVersion' }
+        terms: { $ref: '#/components/schemas/WorkflowLoanTermsInput' }
+    WorkflowActionRecordAcceptance:
+      type: object
+      required: [action, version, code]
+      description: |
+        The customer accepts in person; staff enter the code emailed to the customer (purpose offer). Handler first:
+        403 forbidden "Your role can’t record acceptances."; 400 invalid_input "Enter the code the customer received by
+        email."; checkOtp failure -> status 400/429, code invalid_code, message with "The code entered" replaced by "The
+        customer’s code". With offers.requireSignature: 409 invalid_state "There is no offer waiting to be accepted.", 409
+        offer_expired "This offer has expired.", signature parse 400s, signing 503/410/409. Engine: same state/expiry checks,
+        400 signature_required "The customer needs to sign the offer first.". Not hold-free (the viewer must hold the case).
+        Enters state.offer.onAccept with acceptedAt; event 'Offer accepted and signed by <signer>, in person with <viewer>' |
+        'Offer accepted by the customer, recorded by <viewer>' (visibleToCustomer). Does NOT insert a consents row.
+        After commit: consume the OTP; notify followers (offer_accepted); stage documents; LMS hand-off.
+      x-permission: [offers.record]
+      properties:
+        action: { type: string, enum: [record_acceptance] }
+        version: { $ref: '#/components/schemas/WorkflowCaseVersion' }
+        code: { type: string, maxLength: 12 }
+        signature: { $ref: '#/components/schemas/WorkflowSignatureInput' }
+    WorkflowActionApproveOffer:
+      type: object
+      required: [action, version]
+      description: |
+        Staff approve the offer at an offer state that does NOT send the offer letter. 409 invalid_state "There is no offer
+        waiting here."; 409 offer_expired "This offer has expired."; 409 invalid_state "This stage sends the offer letter: the
+        customer accepts it (or record their acceptance)."; 409 documents_outstanding "These documents must be signed or
+        received first: <labels>.". INSERT consents {type: offer, method: staff_approved, noticeVersion 'offer:K<amt>x<ten>m:total
+        K<total>[:signed <labels>]', ip null}; enters onAccept with acceptedAt; event 'Offer approved by <viewer>[ (signed:
+        <labels>)]' (visibleToCustomer).
+      x-permission: [offers.record]
+      properties:
+        action: { type: string, enum: [approve_offer] }
+        version: { $ref: '#/components/schemas/WorkflowCaseVersion' }
+    WorkflowActionWithdraw:
+      type: object
+      required: [action, version, reason]
+      description: |
+        Staff record the customer's withdrawal. Visibility without `change`; hold required unless the viewer brought the case
+        in (sourcedBy). 409 invalid_state "This application can no longer be withdrawn." (status not in submitted, in_review,
+        info_requested, pending_approval, approved); 400 invalid_input "Note why the customer is withdrawing.". Enters
+        `withdrawn` with withdrawnAt, closedReason; event 'Withdrawn at the customer’s request: <why>' (customerMessage 'The
+        application was withdrawn at your request.'). No customer email.
+      x-permission: [offers.record]
+      properties:
+        action: { type: string, enum: [withdraw] }
+        version: { $ref: '#/components/schemas/WorkflowCaseVersion' }
+        reason: { type: string, minLength: 3, maxLength: 2000 }
+    WorkflowActionIssueOffer:
+      type: object
+      required: [action, version]
+      description: |
+        Pre-approved partner loan: issue the offer once the partner confirmed. Blockers (issueBlocker): 409 invalid_state
+        "Pre-screening hasn’t finished yet." / "Waiting for <partner> to confirm the applicant works there." / "This case isn’t
+        waiting for its offer." / "The workflow has no offer to send: approvals here don’t lead to an offer." / "The credit rules
+        recommend a decline: send it to full review." / "The credit report isn’t in yet: run the credit check first."; 403
+        four_eyes "A different person must issue the offer on a case you brought in.". Terms 400 invalid_amount/invalid_tenure;
+        400 invalid_amount "The pre-approved limit is K<cap>.". INSERT appraisals {kind: decision, verdict: approve, rationale
+        'Pre-approved under the <partner> MoU[ (<mou>)]; employment confirmed by <name>.'}; enters the offer state (offerExpiresAt
+        = now + offers.expiryDays); preApproval.stage = issued. No approval-band check.
+      x-permission: [offers.issue]
+      properties:
+        action: { type: string, enum: [issue_offer] }
+        version: { $ref: '#/components/schemas/WorkflowCaseVersion' }
+        amount: { type: number }
+        tenure: { type: integer }
+        conditions: { type: string, maxLength: 2000 }
+    WorkflowActionLeavePreApproval:
+      type: object
+      required: [action, version]
+      description: '409 invalid_state "This case isn’t on the pre-approval route." (preApproval.stage not prescreen|partner|issue); 400 invalid_input "Say why it needs the full review.". preApproval = {...preApproval, stage review, reason, movedBy, at}; event type status ''Taken off the pre-approval route for the usual review: <why>''. Note - a held case (prescreen/partner) refuses non-admins with 409 held_for_partner first.'
+      x-permission: [offers.issue]
+      properties:
+        action: { type: string, enum: [leave_pre_approval] }
+        version: { $ref: '#/components/schemas/WorkflowCaseVersion' }
+        rationale: { type: string, minLength: 3, maxLength: 2000 }
+        reason: { type: string, description: 'Alias of rationale.' }
+
+    WorkflowLoanTermsInput:
+      type: object
+      description: 'Loan terms as an appraiser sets them (src/config/loanTerms.js checkTerms). Other keys are dropped.'
+      properties:
+        amount: { type: number, description: "Rounded to 2 dp; within product minAmount..maxAmount." }
+        tenure: { type: integer, description: 'Whole months within product limits; quarterly needs a multiple of 3.' }
+        frequency: { type: string, enum: [monthly, fortnightly, weekly, quarterly] }
+        annualRate: { type: number, minimum: 0.1, maximum: 300 }
+        interestType: { type: string, enum: [fixed, variable] }
+        calculation: { type: string, enum: [flat, reducing] }
+        effectiveDate: { type: string, format: date, description: 'YYYY-MM-DD and a real date.' }
+        charges:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            properties:
+              name: { type: string, maxLength: 60, description: 'Control chars collapsed to spaces; empty names are dropped.' }
+              type: { type: string, enum: [fixed, percent] }
+              value: { type: number, minimum: 0 }
+    WorkflowSignatureInput:
+      type: object
+      description: 'parseSignature (api/_lib/signing.js:25).'
+      required: [name, image]
+      properties:
+        name: { type: string, minLength: 3, maxLength: 100, description: "< 3 chars after trim -> 400 signature_required 'Type your full name as your signature.'" }
+        method: { type: string, enum: [drawn, typed], description: 'Anything but ''typed'' is stored as drawn.' }
+        image: { type: string, description: "data:image/png;base64,<...> exactly; must decode to a PNG (magic bytes) of at most 300 KiB. Not matching -> 400 signature_required 'Sign in the box first.'; bad PNG/too big -> 400 invalid_signature." }
+
+    # -------------------------------------------------------------------------
+    # Case work request bodies
+    # -------------------------------------------------------------------------
+    CaseVerificationTarget:
+      type: object
+      properties:
+        target: { type: string, enum: [collateral, document], description: "Anything else -> 400 invalid_input 'Choose a collateral item or a document.'" }
+        id:
+          description: 'Collateral item index (integer, Number() coercion) for collateral; application_documents id (/^[0-9a-f-]{36}$/i) of THIS case for document.'
+          oneOf: [{ type: integer }, { type: string }]
+    CaseVerificationRequest:
+      allOf:
+        - $ref: '#/components/schemas/CaseVerificationTarget'
+        - type: object
+          required: [target, id, status]
+          properties:
+            status: { type: string, enum: [verified, issue, clear] }
+            note: { type: string, maxLength: 500, description: 'Required (>= 3 chars) for issue.' }
+    CaseVerificationCommentRequest:
+      allOf:
+        - $ref: '#/components/schemas/CaseVerificationTarget'
+        - type: object
+          required: [target, id, text]
+          properties:
+            text: { type: string, minLength: 2, maxLength: 1000 }
+    CaseValuationRequest:
+      type: object
+      required: [marketValue, valuedOn]
+      properties:
+        valuer: { type: string, maxLength: 120, description: 'Required (>= 2 chars) outside an underwriting state.' }
+        valuedOn: { type: string, description: 'Any date string new Date() parses; not in the future. Stored YYYY-MM-DD.' }
+        marketValue: { description: "Kwacha; digits and '.' kept, must be > 0.", oneOf: [{ type: number }, { type: string }] }
+        forcedSaleValue: { description: 'Optional; <= marketValue.', oneOf: [{ type: number }, { type: string }], nullable: true }
+        inspectedOn: { type: string, nullable: true }
+        notes: { type: string, maxLength: 1000 }
+        asset:
+          type: object
+          properties:
+            type: { type: string, maxLength: 120, description: 'Default previous asset.type, else the item''s catalog label.' }
+            assetId: { type: string, maxLength: 120 }
+            owner: { type: string, maxLength: 160 }
+            description: { type: string, maxLength: 500, description: 'Default the item''s own description; required (>= 3) in underwriting.' }
+            location: { type: string, maxLength: 200 }
+        valuationAmount: { oneOf: [{ type: number }, { type: string }], nullable: true }
+        method: { type: string, enum: [market, income, cost, other], nullable: true }
+        valuerCompany: { type: string, maxLength: 120 }
+        valuerLicence: { type: string, maxLength: 60 }
+        valuerContact: { type: string, maxLength: 120 }
+        remark: { type: string, maxLength: 1000 }
+    CaseConditionRequest:
+      type: object
+      properties:
+        met: { type: boolean, default: true, description: 'Only the literal false reopens.' }
+        note: { type: string, maxLength: 500 }
+    CaseLegalRequest:
+      type: object
+      properties:
+        title:
+          type: object
+          properties:
+            number: { type: string, maxLength: 120 }
+            owner: { type: string, maxLength: 160 }
+            details: { type: string, maxLength: 1000 }
+        verifiedBy:
+          type: object
+          properties:
+            name: { type: string, maxLength: 120 }
+            firm: { type: string, maxLength: 160 }
+            role: { type: string, enum: [advocate, conveyancer, legal_officer, other], nullable: true }
+            licence: { type: string, maxLength: 60 }
+        checks:
+          type: object
+          description: 'Keys title_authenticity, ownership, encumbrance, litigation, regulatory, search_report. done is true only for the literal true.'
+          additionalProperties:
+            type: object
+            properties:
+              done: { type: boolean }
+              note: { type: string, maxLength: 500 }
+        documents:
+          type: object
+          description: 'Rename or add slots. Keys must match LEGAL_SLOT_PATTERN (else 400). File links are never changed here.'
+          additionalProperties:
+            type: object
+            properties:
+              label: { type: string, maxLength: 120 }
+        remark: { type: string, maxLength: 1000 }
+    CaseFiguresRequest:
+      type: object
+      description: 'Only the keys allowed for the case''s loanType count. null or "" clears a figure.'
+      properties:
+        netPay: { oneOf: [{ type: number }, { type: string }], nullable: true, description: 'personal only.' }
+        averageMonthlyCredits: { oneOf: [{ type: number }, { type: string }], nullable: true }
+        annualTurnover: { oneOf: [{ type: number }, { type: string }], nullable: true, description: 'business only.' }
+        orderValue: { oneOf: [{ type: number }, { type: string }], nullable: true, description: 'business only.' }
+        note: { type: string, maxLength: 300 }
+    CaseVisitRequest:
+      type: object
+      required: [latitude, longitude]
+      properties:
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+        accuracy: { type: number, description: 'Metres; rounded.' }
+        note: { type: string, maxLength: 500 }
+    CaseFileUpload:
+      type: object
+      required: [file]
+      description: 'multipart/form-data with exactly one file field named `file` (max 4.5 MiB; type detected from bytes - PDF, JPEG, PNG, WEBP or HEIC).'
+      properties:
+        file: { type: string, format: binary }
+    CaseStaffDocumentUpload:
+      type: object
+      required: [file]
+      properties:
+        file: { type: string, format: binary }
+        slot: { type: string, maxLength: 60, description: 'A requestable slot of the case''s product (customer - only one the open request names).' }
+        label: { type: string, maxLength: 120, description: 'Used when no known slot; default the file name.' }
+    CaseLegalDocumentUpload:
+      type: object
+      required: [file]
+      properties:
+        file: { type: string, format: binary }
+        label: { type: string, maxLength: 120, description: 'Name of a new other_<n> slot (default ''Other document''). Ignored for an existing slot.' }
+    CaseRespondRequest:
+      type: object
+      properties:
+        message: { type: string, maxLength: 2000 }
+    CaseAcceptOfferRequest:
+      type: object
+      description: 'Only read when offers.requireSignature is on.'
+      properties:
+        agreed: { type: boolean, description: 'Must be the literal true.' }
+        signature: { $ref: '#/components/schemas/WorkflowSignatureInput' }
+    CaseWithdrawRequest:
+      type: object
+      properties:
+        reason: { type: string, maxLength: 500 }
+    StageDocumentSignRequest:
+      type: object
+      required: [agreed, signature]
+      properties:
+        agreed: { type: boolean, enum: [true] }
+        signature: { $ref: '#/components/schemas/WorkflowSignatureInput' }
+    StageDocumentReceivedRequest:
+      type: object
+      properties:
+        note: { type: string, maxLength: 300 }
+
+    # -------------------------------------------------------------------------
+    # Small responses
+    # -------------------------------------------------------------------------
+    CaseCustomerDocumentResponse:
+      type: object
+      required: [document]
+      properties:
+        document:
+          type: object
+          required: [id, slot, label, filename, check]
+          properties:
+            id: { type: string, format: uuid }
+            slot: { type: string }
+            label: { type: string }
+            filename: { type: string }
+            check:
+              type: object
+              description: "{checked: false} when no AI check ran; otherwise only what the applicant can act on (never authenticity concerns)."
+              required: [checked]
+              properties:
+                checked: { type: boolean }
+                matchesExpectedType: { type: boolean, nullable: true }
+                detectedType: { type: string, nullable: true }
+                issues: { type: array, items: { type: string } }
+    CaseFactsResponse:
+      type: object
+      required: [facts]
+      properties:
+        facts: { $ref: '#/components/schemas/CaseFacts' }
+    CaseFacts:
+      type: object
+      description: 'computeFacts (api/_lib/prescreen/facts.js:77). snake_case keys; numbers, booleans or null. Personal-only and business-only keys are present only for that loanType.'
+      additionalProperties: { nullable: true }
+      properties:
+        amount: { type: number }
+        tenure: { type: integer }
+        monthly_instalment: { type: number }
+        applicant_age: { type: integer, nullable: true }
+        average_monthly_credits: { type: number, nullable: true }
+        instalment_to_credits: { type: number, nullable: true }
+        age_at_maturity: { type: number, nullable: true }
+        net_monthly_pay: { type: number, nullable: true }
+        debt_to_income: { type: number, nullable: true }
+        business_age_months: { type: integer, nullable: true }
+        annual_turnover: { type: number, nullable: true }
+        loan_to_turnover: { type: number, nullable: true }
+        order_value: { type: number, nullable: true }
+        loan_to_order: { type: number, nullable: true }
+        directors_count: { type: integer, nullable: true }
+        stated_income: { type: number, nullable: true }
+        income_vs_stated: { type: number, nullable: true }
+        collateral_value: { type: number, nullable: true }
+        collateral_cover: { type: number, nullable: true }
+        collateral_lending_value: { type: number, nullable: true }
+        collateral_unvalued: { type: integer, nullable: true }
+        collateral_lending_cover: { type: number, nullable: true }
+        documents_wrong_type: { type: integer }
+        documents_illegible: { type: integer }
+        documents_outdated: { type: integer }
+        documents_unchecked: { type: integer }
+        identity_mismatches: { type: integer }
+        authenticity_concerns: { type: integer }
+        location_provided: { type: boolean }
+        location_distance_km: { type: number, nullable: true }
+        address_found: { type: boolean, nullable: true }
+        crb_score: { type: integer, nullable: true }
+        kyc_confirmed_on_record: { type: boolean, nullable: true }
+        id_contact_mismatch: { type: boolean, nullable: true }
+    WorkflowOfficersResponse:
+      type: object
+      required: [officers]
+      properties:
+        officers:
+          type: array
+          items:
+            type: object
+            required: [id, name, role, approvalMin, approvalMax]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              role: { type: string }
+              approvalMin: { type: integer }
+              approvalMax: { type: integer, nullable: true }
+    WorkflowAssigneesResponse:
+      type: object
+      required: [stage, people]
+      properties:
+        stage: { type: string, description: 'state.stageLabel || state.label.' }
+        people:
+          type: array
+          items:
+            type: object
+            required: [id, name, role, roleLabel, openCases]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              role: { type: string }
+              roleLabel: { type: string }
+              openCases: { type: integer }
+
+    # -------------------------------------------------------------------------
+    # The case (loadCase, api/_handlers/applications.js:580). Returned by every staff case endpoint here.
+    # -------------------------------------------------------------------------
+    CaseDetail:
+      type: object
+      description: 'Everything the case page shows, as `viewer` may see it. Identical to GET /api/v1/applications/{id}.'
+      required: [application, documents, events, prescreen, appraisals, consents, locations, crbReports, lmsConfigured, aiInsights, offersRequireAcceptance, stages, offersRequireSignature, signatures, stageDocuments, earlyOffer, workflow, crbProvider, product, collateralCatalog]
+      properties:
+        application: { $ref: '#/components/schemas/CaseApplication' }
+        documents: { type: array, items: { $ref: '#/components/schemas/CaseDocument' }, description: 'Ordered by createdAt ascending.' }
+        events: { type: array, items: { $ref: '#/components/schemas/CaseEvent' }, description: 'Ordered by id DESCENDING (newest first).' }
+        prescreen: { allOf: [{ $ref: '#/components/schemas/CasePrescreen' }], nullable: true }
+        appraisals: { type: array, items: { $ref: '#/components/schemas/CaseAppraisal' }, description: 'createdAt descending.' }
+        consents: { type: array, items: { $ref: '#/components/schemas/CaseConsent' } }
+        locations: { type: array, items: { $ref: '#/components/schemas/CaseLocation' }, description: 'capturedAt ascending.' }
+        crbReports: { type: array, items: { $ref: '#/components/schemas/CaseCrbReport' }, description: 'createdAt descending; see CaseCrbReport for the viewer-dependent shape.' }
+        lmsConfigured: { type: boolean }
+        aiInsights: { type: boolean }
+        offersRequireAcceptance: { type: boolean }
+        stages: { type: object, additionalProperties: true, description: 'The `stages` setting as stored/merged with defaults.' }
+        offersRequireSignature: { type: boolean }
+        signatures: { type: array, items: { $ref: '#/components/schemas/CaseSignature' } }
+        stageDocuments: { type: array, items: { $ref: '#/components/schemas/StageDocument' } }
+        earlyOffer:
+          type: object
+          nullable: true
+          properties:
+            label: { type: string }
+            matches: { type: boolean }
+            reason: { type: string, nullable: true }
+        workflow: { allOf: [{ $ref: '#/components/schemas/WorkflowView' }], nullable: true }
+        crbProvider: { type: string, nullable: true }
+        product: { type: object, additionalProperties: true, description: 'The loan product the case was made under (getApplicationProduct).' }
+        collateralCatalog: { type: object, additionalProperties: true, description: "{types: [...], items: [...]} (Settings -> Collateral)." }
+    CaseApplication:
+      type: object
+      description: 'The applications row minus submissionKey, plus joined names. camelCase of api/_lib/db/schema.js:181-288.'
+      properties:
+        id: { type: string, format: uuid }
+        reference: { type: string, example: LOS-2026-000123 }
+        loanType: { type: string, enum: [personal, business] }
+        productId: { type: string, nullable: true }
+        status: { type: string, enum: [submitted, in_review, info_requested, pending_approval, approved, accepted, declined, withdrawn, expired, disbursed] }
+        version: { type: integer }
+        customerId: { type: string, format: uuid, nullable: true }
+        applicantEmail: { type: string }
+        applicantName: { type: string }
+        applicantPhone: { type: string, nullable: true }
+        companyName: { type: string, nullable: true }
+        amount: { type: number, description: 'numeric(14,2) mode number -> JSON number.' }
+        tenure: { type: integer }
+        totalRepayable: { type: number }
+        monthlyInstalment: { type: number }
+        data: { type: object, additionalProperties: true }
+        channel: { type: string }
+        sourcedBy: { type: string, format: uuid, nullable: true }
+        assignedRm: { type: string, format: uuid, nullable: true }
+        assignedOfficer: { type: string, format: uuid, nullable: true }
+        referralCode: { type: string, nullable: true }
+        infoRequest:
+          type: object
+          nullable: true
+          properties:
+            message: { type: string }
+            documents: { type: array, items: { type: object, properties: { slot: { type: string }, label: { type: string } } } }
+            requestedBy: { type: string, description: 'The staff member''s NAME.' }
+            requestedAt: { type: string, format: date-time }
+        checks: { $ref: '#/components/schemas/CaseChecks' }
+        stageProgress:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              done: { type: boolean }
+              note: { type: string, nullable: true }
+              by: { type: string, format: uuid }
+              byName: { type: string }
+              at: { type: string, format: date-time }
+        verifications: { $ref: '#/components/schemas/CaseVerifications' }
+        valuations:
+          type: object
+          description: 'Keyed by collateral index as a string ("0", "1", ...).'
+          additionalProperties: { $ref: '#/components/schemas/CaseValuation' }
+        preApproval: { type: object, nullable: true, additionalProperties: true, description: "{partnerId, partnerName, mouReference, stage: prescreen|partner|issue|issued|review, staffMatch, partnerDecision, issued, reason, movedBy, at}" }
+        terms: { type: object, nullable: true, additionalProperties: true, description: "WorkflowLoanTermsInput fields + summary {periods, instalment, totalInterest, totalCharges, totalRepayable, netDisbursed, firstDue, lastDue}, savedBy, savedByName, savedAt, paidOutOn?" }
+        contactVerification: { type: object, nullable: true, additionalProperties: true }
+        identityFlags: { type: array, nullable: true, items: { type: object, additionalProperties: true }, description: 'identityFlags.js: a list of earlier applications whose ID or contact details do not match ([] when none).' }
+        kyc: { type: object, nullable: true, additionalProperties: true }
+        state: { type: string, nullable: true }
+        workflowVersion: { type: integer, nullable: true }
+        stateAssignee: { type: string, format: uuid, nullable: true }
+        stateEnteredAt: { type: string, format: date-time, nullable: true }
+        approvedAmount: { type: number, nullable: true }
+        approvedTenure: { type: integer, nullable: true }
+        lmsSyncStatus: { type: string, enum: [not_configured, waiting, pending, sending, synced, failed, uncertain] }
+        lmsReference: { type: string, nullable: true }
+        lmsError: { type: string, nullable: true }
+        lmsAttempts: { type: integer }
+        lmsSyncedAt: { type: string, format: date-time, nullable: true }
+        submittedAt: { type: string, format: date-time }
+        decidedAt: { type: string, format: date-time, nullable: true }
+        offerExpiresAt: { type: string, format: date-time, nullable: true }
+        acceptedAt: { type: string, format: date-time, nullable: true }
+        withdrawnAt: { type: string, format: date-time, nullable: true }
+        closedReason: { type: string, nullable: true }
+        branchId: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        sourcedByName: { type: string, nullable: true }
+        sourcedByRole: { type: string, nullable: true }
+        assignedOfficerName: { type: string, nullable: true }
+        assignedRmName: { type: string, nullable: true }
+        branchName: { type: string, description: "Branch name; 'No branch' when branchId is null; the raw id when the branch is unknown." }
+    CaseChecks:
+      type: object
+      description: 'applications.checks. Checklist keys map to {done, note, by (staff NAME), at}; plus the keys below.'
+      additionalProperties: true
+      properties:
+        conditions:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, example: c1 }
+              text: { type: string, maxLength: 300 }
+              met: { type: boolean }
+              note: { type: string, nullable: true }
+              by: { type: string, format: uuid, nullable: true }
+              byName: { type: string, nullable: true }
+              at: { type: string, format: date-time, nullable: true }
+        figures:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              value: { type: number }
+              by: { type: string, format: uuid }
+              byName: { type: string }
+              at: { type: string, format: date-time }
+              note: { type: string, nullable: true }
+        legalHolder:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            state: { type: string }
+        lmsWaitsForConditions: { type: boolean }
+    CaseVerificationCheck:
+      type: object
+      properties:
+        status: { type: string, enum: [verified, issue] }
+        note: { type: string, nullable: true }
+        by: { type: string, format: uuid }
+        byName: { type: string }
+        at: { type: string, format: date-time }
+    CaseVerifications:
+      type: object
+      properties:
+        documents: { type: object, additionalProperties: { $ref: '#/components/schemas/CaseVerificationCheck' } }
+        collateral: { type: object, additionalProperties: { $ref: '#/components/schemas/CaseVerificationCheck' } }
+        legal: { type: object, additionalProperties: { $ref: '#/components/schemas/CaseLegalRecord' } }
+        comments:
+          type: object
+          description: "Threads keyed 'collateral:<index>' or 'document:<documentId>', oldest first."
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              properties:
+                id: { type: string, format: uuid }
+                text: { type: string }
+                by: { type: string, format: uuid }
+                byName: { type: string }
+                at: { type: string, format: date-time }
+    CaseLegalRecord:
+      type: object
+      properties:
+        title: { type: object, properties: { number: { type: string, nullable: true }, owner: { type: string, nullable: true }, details: { type: string, nullable: true } } }
+        verifiedBy: { type: object, properties: { name: { type: string, nullable: true }, firm: { type: string, nullable: true }, role: { type: string, nullable: true }, licence: { type: string, nullable: true } } }
+        checks: { type: object, additionalProperties: { type: object, properties: { done: { type: boolean }, note: { type: string, nullable: true } } } }
+        documents: { type: object, additionalProperties: { type: object, properties: { label: { type: string }, required: { type: boolean }, documentId: { type: string, format: uuid, nullable: true } } } }
+        remark: { type: string, nullable: true }
+        by: { type: string, format: uuid }
+        byName: { type: string }
+        at: { type: string, format: date-time }
+    CaseValuation:
+      type: object
+      properties:
+        asset: { type: object, properties: { type: { type: string }, assetId: { type: string, nullable: true }, owner: { type: string, nullable: true }, description: { type: string }, location: { type: string, nullable: true } } }
+        valuationAmount: { type: number, nullable: true }
+        method: { type: string, nullable: true }
+        valuerCompany: { type: string, nullable: true }
+        valuerLicence: { type: string, nullable: true }
+        valuerContact: { type: string, nullable: true }
+        remark: { type: string, nullable: true }
+        valuer: { type: string, nullable: true }
+        valuedOn: { type: string, format: date }
+        marketValue: { type: number }
+        forcedSaleValue: { type: number, nullable: true }
+        inspectedOn: { type: string, format: date, nullable: true }
+        notes: { type: string, nullable: true }
+        reportId: { type: string, format: uuid, nullable: true }
+        by: { type: string, format: uuid }
+        byName: { type: string }
+        at: { type: string, format: date-time }
+    CaseDocument:
+      type: object
+      description: 'application_documents row WITHOUT url, pathname, lmsFileUrl; plus inLms and supersededBy.'
+      properties:
+        id: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        slot: { type: string }
+        docType: { type: string }
+        label: { type: string }
+        filename: { type: string }
+        contentType: { type: string, nullable: true }
+        size: { type: integer, nullable: true }
+        source: { type: string, enum: [applicant, staff, info_response, system, signed_copy] }
+        aiAnalysis: { type: object, nullable: true, additionalProperties: true }
+        meta: { type: object, additionalProperties: true }
+        uploadedBy: { type: string, format: uuid, nullable: true }
+        createdAt: { type: string, format: date-time }
+        inLms: { type: boolean }
+        supersededBy: { type: string, format: uuid, nullable: true }
+    CaseEvent:
+      type: object
+      description: 'application_events row.'
+      properties:
+        id: { type: integer, description: 'bigserial (mode number).' }
+        applicationId: { type: string, format: uuid }
+        at: { type: string, format: date-time }
+        actorId: { type: string, format: uuid, nullable: true }
+        actorLabel: { type: string, description: "The actor's name, or 'System'." }
+        type: { type: string, description: "status, decision, recommendation, stage, note, check, assignment, info_request, info_response, document, verification, valuation, condition, lms, crb, prescreen, visit, branch, ..." }
+        fromStatus: { type: string, nullable: true }
+        toStatus: { type: string, nullable: true }
+        message: { type: string, nullable: true }
+        detail: { type: object, additionalProperties: true }
+        visibleToCustomer: { type: boolean }
+    CasePrescreen:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        rulesetVersion: { type: integer }
+        facts: { type: object, additionalProperties: true, description: 'CaseFacts plus `_notes` {reasons, sources, location}.' }
+        ruleResults: { type: array, items: { type: object, additionalProperties: true } }
+        outcome: { type: string, enum: [pass, refer, decline] }
+        aiReview: { type: object, nullable: true, additionalProperties: true }
+        aiError: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CaseAppraisal:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        kind: { type: string, enum: [recommendation, decision] }
+        verdict: { type: string, enum: [approve, decline, return] }
+        amount: { type: number, nullable: true }
+        tenure: { type: integer, nullable: true }
+        conditions: { type: string, nullable: true }
+        rationale: { type: string }
+        officerId: { type: string, format: uuid, nullable: true }
+        officerName: { type: string }
+        createdAt: { type: string, format: date-time }
+    CaseConsent:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        type: { type: string, description: "data_processing, draft_contact, location, crb, crb_notice, offer, ..." }
+        granted: { type: boolean }
+        noticeVersion: { type: string }
+        method: { type: string, description: "applicant_checkbox, customer_code, agent_confirmed, signature_and_code, staff_approved, early_offer_signed" }
+        capturedBy: { type: string, format: uuid, nullable: true }
+        ip: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    CaseLocation:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        source: { type: string, enum: [applicant, field_visit] }
+        latitude: { type: number }
+        longitude: { type: number }
+        accuracyMeters: { type: integer, nullable: true }
+        note: { type: string, nullable: true }
+        capturedBy: { type: string, format: uuid, nullable: true }
+        capturedByName: { type: string, nullable: true }
+        capturedAt: { type: string, format: date-time }
+    CaseCrbReport:
+      type: object
+      description: |
+        crb_reports row. Viewer WITH cases.work: the newest row whole; older rows with report.reportData removed.
+        Viewer WITHOUT cases.work: report = {band, summary, sample, found, grade, testIdentity: {nrc}|undefined, restricted: true}.
+      properties:
+        id: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        provider: { type: string }
+        score: { type: integer, nullable: true }
+        report: { type: object, additionalProperties: true }
+        requestedBy: { type: string, format: uuid, nullable: true }
+        createdAt: { type: string, format: date-time }
+    CaseSignature:
+      type: object
+      description: 'signatures row with `seal` replaced by `sealValid` (true / false / null when never sealed or no key).'
+      properties:
+        id: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        signerName: { type: string }
+        signerEmail: { type: string }
+        method: { type: string, enum: [drawn, typed] }
+        image: { type: string, description: 'PNG data URL.' }
+        codeVerified: { type: boolean }
+        capturedBy: { type: string, format: uuid, nullable: true }
+        ip: { type: string, nullable: true }
+        userAgent: { type: string, nullable: true }
+        documents:
+          type: array
+          items:
+            type: object
+            properties:
+              kind: { type: string }
+              label: { type: string }
+              documentId: { type: string, format: uuid }
+              sha256: { type: string, description: 'Hex SHA-256 of the issued PDF.' }
+              signedDocumentId: { type: string, format: uuid }
+              signedSha256: { type: string }
+              templateVersion: { type: integer, nullable: true }
+        signedAt: { type: string, format: date-time }
+        sealValid: { type: boolean, nullable: true }
+    StageDocument:
+      type: object
+      description: 'One issued document and where it stands (api/_lib/stageDocuments.js:58 describe).'
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string }
+        label: { type: string }
+        filename: { type: string }
+        stage: { type: string, nullable: true }
+        stageLabel: { type: string, nullable: true }
+        required: { type: boolean }
+        offer: { type: boolean, description: 'An offer document (signed by accepting the offer).' }
+        requiresSignature: { type: boolean }
+        status: { type: string, enum: [ready, sent, viewed, uploaded, signed, received], description: "received > signed > uploaded > viewed > sent > ready (first that applies)." }
+        done: { type: boolean, description: 'status is received or signed.' }
+        terms: { type: object, nullable: true, properties: { amount: { type: number }, tenure: { type: integer }, total: { type: number } } }
+        createdAt: { type: string, format: date-time }
+        sentAt: { type: string, format: date-time, nullable: true }
+        viewedAt: { type: string, format: date-time, nullable: true }
+        signedDocumentId: { type: string, format: uuid, nullable: true }
+        signedAt: { type: string, format: date-time, nullable: true }
+        uploadedDocumentId: { type: string, format: uuid, nullable: true }
+        uploadedAt: { type: string, format: date-time, nullable: true }
+        receivedAt: { type: string, format: date-time, nullable: true }
+        receivedByName: { type: string, nullable: true }
+        receivedNote: { type: string, nullable: true }
+    WorkflowView:
+      type: object
+      description: 'The case''s place in its workflow for this viewer (workflowView, api/_lib/workflow.js:1132).'
+      properties:
+        version: { type: integer }
+        legacy: { type: boolean }
+        preApproval: { type: object, nullable: true, additionalProperties: true, description: "applications.preApproval plus issueBlocked (string|null: 'Your role can’t issue offers.' or an issueBlocker message) and maxAmount (number|null)." }
+        checklist: { type: array, items: { type: object, properties: { key: { type: string }, label: { type: string }, hint: { type: string }, requiredToApprove: { type: boolean } } } }
+        state:
+          type: object
+          properties:
+            id: { type: string }
+            label: { type: string }
+            stepName: { type: string }
+            description: { type: string }
+            type: { type: string, enum: [work, offer, final] }
+            roles: { type: array, items: { type: string } }
+            askApplicant: { type: boolean }
+            trackProgress: { type: boolean }
+            requiredChecks: { type: array, items: { type: string } }
+            checks: { type: array, items: { type: string } }
+            onAcceptLabel: { type: string, nullable: true }
+            documentsOutstanding: { type: array, items: { type: string } }
+            legalReview: { type: object, nullable: true, properties: { required: { type: boolean } } }
+            approvalHold: { type: string, nullable: true }
+            valuationHold: { type: string, nullable: true }
+            appraisal: { type: boolean }
+            work: { type: string, nullable: true, enum: [terms, underwriting, null] }
+            termsHold: { type: string, nullable: true }
+            underwriting: { type: object, nullable: true, additionalProperties: true, description: "{valuation[], legal[], documents[], complete, hold}" }
+            underwritingRequires: { type: object, properties: { requireValuation: { type: boolean }, requireLegalReview: { type: boolean } } }
+        workStages: { type: object, additionalProperties: { type: string, enum: [current, ahead, passed] } }
+        phase: { type: string, nullable: true, enum: [review, decided, accepted, null] }
+        offer: { type: object, nullable: true, properties: { offerLetter: { type: boolean }, expired: { type: boolean }, outstanding: { type: array, items: { type: string } }, canApprove: { type: boolean } } }
+        worksHere: { type: boolean }
+        readOnly: { type: boolean }
+        steps:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              label: { type: string }
+              description: { type: string }
+              phase: { type: string }
+              roles: { type: array, items: { type: string } }
+              checks: { type: array, items: { type: string } }
+              current: { type: boolean }
+              progress: { type: object, nullable: true, additionalProperties: true }
+              reopenable: { type: boolean }
+              moveActionId: { type: string, nullable: true }
+        actions:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              label: { type: string }
+              kind: { type: string, enum: [move, return, recommend, approve, reject, pay_out] }
+              tone: { type: string, enum: [forward, neutral, danger] }
+              to: { type: string }
+              toLabel: { type: string }
+              singleStep: { type: boolean }
+              claim: { type: boolean }
+              fourEyes: { type: boolean }
+              requireNote: { type: boolean }
+              checks: { type: array, items: { type: string } }
+              blocked: { type: string, nullable: true, description: "Why the viewer can't take it now (blockedReason), e.g. 'Waiting on the applicant.'" }
+              roleBlocked: { type: boolean }
+
+    # -------------------------------------------------------------------------
+    # Rules
+    # -------------------------------------------------------------------------
+    RulesPolicyRule:
+      type: object
+      properties:
+        id: { type: string, maxLength: 40 }
+        fact: { type: string, description: 'A key of FACTS allowed for the policy''s product.' }
+        operator: { type: string, enum: [gt, gte, lt, lte, eq, neq, missing] }
+        value: { nullable: true, description: "number, or boolean for boolean facts; null for missing", oneOf: [{ type: number }, { type: boolean }] }
+        outcome: { type: string, enum: [decline, refer, warn, not_eligible] }
+        message: { type: string, maxLength: 300 }
+        products: { type: array, items: { type: string }, description: 'not_eligible only (product ids, 1..50).' }
+        enabled: { type: boolean }
+    RulesPolicy:
+      type: object
+      properties:
+        id: { type: string, maxLength: 40 }
+        name: { type: string, maxLength: 100 }
+        product: { type: string, enum: [personal, business, both] }
+        enabled: { type: boolean }
+        rules: { type: array, items: { $ref: '#/components/schemas/RulesPolicyRule' } }
+    RulesEligibilityRule:
+      type: object
+      properties:
+        id: { type: string, maxLength: 40 }
+        fact: { type: string, enum: [net_monthly_pay, average_monthly_credits, annual_turnover, applicant_age, business_age_months, directors_count, identity_mismatches, documents_wrong_type, documents_outdated, documents_illegible] }
+        operator: { type: string, enum: [gte, gt, lte, lt, eq, neq] }
+        value: { type: number }
+        message: { type: string, maxLength: 300 }
+        products: { type: array, items: { type: string } }
+        loanTypes: { type: array, items: { type: string } }
+        enabled: { type: boolean }
+    RulesFact:
+      type: object
+      properties:
+        label: { type: string }
+        unit: { type: string, enum: [kwacha, months, ratio, years, count, boolean, km, score] }
+        loanTypes: { type: array, items: { type: string, enum: [personal, business] } }
+        yes: { type: string }
+        no: { type: string }
+    RulesHistoryEntry:
+      type: object
+      properties:
+        version: { type: integer, nullable: true }
+        status: { type: string, enum: [published, archived] }
+        note: { type: string, nullable: true }
+        publishedAt: { type: string, format: date-time, nullable: true }
+        publishedBy: { type: string, format: uuid, nullable: true }
+        policyCount: { type: integer }
+        ruleCount: { type: integer }
+        eligibilityCount: { type: integer }
+    RulesGetResponse:
+      type: object
+      required: [published, draft, history, facts, eligibilityFacts, products, loanTypes]
+      properties:
+        published:
+          type: object
+          properties:
+            version: { type: integer }
+            policies: { type: array, items: { $ref: '#/components/schemas/RulesPolicy' } }
+            eligibility: { type: array, items: { $ref: '#/components/schemas/RulesEligibilityRule' } }
+            publishedAt: { type: string, format: date-time, nullable: true }
+            note: { type: string, nullable: true }
+        draft:
+          type: object
+          nullable: true
+          properties:
+            policies: { type: array, items: { $ref: '#/components/schemas/RulesPolicy' } }
+            eligibility: { type: array, items: { $ref: '#/components/schemas/RulesEligibilityRule' } }
+            note: { type: string, nullable: true }
+        history: { type: array, items: { $ref: '#/components/schemas/RulesHistoryEntry' }, maxItems: 30 }
+        facts: { type: object, additionalProperties: { $ref: '#/components/schemas/RulesFact' }, description: 'FACTS (src/config/creditRules.js:13), insertion order preserved.' }
+        eligibilityFacts: { type: object, additionalProperties: { $ref: '#/components/schemas/RulesFact' } }
+        products:
+          type: array
+          description: 'Live (not deleted) products.'
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              loanType: { type: string }
+              form: { type: string, enum: [personal, business] }
+              enabled: { type: boolean }
+        loanTypes:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              label: { type: string }
+              description: { type: string }
+              form: { type: string }
+              subcategories: { type: array, items: { type: object, additionalProperties: true } }
+    RulesVersionsResponse:
+      type: object
+      required: [versions]
+      properties:
+        versions:
+          type: array
+          maxItems: 30
+          items:
+            type: object
+            properties:
+              version: { type: integer, nullable: true }
+              status: { type: string, enum: [published, archived] }
+              note: { type: string, nullable: true }
+              publishedAt: { type: string, format: date-time, nullable: true }
+              policies: { type: array, items: { $ref: '#/components/schemas/RulesPolicy' } }
+              eligibility: { type: array, items: { $ref: '#/components/schemas/RulesEligibilityRule' } }
+    RulesRestoreRequest:
+      type: object
+      required: [version]
+      properties:
+        version: { type: integer }
+    RulesDraftRequest:
+      type: object
+      required: [policies]
+      properties:
+        policies: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/RulesPolicy' } }
+        eligibility: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/RulesEligibilityRule' }, description: 'Omit to keep the current ones.' }
+        note: { type: string, maxLength: 300 }
+    RulesDraftResponse:
+      type: object
+      required: [draft]
+      properties:
+        draft:
+          type: object
+          properties:
+            policies: { type: array, items: { $ref: '#/components/schemas/RulesPolicy' } }
+            eligibility: { type: array, items: { $ref: '#/components/schemas/RulesEligibilityRule' } }
+            note: { type: string, nullable: true }
+    RulesSimulateRequest:
+      type: object
+      required: [policies]
+      properties:
+        policies: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/RulesPolicy' } }
+    RulesOutcomeTally:
+      type: object
+      properties:
+        pass: { type: integer }
+        refer: { type: integer }
+        decline: { type: integer }
+    RulesSimulateResponse:
+      type: object
+      required: [sample, current, proposed, changed, changedCount, firing]
+      properties:
+        sample: { type: integer, maximum: 300 }
+        current: { $ref: '#/components/schemas/RulesOutcomeTally' }
+        proposed: { $ref: '#/components/schemas/RulesOutcomeTally' }
+        changed:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              reference: { type: string }
+              applicantName: { type: string }
+              from: { type: string, enum: [pass, refer, decline] }
+              to: { type: string, enum: [pass, refer, decline] }
+        changedCount: { type: integer }
+        firing: { type: object, additionalProperties: { type: integer }, description: 'Rule id -> number of sampled applications it fired on.' }
+    RulesPublishRequest:
+      type: object
+      properties:
+        note: { type: string, maxLength: 300 }
+    RulesRulesetRow:
+      type: object
+      description: 'rulesets row, whole (api/_lib/db/schema.js:414).'
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, nullable: true }
+        status: { type: string, enum: [draft, published, archived] }
+        rules: { type: object, additionalProperties: true, description: "{policies: RulesPolicy[], eligibility: RulesEligibilityRule[]} (legacy rows: a flat rule array)." }
+        note: { type: string, nullable: true }
+        createdBy: { type: string, format: uuid, nullable: true }
+        publishedBy: { type: string, format: uuid, nullable: true }
+        publishedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    RulesPublishResponse:
+      type: object
+      required: [published]
+      properties:
+        published: { $ref: '#/components/schemas/RulesRulesetRow' }

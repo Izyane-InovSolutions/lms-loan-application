@@ -1,0 +1,161 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/drafts/<id:1>/remind"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "ok": true,
+      "remindedAt": "<timestamp>"
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/drafts/<id:1>/remind"
+    },
+    "status": 429,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "recently_reminded",
+      "message": "A reminder already went out in the last 24 hours."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/drafts/<id:1>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "data": {
+        "collateral": {
+          "items": []
+        },
+        "documents": {
+          "bankStatements": {
+            "__draftFile__": "personal.documents.bankStatements"
+          },
+          "collateral": [],
+          "custom": {},
+          "nrcCopy": {
+            "__draftFile__": "personal.documents.nrcCopy"
+          },
+          "passportPhoto": {
+            "__draftFile__": "personal.documents.passportPhoto"
+          },
+          "payslips": {
+            "__draftFile__": "personal.documents.payslips"
+          },
+          "tpin": {
+            "__draftFile__": "personal.documents.tpin"
+          }
+        },
+        "employmentInfo": {
+          "employerName": "Parity Mining Ltd",
+          "nationality": "Zambia",
+          "nextOfKinEmail": "",
+          "nextOfKinName": "Mwila Banda",
+          "nextOfKinPhone": "961234567",
+          "nextOfKinRelationship": "Sibling",
+          "occupation": "Employed",
+          "principalObjectiveOfLoan": "School fees",
+          "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+        },
+        "guarantors": [],
+        "personalInfo": {
+          "birthDate": "<date>",
+          "email": "applicant@parity.test",
+          "firstName": "Thandiwe",
+          "gender": "Female",
+          "maritalStatus": "Single",
+          "middleName": "",
+          "nrc": "123456/10/1",
+          "passportNumber": "",
+          "phone": "971234567",
+          "surname": "Banda",
+          "tpin": "1001234567",
+          "zraVerifiedName": ""
+        }
+      },
+      "documents": [],
+      "draft": {
+        "amount": null,
+        "applicantName": "Thandiwe Banda",
+        "applicantPhone": "971234567",
+        "assignedRm": null,
+        "channel": "self",
+        "companyName": null,
+        "contactConsentAt": "<timestamp>",
+        "contactConsentVersion": "draft-2026-10",
+        "createdAt": "<timestamp>",
+        "currentStep": 0,
+        "documentCount": 0,
+        "email": "applicant@parity.test",
+        "expiresAt": "<timestamp>",
+        "id": "<id:1>",
+        "lastSavedAt": "<timestamp>",
+        "loanType": "personal",
+        "nextStep": "Personal information",
+        "remindedAt": "<timestamp>",
+        "sourcedBy": null,
+        "sourcedByName": null,
+        "startedByStaff": false,
+        "stepCount": 6,
+        "tenure": null,
+        "updatedAt": "<timestamp>"
+      },
+      "loanData": {}
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=draft.reminded"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "draft.reminded",
+          "actorId": "<id:2>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "email": "applicant@parity.test"
+          },
+          "entityId": "<id:1>",
+          "entityType": "draft",
+          "id": 4,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

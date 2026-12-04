@@ -1,0 +1,25 @@
+[
+  {
+    "actor": "dsa",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/overview"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "permissions": [
+        "applications.assist",
+        "drafts.view",
+        "applications.note",
+        "offers.record",
+        "pipeline.view"
+      ],
+      "role": "dsa"
+    }
+  }
+]

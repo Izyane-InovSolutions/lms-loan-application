@@ -1,0 +1,19 @@
+[
+  {
+    "actor": "deputy",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/v1/users/<id:1>"
+    },
+    "status": 409,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "last_admin",
+      "message": "This is the only active administrator. Make someone else an administrator first."
+    }
+  }
+]

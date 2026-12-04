@@ -1,0 +1,95 @@
+[
+  {
+    "actor": "dsa",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/dashboard"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "days": 30,
+      "decisions": [],
+      "drafts": {
+        "count": 0,
+        "value": 0
+      },
+      "funnel": [
+        {
+          "count": 1,
+          "status": "submitted",
+          "value": 5000
+        }
+      ],
+      "kpis": {
+        "current": {
+          "approvalRate": null,
+          "approved": 0,
+          "approvedValue": 0,
+          "decisionHours": null,
+          "declined": 0,
+          "submitted": 1
+        },
+        "pipeline": {
+          "count": 1,
+          "value": 5000
+        },
+        "previous": {
+          "approvalRate": null,
+          "approved": 0,
+          "approvedValue": 0,
+          "decisionHours": null,
+          "declined": 0,
+          "submitted": 0
+        }
+      },
+      "mix": [
+        {
+          "count": 1,
+          "loanType": "personal",
+          "value": 5000
+        }
+      ],
+      "openByStatus": [
+        {
+          "count": 1,
+          "status": "submitted",
+          "value": 5000
+        }
+      ],
+      "permissions": [
+        "applications.assist",
+        "drafts.view",
+        "applications.note",
+        "offers.record",
+        "pipeline.view"
+      ],
+      "prescreenOutcomes": {
+        "refer": 1
+      },
+      "recent": [
+        {
+          "amount": 5000,
+          "applicantName": "Thandiwe Banda",
+          "id": "<id:1>",
+          "loanType": "personal",
+          "reference": "<reference>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>"
+        }
+      ],
+      "role": "dsa",
+      "trend": [
+        {
+          "channel": "dsa",
+          "count": 1,
+          "day": "<date>"
+        }
+      ]
+    }
+  }
+]

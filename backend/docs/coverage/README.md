@@ -1,0 +1,81 @@
+# Phase 0 coverage: what Django must reproduce
+
+The checklist for the port. A row is done when its Django version exists (`Django` column) and its
+parity test passes against both backends (`Parity test` column).
+
+## Totals
+
+| | Count | Where |
+|---|---|---|
+| HTTP operations | **169** (158 routed under `/api/v1` + 11 methods on 8 standalone endpoints) | `endpoints-*.md`, `../../contract/openapi.node.yaml` |
+| Schemas in the contract | 357 | `../../contract/openapi.node.yaml` |
+| Database tables | 24 (304 columns, 49 indexes, 22 FKs; no drift between `schema.js` and migrations 0000–0022) | `platform.md` §1 |
+| Settings keys | 23 readable, 22 writable | `endpoints-settings-admin.md` |
+| Case action types (`POST /applications/{id}/actions`) | 19 | `endpoints-workflow.md` |
+| Background tasks (`afterResponse`) | 13 call sites → Celery tasks | `platform.md` §4 |
+| Daily maintenance steps | 7 → one Celery beat entry with the existing daily lock | `platform.md` §4 |
+
+`node backend/contract/merge.mjs` rebuilds the contract and fails if any route in the code is undocumented,
+or anything documented isn't served. Last run: **OK, 169/169**.
+
+| Group | Operations | Table |
+|---|---|---|
+| Auth, users, roles, audit, notifications, verification, KYC, health, OTP | 42 | [endpoints-auth-users.md](endpoints-auth-users.md) |
+| Applications, drafts, dashboard, overview, reports, AI | 31 | [endpoints-applications.md](endpoints-applications.md) |
+| Workflow engine, case actions, credit rules, stage documents | 32 | [endpoints-workflow.md](endpoints-workflow.md) |
+| Settings, branding, templates, workflow config, data wipe, demo | 39 | [endpoints-settings-admin.md](endpoints-settings-admin.md) |
+| Partners, privacy, ZRA, cron | 25 | [endpoints-partners-privacy-zra.md](endpoints-partners-privacy-zra.md) |
+| Tables, must-match formats, Redis keys, jobs, integrations, env vars, shared rules, tests, risks | — | [platform.md](platform.md) |
+
+## Phase 1: parity tests (complete, 2026-12-04)
+
+`backend/parity/` has **1,027 tests covering all 169 operations**, each recorded from Node as a snapshot:
+963 on the normal stack plus 64 for ZRA's UAT gate (`PARITY_ZRA_UAT=1`). Final result against Node:
+record, then two full compare runs, all green (963/963 three times; 64/64 three times), with 0 orphaned
+snapshots and 0 tests without one. `merge.mjs`: OK. See `backend/parity/README.md` to run them.
+
+Known gaps, each untestable without changing Node's environment or waiting out long timeouts: ClamAV
+scan results, the signed early-offer success path, `role_in_workflow`, SMS delivery, collateral and
+guarantor validation (no built-in product uses them), and timeout-only codes (AI 504, ZRA 504,
+`zra_auth_busy`).
+
+## Must match Node exactly (verified against the code)
+
+| What | Format | Source |
+|---|---|---|
+| Passwords | scrypt N=16384 r=8 p=1, 64-byte key; salt = the 32-char hex **string** (not its bytes); stored `salt:hash` (hex) | `api/_lib/auth/password.js` |
+| Sessions | cookie `los_session` = random base64url token; DB stores its SHA-256 hex; Path=/ HttpOnly SameSite=Lax Max-Age=43200; idle 4 h staff / 1 h customer | `api/_lib/auth/sessions.js` |
+| Stored secrets | AES-256-GCM, key = SHA-256(trimmed `LOS_SECRETS_KEY`), `enc:v1:iv:tag:ct` base64 | `api/_lib/secrets.js` |
+| Signature seal | HMAC-SHA256 (key derived from `LOS_SECRETS_KEY`, purpose `signature`) over compact `JSON.stringify` of an 11-field array; timestamps at **millisecond** precision | `api/_lib/signing.js`, `secrets.js` |
+| TOTP | SHA1, 6 digits, 30 s, ±1 step, base32 unpadded, replay guard in Redis; 10 SHA-256-hashed recovery codes | `api/_lib/auth/totp.js` |
+| Rate limits | fixed-window INCR+EXPIRE on `los:<scope>:<sha256>` | `api/_lib/rateLimit.js` |
+| Migrations | tracked in `drizzle.__drizzle_migrations`; Django takes over with `migrate --fake-initial` | `platform.md` §1.2 |
+
+## Keep or fix: decisions for the product owner
+
+"Identical" would copy these into Django. Recommendations in **bold**.
+
+**Decided 2026-12-03:** the recommendations are accepted (fix #1–#4, keep #6–#9). #5 stays **open**: Django keeps today's
+behaviour until the compliance owner decides. Parity tests assert the *fixed* behaviour for #1–#4 against Django only.
+
+| # | Behaviour today | Effect | Recommendation |
+|---|---|---|---|
+| 1 | A non-UUID id in a path (`/users/{id}`, document downloads) gives **500** | Error noise; nothing the frontend relies on | **Fix:** 404 `not_found` |
+| 2 | Forgot-password and invite return 500 `app_url_missing` only when the account exists and `APP_URL` is unset, which reveals whether the account exists; invite also inserts the user before failing | Account enumeration; a half-created user | **Fix:** Django refuses to start in production without `APP_URL`, so this can't happen |
+| 3 | `GET /settings`, legal, template and workflow GETs **write** defaults (and can publish workflow v1) on first call | Breaks "GET is read-only" | **Fix:** create the defaults once in a data migration or startup step; the responses stay identical |
+| 4 | `/api/otp/*`, `/api/draft*` and `/api/ai/*` skip the same-origin check and `Cache-Control: no-store`, and their errors have no `code` | Weaker CSRF defence; cacheable personal data | **Fix:** add no-store, the same-origin check, and `code` (an extra field; existing fields unchanged) |
+| 5 | After a customer is erased, earlier `privacy.*` audit entries keep their email in clear | Possible data-protection gap | **Your call** (the compliance owner should decide) |
+| 6 | `POST /auth/sessions/revoke` with no `id` revokes every other session | Looks deliberate ("sign out everywhere else") | **Keep** and document |
+| 7 | `POST /auth/customer` 429s carry code `invalid_code` | The frontend's restart logic depends on codes | **Keep** (changing it changes frontend behaviour) |
+| 8 | Some settings booleans default to `true` but save `false` when omitted | The admin UI always sends every field | **Keep** |
+| 9 | Login rate counters also count successful sign-ins; the per-IP counter is never cleared | Limits are slightly stricter than intended | **Keep** |
+
+## Infrastructure notes for later phases
+
+- The Linux/systemd deployment has **no Redis** today. `deploy/setup.sh` must install it for Celery and the shared cache.
+- In-process caches (two-factor roles, credit bureau setup, KYC token, CRB SOAP client, Google OAuth token) go stale across
+  several Django/Celery processes. They move to Redis with explicit invalidation on save.
+- **Stale branding root cause (confirmed):** `deploy/nginx.conf` serves `index.html` with no `Cache-Control`, and `GET /branding`
+  has no version or ETag. The fix is in the agreed plan (versioned branding, ETag/304, proxy cache rules).
+- About 30 `src/config/*.js` / `src/utils/*.js` modules hold business rules shared by the frontend and backend (`platform.md` §7).
+  Django gets Python versions, plus golden tests that run the JS and Python versions on the same inputs, so they can't drift apart.

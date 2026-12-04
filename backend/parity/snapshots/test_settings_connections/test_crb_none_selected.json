@@ -1,0 +1,25 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/settings/crb/test",
+      "body": {
+        "provider": "none",
+        "reportReason": 2,
+        "reportSector": 2,
+        "timeoutSeconds": 30
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "crb_not_configured",
+      "message": "No credit bureau is selected."
+    }
+  }
+]

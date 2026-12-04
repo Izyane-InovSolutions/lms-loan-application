@@ -1,0 +1,43 @@
+# Throwaway services for the parity tests (backend/parity/README.md). Same Postgres and
+# Redis major versions as production (deploy/docker/compose.yaml). Nothing is persisted.
+# Started by stack.sh, which sets the ports for its slot (the defaults below are slot 0).
+# Ports are bound to 127.0.0.1 only and chosen to stay clear of a normal dev setup.
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: los
+      POSTGRES_PASSWORD: parity
+      POSTGRES_DB: los_parity
+      TZ: Africa/Lusaka
+    ports:
+      - "127.0.0.1:${PARITY_PG_PORT:-55432}:5432"
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U los -d los_parity"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:${PARITY_REDIS_PORT:-56379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Catches every email both backends send; the tests read sign-in codes and links from it.
+  mailpit:
+    image: axllent/mailpit:v1.20.0
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "127.0.0.1:${PARITY_SMTP_PORT:-51025}:1025"
+      - "127.0.0.1:${PARITY_MAIL_PORT:-58025}:8025"
