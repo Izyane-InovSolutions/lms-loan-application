@@ -7,7 +7,7 @@ and `pg_dump`: either on PATH, or inside the Docker container that publishes the
 and the repo's node_modules. Anything missing skips the test with the reason.
 
 Three scratch databases are created next to DATABASE_URL's database and dropped afterwards:
-- `los_schema_node`: migrated by Node's migrator (`scripts/db-migrate.js`), the reference;
+- `los_schema_node`: migrated by Node's Drizzle runner (`parity/migrate-node.mjs`), the reference;
 - the same database after `manage.py migrate`: must be unchanged (existing-database path);
 - `los_schema_fresh`: migrated by Django only (empty-database path): must equal the reference,
   and Node's migrator run on it afterwards must find nothing to apply.
@@ -24,6 +24,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 import pytest
+from .node_env import offline_env
 
 psycopg = pytest.importorskip("psycopg")
 
@@ -108,9 +109,9 @@ def run_django_migrate(name):
 def run_node_migrator(name):
     if not shutil.which("node") or not (REPO / "node_modules" / "drizzle-orm").exists():
         pytest.skip("node or the repo's node_modules is missing; cannot run Node's migrator.")
-    env = {**os.environ, "DATABASE_URL": url_for(name)}
+    env = {**offline_env(), "DATABASE_URL": url_for(name)}
     result = subprocess.run(
-        ["node", "scripts/db-migrate.js"],
+        ["node", "backend/parity/migrate-node.mjs"],
         cwd=REPO, env=env, check=True, capture_output=True, text=True,
     )
     return result.stdout

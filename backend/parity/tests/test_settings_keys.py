@@ -9,9 +9,9 @@ deployment (test_settings.py).
 
 import pytest
 
-from harness import db, people
+from harness import config, db, people
 from harness.client import Api
-from _settings_helpers import cases, API, SETTINGS, keep_settings, own_workflow_versions, scrub_stub_urls, settings_of  # noqa: F401
+from _settings_helpers import cases, API, SETTINGS, keep_settings, own_workflow_versions, scrub_stub_urls, settings_of, first_template_history  # noqa: F401
 
 
 def write(api, key, body, **kwargs):
@@ -53,12 +53,22 @@ def test_customer_options_and_the_public_read(signed_in, anon):
     assert anon.get(f"{API}/customer-options", expect=200).json() == saved
 
 
-def test_workflow(signed_in, own_workflow_versions):
+@pytest.mark.fixed("#15", snapshot=True)
+def test_workflow(signed_in, own_workflow_versions, recorder):
     admin = signed_in("admin")
     saved = write(admin, "workflow", {"slaDays": "5"})
     assert saved == {"requireSecondApproval": False, "requireLegalReview": True, "requireValuation": True, "slaDays": 5}
     # Still legacy-managed: the change is published as a new workflow version.
-    admin.get(f"{API}/admin/workflow", expect=200)
+    result = admin.get(f"{API}/admin/workflow", expect=200).json()
+    assert result["history"][0]["version"] == own_workflow_versions + 1
+    if config.TARGET == "django":
+        actor = admin.get(f"{API}/auth/me", record=False, expect=200).json()["user"]
+        assert result["history"][0]["publishedBy"] == actor["id"]
+        # Only this owner-approved value differs. All other fields and exchanges still
+        # compare with the unchanged Node snapshot (snapshot=True).
+        recorder.exchanges[-1]["body"]["history"][0]["publishedBy"] = None
+    else:
+        assert result["history"][0]["publishedBy"] is None
 
 
 @pytest.mark.parametrize("body", [{}, {"slaDays": 0}, {"slaDays": 61}, {"slaDays": 2.5}, {"slaDays": "soon"}])
@@ -108,10 +118,11 @@ def test_branding_partial_write(signed_in, anon):
     anon.get(f"{API}/branding", expect=200)
 
 
+@pytest.mark.fixed("#13")
 def test_branding_colour_with_spaces(signed_in):
-    """The check trims the colour, the saving doesn't: " #aa3300 " passes and is saved as
-    the default colour (a Node quirk, kept)."""
-    assert write(signed_in("admin"), "branding", {"colour": " #aa3300 "})["colour"] == "#1b4f72"
+    """Owner-approved fix #13: trim before normalization; keep Node's recorded behavior."""
+    expected = "#aa3300" if config.TARGET == "django" else "#1b4f72"
+    assert write(signed_in("admin"), "branding", {"colour": " #aa3300 "})["colour"] == expected
 
 
 @pytest.mark.parametrize(
@@ -164,6 +175,7 @@ def test_stages_invalid(signed_in, body, message):
     refused(signed_in("admin"), "stages", body, message)
 
 
+@pytest.mark.fixed("#16", snapshot=True)
 def test_documents(signed_in):
     admin = signed_in("admin")
     body = {
@@ -177,7 +189,7 @@ def test_documents(signed_in):
     # A stored kind keeps its key, can be retired, and can't be removed.
     saved = write(admin, "documents", {"kinds": [{**saved["kinds"][0], "retired": True}, saved["kinds"][1]]})
     refused(admin, "documents", {"kinds": [saved["kinds"][1]]}, "“Welcome pack” can’t be deleted once added. Retire it instead.")
-    admin.get(f"{API}/admin/templates", expect=200)
+    first_template_history(admin, admin.get(f"{API}/admin/templates", expect=200))
 
 
 @pytest.mark.parametrize(

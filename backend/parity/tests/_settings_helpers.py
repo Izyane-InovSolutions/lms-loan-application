@@ -95,6 +95,20 @@ def settings_of(api: Api) -> dict:
     return api.get(SETTINGS, record=False, expect=200).json()["settings"]
 
 
+def first_template_history(api, response):
+    """#16: assert the approved first-history difference; retain all other snapshot fields."""
+    payload = response.json()
+    custom = [kind["key"] for kind in payload["kindList"] if not kind["builtIn"]]
+    for key in custom:
+        item = payload["kinds"][key]
+        if config.TARGET == "django":
+            assert len(item["history"]) == 1
+            assert item["history"][0] == {name: item["published"][name] for name in ("id", "version", "status", "source", "title", "publishedAt")}
+            api.recorder.exchanges[-1]["body"]["kinds"][key]["history"] = []
+        else:
+            assert item["history"] == []
+
+
 def as_written(public: dict, key: str) -> dict:
     """A setting as read, turned back into a body that writes the same thing: a secret that
     isn't set is cleared (null), one that is set is kept ("")."""

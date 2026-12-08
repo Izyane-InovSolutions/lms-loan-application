@@ -10,12 +10,12 @@ import pytest
 from harness import stubs
 from tests._applications_helpers import (
     MASK, PDF, PNG, bearer, check_fixed_4, post_multipart, start_draft, submit_application, upload_all, use_ai_stub,
-    wait_for_case,
+    wait_for_case, message_error,
 )
 
 ANALYZE = "/api/ai/analyze-document"
 PRESCREEN = "/api/ai/prescreen"
-pytestmark = pytest.mark.fixed("#4")
+pytestmark = pytest.mark.fixed("#4", snapshot=True, additive_standalone=True)
 
 PRESCREEN_BODY = {
     "loanType": "personal",
@@ -79,7 +79,8 @@ def test_files_the_model_cannot_read_are_skipped(anon, signed_in):
 
 def test_analysis_is_refused(anon, signed_in):
     r = anon.get(ANALYZE, expect=405, check_contract=False)
-    assert r.json() == {"message": "Method not allowed"} and r.headers["allow"] == "POST"
+    message_error(r, "Method not allowed", "method_not_allowed")
+    assert r.headers["allow"] == "POST"
     check_fixed_4(r)
     r = analyze(anon, "0" * 48, expect=401)
     assert r.json()["code"] == "invalid_token"
@@ -89,9 +90,9 @@ def test_analysis_is_refused(anon, signed_in):
     assert r.json() == {"code": "ai_unavailable", "message": "AI analysis is not configured for this deployment."}
     use_ai_stub(signed_in("admin"))
     r = analyze(anon, token, doc_type="horoscope", expect=400)
-    assert r.json() == {"message": "A known docType and a file are required."}
+    message_error(r, "A known docType and a file are required.", "invalid_input")
     r = post_multipart(anon, ANALYZE, {"docType": "passportPhoto"}, headers=bearer(token), expect=400)
-    assert r.json() == {"message": "A known docType and a file are required."}
+    message_error(r, "A known docType and a file are required.", "invalid_input")
     check_fixed_4(r)
     r = anon.post(ANALYZE, data=b"--nope\r\n", headers={**bearer(token), "Content-Type": "multipart/form-data; boundary=other"}, expect=400)
     check_fixed_4(r)
@@ -127,7 +128,8 @@ def test_the_applicant_gets_a_prescreen(anon, signed_in):
 
 def test_prescreen_is_refused(anon, signed_in):
     r = anon.get(PRESCREEN, expect=405, check_contract=False)
-    assert r.json() == {"message": "Method not allowed"} and r.headers["allow"] == "POST"
+    message_error(r, "Method not allowed", "method_not_allowed")
+    assert r.headers["allow"] == "POST"
     check_fixed_4(r)
     r = anon.post(PRESCREEN, json=PRESCREEN_BODY, expect=401)
     assert r.json()["code"] == "invalid_token"
@@ -142,7 +144,7 @@ def test_prescreen_is_refused(anon, signed_in):
     use_ai_stub(admin)
     for body in ({**PRESCREEN_BODY, "loanType": "mortgage"}, {**PRESCREEN_BODY, "loan": None}, {}):
         r = anon.post(PRESCREEN, json=body, headers=bearer(token), expect=400)
-        assert r.json() == {"message": "loanType and loan are required."}
+        message_error(r, "loanType and loan are required.", "invalid_input")
         check_fixed_4(r)
 
 

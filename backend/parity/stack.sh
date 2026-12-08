@@ -33,9 +33,19 @@ export PARITY_NODE_PORT=$(( 53001 + offset ))
 export PARITY_DJANGO_PORT=$(( 53002 + offset ))
 export PARITY_STUB_PORT=$(( 57001 + offset ))
 run="$here/.run/slot-$slot"
-compose=(docker compose -f "$here/compose.yaml" -p "los-parity-$slot")
+compose=(docker compose --env-file "$here/node.env" -f "$here/compose.yaml" -p "los-parity-$slot")
 
 stop_node() {
+  if [ -f "$run/node.native.pid" ]; then
+    if command -v cygpath > /dev/null; then
+      MSYS_NO_PATHCONV=1 powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass \
+        -File "$(cygpath -w "$here/stop-node.ps1")" -NativePid "$(cat "$run/node.native.pid")" \
+        -LauncherPath "$(cygpath -w "$here/start-node.mjs")" > /dev/null
+    else
+      kill "$(cat "$run/node.native.pid")" 2> /dev/null || true
+    fi
+    rm -f "$run/node.native.pid"
+  fi
   if [ -f "$run/node.pid" ]; then
     kill "$(cat "$run/node.pid")" 2> /dev/null || true
     rm -f "$run/node.pid"
@@ -45,9 +55,15 @@ stop_node() {
     curl -s -m 1 "http://127.0.0.1:$PARITY_NODE_PORT/healthz" > /dev/null || return 0
     sleep 0.2
   done
+  echo "slot $slot: Node port $PARITY_NODE_PORT is still occupied; refusing a false restart" >&2
+  return 1
 }
 
 start_node() {
+  if curl -s -m 1 "http://127.0.0.1:$PARITY_NODE_PORT/healthz" > /dev/null; then
+    echo "slot $slot: Node port $PARITY_NODE_PORT is already occupied" >&2
+    return 1
+  fi
   mkdir -p "$run/node/blob"
   (
     set -a
@@ -70,7 +86,7 @@ start_node() {
     fi
     # The server runs from an empty folder, so no .env file is ever loaded.
     cd "$run/node"
-    nohup node "$repo/server.js" > "$run/node.log" 2>&1 &
+    nohup node "$here/start-node.mjs" "$repo/server.js" > "$run/node.log" 2>&1 &
     echo $! > "$run/node.pid"
   )
   for _ in $(seq 1 60); do
@@ -93,6 +109,8 @@ stop_django() {
     curl -s -m 1 "http://127.0.0.1:$PARITY_DJANGO_PORT/healthz" > /dev/null || return 0
     sleep 0.2
   done
+  echo "slot $slot: Django port $PARITY_DJANGO_PORT is still occupied; refusing a false restart" >&2
+  return 1
 }
 
 django_python() {
@@ -151,8 +169,8 @@ case "$command" in
   up)
     "${compose[@]}" up -d --wait
     mkdir -p "$run"
-    # The migrator reads its folder relative to the working folder; it only uses DATABASE_URL.
-    (cd "$repo" && DATABASE_URL="postgres://los:parity@127.0.0.1:$PARITY_PG_PORT/los_parity" node scripts/db-migrate.js) > "$run/migrate.log" 2>&1
+    # Use the same Drizzle SQL runner without the npm script's deployment-env loader.
+    (DATABASE_URL="postgres://los:parity@127.0.0.1:$PARITY_PG_PORT/los_parity" node "$here/migrate-node.mjs") > "$run/migrate.log" 2>&1
     start_node
     ;;
   restart-node)

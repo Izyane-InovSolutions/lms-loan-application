@@ -269,21 +269,23 @@ def test_body_is_parsed_whatever_the_content_type(client):
     assert r.json() == {"got": {}}
 
 
+@pytest.mark.fixed("#14")
 def test_invalid_json_is_400_before_routing(client):
     for raw in ("{not json", " ", "NaN", "﻿{}"):
         r = client.post("/api/v1/items", data=raw.encode("utf-8"), content_type="application/json")
         assert r.status_code == 400, raw
         assert r.json() == {"code": "invalid_json", "message": "Invalid JSON body."}
-        assert "Cache-Control" not in r
+        assert r["Cache-Control"] == "no-store"
     assert client.post("/api/v1/no-such-route", data="{x", content_type="application/json").status_code == 400
 
 
-def test_body_over_6_mb_is_413_without_a_code(client):
+@pytest.mark.fixed("#14")
+def test_body_over_6_mb_is_413_with_uniform_error(client):
     big = b'{"csv":"' + b"x" * (6 * 1024 * 1024) + b'"}'
     r = client.post("/api/v1/items", data=big, content_type="application/json")
     assert r.status_code == 413
-    assert body(r) == '{"message":"The request is too large."}'
-    assert r["Content-Type"] == "application/json" and "Cache-Control" not in r
+    assert r.json() == {"code": "too_large", "message": "The request is too large."}
+    assert r["Content-Type"] == "application/json" and r["Cache-Control"] == "no-store"
 
 
 # ---------------------------------------------------------------------------
@@ -464,6 +466,51 @@ def test_after_response_runs_eagerly_and_reports_failures(monkeypatch):
         after.after_response(bad)
     assert ran == [1]
     assert reported[0][0][:2] == ("background", "nope") and reported[0][1]["route"] == "t.bad"
+
+
+def test_eager_tasks_queued_by_a_request_run_after_its_response_is_built(monkeypatch):
+    """Node's afterResponse work lands after the handler answers: the response that queued
+    a task must not already show its effect, yet the effect exists before the next request."""
+    from celery import Celery
+    from django.http import HttpResponse
+
+    app = Celery("t")
+    app.conf.task_always_eager = True
+    events = []
+
+    @app.task(name="t.follow_up")
+    def follow_up(x):
+        events.append(f"task {x}")
+        if x == 1:
+            after.dispatch(follow_up, (2,))  # work queued by queued work still runs
+
+    @app.task(name="t.fails")
+    def fails():
+        raise ValueError("nope")
+
+    failures = []
+
+    def view(request):
+        after.dispatch(follow_up, (1,))
+        after.dispatch(fails, on_failure=lambda label, error: failures.append((label, str(error))))
+        events.append("response built")
+        return HttpResponse("ok")
+
+    def broken_view(request):
+        after.dispatch(follow_up, (3,))
+        raise RuntimeError("view failed")
+
+    with override_settings(CELERY_TASK_ALWAYS_EAGER=True):
+        response = after.AfterResponseMiddleware(view)(None)
+        assert response.content == b"ok"
+        assert events == ["response built", "task 1", "task 2"]
+        assert failures == [("t.fails", "nope")]
+        with pytest.raises(RuntimeError):
+            after.AfterResponseMiddleware(broken_view)(None)
+        assert events[-1] == "task 3"
+        # Outside a request (management commands, tasks) an eager task runs at once.
+        after.dispatch(follow_up, (4,))
+        assert events[-1] == "task 4"
 
 
 # ---------------------------------------------------------------------------

@@ -4,7 +4,7 @@ import json
 
 import httpx
 
-from . import config, contract
+from . import config, contract, report_dates
 from .normalise import Normaliser
 
 # Headers that are part of the contract. Everything else (Date, Content-Length, …) is noise.
@@ -43,7 +43,7 @@ class Recorder:
                 sent = f"<multipart {len(request.content)} bytes>"
         content_type = response.headers.get("content-type", "")
         if "json" in content_type:
-            body = n.value(_json_or_text(response.content), mask=mask)
+            body = n.value(report_dates.checked(_json_or_text(response.content), response), mask=mask)
         elif content_type.startswith("text/"):
             body = n.text(response.text)
         else:

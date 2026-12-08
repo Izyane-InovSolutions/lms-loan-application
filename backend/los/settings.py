@@ -36,10 +36,16 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "core",
     "db",
+    "accounts",
+    "configuration",
+    "applications",
 ]
 
 MIDDLEWARE = [
-    # Outermost: security headers and Cache-Control on every response, errors included.
+    # Outermost: with eager Celery, runs the tasks a request queued once its response is
+    # built, as Node's afterResponse work lands after the handler answers (core/after.py).
+    "core.after.AfterResponseMiddleware",
+    # Security headers and Cache-Control on every response, errors included.
     "core.middleware.SecurityHeadersMiddleware",
     "core.middleware.ApiExceptionMiddleware",
     # server.js parses the JSON body before routing (bad JSON is a 400 even on an unknown route).
@@ -53,11 +59,42 @@ MIDDLEWARE = [
 # notifications, health, roles, templates, branding, workflowConfig, zra, partners, and
 # drafts last (/drafts/:id must not shadow GET /drafts/file). Add "<module>.routes.ROUTES"
 # at its place in that order.
-LOS_V1_ROUTES = []
+LOS_V1_ROUTES = [
+    "accounts.auth.ROUTES",
+    "accounts.verification.ROUTES",
+    "accounts.kyc.ROUTES",
+    "staff.views.users.ROUTES",
+    "staff.views.audit.ROUTES",
+    "applications.public.ROUTES",
+    "applications.submission.ROUTES",
+    "applications.cases.ROUTES",
+    "applications.operations.ROUTES",
+    "workflow.action_routes.ROUTES",
+    "workflow.case_routes.ROUTES",
+    "workflow.customer_routes.ROUTES",
+    "workflow.document_routes.ROUTES",
+    "applications.matching.ROUTES",
+    "applications.customer.ROUTES",
+    "applications.files.ROUTES",
+    "applications.prefill.ROUTES",
+    "applications.draft_staff.ROUTES",
+    "applications.rule_routes.ROUTES",
+    # settings (the legal endpoints are part of Node's settingsRoutes)
+    "configuration.settings_views.ROUTES",
+    "configuration.connection_routes.ROUTES",
+    "configuration.routes.LEGAL_ROUTES",
+    "configuration.template_routes.ROUTES",
+    "staff.views.notifications.ROUTES",
+    "staff.views.health.ROUTES",
+    "staff.views.roles.ROUTES",
+    # branding
+    "configuration.routes.BRANDING_ROUTES",
+    "workflow.routes.ROUTES",
+]
 # Called before every /api/v1 request, errors ignored (Node: refreshCrb()).
 LOS_V1_BEFORE = []
 # Standalone endpoints (server.js's fixed routes): absolute paths, matched exactly.
-LOS_STANDALONE_ROUTES = []
+LOS_STANDALONE_ROUTES = ["accounts.otp.ROUTES", "applications.draft_public.ROUTES", "ai.routes.ROUTES"]
 
 ROOT_URLCONF = "los.urls"
 WSGI_APPLICATION = "los.wsgi.application"
@@ -75,6 +112,24 @@ CRON_SECRET = env("CRON_SECRET", default="")
 CLIENT_IP_HEADER = env("CLIENT_IP_HEADER", default="").strip().lower()
 SESSION_COOKIE_SECURE_SETTING = env("SESSION_COOKIE_SECURE", default="").strip().lower()
 LOCAL_BLOB_DIR = Path(env("LOS_LOCAL_BLOB_DIR", default=str(BASE_DIR.parent / ".local-blob")))
+LOS_BLOB_BACKEND = env("LOS_BLOB_BACKEND", default="local").strip().lower()
+if LOS_BLOB_BACKEND not in ("local", "s3"):
+    raise ImproperlyConfigured("LOS_BLOB_BACKEND must be local or s3.")
+STORAGES = {
+    "default": {"BACKEND": "core.storage_backends.LocalBlobStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    "los_blobs": {"BACKEND": "core.storage_backends.LocalBlobStorage"},
+}
+if LOS_BLOB_BACKEND == "s3":
+    bucket = env("LOS_S3_BUCKET", default="").strip()
+    if not bucket:
+        raise ImproperlyConfigured("LOS_S3_BUCKET is required for S3 blob storage.")
+    STORAGES["los_blobs"] = {"BACKEND": "storages.backends.s3.S3Storage", "OPTIONS": {
+        "bucket_name": bucket, "location": "", "file_overwrite": True,
+        "default_acl": None, "querystring_auth": True,
+        "endpoint_url": env("LOS_S3_ENDPOINT_URL", default="").strip() or None,
+        "region_name": env("LOS_S3_REGION", default="").strip() or None,
+    }}
 
 TIME_ZONE = env("TZ", default="Africa/Lusaka")
 USE_TZ = True
@@ -111,12 +166,26 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": r"/api(/v1)?",
     # The shared Error/Ok schemas, error responses and security schemes of contract/openapi.base.yaml.
     "APPEND_COMPONENTS": OPENAPI_COMPONENTS,
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "core.contract.add_contract_components",
+    ],
 }
 
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default=REDIS_URL)
 CELERY_RESULT_BACKEND = None
 CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=False)
 CELERY_TIMEZONE = TIME_ZONE
+
+# Preserve the existing SMTP deployment variables (Node/nodemailer).
+EMAIL_HOST = env("EMAIL_HOST", default="localhost")
+EMAIL_PORT = env.int("EMAIL_PORT", default=587)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_SSL = env("EMAIL_USE_SSL", default="").lower() == "true"
+EMAIL_USE_TLS = not EMAIL_USE_SSL and env("EMAIL_USE_TLS", default="").lower() == "true"
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="") or EMAIL_HOST_USER
+EMAIL_TIMEOUT = 30
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

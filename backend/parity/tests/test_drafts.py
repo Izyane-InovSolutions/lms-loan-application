@@ -22,6 +22,13 @@ NOT_THERE = "00000000-0000-4000-8000-000000000000"
 fixed_4 = pytest.mark.fixed("#4")
 
 
+def message_error(response, message, code):
+    expected = {"message": message}
+    if config.TARGET == "django":
+        expected["code"] = code
+    assert response.json() == expected
+
+
 def _new(api, email=APPLICANT_EMAIL, **body):
     """POST /api/draft with a fresh verification ticket, recorded."""
     payload = {"email": email, "loanType": "personal", "currentStep": 0, "personalData": personal_data(email),
@@ -50,7 +57,7 @@ def test_starting_a_draft_after_confirming_the_email(anon):
 @fixed_4
 def test_starting_a_draft_is_refused(anon):
     r = anon.post(DRAFT, json={"email": "not-an-email"}, expect=400)
-    assert r.json() == {"message": "A valid email address is required."}
+    message_error(r, "A valid email address is required.", "invalid_input")
     check_fixed_4(r)
     r = anon.post(DRAFT, json={"email": APPLICANT_EMAIL, "loanType": "personal", "personalData": personal_data()}, expect=401)
     assert r.json()["code"] == "verification_required"
@@ -152,7 +159,8 @@ def test_a_draft_without_a_valid_token(anon):
 def test_other_methods_are_not_allowed(anon):
     token = start_draft(anon)
     r = anon.patch(DRAFT, json={}, headers=bearer(token), expect=405, check_contract=False)
-    assert r.json() == {"message": "Method not allowed"} and r.headers["allow"] == "POST, PUT, GET, DELETE"
+    message_error(r, "Method not allowed", "method_not_allowed")
+    assert r.headers["allow"] == "POST, PUT, GET, DELETE"
     check_fixed_4(r)
 
 
@@ -169,7 +177,7 @@ def test_discarding_a_draft(anon):
     check_fixed_4(r)
     anon.get(DRAFT, headers=bearer(token), expect=401)
     r = anon.get(DRAFT, headers=bearer(other), expect=404)
-    assert r.json() == {"message": "Draft not found."}
+    message_error(r, "Draft not found.", "not_found")
     check_fixed_4(r)
     # Saving again with that token starts afresh rather than failing.
     r = anon.put(DRAFT, json={"loanType": "personal", "currentStep": 0}, headers=bearer(other), expect=200, mask=MASK).json()
@@ -199,15 +207,16 @@ def test_uploading_documents(anon):
 def test_uploads_are_refused(anon, baseline):
     token = start_draft(anon)
     r = anon.get(DOCUMENTS, expect=405, check_contract=False)
-    assert r.json() == {"message": "Method not allowed"} and r.headers["allow"] == "POST"
+    message_error(r, "Method not allowed", "method_not_allowed")
+    assert r.headers["allow"] == "POST"
     check_fixed_4(r)
     r = upload(anon, "0" * 48, "payslips", record=True, expect=401)
     assert r.json()["code"] == "invalid_token"
     r = post_multipart(anon, DOCUMENTS, {"fieldKey": "personal.documents.payslips"}, headers=bearer(token), expect=400)
-    assert r.json() == {"message": "fieldKey and file are required."}
+    message_error(r, "fieldKey and file are required.", "invalid_input")
     check_fixed_4(r)
     r = post_multipart(anon, DOCUMENTS, {}, ("file", "a.pdf", PDF, "application/pdf"), headers=bearer(token), expect=400)
-    assert r.json() == {"message": "fieldKey and file are required."}
+    message_error(r, "fieldKey and file are required.", "invalid_input")
     r = anon.post(DOCUMENTS, data=b"--nope\r\n", headers={**bearer(token), "Content-Type": "multipart/form-data; boundary=other"}, expect=400)
     check_fixed_4(r)
     # The contents decide the type: a photo where only a PDF is taken, or neither.
@@ -216,12 +225,12 @@ def test_uploads_are_refused(anon, baseline):
     r = upload(anon, token, "passportPhoto", content=b"just some text", filename="photo.png", record=True, expect=400)
     assert r.json()["code"] == "unsupported_type"
     r = upload(anon, token, "payslips", content=PDF + b"0" * (4718592 + 1), record=True, expect=413)
-    assert r.json() == {"message": "That file is too large. Upload a file of 4 MB or less."}
+    message_error(r, "That file is too large. Upload a file of 4 MB or less.", "file_too_large")
     check_fixed_4(r)
     # A token whose draft has gone.
     baseline[1].delete(f"draft:{APPLICANT_EMAIL}")
     r = upload(anon, token, "payslips", record=True, expect=404)
-    assert r.json() == {"message": "Draft not found."}
+    message_error(r, "Draft not found.", "not_found")
 
 
 # ---------------------------------------------------------------------------

@@ -43,7 +43,7 @@ REPO = HERE.parent.parent
 VECTORS = json.loads((HERE / "vectors" / "vectors.json").read_text(encoding="utf-8"))
 KEY = VECTORS["key"]
 
-REDIS_URL = os.environ.get("LOS_COMPAT_REDIS_URL", "redis://127.0.0.1:56389")
+REDIS_URL = os.environ.get("LOS_COMPAT_REDIS_URL", "redis://127.0.0.1:56409")
 
 
 @pytest.fixture(autouse=True)

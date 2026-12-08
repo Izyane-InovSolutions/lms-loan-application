@@ -43,9 +43,14 @@ STUB_URL = f"http://127.0.0.1:{STUB_PORT}"
 BLOB_DIR = Path(os.environ.get("PARITY_BLOB_DIR", str(RUN_DIR / TARGET / "blob")))
 
 # Node keeps some settings in process memory (workflow versions, roles, two-step policy), which a
-# database reset doesn't clear, so the harness restarts it before each test file. Set
-# PARITY_RESTART=0 to skip that for a quick local run.
+# database reset doesn't clear. The former per-file restart is retained as a diagnostic
+# mode; default per-test isolation also terminates late after-response work. Set
+# PARITY_RESTART=0 to skip restarts for a quick local run (not isolation evidence).
 RESTART_PER_FILE = TARGET == "node" and os.environ.get("PARITY_RESTART", "1") != "0"
+# afterResponse jobs can outlive their HTTP test and write after a baseline reset.
+# Restart before restoring each Node test, so no previous process can write into it.
+# Django eager tasks finish before responding and need no restart.
+RESTART_PER_TEST = RESTART_PER_FILE and os.environ.get("PARITY_RESTART_EACH_TEST", "1") != "0"
 
 CONTRACT_PATH = REPO_ROOT / "backend" / "contract" / "openapi.node.yaml"
 SNAPSHOT_DIR = PARITY_DIR / "snapshots"

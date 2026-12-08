@@ -287,3 +287,10 @@ def check_fixed_4(response) -> None:
     assert "no-store" in response.headers.get("cache-control", ""), "keep-or-fix #4: standalone responses are no-store"
     if response.status_code >= 400 and "json" in response.headers.get("content-type", ""):
         assert response.json().get("code"), "keep-or-fix #4: every standalone error has a code"
+
+
+def message_error(response, message, code):
+    expected = {"message": message}
+    if config.TARGET == "django":
+        expected["code"] = code
+    assert response.json() == expected

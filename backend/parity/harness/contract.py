@@ -1,6 +1,7 @@
 """Validates every response against backend/contract/openapi.node.yaml (openapi-core)."""
 
 from functools import lru_cache
+import importlib.util
 
 import httpx
 import yaml
@@ -16,6 +17,21 @@ def _openapi() -> OpenAPI:
     spec = yaml.safe_load(config.CONTRACT_PATH.read_text(encoding="utf-8"))
     # The contract says "/" (relative); point it at the backend under test.
     spec["servers"] = [{"url": config.BASE_URL}]
+    if config.TARGET == "django":
+        module_spec = importlib.util.spec_from_file_location("los_contract_overrides", config.REPO_ROOT / "backend/core/contract_overrides.py")
+        overrides = importlib.util.module_from_spec(module_spec)
+        module_spec.loader.exec_module(overrides)
+        overrides.apply_parser_errors(spec)
+        # Approved keep-or-fix #4 adds a refusal Node cannot produce. Keep the reference
+        # contract unchanged, but validate that refusal against the shared error schema.
+        for path, item in spec["paths"].items():
+            if path.startswith(("/api/otp/", "/api/draft", "/api/ai/")):
+                for method, operation in item.items():
+                    if method in ("post", "put", "patch", "delete"):
+                        operation["responses"]["403"] = {
+                            "description": "Approved same-origin refusal (keep-or-fix #4).",
+                            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}},
+                        }
     return OpenAPI.from_dict(spec)
 
 

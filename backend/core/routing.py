@@ -319,6 +319,16 @@ def v1_view(request, *args, **kwargs):
 def standalone_view(request, *args, **kwargs):
     router = standalone_router()
     path = raw_path(request)
+    if path == "/api/draft" and request.method not in ("POST", "PUT", "GET", "DELETE") and any(route.regex.match(path) for route in router.routes):
+        # Node authenticates this one endpoint before refusing an unsupported method.
+        from applications.draft_public import require_token
+        try:
+            if request.method not in ("GET", "HEAD"):
+                assert_same_origin(request)
+            require_token(request)
+        except HttpError as error:
+            return error_response(error.status, error.message, error.code, error.extra, error.headers)
+        return error_response(405, "Method not allowed", "method_not_allowed", headers={"Allow": "POST, PUT, GET, DELETE"})
     if not any(route.regex.match(path) for route in router.routes):
         from .views import plain_not_found
 

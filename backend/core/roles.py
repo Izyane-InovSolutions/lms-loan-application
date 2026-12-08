@@ -1,14 +1,18 @@
 """Roles and permissions: src/config/roles.js (built-ins, kept in sync by hand: change both) and
 the read side of api/_lib/roles.js (built-ins merged with the `roles` table).
 
-Node caches the list for 30 s per process; here it is read from the database each time
-(a few rows), so a change made by either backend applies at once and nothing needs
-invalidating. Writing roles (create/update/reset/delete) belongs to the roles module.
+Node caches the list for 30 s in each process. Here the list lives in Redis
+(``los:cache:roles``, shared by every worker), cleared explicitly on every role change
+(:func:`clear_roles_cache`, called by the roles module and by the settings store when
+``removedRoles`` is saved), so a change applies at once everywhere. The 30 s expiry stays as
+a safety net for changes made by the Node backend during the cut-over, which can't clear it.
+If Redis is down, the list is read from the database. Writing roles belongs to staff.roles.
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import unicodedata
 
 from django.db import connection
@@ -181,8 +185,40 @@ def _locale_key(label: str):
     return ("".join(c for c in base if not unicodedata.combining(c)).casefold(), label.swapcase())
 
 
+ROLES_CACHE_KEY = "los:cache:roles"
+ROLES_CACHE_SECONDS = 30
+log = logging.getLogger(__name__)
+
+
+def clear_roles_cache() -> None:
+    """Node's clearRolesCache: call after any change to the roles table or `removedRoles`."""
+    from .kv import kv
+
+    try:
+        kv.delete(ROLES_CACHE_KEY)
+    except Exception:  # noqa: BLE001 - the 30 s expiry still applies
+        log.warning("roles cache could not be cleared", exc_info=True)
+
+
 def list_roles() -> list:
     """Every staff role, built-ins first (in BUILT_IN_ROLES order), then custom ones by label."""
+    from .kv import kv
+
+    try:
+        cached = kv.get(ROLES_CACHE_KEY)
+    except Exception:  # noqa: BLE001 - Redis down: read the database
+        cached = None
+    if isinstance(cached, list):
+        return cached
+    roles = _load_roles()
+    try:
+        kv.set(ROLES_CACHE_KEY, roles, ex=ROLES_CACHE_SECONDS)
+    except Exception:  # noqa: BLE001
+        pass
+    return roles
+
+
+def _load_roles() -> list:
     with connection.cursor() as cursor:
         cursor.execute("select key, label, description, scope, permissions from roles")
         columns = [c.name for c in cursor.description]

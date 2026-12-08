@@ -8,6 +8,7 @@ every test starts from exactly that baseline.
 
 import hashlib
 import secrets
+import time
 from dataclasses import dataclass, field
 
 import psycopg
@@ -101,7 +102,7 @@ def capture(conn, r) -> Baseline:
     return baseline
 
 
-def restore(conn, r, baseline: Baseline) -> None:
+def _restore_database(conn, baseline: Baseline) -> None:
     tables = list(baseline.tables)
     with conn.transaction():
         # Foreign keys are not checked while reloading (the baseline is consistent as a whole).
@@ -114,6 +115,20 @@ def restore(conn, r, baseline: Baseline) -> None:
                         copy.write(data)
         for name, last_value, is_called in baseline.sequences:
             conn.execute("SELECT setval(%s, %s, %s)", (name, last_value, is_called))
+
+
+def restore(conn, r, baseline: Baseline) -> None:
+    # Node's after-response transaction may still hold row locks when the next test
+    # takes the reset's exclusive locks. A deadlock rolls back the complete reset;
+    # retry it only after that rollback. Other database failures remain immediate.
+    for attempt in range(3):
+        try:
+            _restore_database(conn, baseline)
+            break
+        except psycopg.errors.DeadlockDetected:
+            if attempt == 2:
+                raise
+            time.sleep(0.1 * (attempt + 1))
     r.flushdb()
     for key, (dump, pttl) in baseline.redis.items():
         if dump is not None:

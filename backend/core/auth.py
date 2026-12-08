@@ -29,10 +29,25 @@ def session_user(request):
     from .security.sessions import get_session_user
 
     user = get_session_user(raw)
-    if user is not None and "permissions" not in user:
-        user = with_permissions(dict(user))
+    if user is not None:
+        user = with_node_keys(user)
+        if "permissions" not in user:
+            user = with_permissions(user)
     raw._los_user = user
     return user
+
+
+def with_node_keys(user: dict) -> dict:
+    """The users row with Node's camelCase field names added beside its column names.
+
+    Ported handlers read the signed-in user both ways: column names (`branch_id`) where the
+    row is used directly, and Node's names (`branchId`, `approvalMax`) where the same helper
+    also takes camelised staff rows. Both must see the same values, or a branch-scoped
+    viewer reads as unscoped and approval limits read as absent. Existing keys win.
+    """
+    from .json import camel_key
+
+    return {**{camel_key(key): value for key, value in user.items()}, **user}
 
 
 def forget_session_user(request) -> None:

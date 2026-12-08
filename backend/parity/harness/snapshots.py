@@ -40,6 +40,10 @@ def check(node, exchanges) -> None:
     if not path.exists():
         pytest.fail(f"No snapshot at {path}. Record it from Node: PARITY_TARGET=node PARITY_MODE=record pytest …")
     expected = path.read_text(encoding="utf-8")
+    fixed = node.get_closest_marker("fixed")
+    if config.TARGET == "django" and fixed and fixed.kwargs.get("additive_standalone"):
+        from .additive_ai import checked
+        exchanges = checked(json.loads(expected), exchanges)
     actual = _dump(exchanges)
     if expected != actual:
         diff = difflib.unified_diff(expected.splitlines(), actual.splitlines(), "node (snapshot)", config.TARGET, lineterm="")

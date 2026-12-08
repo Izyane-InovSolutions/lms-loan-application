@@ -2,6 +2,7 @@
 unknown keys, the audit entry. Each key's own rules are in test_settings_keys.py."""
 
 import pytest
+from harness import config
 
 from _settings_helpers import ALL_KEYS, API, SETTINGS, WRITABLE_KEYS, scrub_stub_urls  # noqa: F401
 
@@ -76,6 +77,7 @@ def test_put_writes_the_audit_entry(signed_in):
     assert updated[0]["detail"] == {"before": {"autoDecline": False}, "after": {"autoDecline": True}}
 
 
+@pytest.mark.fixed("#14")
 def test_invalid_json_body(signed_in):
     """server.js answers before the router, with no `code` (gotcha 16), which the shared
     Error schema doesn't allow for: not checked against the contract, and not recorded (the
@@ -85,3 +87,8 @@ def test_invalid_json_body(signed_in):
         expect=400, check_contract=False, record=False,
     )
     assert r.json()["message"] == "Invalid JSON body."
+    if config.TARGET == "django":
+        assert r.json()["code"] == "invalid_json"
+        assert r.headers["cache-control"] == "no-store"
+    else:
+        assert r.json() == {"message": "Invalid JSON body."}

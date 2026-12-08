@@ -40,7 +40,7 @@
           "submitted": 1
         }
       ],
-      "dates": "1 Dec – 4 Dec 2026",
+      "dates": "<report-dates:this-month>",
       "label": "This month",
       "period": "this-month",
       "scope": "all",
@@ -102,7 +102,7 @@
           "submitted": 0
         }
       ],
-      "dates": "1 Nov – 30 Nov 2026",
+      "dates": "<report-dates:last-month>",
       "label": "Last month",
       "period": "last-month",
       "scope": "all",
@@ -164,7 +164,7 @@
           "submitted": 1
         }
       ],
-      "dates": "5 Nov – 4 Dec 2026",
+      "dates": "<report-dates:30>",
       "label": "30 days",
       "period": "30",
       "scope": "all",
@@ -226,7 +226,7 @@
           "submitted": 1
         }
       ],
-      "dates": "6 Oct – 4 Dec 2026",
+      "dates": "<report-dates:60>",
       "label": "60 days",
       "period": "60",
       "scope": "all",
@@ -288,7 +288,7 @@
           "submitted": 1
         }
       ],
-      "dates": "6 Sept – 4 Dec 2026",
+      "dates": "<report-dates:90>",
       "label": "90 days",
       "period": "90",
       "scope": "all",

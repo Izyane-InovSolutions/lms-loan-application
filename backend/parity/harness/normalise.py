@@ -8,8 +8,11 @@ returned is the case created" still holds.
 Everything else is kept exactly, error `code`s included: they are part of the contract.
 """
 
+import os
 import re
 from urllib.parse import parse_qsl, urlencode
+
+from . import config
 
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
 # Random ids that aren't UUIDs: session ids (16 hex), token hashes (64 hex), … The whole
@@ -48,6 +51,17 @@ class Normaliser:
         return self.ids[value]
 
     def text(self, value: str) -> str:
+        # The configured backend's origin changes with target and slot. Retain the
+        # original Node slot-0 spelling used by snapshots; preserve every path, query
+        # and external origin. Assertions still inspect the actual unnormalized URL.
+        if value == config.BASE_URL or value.startswith(config.BASE_URL + "/"):
+            value = "http://127.0.0.1:53001" + value[len(config.BASE_URL):]
+        # UAT snapshots were recorded on slot 1. Only the test-generated request's
+        # configured stub origin varies by slot; keep paths, queries and all other
+        # origins intact. Response URLs remain subject to their existing explicit
+        # assertions/scrubbing in the UAT tests.
+        if self.in_request and os.environ.get("PARITY_ZRA_UAT") == "1" and (value == config.STUB_URL or value.startswith(config.STUB_URL + "/")):
+            value = "http://127.0.0.1:57011" + value[len(config.STUB_URL):]
         if TIMESTAMP.match(value):
             return "<timestamp>"
         if DATE.match(value):

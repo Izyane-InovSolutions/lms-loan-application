@@ -80,20 +80,12 @@ class SecurityHeadersMiddleware:
 
 
 def _too_large(path):
-    if is_fixed(path):
-        return error_response(413, "The request is too large.", "too_large")
-    # server.js answers before the router: no code and no Cache-Control.
-    response = json_response({"message": "The request is too large."}, status=413)
-    response.los_raw = True
-    return response
+    # Owner-approved #14: parser errors use the API error shape and never cache.
+    return error_response(413, "The request is too large.", "too_large", headers={"Cache-Control": "no-store"})
 
 
 def _invalid_json(path):
-    # Node has no code here; Django adds one (an additive change). Same headers as Node.
-    response = error_response(400, "Invalid JSON body.", "invalid_json")
-    if not is_fixed(path):
-        response.los_raw = True
-    return response
+    return error_response(400, "Invalid JSON body.", "invalid_json", headers={"Cache-Control": "no-store"})
 
 
 class JsonBodyMiddleware:

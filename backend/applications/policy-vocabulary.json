@@ -1,0 +1,1091 @@
+{
+  "facts": {
+    "amount": {
+      "label": "Loan amount",
+      "unit": "kwacha",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "tenure": {
+      "label": "Tenure",
+      "unit": "months",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "monthly_instalment": {
+      "label": "Monthly instalment",
+      "unit": "kwacha",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "applicant_age": {
+      "label": "Applicant age",
+      "unit": "years",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "age_at_maturity": {
+      "label": "Age when the loan ends",
+      "unit": "years",
+      "loanTypes": [
+        "personal"
+      ]
+    },
+    "net_monthly_pay": {
+      "label": "Net monthly pay (from payslip)",
+      "unit": "kwacha",
+      "loanTypes": [
+        "personal"
+      ]
+    },
+    "debt_to_income": {
+      "label": "Instalment ÷ net pay",
+      "unit": "ratio",
+      "loanTypes": [
+        "personal"
+      ]
+    },
+    "average_monthly_credits": {
+      "label": "Average monthly bank credits",
+      "unit": "kwacha",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "instalment_to_credits": {
+      "label": "Instalment ÷ monthly bank credits",
+      "unit": "ratio",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "business_age_months": {
+      "label": "Business age",
+      "unit": "months",
+      "loanTypes": [
+        "business"
+      ]
+    },
+    "annual_turnover": {
+      "label": "Declared turnover (tax return)",
+      "unit": "kwacha",
+      "loanTypes": [
+        "business"
+      ]
+    },
+    "loan_to_turnover": {
+      "label": "Loan ÷ turnover",
+      "unit": "ratio",
+      "loanTypes": [
+        "business"
+      ]
+    },
+    "order_value": {
+      "label": "Order / invoice value",
+      "unit": "kwacha",
+      "loanTypes": [
+        "business"
+      ]
+    },
+    "loan_to_order": {
+      "label": "Loan ÷ order value",
+      "unit": "ratio",
+      "loanTypes": [
+        "business"
+      ]
+    },
+    "directors_count": {
+      "label": "Number of directors",
+      "unit": "count",
+      "loanTypes": [
+        "business"
+      ]
+    },
+    "documents_wrong_type": {
+      "label": "Documents that are not what was asked for",
+      "unit": "count",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "documents_illegible": {
+      "label": "Documents that are hard to read",
+      "unit": "count",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "documents_outdated": {
+      "label": "Documents that are outdated or expired",
+      "unit": "count",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "documents_unchecked": {
+      "label": "Documents the AI could not check",
+      "unit": "count",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "identity_mismatches": {
+      "label": "Name or NRC mismatches with documents",
+      "unit": "count",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "authenticity_concerns": {
+      "label": "Possible tampering flagged",
+      "unit": "count",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "location_provided": {
+      "label": "Location shared at submission",
+      "unit": "boolean",
+      "yes": "Location was shared at submission",
+      "no": "Location wasn’t shared at submission",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "location_distance_km": {
+      "label": "Distance from stated address",
+      "unit": "km",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "address_found": {
+      "label": "Home address found on the map",
+      "unit": "boolean",
+      "yes": "Home address was found on the map",
+      "no": "Home address wasn’t found on the map",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "crb_score": {
+      "label": "Credit bureau score",
+      "unit": "score",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "kyc_confirmed_on_record": {
+      "label": "Confirmed with a contact on the customer’s record",
+      "unit": "boolean",
+      "yes": "Confirmed with a contact on the customer’s record (or looked up by an agent)",
+      "no": "On the customer records, but confirmed with another contact (or the ID was changed)",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "id_contact_mismatch": {
+      "label": "ID or contact details used before with different details",
+      "unit": "boolean",
+      "yes": "The ID or the contact details were used before with different details",
+      "no": "The ID and contact details match earlier applications",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "stated_income": {
+      "label": "Income stated when qualifying (net pay or monthly revenue)",
+      "unit": "kwacha",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "income_vs_stated": {
+      "label": "Income found ÷ income stated (payslip net pay, or bank credits for a business)",
+      "unit": "ratio",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "collateral_value": {
+      "label": "Collateral pledged (estimated value)",
+      "unit": "kwacha",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "collateral_cover": {
+      "label": "Collateral ÷ loan amount",
+      "unit": "ratio",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "collateral_unvalued": {
+      "label": "Collateral items not yet valued",
+      "unit": "count",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "collateral_lending_value": {
+      "label": "Collateral lending value (after haircut and LTV)",
+      "unit": "kwacha",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    },
+    "collateral_lending_cover": {
+      "label": "Collateral lending value ÷ loan amount",
+      "unit": "ratio",
+      "loanTypes": [
+        "personal",
+        "business"
+      ]
+    }
+  },
+  "operators": {
+    "gt": {
+      "label": "is greater than",
+      "symbol": ">"
+    },
+    "gte": {
+      "label": "is at least",
+      "symbol": "≥"
+    },
+    "lt": {
+      "label": "is less than",
+      "symbol": "<"
+    },
+    "lte": {
+      "label": "is at most",
+      "symbol": "≤"
+    },
+    "eq": {
+      "label": "is",
+      "symbol": "="
+    },
+    "neq": {
+      "label": "is not",
+      "symbol": "≠"
+    },
+    "missing": {
+      "label": "is unknown",
+      "symbol": "?",
+      "noValue": true
+    }
+  },
+  "outcomes": {
+    "decline": {
+      "label": "Decline",
+      "rank": 3
+    },
+    "refer": {
+      "label": "Refer to officer",
+      "rank": 2
+    },
+    "warn": {
+      "label": "Warn",
+      "rank": 1
+    },
+    "not_eligible": {
+      "label": "Not eligible for…",
+      "rank": 0,
+      "eligibility": true
+    }
+  },
+  "policies": [
+    {
+      "id": "personal",
+      "name": "Personal Policy",
+      "product": "personal",
+      "enabled": true,
+      "rules": [
+        {
+          "id": "r11",
+          "fact": "debt_to_income",
+          "operator": "gt",
+          "value": 0.4,
+          "outcome": "refer",
+          "message": "The instalment is more than 40% of net pay.",
+          "enabled": true
+        },
+        {
+          "id": "r12",
+          "fact": "net_monthly_pay",
+          "operator": "missing",
+          "value": null,
+          "outcome": "refer",
+          "message": "Net pay could not be read from the payslips, so affordability is unverified.",
+          "enabled": true
+        },
+        {
+          "id": "r16",
+          "fact": "age_at_maturity",
+          "operator": "gt",
+          "value": 65,
+          "outcome": "refer",
+          "message": "The loan runs past the usual retirement age.",
+          "enabled": true
+        },
+        {
+          "id": "r1",
+          "fact": "net_monthly_pay",
+          "operator": "lt",
+          "value": 1500,
+          "outcome": "not_eligible",
+          "message": "Needs net pay of at least K1,500 a month.",
+          "enabled": true,
+          "products": [
+            "medical-loan"
+          ]
+        },
+        {
+          "id": "r2",
+          "fact": "net_monthly_pay",
+          "operator": "lt",
+          "value": 2000,
+          "outcome": "not_eligible",
+          "message": "Needs net pay of at least K2,000 a month.",
+          "enabled": true,
+          "products": [
+            "unsecured-personal-loan",
+            "education-loan"
+          ]
+        },
+        {
+          "id": "r3",
+          "fact": "net_monthly_pay",
+          "operator": "lt",
+          "value": 3000,
+          "outcome": "not_eligible",
+          "message": "Needs net pay of at least K3,000 a month.",
+          "enabled": true,
+          "products": [
+            "debt-consolidation-loan",
+            "personal-line-of-credit"
+          ]
+        },
+        {
+          "id": "r4",
+          "fact": "net_monthly_pay",
+          "operator": "lt",
+          "value": 5000,
+          "outcome": "not_eligible",
+          "message": "Needs net pay of at least K5,000 a month.",
+          "enabled": true,
+          "products": [
+            "vehicle-loan"
+          ]
+        },
+        {
+          "id": "r5",
+          "fact": "net_monthly_pay",
+          "operator": "lt",
+          "value": 10000,
+          "outcome": "not_eligible",
+          "message": "Needs net pay of at least K10,000 a month.",
+          "enabled": true,
+          "products": [
+            "home-loan"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "business",
+      "name": "Business Policy",
+      "product": "business",
+      "enabled": true,
+      "rules": [
+        {
+          "id": "r17",
+          "fact": "business_age_months",
+          "operator": "lt",
+          "value": 12,
+          "outcome": "refer",
+          "message": "The business has traded for less than a year.",
+          "enabled": true
+        },
+        {
+          "id": "r18",
+          "fact": "loan_to_order",
+          "operator": "gt",
+          "value": 1,
+          "outcome": "refer",
+          "message": "The loan is larger than the order or invoice it finances.",
+          "enabled": true
+        },
+        {
+          "id": "r19",
+          "fact": "loan_to_turnover",
+          "operator": "gt",
+          "value": 0.5,
+          "outcome": "refer",
+          "message": "The loan is more than half of declared annual turnover.",
+          "enabled": true
+        },
+        {
+          "id": "r6",
+          "fact": "average_monthly_credits",
+          "operator": "lt",
+          "value": 2000,
+          "outcome": "not_eligible",
+          "message": "Needs monthly revenue of at least K2,000.",
+          "enabled": true,
+          "products": [
+            "business-microloan"
+          ]
+        },
+        {
+          "id": "r7",
+          "fact": "average_monthly_credits",
+          "operator": "lt",
+          "value": 20000,
+          "outcome": "not_eligible",
+          "message": "Needs monthly revenue of at least K20,000.",
+          "enabled": true,
+          "products": [
+            "working-capital-loan"
+          ]
+        },
+        {
+          "id": "r8",
+          "fact": "average_monthly_credits",
+          "operator": "lt",
+          "value": 30000,
+          "outcome": "not_eligible",
+          "message": "Needs monthly revenue of at least K30,000.",
+          "enabled": true,
+          "products": [
+            "business-line-of-credit",
+            "inventory-invoice-finance"
+          ]
+        },
+        {
+          "id": "r9",
+          "fact": "average_monthly_credits",
+          "operator": "lt",
+          "value": 50000,
+          "outcome": "not_eligible",
+          "message": "Needs monthly revenue of at least K50,000.",
+          "enabled": true,
+          "products": [
+            "business-term-loan",
+            "asset-finance-loan"
+          ]
+        },
+        {
+          "id": "r10",
+          "fact": "average_monthly_credits",
+          "operator": "lt",
+          "value": 100000,
+          "outcome": "not_eligible",
+          "message": "Needs monthly revenue of at least K100,000.",
+          "enabled": true,
+          "products": [
+            "commercial-property-loan"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "general",
+      "name": "General Policy",
+      "product": "both",
+      "enabled": true,
+      "rules": [
+        {
+          "id": "r13",
+          "fact": "instalment_to_credits",
+          "operator": "gt",
+          "value": 0.5,
+          "outcome": "warn",
+          "message": "The instalment is more than half of average monthly bank credits.",
+          "enabled": true
+        },
+        {
+          "id": "r14",
+          "fact": "income_vs_stated",
+          "operator": "lt",
+          "value": 0.9,
+          "outcome": "refer",
+          "message": "The documents show at least 10% less income than the applicant stated when they qualified.",
+          "enabled": true
+        },
+        {
+          "id": "r15",
+          "fact": "applicant_age",
+          "operator": "lt",
+          "value": 18,
+          "outcome": "decline",
+          "message": "The applicant is under 18.",
+          "enabled": true
+        },
+        {
+          "id": "r20",
+          "fact": "documents_wrong_type",
+          "operator": "gt",
+          "value": 0,
+          "outcome": "refer",
+          "message": "At least one upload is not the document that was asked for.",
+          "enabled": true
+        },
+        {
+          "id": "r21",
+          "fact": "documents_outdated",
+          "operator": "gt",
+          "value": 0,
+          "outcome": "refer",
+          "message": "At least one document is outdated or expired.",
+          "enabled": true
+        },
+        {
+          "id": "r22",
+          "fact": "documents_illegible",
+          "operator": "gt",
+          "value": 0,
+          "outcome": "warn",
+          "message": "At least one document is hard to read.",
+          "enabled": true
+        },
+        {
+          "id": "r23",
+          "fact": "identity_mismatches",
+          "operator": "gt",
+          "value": 0,
+          "outcome": "refer",
+          "message": "A name or NRC on a document does not match the form.",
+          "enabled": true
+        },
+        {
+          "id": "r24",
+          "fact": "authenticity_concerns",
+          "operator": "gt",
+          "value": 0,
+          "outcome": "refer",
+          "message": "A document may have been edited. Check the original.",
+          "enabled": true
+        },
+        {
+          "id": "r25",
+          "fact": "location_provided",
+          "operator": "eq",
+          "value": false,
+          "outcome": "warn",
+          "message": "The applicant did not share their location.",
+          "enabled": true
+        },
+        {
+          "id": "r26",
+          "fact": "location_distance_km",
+          "operator": "gt",
+          "value": 50,
+          "outcome": "warn",
+          "message": "The applicant was more than 50 km from their stated address.",
+          "enabled": true
+        },
+        {
+          "id": "r27",
+          "fact": "address_found",
+          "operator": "eq",
+          "value": false,
+          "outcome": "refer",
+          "message": "The home address the applicant typed couldn’t be found on the map. Check it with them.",
+          "enabled": true
+        },
+        {
+          "id": "r28",
+          "fact": "crb_score",
+          "operator": "lt",
+          "value": 500,
+          "outcome": "refer",
+          "message": "The credit bureau score is below 500.",
+          "enabled": false
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "r11",
+      "fact": "debt_to_income",
+      "operator": "gt",
+      "value": 0.4,
+      "outcome": "refer",
+      "message": "The instalment is more than 40% of net pay.",
+      "loanTypes": [
+        "personal"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r12",
+      "fact": "net_monthly_pay",
+      "operator": "missing",
+      "value": null,
+      "outcome": "refer",
+      "message": "Net pay could not be read from the payslips, so affordability is unverified.",
+      "loanTypes": [
+        "personal"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r13",
+      "fact": "instalment_to_credits",
+      "operator": "gt",
+      "value": 0.5,
+      "outcome": "warn",
+      "message": "The instalment is more than half of average monthly bank credits.",
+      "loanTypes": [
+        "personal",
+        "business"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r14",
+      "fact": "income_vs_stated",
+      "operator": "lt",
+      "value": 0.9,
+      "outcome": "refer",
+      "message": "The documents show at least 10% less income than the applicant stated when they qualified.",
+      "loanTypes": [
+        "personal",
+        "business"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r15",
+      "fact": "applicant_age",
+      "operator": "lt",
+      "value": 18,
+      "outcome": "decline",
+      "message": "The applicant is under 18.",
+      "loanTypes": [
+        "personal",
+        "business"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r16",
+      "fact": "age_at_maturity",
+      "operator": "gt",
+      "value": 65,
+      "outcome": "refer",
+      "message": "The loan runs past the usual retirement age.",
+      "loanTypes": [
+        "personal"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r17",
+      "fact": "business_age_months",
+      "operator": "lt",
+      "value": 12,
+      "outcome": "refer",
+      "message": "The business has traded for less than a year.",
+      "loanTypes": [
+        "business"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r18",
+      "fact": "loan_to_order",
+      "operator": "gt",
+      "value": 1,
+      "outcome": "refer",
+      "message": "The loan is larger than the order or invoice it finances.",
+      "loanTypes": [
+        "business"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r19",
+      "fact": "loan_to_turnover",
+      "operator": "gt",
+      "value": 0.5,
+      "outcome": "refer",
+      "message": "The loan is more than half of declared annual turnover.",
+      "loanTypes": [
+        "business"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r20",
+      "fact": "documents_wrong_type",
+      "operator": "gt",
+      "value": 0,
+      "outcome": "refer",
+      "message": "At least one upload is not the document that was asked for.",
+      "loanTypes": [
+        "personal",
+        "business"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r21",
+      "fact": "documents_outdated",
+      "operator": "gt",
+      "value": 0,
+      "outcome": "refer",
+      "message": "At least one document is outdated or expired.",
+      "loanTypes": [
+        "personal",
+        "business"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r22",
+      "fact": "documents_illegible",
+      "operator": "gt",
+      "value": 0,
+      "outcome": "warn",
+      "message": "At least one document is hard to read.",
+      "loanTypes": [
+        "personal",
+        "business"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r23",
+      "fact": "identity_mismatches",
+      "operator": "gt",
+      "value": 0,
+      "outcome": "refer",
+      "message": "A name or NRC on a document does not match the form.",
+      "loanTypes": [
+        "personal",
+        "business"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r24",
+      "fact": "authenticity_concerns",
+      "operator": "gt",
+      "value": 0,
+      "outcome": "refer",
+      "message": "A document may have been edited. Check the original.",
+      "loanTypes": [
+        "personal",
+        "business"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r25",
+      "fact": "location_provided",
+      "operator": "eq",
+      "value": false,
+      "outcome": "warn",
+      "message": "The applicant did not share their location.",
+      "loanTypes": [
+        "personal",
+        "business"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r26",
+      "fact": "location_distance_km",
+      "operator": "gt",
+      "value": 50,
+      "outcome": "warn",
+      "message": "The applicant was more than 50 km from their stated address.",
+      "loanTypes": [
+        "personal",
+        "business"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r27",
+      "fact": "address_found",
+      "operator": "eq",
+      "value": false,
+      "outcome": "refer",
+      "message": "The home address the applicant typed couldn’t be found on the map. Check it with them.",
+      "loanTypes": [
+        "personal",
+        "business"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r28",
+      "fact": "crb_score",
+      "operator": "lt",
+      "value": 500,
+      "outcome": "refer",
+      "message": "The credit bureau score is below 500.",
+      "loanTypes": [
+        "personal",
+        "business"
+      ],
+      "enabled": false
+    },
+    {
+      "id": "r1",
+      "fact": "net_monthly_pay",
+      "operator": "lt",
+      "value": 1500,
+      "outcome": "not_eligible",
+      "message": "Needs net pay of at least K1,500 a month.",
+      "loanTypes": [
+        "personal"
+      ],
+      "enabled": true,
+      "products": [
+        "medical-loan"
+      ]
+    },
+    {
+      "id": "r2",
+      "fact": "net_monthly_pay",
+      "operator": "lt",
+      "value": 2000,
+      "outcome": "not_eligible",
+      "message": "Needs net pay of at least K2,000 a month.",
+      "loanTypes": [
+        "personal"
+      ],
+      "enabled": true,
+      "products": [
+        "unsecured-personal-loan",
+        "education-loan"
+      ]
+    },
+    {
+      "id": "r3",
+      "fact": "net_monthly_pay",
+      "operator": "lt",
+      "value": 3000,
+      "outcome": "not_eligible",
+      "message": "Needs net pay of at least K3,000 a month.",
+      "loanTypes": [
+        "personal"
+      ],
+      "enabled": true,
+      "products": [
+        "debt-consolidation-loan",
+        "personal-line-of-credit"
+      ]
+    },
+    {
+      "id": "r4",
+      "fact": "net_monthly_pay",
+      "operator": "lt",
+      "value": 5000,
+      "outcome": "not_eligible",
+      "message": "Needs net pay of at least K5,000 a month.",
+      "loanTypes": [
+        "personal"
+      ],
+      "enabled": true,
+      "products": [
+        "vehicle-loan"
+      ]
+    },
+    {
+      "id": "r5",
+      "fact": "net_monthly_pay",
+      "operator": "lt",
+      "value": 10000,
+      "outcome": "not_eligible",
+      "message": "Needs net pay of at least K10,000 a month.",
+      "loanTypes": [
+        "personal"
+      ],
+      "enabled": true,
+      "products": [
+        "home-loan"
+      ]
+    },
+    {
+      "id": "r6",
+      "fact": "average_monthly_credits",
+      "operator": "lt",
+      "value": 2000,
+      "outcome": "not_eligible",
+      "message": "Needs monthly revenue of at least K2,000.",
+      "loanTypes": [
+        "business"
+      ],
+      "enabled": true,
+      "products": [
+        "business-microloan"
+      ]
+    },
+    {
+      "id": "r7",
+      "fact": "average_monthly_credits",
+      "operator": "lt",
+      "value": 20000,
+      "outcome": "not_eligible",
+      "message": "Needs monthly revenue of at least K20,000.",
+      "loanTypes": [
+        "business"
+      ],
+      "enabled": true,
+      "products": [
+        "working-capital-loan"
+      ]
+    },
+    {
+      "id": "r8",
+      "fact": "average_monthly_credits",
+      "operator": "lt",
+      "value": 30000,
+      "outcome": "not_eligible",
+      "message": "Needs monthly revenue of at least K30,000.",
+      "loanTypes": [
+        "business"
+      ],
+      "enabled": true,
+      "products": [
+        "business-line-of-credit",
+        "inventory-invoice-finance"
+      ]
+    },
+    {
+      "id": "r9",
+      "fact": "average_monthly_credits",
+      "operator": "lt",
+      "value": 50000,
+      "outcome": "not_eligible",
+      "message": "Needs monthly revenue of at least K50,000.",
+      "loanTypes": [
+        "business"
+      ],
+      "enabled": true,
+      "products": [
+        "business-term-loan",
+        "asset-finance-loan"
+      ]
+    },
+    {
+      "id": "r10",
+      "fact": "average_monthly_credits",
+      "operator": "lt",
+      "value": 100000,
+      "outcome": "not_eligible",
+      "message": "Needs monthly revenue of at least K100,000.",
+      "loanTypes": [
+        "business"
+      ],
+      "enabled": true,
+      "products": [
+        "commercial-property-loan"
+      ]
+    }
+  ],
+  "eligibility": [
+    {
+      "id": "e1",
+      "fact": "applicant_age",
+      "operator": "gte",
+      "value": 18,
+      "message": "You must be 18 or older.",
+      "products": [],
+      "loanTypes": [],
+      "enabled": true
+    },
+    {
+      "id": "e2",
+      "fact": "identity_mismatches",
+      "operator": "eq",
+      "value": 0,
+      "message": "The name or NRC on your documents must match what you entered.",
+      "products": [],
+      "loanTypes": [],
+      "enabled": true
+    },
+    {
+      "id": "e4",
+      "fact": "business_age_months",
+      "operator": "gte",
+      "value": 12,
+      "message": "The business must have traded for at least a year.",
+      "products": [
+        "business-term-loan",
+        "commercial-property-loan",
+        "asset-finance-loan"
+      ],
+      "loanTypes": [],
+      "enabled": true
+    }
+  ],
+  "eligibilityFacts": [
+    "net_monthly_pay",
+    "average_monthly_credits",
+    "annual_turnover",
+    "applicant_age",
+    "business_age_months",
+    "directors_count",
+    "identity_mismatches",
+    "documents_wrong_type",
+    "documents_outdated",
+    "documents_illegible"
+  ],
+  "documentFacts": [
+    "identity_mismatches",
+    "documents_wrong_type",
+    "documents_outdated",
+    "documents_illegible"
+  ],
+  "formerMinimums": {
+    "unsecured-personal-loan": 2000,
+    "vehicle-loan": 5000,
+    "home-loan": 10000,
+    "education-loan": 2000,
+    "medical-loan": 1500,
+    "debt-consolidation-loan": 3000,
+    "personal-line-of-credit": 3000,
+    "working-capital-loan": 20000,
+    "business-term-loan": 50000,
+    "business-line-of-credit": 30000,
+    "asset-finance-loan": 50000,
+    "commercial-property-loan": 100000,
+    "inventory-invoice-finance": 30000,
+    "business-microloan": 2000
+  }
+}

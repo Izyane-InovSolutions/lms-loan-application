@@ -28,7 +28,10 @@ def _wait_for_backend() -> None:
     deadline = time.monotonic() + 30
     while True:
         try:
-            if httpx.get(config.BASE_URL + "/api/v1/branding", timeout=2).status_code == 200:
+            # Node: a real API route. Django: its health check, so tests can run while modules are
+            # still being ported (Phase 3).
+            probe = "/api/v1/branding" if config.TARGET == "node" else "/healthz"
+            if httpx.get(config.BASE_URL + probe, timeout=2).status_code == 200:
                 return
         except httpx.HTTPError:
             pass
@@ -44,6 +47,14 @@ def _seed_and_warm_up(conn) -> None:
     db.create_user(conn, email=email, name=name, role="customer", password=None)
 
     admin = Api(Recorder(), "warm-up")
+    if config.TARGET == "django":
+        # Django creates these defaults when the database is set up (keep-or-fix #3), so the
+        # warm-up only touches them, and tolerates routes not ported yet.
+        admin.login(people.email("admin"))
+        for path in WARM_UP:
+            admin.get(path, record=False, check_contract=False)
+        admin.post("/api/v1/auth/logout", record=False, check_contract=False)
+        return
     admin.login(people.email("admin"))
     for path in WARM_UP:
         admin.get(path, record=False, check_contract=False, expect=200)
@@ -87,7 +98,7 @@ def _fresh_backend_per_file():
     """A fresh Node process for each test file (config.RESTART_PER_FILE), so nothing a test
     left in process memory reaches another file. Within a file, tests that change cached
     settings restore them themselves."""
-    if config.RESTART_PER_FILE:
+    if config.RESTART_PER_FILE and not config.RESTART_PER_TEST:
         stack = config.PARITY_DIR / "stack.sh"
         bash = os.environ.get("PARITY_BASH") or shutil.which("bash") or "bash"
         result = subprocess.run([bash, str(stack), "restart-node", str(config.SLOT)], capture_output=True, text=True)
@@ -100,6 +111,14 @@ def _fresh_backend_per_file():
 @pytest.fixture(autouse=True)
 def _reset(baseline):
     conn, r, saved = baseline
+    if config.RESTART_PER_TEST:
+        # Start the fresh process *before* restoring the baseline. /healthz does not
+        # start background work; every old afterResponse promise has been terminated.
+        stack = config.PARITY_DIR / "stack.sh"
+        bash = os.environ.get("PARITY_BASH") or shutil.which("bash") or "bash"
+        result = subprocess.run([bash, str(stack), "restart-node", str(config.SLOT)], capture_output=True, text=True)
+        if result.returncode != 0:
+            pytest.exit(f"Could not isolate Node test on slot {config.SLOT}:\n{result.stdout}\n{result.stderr}", returncode=2)
     db.restore(conn, r, saved)
     mail.clear()
     stubs.reset()
@@ -120,7 +139,8 @@ def recorder(request):
     if report is None or not report.passed:
         return
     # Behaviour Django changes on purpose (keep-or-fix list) has no Node snapshot to match.
-    if config.TARGET == "django" and request.node.get_closest_marker("fixed"):
+    fixed = request.node.get_closest_marker("fixed")
+    if config.TARGET == "django" and fixed and not fixed.kwargs.get("snapshot", False):
         return
     snapshots.check(request.node, rec.exchanges)
 

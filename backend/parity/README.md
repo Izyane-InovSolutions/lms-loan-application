@@ -15,7 +15,8 @@ backend/.venv/Scripts/python -m pip install -r backend/parity/requirements.txt  
 bash backend/parity/stack.sh up 0                      # Postgres 18, Redis 8, Mailpit + Node on :53001
 bash backend/parity/stack.sh test 0 -q                 # compare against the snapshots
 PARITY_MODE=record bash backend/parity/stack.sh test 0 tests/test_x.py   # (re)record from Node
-PARITY_TARGET=django bash backend/parity/stack.sh test 0 -q             # Django on :53002 (later phases)
+bash backend/parity/stack.sh up-django 0               # migrate and start Django on :53002
+PARITY_TARGET=django bash backend/parity/stack.sh test 0 -q
 bash backend/parity/stack.sh down 0
 ```
 
@@ -25,12 +26,37 @@ slot 0 uses Node :53001, Postgres :55432, Redis :56379, Mailpit :58025 (UI) / :5
 The Node server runs from an empty folder with `node.env`, so the repo's `.env` files are never read.
 No test ever talks to a real outside service.
 
+`migrate-node.mjs` invokes Drizzle directly against explicitly allowed loopback test
+databases. It does not import the deployment env loader in `scripts/db-migrate.js`.
+Compose explicitly uses `parity/node.env` to avoid automatic env-file discovery.
+
+Use a fresh slot for Django if Node has already seeded a slot: baseline files are specific to
+their target. `up-django` runs on services created by `up`, applies Django migrations and enables
+eager Celery tasks. `restart-django` picks up code changes. The server's `/healthz` must answer
+before testing; implemented auth must pass warm-up, while unported warm-up paths are tolerated.
+Files default to `.run/slot-N/django/blob` (`PARITY_BLOB_DIR` overrides this).
+
+On Windows the Node launcher records its native PID, so stopping the Git Bash wrapper cannot
+leave an older server and environment behind. A restart fails if its port remains occupied.
+Old stacks started before this launcher may need their old Node process stopped once before
+restarting. Do not interpret an occupied port or an old health response as successful startup.
+
+Run Django unit tests from `backend/` with a separate service slot. The compatibility tests'
+Redis default is slot 3 (`LOS_COMPAT_REDIS_URL` overrides it); pair it with slot 3 Postgres via
+`DATABASE_URL`. Do not run parity on that same service slot concurrently.
+
 ## How a test works
 
 - **Baseline.** On a fresh stack, the session seeds one user per built-in role plus a customer
   (`harness/people.py`, password `parity-password-123`), calls the GETs that create default rows,
   and saves a baseline (database and Redis). **Every test starts from exactly that baseline**, and
   Mailpit and the stub call log are emptied.
+- **Node background isolation.** Node is now restarted before each test's baseline restore:
+  its after-response work can otherwise survive into the next test and consume sequence ids
+  or insert rows after the reset. This was reproduced during takeover. The default is strict
+  isolation; `PARITY_RESTART_EACH_TEST=0` restores the older per-file restart for diagnosis.
+  Django runs eager Celery tasks and does not restart between tests. Use separate slots for
+  simultaneous target runs.
 - **Fixtures.** `anon` (signed out) and `signed_in("loan_officer")`, which returns an `Api` signed in
   as that person (`"customer"` signs in with an emailed code). Several in one test are fine.
 - **Requests.** `api.get/post/put/patch/delete(path, json=…, files=…, expect=200)`:
@@ -41,6 +67,10 @@ No test ever talks to a real outside service.
   - `mask=("field",)` hides a value that is random by nature.
   - Ids, timestamps, dates, hex ids and known secret keys are normalised automatically
     (`harness/normalise.py`). Ids keep their identity within a test (`<id:1>`).
+- **Calendar labels:** successful report payloads have their exact Lusaka dates and period labels
+  asserted against the live calendar before only `dates` becomes a period-specific token.
+  Values, rates, counts and other report fields remain compared. UAT request bodies canonicalize
+  only the configured local stub origin to the original slot-1 address, retaining paths/queries.
 - **Email:** `harness/mail.py`: `messages_to(addr)`, `body(id)`, `latest_code(addr)`.
 - **Outside services:** `harness/stubs.py`. Put handlers in `stubs/<area>.py` with
   `@route("POST", "/kyc/…")`, and point the backend at `config.STUB_URL` through Settings. ZRA is

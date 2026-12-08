@@ -1,5 +1,241 @@
 # Handoff: finish the Django REST backend for the Loan Origination System
 
+**Updated 8 December 2026, Africa/Lusaka. Phase 3 is in progress. This migration is not
+ready for cut-over. Read the current state and next steps below before the original scope.**
+
+## Current checkout and working constraints
+
+- The branch is still `feat/django-backend`. There are extensive uncommitted changes and
+  untracked Django apps/tests. Run `git status` first and preserve this work. Nothing was
+  committed or pushed in this session; neither is authorized.
+- `api/`, `server.js`, `src/`, deployment files, `index.html` and `vite.config.js` have no
+  changes from this work. Node remains the reference. Do not port by changing Node.
+- Never open `.env`, `.env.local` or `.env.e2e`. Use the isolated parity stack only.
+- The review is already done: at least 31 operations across all five groups were checked.
+  Read [the review and evidence](docs/coverage/review-2026-12-04.md),
+  [the decision ledger](docs/coverage/README.md) and [the harness README](parity/README.md).
+- No sub-agents are running. The pasted earlier three-agent attempt is historical.
+- **Runtime state:** no running Docker containers matched `los-parity-*` when this handoff
+  was updated. Earlier stacks used slots 3–7; start the needed stacks again. Old PID files
+  and `.run` logs are historical, not proof that a service is running. No command session
+  is currently running.
+
+## Decisions approved since the original handoff
+
+These are settled. Do not ask the owner to approve them again. Keep Node snapshots intact;
+use narrow Django assertions/`fixed` markers for approved differences.
+
+| # | Approved Django behavior | Current state |
+|---|---|---|
+| 10 | Reject malformed stored password hashes instead of accepting arbitrary passwords. | Foundation implementation and golden/regression tests exist. |
+| 11 | JSON sent to an upload endpoint returns 400 `bad_upload` immediately. | Shared upload reader and AI upload reader implement this; regression coverage exists. |
+| 12 | Reject negative monetary input such as `"-5"`, instead of stripping its sign and saving 5. | `applications.eligibility.amount_of` and newly ported workflow figures reject it. Valuation routes and remaining parsers still need completion/audit and dedicated regressions. |
+| 13 | Trim surrounding branding-colour whitespace and save the intended colour. | Implemented, with conditional parity assertion and unit coverage. |
+| 14 | Every API JSON parser error uses `{code, message}` and `Cache-Control: no-store`, including malformed/oversized v1 JSON. | Implemented in middleware and covered by conditional parity assertions. |
+| 15 | The first legacy-settings workflow publication identifies the saving admin. | Implemented. Owner approved retaining that attribution rather than Node's lazy-startup `publishedBy: null` race. |
+| 16 | The first custom-template overview includes published version 1 in both published and history. | Implemented. Defaults are created on document-kind save/setup, avoiding Node's first-read history race. |
+
+The original #1–#4 fixes remain approved. #5 (older privacy audit emails) remains open: keep
+Node's behavior. #6–#9 and the other suspected bugs remain unchanged, including Boolean
+retention periods, list-valued OTP email, duplicate security roles, unchanged-name audit
+entries, the empty KYC API-key header and the unreachable draft reminder refusal.
+
+## Verified progress
+
+**Reference harness revalidation is complete:** all **1,027 Node tests compared cleanly
+twice** after the harness repairs: 963 normal tests and 64 open-gate ZRA UAT tests per round.
+The normal set ran in disjoint groups of 514 and 449; ignored manifests are
+`parity/.run/normal-group-{0,1}.json`. Do not repeat that work just because the original
+handoff describes the older harness.
+
+**Latest completed Django HTTP groups:** each of the following full files passed at least
+twice against the Node snapshots, including the final combined **71-pass** run:
+
+| File | Tests | What is covered |
+|---|---:|---|
+| `test_settings_connections.py` | 39 | All six connection checks, refusals, remote failures, audits and saved-secret isolation. |
+| `test_applications_submit.py` | 13 | Self-service/assisted submission, idempotency, consent codes, referrals, branches, files and screening side effects. |
+| `test_applications.py` | 17 | Staff list/filter/detail, branch reassignment/concurrent stale update, private downloads and LMS send/reconcile. |
+| `test_applications_customer.py` | 10 | Customer list/detail, verified-contact prefill, LMS prefill and draft downloads. |
+| `test_ai.py` | 9 | Analysis, quota, failures, prescreen and filing the exact server-owned analysis with the submitted file. |
+
+Earlier clean Django evidence also includes the auth/staff/branding/legal foundation groups,
+the full 238-test templates/settings/workflow-configuration group twice, and the complete
+five-test products/matching file twice. The policy editor's two independent tests passed
+twice; its full simulate/publish/restore test still needs rerunning after workflow completion.
+See the coverage review for historical run details; do not infer that every registered
+workflow endpoint has passed parity.
+
+- **Latest fully observed unit run:** **501 passed**. A subsequent prefill golden test passed
+  separately. Another full run was launched after the new workflow ports, but its command
+  session/output is no longer available: **its result is unverified; rerun the full suite**.
+- Schema validation has passed with `--validate --fail-on-warn`. The current ignored schema
+  artifact `parity/.run/schema-django.yaml` contains **123 documented operations**. This is
+  registration/documentation coverage, not evidence that 123 operations are finished.
+- `git diff --check` was clean apart from Git's LF/CRLF notices.
+- **Only seven report snapshot files were re-recorded**, from Node only. Their 36 changes
+  normalize human report date labels after asserting the exact live Lusaka calendar labels.
+  Financial values are unchanged. No snapshots were recorded from Django.
+
+## Implementation map
+
+The foundation in `core/`, `db/` and `los/` exists: compatible passwords, sessions, encryption,
+TOTP/seals, Redis encoding/rate limits, RBAC, audit, response serialization, errors and storage;
+the models use the existing 24 tables. Setup migrations create defaults and upgrade legacy
+workflow/policy settings without first-read writes. All migrations/development tests so far
+ran on disposable test databases; production migration/cut-over is still pending.
+
+- `accounts/`: auth, customer/staff sign-in, OTP, verification, KYC and compatible emails.
+- `staff/`: users, roles, audits, notifications, preferences and health. Some maintenance/demo
+  operations still delegate to unported services; do not treat all admin jobs as finished.
+- `configuration/`: settings store/validators, branding/logo, legal documents, templates,
+  PDF rendering and six connection checks. Redis cache invalidation is explicit on settings saves.
+- `applications/`: public catalogue, drafts, matching, submission, staff/customer reads,
+  prefill, files, branch/LMS operations, policy rules, facts/reasons, collateral/guarantors,
+  identity checks, CRB SOAP normalization/provider, screening, ZRA client/verification,
+  LMS payload/sync, offer/stage document services and signing.
+- `ai/`: all eight model adapters and four OCR engines, cloud authentication/signing,
+  prompts/schemas, document analysis, advisory review, quota and standalone routes. Golden
+  tests compare Node wire requests/results and cloud signatures. Google tokens use Redis.
+  HTTP deadlines cancel the underlying async request, checked by a unit regression.
+- `workflow/`: versioned configuration/editor plus newly ported case permissions/view,
+  graph/utility action engine and several HTTP handlers. **The action/verification/customer
+  ports are still being integrated; the workflow group is not parity-complete.**
+- `applications/tasks.py`: Celery submission/action follow-ups, emails, staff notifications,
+  documents, screening and LMS hand-off. The parity stack runs these eagerly. Worker/beat
+  deployment, daily maintenance, locking/retry review and production scheduling remain pending.
+- `reports/periods.py`: golden UTC+2 report-date helper only. Report HTTP handlers are unported.
+
+New golden/database tests include `test_submission_rules.py`, `test_policy_rules.py`,
+`test_fact_context.py`, `test_case_visibility.py`, `test_crb_compat.py`, `test_crb_soap.py`,
+`test_ai_*.py`, `test_zra_client.py`, `test_submission_services.py`, `test_lms_payload.py`,
+`test_generated_documents.py`, `test_appraisal_rules.py` and `test_prefill_mapper.py`.
+These cover meaningful effects: stale moves, one prescreen per case, consent/credit-pull
+locks, concurrent checklist preservation, uncertain LMS sends, generated document reuse,
+resend/receipt state, token refresh/lock contention and whole-call timeout cancellation.
+
+## Session of 8 December 2026 (morning): what was fixed and verified
+
+- **Signing PNG (done).** `configuration/pdf.py:png_image` tries Pillow first; only for a PNG
+  Pillow refuses, `_salvage_png` reads it as `@pdf-lib/upng` does (CRCs ignored, stop at
+  IEND/end of bytes, raw inflate without Adler check, zero-padded to the expected size;
+  non-interlaced only) and hands Pillow a rebuilt well-formed PNG. No global Pillow flag.
+  Used for signatures, the record-page image and letterhead logos. Golden tests in
+  `tests/test_pdf_compat.py` compare RGBA pixels with Node UPNG for five samples and sign
+  with the parity fixture against Node.
+- **Background-task ordering (eager only).** With `CELERY_TASK_ALWAYS_EAGER`, tasks queued
+  during a request (`core.after.dispatch`, used by `after_response` and
+  `applications.submission.enqueue`) now run in `core.after.AfterResponseMiddleware` after
+  the response is built, matching Node's afterResponse (the `decide` response showed
+  generated `stageDocuments` before). Production Celery behaviour is unchanged.
+- **Session user keys.** `core.auth.session_user` now adds Node camelCase aliases beside the
+  users-row columns (`with_node_keys`). Before this, `viewer.get("branchId")`,
+  `approvalMin`/`approvalMax` read as None: approval bands were never enforced and
+  **branch-scoped staff were treated as unscoped in `applications/visibility.py`,
+  `cases.py` and `draft_staff.py`**. Snake_case reads still work.
+- **Multipart parsing.** `configuration/upload.py:formidable_accepts`/`formidable_reads`
+  port formidable 3.5's end-of-stream rules (golden test over 29 bodies in
+  `tests/test_batch_one.py`). Used by the shared upload reader, the draft upload and the AI
+  upload (replacing its `--boundary--` heuristic). An unterminated body is `bad_upload`.
+  Untested edge: a malformed body that is also oversized gets 400 where formidable might
+  report 413 first.
+- **Results:** unit suite **509 passed**; `test_workflow_happy_path.py` 3/3 passed (twice, once
+  combined with the 88 earlier application/AI/connection tests); 24 previously green
+  foundation/settings/templates/workflow-config files **586 passed**. The other workflow
+  files: **56 passed, 16 failed — every failure is a 404 on an unported endpoint**
+  (conditions, stage-documents send/sign/upload/received, offer/accept-signed,
+  valuations, legal, partner requests). Each workflow file still needs two clean runs.
+- **Noted, not fixed:** `enqueue(..., viewer)` passes the whole users row (including
+  `password_hash`/`totp_secret`) as Celery task arguments; with a real broker that sends
+  them through Redis. Pass ids or a minimal actor dict before production.
+- **Runtime:** parity slots 4 (Node + Django) and 5 (unit services) were left running.
+
+## Remaining work
+
+1. Finish/verify the workflow group. New routes live in `workflow/action_routes.py`,
+   `case_routes.py`, `customer_routes.py` and `document_routes.py`; engine pieces are
+   `actions.py`, `action_helpers.py`, `graph_actions.py`, `utility_actions.py`, `case_view.py`
+   and `runtime.py`. Helpers are ports, not all independently verified yet. Retest input
+   coercion, authorization, four-eyes, stage holds and optimistic transactions carefully.
+2. Still unported workflow endpoints include valuations/reports, legal records/uploads,
+   offer conditions, signed early-offer acceptance and the four stage-document handlers.
+   Early-offer **read** checks and stage/signing services exist; the acceptance/write flow
+   is unfinished. Customer acceptance/respond/withdraw and supporting-upload handlers were
+   just added; they have not yet passed their full parity files.
+3. Complete `test_workflow_{happy_path,actions,refusals,custom_flow}.py`,
+   `test_case_{work,customer,collateral,pre_approval}.py`, `test_stage_documents.py` and
+   `test_rules.py` twice. Implement the owner-approved negative-amount fix in valuation/
+   remaining amount parsers and add dedicated regressions without weakening positive parity.
+4. Audit GET side effects before cut-over. Lazy default creation has moved to setup, and the
+   new staff/customer detail reads do not lazily generate offers. Legacy approved cases still
+   need a setup/recovery path for missing generated files. Audit/view tracking inherited from
+   Node also needs checking against the agreed GET requirement; do not silently change paths
+   or frontend behavior to resolve this.
+5. Port partners/privacy and ZRA HTTP/UAT routes. The shared pre-approval/ZRA services exist;
+   their presence does not mean those endpoint groups are implemented. Keep privacy decision
+   #5 unchanged. Cover the signed early-offer success path and remaining untestable gaps with
+   meaningful Django-side tests.
+6. Port dashboard, overview and report HTTP handlers, then complete the 13 background call
+   sites, seven daily maintenance steps and Celery beat with `los:cron:daily:<date>` locking.
+7. Reconcile the remaining endpoint coverage tables with actual passing files. The completed
+   application/AI rows have been updated; some older progress notes are historical. Workflow
+   rows must stay pending until their whole files pass twice. Run all Django parity,
+   unit/golden and schema checks.
+8. Finish Swagger schema diff, warning-failing CI, deployment/cut-over, Redis systemd setup,
+   Docker/docs and frontend branding/cache version fix. Deployment and frontend are untouched.
+   Phase 6 deletions remain subject to explicit owner sign-off.
+
+## Test commands and isolation
+
+Run from the repository root in PowerShell. Use the explicit Git Bash executable:
+bare `bash` may select WSL instead. Never run two parity suites on the same slot, and never
+run two Django database unit suites on slot 5 at once: both use `test_los_parity`.
+
+```powershell
+$bash = 'C:/Program Files/Git/bin/bash.exe'
+# Services must be up first (none matched the parity project names at handoff update).
+& $bash backend/parity/stack.sh up 4
+& $bash backend/parity/stack.sh up-django 4
+
+# Restart Django after Python edits; the test server does not auto-reload.
+& $bash backend/parity/stack.sh restart-django 4
+$env:PARITY_TARGET = 'django'
+$env:PARITY_MODE = 'compare'
+& $bash backend/parity/stack.sh test 4 tests/test_workflow_happy_path.py -q --maxfail=1
+```
+
+Unit checks use another disposable slot. From the repository root start slot 5, then run
+pytest **from `backend/`**, not the repository root (the two `tests` packages otherwise clash):
+
+```powershell
+& $bash backend/parity/stack.sh up 5
+Set-Location backend
+$env:DATABASE_URL = 'postgres://los:parity@127.0.0.1:55482/los_parity'
+$env:REDIS_URL = 'redis://127.0.0.1:56429'
+$env:LOS_COMPAT_REDIS_URL = $env:REDIS_URL
+& .venv/Scripts/python.exe -m pytest -q --maxfail=1
+& .venv/Scripts/python.exe manage.py spectacular --validate --fail-on-warn --file parity/.run/schema-django.yaml
+Set-Location ..
+```
+
+The displayed database credentials are disposable fixture values. Do not substitute real
+environment-file credentials. Ports are Node `53001 + 10×slot`, Django `53002 + 10×slot`,
+Postgres `55432 + 10×slot`, Redis `56379 + 10×slot`, stubs `57001 + 10×slot`.
+Previous allocation: Node reference 3/6, Django 4, unit services 5, open-gate Node UAT 7.
+Set `PARITY_ZRA_UAT=1` for both starting the UAT stack and running its UAT tests; normal
+reference comparisons use a normal stack. Clear `PARITY_TARGET`/UAT overrides when switching.
+
+The runner uses an explicit `parity/node.env` fixture and a direct Drizzle migration entry
+point, `parity/migrate-node.mjs`. The old `scripts/db-migrate.js` imported the real env loader;
+that was discovered and disclosed during review and the test path was replaced. Do not restore
+that import. Golden Node subprocesses use `tests/node_env.py:offline_env`, not inherited
+credentials. Native Node PID start/stop guards are in `parity/start-node.mjs` and
+`parity/stop-node.ps1`. Do not edit `stack.sh` while a Bash test command is executing it.
+
+---
+
+## Original objective and requirements (still binding)
+
 You are taking over a migration already in progress. Your job: **review the work done so far,
 then complete a Django REST backend that replaces the existing Node backend with zero behaviour
 change for the frontend**, with complete Swagger docs. Work carefully: the owner's requirement is
@@ -10,7 +246,7 @@ change for the frontend**, with complete Swagger docs. Work carefully: the owner
 - Repo: `c:\Users\Mcwayz\Documents\Projects\Web Systems\lms-loan-application`, branch
   `feat/django-backend` (branched from `origin/main` @ 19a394c; the local `main` is stale, ignore it).
 - Windows 11, Git Bash for shell scripts, Python 3.12 (`py -3.12`), Node 24, Docker.
-- **Phases 0 and 1 may not be committed yet**: run `git status` first. Never commit or push without
+- **The migration work is broadly uncommitted**: run `git status` first. Never commit or push without
   the owner's explicit OK. Never modify the Node backend (`api/`, `server.js`) while porting: it is
   the reference.
 - Never read or copy values from `.env`, `.env.local` or `.env.e2e`, which hold real credentials.
@@ -63,11 +299,11 @@ change for the frontend**, with complete Swagger docs. Work carefully: the owner
    - #5 is **open** (an erased customer's email stays in older privacy audit entries): keep Node's
      behaviour until the owner decides.
    - #6–#9: keep as Node does them.
-7. **Suspected Node bugs** found by the tests (the tests assert Node's current behaviour). The
-   recommendation is to fix the first three in Django. **Ask the owner before changing any of them:**
-   - a JSON body sent to an upload endpoint never gets a response;
-   - amounts like "-5" are saved as 5;
-   - a branding colour with surrounding spaces is saved as the default colour;
+7. **Suspected Node bugs** found by the tests. The owner has now approved fixing the first
+   three (**#11–#13 above**); do not ask again. Keep the others until explicitly approved:
+   - JSON uploads hang in Node; Django returns 400 `bad_upload`;
+   - negative monetary text is rejected in Django rather than saved as positive;
+   - Django trims branding-colour whitespace before saving;
    - a retention period of `true` is saved as 1 day;
    - the OTP request accepts an email sent as a list;
    - the security setting keeps a repeated role twice;
@@ -101,21 +337,20 @@ change for the frontend**, with complete Swagger docs. Work carefully: the owner
   - 0 orphaned snapshots, 0 tests without one.
 - **Stacks:** `stack.sh up|restart-node|test|down [slot]` runs isolated stacks (Postgres 18, Redis 8,
   Mailpit, Node, stubs) with ports offset by 10 × slot. The ZRA UAT set needs a stack started with
-  `PARITY_ZRA_UAT=1` and the tests run with it too. Slots 0 and 1 may still be running; `down` them or
-  reuse them.
+  `PARITY_ZRA_UAT=1` and the tests run with it too. See the current runtime/slot notes above;
+  no parity containers were running at this handoff update.
 - **Harness behaviour you must keep in mind:**
   - every test starts from a saved baseline: database, Redis and blob storage;
-  - Node is restarted before each test file (`config.RESTART_PER_FILE`) because of its in-process
-    caches;
+  - Node is restarted **before every test** (`config.RESTART_PER_TEST`), before restoring the
+    baseline, because delayed after-response writes crossed resets. Per-file restarts alone
+    were insufficient. Django needs no per-test restart; its caches are shared/invalidation-aware;
   - the normaliser hides ids, timestamps, years in references, epoch-ms values, secrets and request
     `code`s, but keeps error `code`s;
   - outside services (KYC, ZRA, AI, LMS) are stubbed in `stubs/`.
-- **To test Django:** `PARITY_TARGET=django bash backend/parity/stack.sh test <slot>`. Django is
-  expected on port `53002 + 10×slot`, using the same Postgres, Redis and Mailpit as the slot. You will
-  need to:
-  - add a "start Django" path to `stack.sh` (keep Node's untouched);
-  - point `config.BLOB_DIR` at Django's storage (`PARITY_BLOB_DIR`);
-  - decide whether Django needs a restart between files. It shouldn't, if caching is done right.
+- **Django harness integration is implemented:** `up-django`/`restart-django` in `stack.sh`,
+  `/healthz` probing, separate `PARITY_BLOB_DIR`, eager Celery and setup defaults. Node's
+  warm-up asserts successful responses; Django tolerates not-yet-ported warm-up paths while
+  requiring successful authentication. See the explicit PowerShell commands above.
 - **Known gaps** (not testable without changing Node's environment or waiting out long timeouts):
   - ClamAV scan results;
   - the signed early-offer success path;

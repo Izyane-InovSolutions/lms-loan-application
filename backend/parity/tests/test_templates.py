@@ -6,7 +6,7 @@ headers, a PDF body) rather than recorded."""
 
 import pytest
 
-from _settings_helpers import cases, API, SETTINGS, multipart, pdf, png, scrub_stub_urls  # noqa: F401
+from _settings_helpers import cases, API, SETTINGS, multipart, pdf, png, scrub_stub_urls, first_template_history  # noqa: F401
 
 TEMPLATES = f"{API}/admin/templates"
 TEXT = {"title": "Loan offer (2027)", "body": "Dear {{customer_name}},\n\nWe offer you {{amount}} over {{tenure}}. {{nonsense_field}}\n\n{{lender_name}}"}
@@ -145,10 +145,13 @@ def test_discard_draft(signed_in):
     assert template_audit(admin) == [("template.draft_discarded", "loan_agreement"), ("template.draft_saved", "loan_agreement")]
 
 
+@pytest.mark.fixed("#16", snapshot=True)
 def test_custom_kind(signed_in):
     admin = signed_in("admin")
     admin.put(f"{SETTINGS}/documents", json={"kinds": [{"label": "Welcome pack", "requiresSignature": False}]}, record=False, expect=200)
-    overview = admin.get(TEMPLATES, expect=200).json()
+    response = admin.get(TEMPLATES, expect=200)
+    first_template_history(admin, response)
+    overview = response.json()
     assert "welcome_pack" in overview["kinds"]
     admin.put(f"{TEMPLATES}/welcome_pack/draft", json={"title": "Welcome", "body": "Welcome, {{customer_name}}, to {{lender_name}}."}, expect=200)
     admin.post(f"{TEMPLATES}/welcome_pack/publish", expect=200)

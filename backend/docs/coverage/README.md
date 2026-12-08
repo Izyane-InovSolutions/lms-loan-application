@@ -1,5 +1,9 @@
 # Phase 0 coverage: what Django must reproduce
 
+**Current handoff (8 December 2026):** [backend/HANDOFF.md](../../HANDOFF.md) records the
+latest verified groups, exact signing-PNG blocker, pending workflow work and isolated test
+commands. Phase 3 is incomplete; endpoint registration is not completion evidence.
+
 The checklist for the port. A row is done when its Django version exists (`Django` column) and its
 parity test passes against both backends (`Parity test` column).
 
@@ -27,12 +31,19 @@ or anything documented isn't served. Last run: **OK, 169/169**.
 | Partners, privacy, ZRA, cron | 25 | [endpoints-partners-privacy-zra.md](endpoints-partners-privacy-zra.md) |
 | Tables, must-match formats, Redis keys, jobs, integrations, env vars, shared rules, tests, risks | — | [platform.md](platform.md) |
 
-## Phase 1: parity tests (complete, 2026-12-04)
+## Phase 1: parity tests (repaired harness revalidation complete)
 
 `backend/parity/` has **1,027 tests covering all 169 operations**, each recorded from Node as a snapshot:
-963 on the normal stack plus 64 for ZRA's UAT gate (`PARITY_ZRA_UAT=1`). Final result against Node:
+963 on the normal stack plus 64 for ZRA's UAT gate (`PARITY_ZRA_UAT=1`). The initial handoff reported against Node:
 record, then two full compare runs, all green (963/963 three times; 64/64 three times), with 0 orphaned
 snapshots and 0 tests without one. `merge.mjs`: OK. See `backend/parity/README.md` to run them.
+
+Takeover review reproduced late background writes across resets and false Node restarts on
+Windows, so those historical green runs do not establish isolation. The harness now uses
+native process IDs and restarts Node before each baseline restore. Full comparisons under that repair now pass twice: **963 normal + 64 UAT** tests
+per round. Normal files were divided into disjoint groups of 514 and 449 on separate slots. See [the review](review-2026-12-04.md) for findings,
+repairs and the narrower checks actually completed. Seven report snapshots were subsequently
+re-recorded from Node to replace 36 validated calendar labels; all other snapshot values stay unchanged.
 
 Known gaps, each untestable without changing Node's environment or waiting out long timeouts: ClamAV
 scan results, the signed early-offer success path, `role_in_workflow`, SMS delivery, collateral and
@@ -72,6 +83,20 @@ behaviour until the compliance owner decides. Parity tests assert the *fixed* be
 | 10 | A malformed stored password hash (e.g. `salt:zz`) accepts **any** password: Node decodes it to zero bytes | Account takeover if a bad hash ever reaches the database | **Fixed (decided 2026-12-04):** Django verifies only well-formed hashes (128 hex characters); every Node-made hash qualifies (`core/security/passwords.py`) |
 
 ## Infrastructure notes for later phases
+
+### Additional owner decisions, 4 December 2026 (takeover session)
+
+The owner explicitly approved fixing all three suspected bugs below. Node source and Node
+snapshots stay unchanged; Django tests use the indicated `fixed` marker.
+
+| # | Approved Django behavior | Implementation status |
+|---|---|---|
+| 11 | A JSON body on an upload endpoint returns 400 `bad_upload` immediately, rather than hanging. | Shared upload reader; unit regression added. |
+| 12 | Reject negative monetary input such as `"-5"` rather than stripping its sign and saving 5. | Shared eligibility amount parser and newly ported workflow figures reject it. Valuation routes, remaining parsers and dedicated new regressions still need completion. |
+| 13 | Trim branding colour whitespace before normalizing and saving the actual colour. | Branding settings validator; conditional parity assertion and unit regression added. |
+| 14 | Malformed and oversized JSON use `{code, message}` and `Cache-Control: no-store` on every API route. | Parser middleware; foundation and conditional parity assertions updated. Approved after reviewing the inherited inconsistent parser behavior. |
+| 15 | Legacy workflow versions published by a settings save name the saving admin in `publishedBy`, including the first save after startup. | Approved 7 December 2026: Django performs the lazy startup refresh during setup (#3), instead of losing the actor inside Node’s nested refresh. |
+| 16 | The first overview of a custom document template includes its published version 1 in history. | Approved 7 December 2026: defaults are created on the document-kind save (#3); Node races history against lazy creation and returns an empty history on that first overview. |
 
 - The Linux/systemd deployment has **no Redis** today. `deploy/setup.sh` must install it for Celery and the shared cache.
 - In-process caches (two-factor roles, credit bureau setup, KYC token, CRB SOAP client, Google OAuth token) go stale across
