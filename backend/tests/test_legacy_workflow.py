@@ -9,7 +9,17 @@ import subprocess
 import pytest
 
 from workflow.legacy import legacy_to_workflow, legacy_state_of, with_current_stage_names
+from tests import golden
 from tests.node_env import offline_env
+
+MODULE = "test_legacy_workflow"
+
+
+def run_node(script, payload):
+    result = subprocess.run([golden.node_executable(), "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], input=json.dumps(payload),
+                            capture_output=True, text=True, encoding="utf-8", timeout=30, env=offline_env())
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout)
 
 
 def test_legacy_graph_mapping_and_stage_upgrades_match_node():
@@ -37,14 +47,13 @@ const {configurations,cases,upgrades}=JSON.parse(input);
 console.log(JSON.stringify({graphs:configurations.map(s=>{const d=legacyToWorkflow(s);return {definition:d,states:cases.map(c=>legacyStateOf(d,c)),waiting:cases.map(c=>legacyStateOf(d,c,{fromStatus:'pending_approval'}))}}),upgrades:upgrades.map(withCurrentStageNames)}));
 """
     samples = {"configurations": configurations, "cases": cases, "upgrades": upgrades}
-    result = subprocess.run(["node", "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], input=json.dumps(samples),
-                            capture_output=True, text=True, encoding="utf-8", timeout=30, env=offline_env())
-    assert result.returncode == 0, result.stderr
-    expected = json.loads(result.stdout)
+    found = golden.expectations(MODULE, "legacy-graphs", samples, lambda: run_node(script, samples))
     graphs = [{"definition": (definition := legacy_to_workflow(config)), "states": [legacy_state_of(definition, case) for case in cases],
                "waiting": [legacy_state_of(definition, case, "pending_approval") for case in cases]} for config in configurations]
-    assert graphs == expected["graphs"]
-    assert [with_current_stage_names(definition) for definition in upgrades] == expected["upgrades"]
+    upgraded = [with_current_stage_names(definition) for definition in upgrades]
+    for source, _, expected in found:
+        assert graphs == expected["graphs"], source
+        assert upgraded == expected["upgrades"], source
 
 
 @pytest.mark.django_db
@@ -106,13 +115,13 @@ const source=fs.readFileSync('api/_lib/stages.js','utf8').slice(fs.readFileSync(
 const validate=new Function('text','PHASE_KEYS','RENAMABLE_STATUSES','listRoles',source+';return validateStagesConfig;')(text,PHASE_KEYS,RENAMABLE_STATUSES,async()=>keys.map(key=>({key})));
 console.log(JSON.stringify(await Promise.all(cases.map(async value=>{try{return {value:await validate(value)}}catch(e){return {error:e.message}}}))));
 """
-    result = subprocess.run(["node", "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], input=json.dumps({"cases": cases, "keys": list(BUILT_IN_ROLES)}),
-                            capture_output=True, text=True, encoding="utf-8", timeout=30, env=offline_env())
-    assert result.returncode == 0, result.stderr
+    payload = {"cases": cases, "keys": list(BUILT_IN_ROLES)}
+    found = golden.expectations(MODULE, "stage-validation", payload, lambda: run_node(script, payload))
     actual = []
     for case in cases:
         try:
             actual.append({"value": stages.validate(case)})
         except Exception as error:
             actual.append({"error": str(error)})
-    assert actual == json.loads(result.stdout)
+    for source, _, expected in found:
+        assert actual == expected, source

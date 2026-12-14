@@ -1,26 +1,21 @@
 """Run the original Node settings validators on the same inputs as their Python ports."""
 import json
 from pathlib import Path
-import shutil
 import subprocess
 
-import pytest
-
+from tests import golden
 from tests.node_env import offline_env
 from configuration.connection_validators import VALIDATORS
 
 REPO = Path(__file__).resolve().parents[2]
+MODULE = "test_connection_validators"
 
 
 def test_connection_metadata_matches_shared_javascript():
-    result = subprocess.run(["node", "backend/configuration/export-ai.mjs", "--check"], cwd=REPO,
-                            env=offline_env(), capture_output=True, text=True, timeout=30)
-    assert result.returncode == 0, result.stderr
+    golden.check_exporter(MODULE, "export-ai", "backend/configuration/export-ai.mjs", timeout=30)
 
 
 def test_connection_validators_match_node():
-    if not shutil.which("node"):
-        pytest.skip("Node is needed for golden comparisons")
     bases = {
         "lmsConnection": {"methods": {key: "/" + key for key in ("login", "upload", "create", "byEmail")}, "timeoutSeconds": 60},
         "zra": {"timeoutSeconds": 10},
@@ -65,13 +60,18 @@ const all=fn(text,parseServiceAccount,AI_CONNECTIONS,AI_FIELDS,AI_MODEL_PROVIDER
 let input='';for await(const chunk of process.stdin)input+=chunk;
 console.log(JSON.stringify(JSON.parse(input).map(({key,value})=>{try{return {value:all[key](value)}}catch(e){return {error:e.message}}})));
 """
-    result = subprocess.run(["node", "--input-type=module", "-e", script], cwd=REPO, input=json.dumps(cases),
-                            env=offline_env(), capture_output=True, text=True, encoding="utf-8", timeout=30)
-    assert result.returncode == 0, result.stderr
-    expected = json.loads(result.stdout)
-    for sample, answer in zip(cases, expected, strict=True):
+    def run_node():
+        result = subprocess.run([golden.node_executable(), "--input-type=module", "-e", script], cwd=REPO, input=json.dumps(cases),
+                                env=offline_env(), capture_output=True, text=True, encoding="utf-8", timeout=30)
+        assert result.returncode == 0, result.stderr
+        return json.loads(result.stdout)
+    found = golden.expectations(MODULE, "connection-validators", cases, run_node)
+    actual = []
+    for sample in cases:
         try:
-            actual = {"value": VALIDATORS[sample["key"]](sample["value"])}
+            actual.append({"value": VALIDATORS[sample["key"]](sample["value"])})
         except Exception as error:
-            actual = {"error": str(error)}
-        assert actual == answer, sample
+            actual.append({"error": str(error)})
+    for source, _, expected in found:
+        for sample, own, answer in zip(cases, actual, expected, strict=True):
+            assert own == answer, (source, sample)

@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "module": "test_lms_read_transport",
+  "provenance": {
+    "source": "node",
+    "nodeReferenceCommit": "b834bd173eb7ac6ac714b4397e31aa59d0893bd9",
+    "nodeReferencePaths": [
+      "api",
+      "server.js",
+      "src/config",
+      "src/utils"
+    ],
+    "nodeReferenceUncommittedChanges": false,
+    "nodeVersion": "v24.14.1",
+    "recordedAt": "2026-12-08T13:42:22Z",
+    "recorder": "python backend/tests/golden/record.py"
+  },
+  "parityExceptions": [],
+  "caseCount": 8,
+  "cases": [
+    {"id":"token:/lookup","input":{"baseUrl":"http://127.0.0.1:<port>","authMethod":"token","apiKey":"test-key","apiSecret":"test-secret","username":"test-user","password":"test-password","timeoutSeconds":5,"methods":{"login":"/login","byEmail":"/lookup"}},"output":{"result":{"value":[{"name":"earlier-1","amount":1000}]},"calls":[{"method":"GET","path":"/lookup","query":{"email":["earlier+test@parity.test"]},"body":null,"authorization":"token test-key:test-secret","cookie":null}]}},
+    {"id":"password:/lookup","input":{"baseUrl":"http://127.0.0.1:<port>","authMethod":"password","apiKey":"test-key","apiSecret":"test-secret","username":"test-user","password":"test-password","timeoutSeconds":5,"methods":{"login":"/login","byEmail":"/lookup"}},"output":{"result":{"value":[{"name":"earlier-1","amount":1000}]},"calls":[{"method":"POST","path":"/login","query":{},"body":{"usr":"test-user","pwd":"test-password"},"authorization":null,"cookie":null},{"method":"GET","path":"/lookup","query":{"email":["earlier+test@parity.test"]},"body":null,"authorization":null,"cookie":"sid=sid-1"}]}},
+    {"id":"password:/expired","input":{"baseUrl":"http://127.0.0.1:<port>","authMethod":"password","apiKey":"test-key","apiSecret":"test-secret","username":"test-user","password":"test-password","timeoutSeconds":5,"methods":{"login":"/login","byEmail":"/expired"}},"output":{"result":{"value":[{"name":"earlier-1","amount":1000}]},"calls":[{"method":"POST","path":"/login","query":{},"body":{"usr":"test-user","pwd":"test-password"},"authorization":null,"cookie":null},{"method":"GET","path":"/expired","query":{"email":["earlier+test@parity.test"]},"body":null,"authorization":null,"cookie":"sid=sid-1"},{"method":"POST","path":"/login","query":{},"body":{"usr":"test-user","pwd":"test-password"},"authorization":null,"cookie":null},{"method":"GET","path":"/expired","query":{"email":["earlier+test@parity.test"]},"body":null,"authorization":null,"cookie":"sid=sid-2"}]}},
+    {"id":"token:/missing","input":{"baseUrl":"http://127.0.0.1:<port>","authMethod":"token","apiKey":"test-key","apiSecret":"test-secret","username":"test-user","password":"test-password","timeoutSeconds":5,"methods":{"login":"/login","byEmail":"/missing"}},"output":{"result":{"value":[]},"calls":[{"method":"GET","path":"/missing","query":{"email":["earlier+test@parity.test"]},"body":null,"authorization":"token test-key:test-secret","cookie":null}]}},
+    {"id":"token:/denied","input":{"baseUrl":"http://127.0.0.1:<port>","authMethod":"token","apiKey":"test-key","apiSecret":"test-secret","username":"test-user","password":"test-password","timeoutSeconds":5,"methods":{"login":"/login","byEmail":"/denied"}},"output":{"result":{"error":"Invalid API key or secret.","status":403,"uncertain":false},"calls":[{"method":"GET","path":"/denied","query":{"email":["earlier+test@parity.test"]},"body":null,"authorization":"token test-key:test-secret","cookie":null}]}},
+    {"id":"token:/busy","input":{"baseUrl":"http://127.0.0.1:<port>","authMethod":"token","apiKey":"test-key","apiSecret":"test-secret","username":"test-user","password":"test-password","timeoutSeconds":5,"methods":{"login":"/login","byEmail":"/busy"}},"output":{"result":{"value":[{"name":"earlier-1","amount":1000}]},"calls":[{"method":"GET","path":"/busy","query":{"email":["earlier+test@parity.test"]},"body":null,"authorization":"token test-key:test-secret","cookie":null},{"method":"GET","path":"/busy","query":{"email":["earlier+test@parity.test"]},"body":null,"authorization":"token test-key:test-secret","cookie":null},{"method":"GET","path":"/busy","query":{"email":["earlier+test@parity.test"]},"body":null,"authorization":"token test-key:test-secret","cookie":null}]}},
+    {"id":"token:/redirect","input":{"baseUrl":"http://127.0.0.1:<port>","authMethod":"token","apiKey":"test-key","apiSecret":"test-secret","username":"test-user","password":"test-password","timeoutSeconds":5,"methods":{"login":"/login","byEmail":"/redirect"}},"output":{"result":{"value":[{"name":"earlier-1","amount":1000}]},"calls":[{"method":"GET","path":"/redirect","query":{"email":["earlier+test@parity.test"]},"body":null,"authorization":"token test-key:test-secret","cookie":null},{"method":"GET","path":"/lookup","query":{},"body":null,"authorization":null,"cookie":null}]}},
+    {"id":"token:escape","input":{"baseUrl":"http://127.0.0.1:<port>","authMethod":"token","apiKey":"test-key","apiSecret":"test-secret","username":"test-user","password":"test-password","timeoutSeconds":5,"methods":{"login":"/login","byEmail":"//localhost:<port>/lookup"}},"output":{"result":{"error":"The LMS method path must stay on the LMS address.","status":null,"uncertain":false},"calls":[]}}
+  ]
+}

@@ -11,11 +11,14 @@ import pytest
 from pypdf import PdfReader
 
 from configuration.pdf import fill_uploaded_pdf, inspect_pdf, png_image, render_text_template, safe, sign_pdf, width
+from tests import golden
 from tests.node_env import offline_env
+
+MODULE = "test_pdf_compat"
 
 
 def run_node(script, payload):
-    result = subprocess.run(["node", "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], input=json.dumps(payload),
+    result = subprocess.run([golden.node_executable(), "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], input=json.dumps(payload),
                             env=offline_env(), capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert result.returncode == 0, result.stderr
     return json.loads(result.stdout)
@@ -23,6 +26,16 @@ def run_node(script, payload):
 
 def text_pages(data):
     return [[line.strip() for line in page.extract_text().splitlines() if line.strip()] for page in PdfReader(io.BytesIO(data)).pages]
+
+
+def pdf_view(value):
+    """Node's PDF output with each base64 PDF read as its text pages: pdf-lib stamps every file
+    with the time it was made, so two Node runs differ in bytes, never in this view."""
+    if isinstance(value, list):
+        return [pdf_view(item) for item in value]
+    if isinstance(value, dict):
+        return {key: (text_pages(base64.b64decode(item)) if key in ("data", "original") else pdf_view(item)) for key, item in value.items()}
+    return value
 
 
 def test_pdf_standard_font_metrics_match_node():
@@ -36,10 +49,10 @@ let input='';for await(const c of process.stdin)input+=c;const texts=JSON.parse(
 const doc=await PDFDocument.create();const font=await doc.embedFont(StandardFonts.Helvetica);
 console.log(JSON.stringify(texts.map(t=>{const s=safeFor(font)(t);return {safe:s,width:s.split('\\n').map(l=>font.widthOfTextAtSize(l,10.5))}})));
 """
-    expected = run_node(script, samples)
-    for value, answer in zip(samples, expected, strict=True):
-        assert safe(value) == answer["safe"]
-        assert [width(line, "Helvetica", 10.5) for line in safe(value).split("\n")] == pytest.approx(answer["width"])
+    for source, _, expected in golden.expectations(MODULE, "font-metrics", samples, lambda: run_node(script, samples)):
+        for value, answer in zip(samples, expected, strict=True):
+            assert safe(value) == answer["safe"], source
+            assert [width(line, "Helvetica", 10.5) for line in safe(value).split("\n")] == pytest.approx(answer["width"]), source
 
 
 def rendering_samples():
@@ -62,18 +75,19 @@ let input='';for await(const c of process.stdin)input+=c;
 console.log(JSON.stringify(await Promise.all(JSON.parse(input).map(async s=>{const r=await renderTextTemplate(s);return {data:Buffer.from(r.bytes).toString('base64'),spots:r.signatureSpots}}))));
 """
     samples = rendering_samples()
-    answers = run_node(script, samples)
-    for index, (sample, expected) in enumerate(zip(samples, answers, strict=True)):
-        actual = render_text_template(**sample)
-        node_bytes = base64.b64decode(expected["data"])
-        (tmp_path / f"node-{index}.pdf").write_bytes(node_bytes)
-        (tmp_path / f"django-{index}.pdf").write_bytes(actual["bytes"])
-        assert text_pages(actual["bytes"]) == text_pages(node_bytes), index
-        assert len(actual["signatureSpots"]) == len(expected["spots"])
-        for own, other in zip(actual["signatureSpots"], expected["spots"], strict=True):
-            assert own["date"] == pytest.approx(other["date"])
-            assert {key: value for key, value in own.items() if key != "date"} == pytest.approx({key: value for key, value in other.items() if key != "date"})
-        assert len(PdfReader(io.BytesIO(actual["bytes"])).pages) == len(PdfReader(io.BytesIO(node_bytes)).pages)
+    found = golden.expectations(MODULE, "text-layout", samples, lambda: run_node(script, samples), drift=pdf_view)
+    rendered = [render_text_template(**sample) for sample in samples]
+    for number, (source, _, answers) in enumerate(found):
+        for index, (actual, expected) in enumerate(zip(rendered, answers, strict=True)):
+            node_bytes = base64.b64decode(expected["data"])
+            (tmp_path / f"node-{number}-{index}.pdf").write_bytes(node_bytes)
+            (tmp_path / f"django-{index}.pdf").write_bytes(actual["bytes"])
+            assert text_pages(actual["bytes"]) == text_pages(node_bytes), (source, index)
+            assert len(actual["signatureSpots"]) == len(expected["spots"]), source
+            for own, other in zip(actual["signatureSpots"], expected["spots"], strict=True):
+                assert own["date"] == pytest.approx(other["date"]), source
+                assert {key: value for key, value in own.items() if key != "date"} == pytest.approx({key: value for key, value in other.items() if key != "date"}), source
+            assert len(PdfReader(io.BytesIO(actual["bytes"])).pages) == len(PdfReader(io.BytesIO(node_bytes)).pages), source
 
 
 def test_uploaded_pdf_fields_flattening_and_inspection_match_node(tmp_path):
@@ -86,19 +100,20 @@ const bytes=await doc.save();const values={customer_name:'Ada Banda'};
 const result=await fillUploadedPdf(bytes,{values});
 console.log(JSON.stringify({original:Buffer.from(bytes).toString('base64'),data:Buffer.from(result.bytes).toString('base64'),spots:result.signatureSpots,filled:result.filled,inspection:await inspectPdf(bytes)}));
 """
-    expected = run_node(script, {})
-    original = base64.b64decode(expected["original"])
-    actual = fill_uploaded_pdf(original, values={"customer_name": "Ada Banda"})
-    node_bytes = base64.b64decode(expected["data"])
-    (tmp_path / "filled-node.pdf").write_bytes(node_bytes)
-    (tmp_path / "filled-django.pdf").write_bytes(actual["bytes"])
-    assert inspect_pdf(original) == expected["inspection"]
-    assert actual["filled"] == expected["filled"] == 1
-    assert actual["signatureSpots"] == expected["spots"]
-    assert text_pages(actual["bytes"]) == text_pages(node_bytes)
-    reader = PdfReader(io.BytesIO(actual["bytes"]))
-    assert not reader.get_fields()
-    assert all(ref.get_object().get("/Subtype") != "/Widget" for page in reader.pages for ref in page.get("/Annots", []))
+    # Node makes the input form as well as the answer: both are recorded.
+    for number, (source, _, expected) in enumerate(golden.expectations(MODULE, "uploaded-fields", {}, lambda: run_node(script, {}), drift=pdf_view)):
+        original = base64.b64decode(expected["original"])
+        actual = fill_uploaded_pdf(original, values={"customer_name": "Ada Banda"})
+        node_bytes = base64.b64decode(expected["data"])
+        (tmp_path / f"filled-node-{number}.pdf").write_bytes(node_bytes)
+        (tmp_path / f"filled-django-{number}.pdf").write_bytes(actual["bytes"])
+        assert inspect_pdf(original) == expected["inspection"], source
+        assert actual["filled"] == expected["filled"] == 1, source
+        assert actual["signatureSpots"] == expected["spots"], source
+        assert text_pages(actual["bytes"]) == text_pages(node_bytes), source
+        reader = PdfReader(io.BytesIO(actual["bytes"]))
+        assert not reader.get_fields(), source
+        assert all(ref.get_object().get("/Subtype") != "/Widget" for page in reader.pages for ref in page.get("/Annots", [])), source
 
 
 def test_unreadable_pdf_messages_match_node():
@@ -107,14 +122,16 @@ def test_unreadable_pdf_messages_match_node():
 import {inspectPdf} from './api/_lib/pdf.js';let input='';for await(const c of process.stdin)input+=c;
 console.log(JSON.stringify(await Promise.all(JSON.parse(input).map(async s=>{try{return {value:await inspectPdf(Buffer.from(s,'base64'))}}catch(e){return {error:e.message}}}))));
 """
-    expected = run_node(script, [base64.b64encode(data).decode() for data in samples])
+    payload = [base64.b64encode(data).decode() for data in samples]
+    found = golden.expectations(MODULE, "unreadable-pdfs", payload, lambda: run_node(script, payload))
     actual = []
     for data in samples:
         try:
             actual.append({"value": inspect_pdf(data)})
         except Exception as error:
             actual.append({"error": str(error)})
-    assert actual == expected
+    for source, _, expected in found:
+        assert actual == expected, source
 
 
 @pytest.mark.parametrize("mode", ["auto", "multiline", "combed", "too-long", "rotated", "inherited"])
@@ -132,51 +149,52 @@ const values={customer_name:mode==='multiline'?'First line of the customer\\nSec
 try{const result=await fillUploadedPdf(original,{values});console.log(JSON.stringify({original:Buffer.from(original).toString('base64'),data:Buffer.from(result.bytes).toString('base64'),values,filled:result.filled}));}
 catch(e){console.log(JSON.stringify({original:Buffer.from(original).toString('base64'),values,error:e.message}));}
 """
-    expected = run_node(script, mode)
-    original = base64.b64decode(expected["original"])
-    if "error" in expected:
-        with pytest.raises(ValueError) as caught:
-            fill_uploaded_pdf(original, values=expected["values"])
-        assert str(caught.value) == expected["error"]
-    else:
-        actual = fill_uploaded_pdf(original, values=expected["values"])
-        node_bytes = base64.b64decode(expected["data"])
-        (tmp_path / f"{mode}-node.pdf").write_bytes(node_bytes)
-        (tmp_path / f"{mode}-django.pdf").write_bytes(actual["bytes"])
-        assert text_pages(actual["bytes"]) == text_pages(node_bytes)
-        assert actual["filled"] == expected["filled"]
-        def positions(data):
-            result = []
-            def visit(text, cm, tm, font, size):
-                if text.strip():
-                    result.append((text.strip(), tm[4] * cm[0] + tm[5] * cm[2] + cm[4], tm[4] * cm[1] + tm[5] * cm[3] + cm[5], size))
-            PdfReader(io.BytesIO(data)).pages[0].extract_text(visitor_text=visit)
-            return result
-        own, other = positions(actual["bytes"]), positions(node_bytes)
-        if mode == "combed":
-            # PDF libraries group the cells into text objects differently; their copied
-            # text, baseline and font size still have to match.
-            assert {entry[2:] for entry in own} == {entry[2:] for entry in other}
+    # Node makes the input form as well as the answer: both are recorded.
+    for number, (source, _, expected) in enumerate(golden.expectations(MODULE, f"form-field:{mode}", mode, lambda: run_node(script, mode), drift=pdf_view)):
+        original = base64.b64decode(expected["original"])
+        if "error" in expected:
+            with pytest.raises(ValueError) as caught:
+                fill_uploaded_pdf(original, values=expected["values"])
+            assert str(caught.value) == expected["error"], source
         else:
-            assert [entry[0] for entry in own] == [entry[0] for entry in other]
-            for a, b in zip(own, other, strict=True):
-                assert a[1:] == pytest.approx(b[1:], abs=.001)
-        frame_counts = []
-        for data in (actual["bytes"], node_bytes):
-            colors = []
-            sizes = []
-            strokes = []
-            def color_op(operator, operands, *_):
-                if operator == b"rg":
-                    colors.append(tuple(float(value) for value in operands))
-                if operator in (b"B", b"B*", b"S", b"s", b"b", b"b*"):
-                    strokes.append(operator)
-            PdfReader(io.BytesIO(data)).pages[0].extract_text(visitor_operand_before=color_op, visitor_text=lambda text, cm, tm, font, size: sizes.append(size) if text.strip() else None)
-            assert (.2, .3, .4) in colors
-            frame_counts.append(len(strokes))
-            if mode == "inherited":
-                assert sizes == [12]
-        assert frame_counts == [1, 1]
+            actual = fill_uploaded_pdf(original, values=expected["values"])
+            node_bytes = base64.b64decode(expected["data"])
+            (tmp_path / f"{mode}-node-{number}.pdf").write_bytes(node_bytes)
+            (tmp_path / f"{mode}-django.pdf").write_bytes(actual["bytes"])
+            assert text_pages(actual["bytes"]) == text_pages(node_bytes), source
+            assert actual["filled"] == expected["filled"], source
+            def positions(data):
+                result = []
+                def visit(text, cm, tm, font, size):
+                    if text.strip():
+                        result.append((text.strip(), tm[4] * cm[0] + tm[5] * cm[2] + cm[4], tm[4] * cm[1] + tm[5] * cm[3] + cm[5], size))
+                PdfReader(io.BytesIO(data)).pages[0].extract_text(visitor_text=visit)
+                return result
+            own, other = positions(actual["bytes"]), positions(node_bytes)
+            if mode == "combed":
+                # PDF libraries group the cells into text objects differently; their copied
+                # text, baseline and font size still have to match.
+                assert {entry[2:] for entry in own} == {entry[2:] for entry in other}, source
+            else:
+                assert [entry[0] for entry in own] == [entry[0] for entry in other], source
+                for a, b in zip(own, other, strict=True):
+                    assert a[1:] == pytest.approx(b[1:], abs=.001), source
+            frame_counts = []
+            for data in (actual["bytes"], node_bytes):
+                colors = []
+                sizes = []
+                strokes = []
+                def color_op(operator, operands, *_):
+                    if operator == b"rg":
+                        colors.append(tuple(float(value) for value in operands))
+                    if operator in (b"B", b"B*", b"S", b"s", b"b", b"b*"):
+                        strokes.append(operator)
+                PdfReader(io.BytesIO(data)).pages[0].extract_text(visitor_operand_before=color_op, visitor_text=lambda text, cm, tm, font, size: sizes.append(size) if text.strip() else None)
+                assert (.2, .3, .4) in colors
+                frame_counts.append(len(strokes))
+                if mode == "inherited":
+                    assert sizes == [12]
+            assert frame_counts == [1, 1], source
 
 
 @pytest.mark.parametrize("placed", [True, False])
@@ -190,13 +208,16 @@ const document=await renderTextTemplate({title:'Test offer',body:'The loan terms
 const result=await signPdf(document.bytes,{signature:Buffer.from(signature,'base64'),record,signatureSpots:placed?document.signatureSpots:[],signedOn:'7 December 2026'});
 console.log(JSON.stringify({original:Buffer.from(document.bytes).toString('base64'),data:Buffer.from(result).toString('base64'),spots:document.signatureSpots}));
 """
-    expected = run_node(script, {"signature": base64.b64encode(png).decode(), "record": record, "placed": placed})
-    actual = sign_pdf(base64.b64decode(expected["original"]), signature=png, record=record, signature_spots=expected["spots"] if placed else [], signed_on="7 December 2026")
-    node_bytes = base64.b64decode(expected["data"])
-    (tmp_path / "signed-node.pdf").write_bytes(node_bytes)
-    (tmp_path / "signed-django.pdf").write_bytes(actual)
-    assert text_pages(actual) == text_pages(node_bytes)
-    assert len(PdfReader(io.BytesIO(actual)).pages) == (1 if placed else 2)
+    payload = {"signature": base64.b64encode(png).decode(), "record": record, "placed": placed}
+    # The input carries accounts/assets/Icon.png (108 KB), so the fixture keeps its digest.
+    found = golden.expectations(MODULE, f"signature-placement:{placed}", payload, lambda: run_node(script, payload), drift=pdf_view, input_digest=True)
+    for number, (source, _, expected) in enumerate(found):
+        actual = sign_pdf(base64.b64decode(expected["original"]), signature=png, record=record, signature_spots=expected["spots"] if placed else [], signed_on="7 December 2026")
+        node_bytes = base64.b64decode(expected["data"])
+        (tmp_path / f"signed-node-{number}.pdf").write_bytes(node_bytes)
+        (tmp_path / f"signed-django-{number}.pdf").write_bytes(actual)
+        assert text_pages(actual) == text_pages(node_bytes), source
+        assert len(PdfReader(io.BytesIO(actual)).pages) == (1 if placed else 2), source
 
 
 def test_password_protected_pdf_is_refused_like_node():
@@ -210,10 +231,12 @@ def test_password_protected_pdf_is_refused_like_node():
 import {inspectPdf} from './api/_lib/pdf.js';let input='';for await(const c of process.stdin)input+=c;
 try{await inspectPdf(Buffer.from(JSON.parse(input),'base64'));console.log(JSON.stringify({ok:true}));}catch(e){console.log(JSON.stringify({error:e.message}));}
 """
-    expected = run_node(script, base64.b64encode(data).decode())
-    with pytest.raises(ValueError) as caught:
-        inspect_pdf(data)
-    assert str(caught.value) == expected["error"]
+    # pypdf encrypts with a fresh random file ID each run: the fixture half uses the recorded file.
+    payload = base64.b64encode(data).decode()
+    for source, sent, expected in golden.expectations(MODULE, "password-protected", payload, lambda: run_node(script, payload), generated=True):
+        with pytest.raises(ValueError) as caught:
+            inspect_pdf(base64.b64decode(sent))
+        assert str(caught.value) == expected["error"], source
 
 
 # The 1x1 signature the workflow parity tests sign with (parity/tests/_workflow_helpers.py:PNG).
@@ -259,12 +282,24 @@ for(const [name,data] of Object.entries(samples)){const img=UPNG.decode(Buffer.f
 out[name]={width:img.width,height:img.height,rgba:Buffer.from(UPNG.toRGBA8(img)[0]).toString('hex')};}
 console.log(JSON.stringify(out));
 """
-    expected = run_node(script, {name: base64.b64encode(data).decode() for name, data in samples.items()})
-    assert expected["parity-signature"]["rgba"] == "00000000"
+    payload = {name: base64.b64encode(data).decode() for name, data in samples.items()}
+
+    def kept(entry):
+        # The icon decodes to 6.4 MB of RGBA hex: the fixture keeps Node's pixels as a SHA-256.
+        return {**entry, "rgba": golden.digest(entry["rgba"])} if len(entry["rgba"]) > 4096 else entry
+
+    # The input carries accounts/assets/Icon.png (108 KB), so the fixture keeps its digest.
+    found = golden.expectations(MODULE, "damaged-pngs", payload, lambda: run_node(script, payload), input_digest=True,
+                                stored=lambda output: {name: kept(entry) for name, entry in output.items()})
+    pixels = {}
     for name, data in samples.items():
         image = png_image(data)._image.convert("RGBA")
-        actual = {"width": image.width, "height": image.height, "rgba": image.tobytes().hex()}
-        assert actual == expected[name], name
+        pixels[name] = {"width": image.width, "height": image.height, "rgba": image.tobytes().hex()}
+    for source, _, expected in found:
+        assert expected["parity-signature"]["rgba"] == "00000000", source
+        for name in samples:
+            own = pixels[name] if isinstance(expected[name]["rgba"], str) else kept(pixels[name])
+            assert own == expected[name], (source, name)
 
 
 def test_unreadable_png_still_fails():
@@ -284,9 +319,10 @@ const document=await renderTextTemplate({title:'Test offer',body:'The loan terms
 const result=await signPdf(document.bytes,{signature:Buffer.from(signature,'base64'),record,signatureSpots:placed?document.signatureSpots:[],signedOn:'8 December 2026'});
 console.log(JSON.stringify({original:Buffer.from(document.bytes).toString('base64'),data:Buffer.from(result).toString('base64'),spots:document.signatureSpots}));
 """
-    expected = run_node(script, {"signature": base64.b64encode(PARITY_SIGNATURE_PNG).decode(), "record": record, "placed": placed})
-    actual = sign_pdf(base64.b64decode(expected["original"]), signature=PARITY_SIGNATURE_PNG, record=record,
-                      signature_spots=expected["spots"] if placed else [], signed_on="8 December 2026")
-    node_bytes = base64.b64decode(expected["data"])
-    assert text_pages(actual) == text_pages(node_bytes)
-    assert len(PdfReader(io.BytesIO(actual)).pages) == len(PdfReader(io.BytesIO(node_bytes)).pages)
+    payload = {"signature": base64.b64encode(PARITY_SIGNATURE_PNG).decode(), "record": record, "placed": placed}
+    for source, _, expected in golden.expectations(MODULE, f"parity-signature:{placed}", payload, lambda: run_node(script, payload), drift=pdf_view):
+        actual = sign_pdf(base64.b64decode(expected["original"]), signature=PARITY_SIGNATURE_PNG, record=record,
+                          signature_spots=expected["spots"] if placed else [], signed_on="8 December 2026")
+        node_bytes = base64.b64decode(expected["data"])
+        assert text_pages(actual) == text_pages(node_bytes), source
+        assert len(PdfReader(io.BytesIO(actual)).pages) == len(PdfReader(io.BytesIO(node_bytes)).pages), source

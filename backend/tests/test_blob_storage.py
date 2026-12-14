@@ -7,7 +7,10 @@ from unittest.mock import Mock
 from django.test import override_settings
 
 from configuration import blob
+from tests import golden
 from tests.node_env import offline_env
+
+MODULE = "test_blob_storage"
 
 
 def test_local_storage_matches_node_and_overwrites_the_same_pathname(tmp_path):
@@ -19,9 +22,12 @@ for(const name of JSON.parse(input)) {const ref=await putBlob(name,Buffer.from('
 const read=await readBlob(ref);await deleteBlobs([ref]);output.push({ref,replaced,data:read.data.toString(),contentType:read.contentType,missing:await readBlob(ref)});}
 console.log(JSON.stringify(output));
 """
-    result = subprocess.run(["node", "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], input=json.dumps(names),
-                            env={**offline_env(), "LOS_LOCAL_BLOB_DIR": str(tmp_path / "node")}, capture_output=True, text=True, encoding="utf-8", timeout=30)
-    assert result.returncode == 0, result.stderr
+    def run_node():
+        result = subprocess.run([golden.node_executable(), "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], input=json.dumps(names),
+                                env={**offline_env(), "LOS_LOCAL_BLOB_DIR": str(tmp_path / "node")}, capture_output=True, text=True, encoding="utf-8", timeout=30)
+        assert result.returncode == 0, result.stderr
+        return json.loads(result.stdout)
+    found = golden.expectations(MODULE, "local-storage", names, run_node)
     actual = []
     with override_settings(LOCAL_BLOB_DIR=tmp_path / "django"):
         for name in names:
@@ -30,7 +36,8 @@ console.log(JSON.stringify(output));
             read = blob.read_blob(ref)
             blob.delete_blobs([ref])
             actual.append({"ref": ref, "replaced": replaced, "data": read["data"].decode(), "contentType": read["contentType"], "missing": blob.read_blob(ref)})
-    assert actual == json.loads(result.stdout)
+    for source, _, expected in found:
+        assert actual == expected, source
 
 
 def test_s3_storage_keeps_existing_pathnames_and_content_type(monkeypatch):

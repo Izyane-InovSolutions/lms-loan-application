@@ -7,7 +7,10 @@ import subprocess
 
 from core.settings_store import setting_default
 from configuration import catalogue_validators as validators
+from tests import golden
 from tests.node_env import offline_env
+
+MODULE = "test_catalogue_validators"
 
 
 def test_catalogue_validators_match_node(monkeypatch):
@@ -52,12 +55,20 @@ const deps={...products,...collateral,GUARANTOR_REQUIREMENTS,PARTNER_ID_PATTERN,
 const all=new Function(...Object.keys(deps),snippet+';return {products:validateProducts,loanTypes:validateLoanTypes,partners:validatePartners,branches:validateBranches,collateral:validateCollateral};')(...Object.values(deps));
 console.log(JSON.stringify(await Promise.all(samples.map(async ({key,value})=>{try{return {value:await all[key](value)}}catch(e){return {error:e.message}}}))));
 """
-    result = subprocess.run(["node", "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], input=json.dumps({"samples": samples, "defaults": defaults}),
-                            capture_output=True, text=True, encoding="utf-8", timeout=30, env=offline_env())
-    assert result.returncode == 0, result.stderr
-    for sample, expected in zip(samples, json.loads(result.stdout), strict=True):
+    payload = {"samples": samples, "defaults": defaults}
+
+    def run_node():
+        result = subprocess.run([golden.node_executable(), "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], input=json.dumps(payload),
+                                capture_output=True, text=True, encoding="utf-8", timeout=30, env=offline_env())
+        assert result.returncode == 0, result.stderr
+        return json.loads(result.stdout)
+    found = golden.expectations(MODULE, "catalogue-validators", payload, run_node)
+    actual = []
+    for sample in samples:
         try:
-            actual = {"value": validators.VALIDATORS[sample["key"]](sample["value"])}
+            actual.append({"value": validators.VALIDATORS[sample["key"]](sample["value"])})
         except Exception as error:
-            actual = {"error": str(error)}
-        assert actual == expected, sample
+            actual.append({"error": str(error)})
+    for source, _, answers in found:
+        for sample, own, expected in zip(samples, actual, answers, strict=True):
+            assert own == expected, (source, sample)

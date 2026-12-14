@@ -11,9 +11,11 @@ import pytest
 from applications.customer import product_names, summary, vocabulary
 from applications.terms import schedule_for, summarize_terms
 from applications.products import build_products, build_loan_types, build_collateral_catalog, active_catalog
+from tests import golden
 from .node_env import offline_env
 
 ROOT = Path(__file__).resolve().parents[2]
+MODULE = "test_application_helpers"
 
 
 def node(script, payload):
@@ -28,19 +30,24 @@ def node(script, payload):
 def test_repayment_schedules_and_totals_match_node():
     samples = [{"amount": 5123.45, "tenure": tenure, "annualRate": rate, "frequency": frequency, "calculation": calculation, "effectiveDate": "2028-01-31", "charges": [{"type": "percent", "value": 5.5}, {"type": "fixed", "value": 12.34}]}
                for frequency in ("monthly", "quarterly", "fortnightly", "weekly") for calculation in ("flat", "reducing") for tenure in (1, 6, 17) for rate in (0, 0.1, 60, 300)]
-    expected = node("import {scheduleFor,summarizeTerms} from './src/config/loanTerms.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(t=>({schedule:scheduleFor(t),summary:summarizeTerms(t)}))));", samples)
-    for index, sample in enumerate(samples):
-        assert {"schedule": schedule_for(sample), "summary": summarize_terms(sample)} == expected[index], f"terms sample {index}"
+    script = "import {scheduleFor,summarizeTerms} from './src/config/loanTerms.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(t=>({schedule:scheduleFor(t),summary:summarizeTerms(t)}))));"
+    found = golden.expectations(MODULE, "repayment-schedules", samples, lambda: node(script, samples))
+    actual = [{"schedule": schedule_for(sample), "summary": summarize_terms(sample)} for sample in samples]
+    for source, _, expected in found:
+        for index in range(len(samples)):
+            assert actual[index] == expected[index], f"terms sample {index} ({source})"
 
 
 def test_product_name_projection_matches_node():
     samples = [{}, {"personal": {"name": "Salary loan"}}, {"personal": None, "business": None},
                {"custom": {"form": "business", "name": "Custom loan"}}, {"custom": {"form": "invalid", "name": "Ignored"}},
                {"personal": {"deleted": True, "name": "Retired salary"}}, {"personal": {"name": None}}]
-    expected = node("import {buildProducts} from './src/config/loanProducts.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(v=>Object.fromEntries(buildProducts(v).map(p=>[p.id,p.name])))));", samples)
-    assert [product_names(sample) for sample in samples] == expected
-    result = subprocess.run([shutil.which("node"), "backend/applications/export-vocabulary.mjs", "--check"], cwd=ROOT, capture_output=True, text=True, timeout=30, env=offline_env())
-    assert result.returncode == 0, result.stdout + result.stderr
+    script = "import {buildProducts} from './src/config/loanProducts.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(v=>Object.fromEntries(buildProducts(v).map(p=>[p.id,p.name])))));"
+    found = golden.expectations(MODULE, "product-names", samples, lambda: node(script, samples))
+    actual = [product_names(sample) for sample in samples]
+    for source, _, expected in found:
+        assert actual == expected, source
+    golden.check_exporter(MODULE, "export-vocabulary", "backend/applications/export-vocabulary.mjs", timeout=30)
 
 
 def test_product_category_and_collateral_builders_match_node():
@@ -58,10 +65,14 @@ import {buildCollateralCatalog,activeCatalog} from './src/config/collateral.js';
 let s='';for await(const c of process.stdin)s+=c;
 console.log(JSON.stringify(JSON.parse(s).map(x=>({products:buildProducts(x.products),loanTypes:buildLoanTypes(x.loanTypes),catalog:buildCollateralCatalog(x.collateral),active:activeCatalog(buildCollateralCatalog(x.collateral))}))));
 """
-    expected = node(script, samples)
-    for index, sample in enumerate(samples):
+    found = golden.expectations(MODULE, "catalogue-builders", samples, lambda: node(script, samples))
+    actual = []
+    for sample in samples:
         catalogue = build_collateral_catalog(sample.get("collateral"))
-        assert {"products": build_products(sample.get("products")), "loanTypes": build_loan_types(sample.get("loanTypes")), "catalog": catalogue, "active": active_catalog(catalogue)} == expected[index], f"catalogue sample {index}"
+        actual.append({"products": build_products(sample.get("products")), "loanTypes": build_loan_types(sample.get("loanTypes")), "catalog": catalogue, "active": active_catalog(catalogue)})
+    for source, _, expected in found:
+        for index in range(len(samples)):
+            assert actual[index] == expected[index], f"catalogue sample {index} ({source})"
 
 
 def test_customer_summary_matches_node():
@@ -81,7 +92,10 @@ const summarize=new Function('APPLICATION_STATUSES','productFor','summarizeTerms
 let s='';for await(const c of process.stdin)s+=c;
 console.log(JSON.stringify(JSON.parse(s).map(a=>summarize(a,buildProducts()))));
 """
-    assert [summary(application, product_names({})) for application in applications] == node(script, applications)
+    found = golden.expectations(MODULE, "customer-summary", applications, lambda: node(script, applications))
+    actual = [summary(application, product_names({})) for application in applications]
+    for source, _, expected in found:
+        assert actual == expected, source
 
 
 @pytest.mark.django_db

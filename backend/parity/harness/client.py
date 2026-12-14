@@ -1,10 +1,12 @@
 """An HTTP client for one person, which records every exchange for the snapshot."""
 
 import json
+import os
+import time
 
 import httpx
 
-from . import config, contract, report_dates
+from . import branding_fix, config, contract, report_dates
 from .normalise import Normaliser
 
 # Headers that are part of the contract. Everything else (Date, Content-Length, …) is noise.
@@ -42,8 +44,12 @@ class Recorder:
             elif sent_type.startswith("multipart/"):
                 sent = f"<multipart {len(request.content)} bytes>"
         content_type = response.headers.get("content-type", "")
+        headers = {h: response.headers[h] for h in RECORDED_HEADERS if h in response.headers}
         if "json" in content_type:
-            body = n.value(report_dates.checked(_json_or_text(response.content), response), mask=mask)
+            raw = report_dates.checked(_json_or_text(response.content), response)
+            if config.TARGET == "django":
+                raw = branding_fix.checked(request.method, request.url.path, response.status_code, raw, headers)
+            body = n.value(raw, mask=mask)
         elif content_type.startswith("text/"):
             body = n.text(response.text)
         else:
@@ -54,7 +60,7 @@ class Recorder:
             "actor": actor,
             "request": {"method": request.method, "path": target, **({"body": sent} if sent is not None else {})},
             "status": response.status_code,
-            "headers": {h: response.headers[h] for h in RECORDED_HEADERS if h in response.headers},
+            "headers": headers,
             "cookies": [n.cookie(value) for value in response.headers.get_list("set-cookie")],
             "body": body,
         })
@@ -81,7 +87,16 @@ class Api:
         # Multipart bodies are streamed; read them now so the contract check and the
         # recorder can see what was sent.
         request.read()
-        response = self.http.send(request)
+        started = time.monotonic()
+        try:
+            response = self.http.send(request)
+        except httpx.HTTPError as error:
+            # A transport failure (timeout, refused or reset connection) names the request, not
+            # only the exception: which call, for whom, how long it waited, in which test.
+            error.add_note(f"parity request {method} {path} as {self.actor} to {self.http.base_url}: {type(error).__name__} after "
+                           f"{time.monotonic() - started:.2f}s (timeout {self.http.timeout.read}s); test: "
+                           f"{os.environ.get('PYTEST_CURRENT_TEST', '?')}")
+            raise
         if expect is not None:
             assert response.status_code == expect, f"{method} {path} → {response.status_code}: {response.text[:500]}"
         if check_contract:

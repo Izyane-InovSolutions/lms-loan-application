@@ -6,7 +6,10 @@ import subprocess
 
 from applications import draft_store
 from core.json import dumps
+from tests import golden
 from tests.node_env import offline_env
+
+MODULE = "test_draft_helpers"
 
 
 def test_draft_summary_matches_node(monkeypatch):
@@ -23,11 +26,15 @@ import {summarizeDraft} from './api/_lib/drafts.js';
 let input='';for await(const c of process.stdin)input+=c;
 console.log(JSON.stringify(JSON.parse(input).map(d=>summarizeDraft(d,'customer@example.test'))));
 """
-    result = subprocess.run(["node", "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], input=json.dumps(samples),
-                            env=offline_env(), capture_output=True, text=True, encoding="utf-8", timeout=30)
-    assert result.returncode == 0, result.stderr
+    def run_node():
+        result = subprocess.run([golden.node_executable(), "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], input=json.dumps(samples),
+                                env=offline_env(), capture_output=True, text=True, encoding="utf-8", timeout=30)
+        assert result.returncode == 0, result.stderr
+        return json.loads(result.stdout)
+    found = golden.expectations(MODULE, "draft-summary", samples, run_node)
     actual = json.loads(dumps([draft_store.summarize(draft, "customer@example.test") for draft in samples]))
-    assert actual == json.loads(result.stdout)
+    for source, _, expected in found:
+        assert actual == expected, source
 
 
 def test_tickets_are_spent_once_and_kyc_is_kept_with_draft(monkeypatch):

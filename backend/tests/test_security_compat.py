@@ -16,6 +16,8 @@ Two kinds of test:
   ``DATABASE_URL=postgres://los:parity@127.0.0.1:55462/los_parity``: the session tests use
   pytest-django's test database, which Node is pointed at too). Redis defaults to slot 3's
   (override with ``LOS_COMPAT_REDIS_URL``). Skipped when node or the stack is unavailable.
+  ``test_python_values_accepted_by_node`` also checks Node's recorded verdicts
+  (``tests/golden/fixtures/test_security_compat.json``), so it runs without Node too.
 """
 
 from __future__ import annotations
@@ -23,7 +25,6 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
-import shutil
 import socket
 import subprocess
 import uuid
@@ -37,6 +38,7 @@ from core.http import HttpError
 from core.kv import KV, decode
 from core.security import _js, otp, passwords, ratelimit, seal, secrets, sessions, tokens, totp
 from core.security.client_ip import client_ip
+from tests import golden
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
@@ -44,6 +46,7 @@ VECTORS = json.loads((HERE / "vectors" / "vectors.json").read_text(encoding="utf
 KEY = VECTORS["key"]
 
 REDIS_URL = os.environ.get("LOS_COMPAT_REDIS_URL", "redis://127.0.0.1:56409")
+MODULE = "test_security_compat"
 
 
 @pytest.fixture(autouse=True)
@@ -587,8 +590,9 @@ def _reachable(url):
         return False
 
 
-NODE = shutil.which("node")
-needs_node = pytest.mark.skipif(NODE is None, reason="node is not installed")
+NODE = golden.node_executable()
+
+
 def _database_reachable():
     from django.conf import settings
 
@@ -596,13 +600,20 @@ def _database_reachable():
     return _reachable(f"postgres://{config.get('HOST') or '127.0.0.1'}:{config.get('PORT') or 5432}")
 
 
-needs_stack = pytest.mark.skipif(
-    NODE is None or not (_database_reachable() and _reachable(REDIS_URL)),
+_SERVICES = _database_reachable() and _reachable(REDIS_URL)
+# Postgres and Redis only: these tests never start Node.
+needs_services = pytest.mark.skipif(
+    not _SERVICES,
     reason="parity stack not running (bash backend/parity/stack.sh up 3; DATABASE_URL at its Postgres)",
+)
+# Live interop with a running Node process sharing that Postgres and Redis: no fixture can stand in.
+needs_stack = pytest.mark.skipif(
+    NODE is None or not _SERVICES,
+    reason="Node unavailable (or LOS_GOLDEN_OFFLINE=1), or parity stack not running (bash backend/parity/stack.sh up 3; DATABASE_URL at its Postgres)",
 )
 
 
-def run_node(ops, tmp_path, *, live=False, db_url=None):
+def run_node(ops, tmp_path, *, live=False, db_url=None, raw=False):
     ops_file, results_file = tmp_path / "ops.json", tmp_path / "results.json"
     ops_file.write_text(json.dumps(ops), encoding="utf-8")
     env = {"PATH": os.environ.get("PATH", ""), "LOS_SECRETS_KEY": KEY}
@@ -621,14 +632,20 @@ def run_node(ops, tmp_path, *, live=False, db_url=None):
         timeout=120,
     )
     assert completed.returncode == 0, completed.stderr
-    return [node_result(r) for r in json.loads(results_file.read_text(encoding="utf-8"))]
+    results = json.loads(results_file.read_text(encoding="utf-8"))
+    return results if raw else [node_result(r) for r in results]
 
 
-@needs_node
-def test_python_values_accepted_by_node(tmp_path):
-    hashes = [passwords.hash_password(pw) for pw in ("python made password", "ünï 😀 password!")]
+# Fixed salts and IVs make the Python-made values the same on every run, so Node's recorded
+# verdicts on them apply. Live Node also checks values made with fresh randomness.
+FIXED_SALTS = ["0123456789abcdef0123456789abcdef", "fedcba9876543210fedcba9876543210"]
+FIXED_IVS = [bytes(range(12)), bytes(range(12, 24)), bytes(range(24, 36))]
+
+
+def python_made_values(fixed):
+    hashes = [passwords.hash_password(pw, _salt=FIXED_SALTS[index] if fixed else None) for index, pw in enumerate(("python made password", "ünï 😀 password!"))]
     plains = ["py-secret", "ünï 😀", "x" * 300]
-    encrypted = [secrets.encrypt_secret(p) for p in plains]
+    encrypted = [secrets.encrypt_secret(p, _iv=FIXED_IVS[index] if fixed else None) for index, p in enumerate(plains)]
     rows = [python_row(v["row"], extra_micro=789) for v in VECTORS["seal"]]
     sealed = []
     for row in rows:
@@ -645,12 +662,24 @@ def test_python_values_accepted_by_node(tmp_path):
         + [{"op": "hashSubject", "email": " Py@Example.com "}]
         + [{"op": "matchTotp", "secret": "JBSWY3DPEHPK3PXP", "code": totp_code, "now": now}]
     )
-    results = run_node(ops, tmp_path)
-    assert results[:3] == [("ok", True), ("ok", True), ("ok", False)]
-    assert results[3:6] == [("ok", p) for p in plains]
-    assert results[6 : 6 + len(sealed)] == [("ok", True)] * len(sealed)
-    assert results[-2] == ("ok", seal.hash_data_request_subject(" Py@Example.com "))
-    assert results[-1] == ("ok", now // 30000 + 1)
+    return ops, plains, sealed, now
+
+
+def check_node_verdicts(results, plains, sealed, now, source):
+    assert results[:3] == [("ok", True), ("ok", True), ("ok", False)], source
+    assert results[3:6] == [("ok", p) for p in plains], source
+    assert results[6 : 6 + len(sealed)] == [("ok", True)] * len(sealed), source
+    assert results[-2] == ("ok", seal.hash_data_request_subject(" Py@Example.com ")), source
+    assert results[-1] == ("ok", now // 30000 + 1), source
+
+
+def test_python_values_accepted_by_node(tmp_path):
+    ops, plains, sealed, now = python_made_values(fixed=True)
+    for source, _, raw in golden.expectations(MODULE, "python-values", ops, lambda: run_node(ops, tmp_path, raw=True)):
+        check_node_verdicts([node_result(result) for result in raw], plains, sealed, now, source)
+    if NODE:
+        ops, plains, sealed, now = python_made_values(fixed=False)
+        check_node_verdicts(run_node(ops, tmp_path), plains, sealed, now, "live node, random salts and IVs")
 
 
 @pytest.fixture
@@ -710,7 +739,7 @@ def test_python_session_accepted_by_node(live_db, tmp_path):
     assert status == "ok" and seen == {"id": user["id"], "email": user["email"], "status": "active"}
 
 
-@needs_stack
+@needs_services
 def test_session_expiry_idle_touch_and_inactive_users(live_db):
     def start(role="admin", status="active"):
         user = live_db.make_user(role=role, status=status)
@@ -865,7 +894,7 @@ def test_node_session_through_drf_authentication(live_db, tmp_path):
     assert SessionCookieAuthentication().authenticate(Request(anonymous)) is None
 
 
-@needs_stack
+@needs_services
 def test_two_factor_policy_is_cached_in_redis_and_cleared(live_db):
     import redis
 

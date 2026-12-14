@@ -10,6 +10,7 @@ import re
 import pytest
 
 from _settings_helpers import API, SETTINGS, multipart, png, pdf, scrub_stub_urls, settings_of  # noqa: F401
+from harness import config
 
 LOGO = f"{API}/admin/branding/logo"
 PUBLIC_LOGO = f"{API}/branding/logo"
@@ -22,10 +23,19 @@ def upload(api, data, name="logo.png", content_type="image/png", headers=None, *
     return api.post(LOGO, mask=("logoUrl",), **body, **kwargs)
 
 
+@pytest.mark.fixed("#17", snapshot=True)
 def test_public_branding(anon):
+    """Approved fix #17 on Django: a content version, its ETag, no-cache and 304 (the snapshot is
+    still compared, with those additions checked and removed by harness/branding_fix.py)."""
     r = anon.get(f"{API}/branding", expect=200)
     assert r.json()["logoUrl"] is None
-    assert r.headers["cache-control"] == "no-store" and "etag" not in r.headers
+    if config.TARGET == "django":
+        version = r.json()["version"]
+        assert r.headers["cache-control"] == "no-cache" and r.headers["etag"] == f'"{version}"'
+        unchanged = anon.get(f"{API}/branding", headers={"If-None-Match": r.headers["etag"]}, record=False, expect=304, check_contract=False)
+        assert unchanged.content == b"" and unchanged.headers["etag"] == r.headers["etag"]
+    else:
+        assert r.headers["cache-control"] == "no-store" and "etag" not in r.headers
     assert anon.get(f"{API}/branding", expect=200).json() == r.json()
 
 

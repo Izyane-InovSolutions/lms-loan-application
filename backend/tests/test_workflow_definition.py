@@ -4,7 +4,6 @@ import json
 import os
 import re
 from pathlib import Path
-import shutil
 import subprocess
 
 import pytest
@@ -12,7 +11,10 @@ import pytest
 from configuration.defaults import default_rows
 from core.roles import BUILT_IN_ROLES
 from workflow.definition import sanitize, validate
+from tests import golden
 from .node_env import offline_env
+
+MODULE = "test_workflow_definition"
 
 
 @pytest.mark.parametrize("start,message", [("constructor", "seenPhases[state.id].add is not a function"), ("safe", "(seenPhases[state.id] || []) is not iterable")])
@@ -66,9 +68,6 @@ def test_workflow_cache_is_invalidated_and_reads_do_not_write(monkeypatch):
 
 
 def test_editor_sanitization_and_validation_match_node():
-    node = shutil.which("node")
-    if not node:
-        pytest.skip("Node is required for workflow golden tests")
     base = default_rows()["workflow"]["definition"]
     samples = [{}, copy.deepcopy(base)]
     mutations = [
@@ -98,9 +97,17 @@ let input='';for await(const c of process.stdin)input+=c;
 const {samples,roles,kinds}=JSON.parse(input);
 console.log(JSON.stringify(samples.map(s=>{const d=sanitizeWorkflow(s);return {definition:d,validation:validateWorkflow(d,{roles,documentKinds:kinds})}})));
 """
-    result = subprocess.run([node, "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], input=json.dumps({"samples": samples, "roles": role_list, "kinds": kinds}), capture_output=True, text=True, encoding="utf-8", timeout=60, env=offline_env())
-    assert result.returncode == 0, result.stderr
-    expected = json.loads(result.stdout)
-    for index, sample in enumerate(samples):
+    payload = {"samples": samples, "roles": role_list, "kinds": kinds}
+
+    def run_node():
+        result = subprocess.run([golden.node_executable(), "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], input=json.dumps(payload), capture_output=True, text=True, encoding="utf-8", timeout=60, env=offline_env())
+        assert result.returncode == 0, result.stderr
+        return json.loads(result.stdout)
+    found = golden.expectations(MODULE, "editor-sanitization", payload, run_node)
+    actual = []
+    for sample in samples:
         definition = sanitize(sample)
-        assert {"definition": definition, "validation": validate(definition, roles=role_list, document_kinds=kinds)} == expected[index], f"sample {index}"
+        actual.append({"definition": definition, "validation": validate(definition, roles=role_list, document_kinds=kinds)})
+    for source, _, expected in found:
+        for index in range(len(samples)):
+            assert actual[index] == expected[index], f"sample {index} ({source})"

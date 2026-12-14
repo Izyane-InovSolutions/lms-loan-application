@@ -8,7 +8,10 @@ import pytest
 
 from core.json import dumps
 from reports import periods
+from tests import golden
 from tests.node_env import offline_env
+
+MODULE = "test_report_periods"
 
 
 def test_reporting_calendar_matches_node():
@@ -20,14 +23,19 @@ import {isPeriod,periodRange,periodDates,periodLabel,pastMonths} from './src/con
 let input='';for await(const c of process.stdin)input+=c;
 console.log(JSON.stringify(JSON.parse(input).map(({now,key})=>{const date=new Date(now),valid=isPeriod(key,date);return {valid,label:periodLabel(key),...(valid?{range:periodRange(key,date),dates:periodDates(key,date)}:{}),months:pastMonths(3,date)}})));
 """
-    result = subprocess.run(["node", "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], env=offline_env(), input=json.dumps(samples), capture_output=True, text=True, encoding="utf-8", timeout=30)
-    assert result.returncode == 0, result.stderr
+    def run_node():
+        result = subprocess.run([golden.node_executable(), "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], env=offline_env(), input=json.dumps(samples), capture_output=True, text=True, encoding="utf-8", timeout=30)
+        assert result.returncode == 0, result.stderr
+        return json.loads(result.stdout)
+    found = golden.expectations(MODULE, "reporting-calendar", samples, run_node)
     actual = []
     for sample in samples:
         now, key = sample["now"], sample["key"]
         valid = periods.is_period(key, now)
         actual.append({"valid": valid, "label": periods.period_label(key), **({"range": periods.period_range(key, now), "dates": periods.period_dates(key, now)} if valid else {}), "months": periods.past_months(3, now)})
-    assert json.loads(dumps(actual)) == json.loads(result.stdout)
+    actual = json.loads(dumps(actual))
+    for source, _, expected in found:
+        assert actual == expected, source
 
 
 def test_report_normalization_asserts_dates_and_preserves_other_values(monkeypatch):

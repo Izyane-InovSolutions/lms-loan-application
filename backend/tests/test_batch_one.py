@@ -2,7 +2,6 @@
 import os
 import json
 from pathlib import Path
-import shutil
 import subprocess
 
 import pytest
@@ -10,7 +9,18 @@ import pytest
 from configuration.settings_views import branding
 from core.contract import contract, contract_operation
 from staff.inputs import ilike_pattern
+from tests import golden
 from .node_env import offline_env
+
+MODULE = "test_batch_one"
+REPO = Path(__file__).resolve().parents[2]
+
+
+def run_node(script, payload, timeout=30):
+    executable = golden.node_executable()
+    result = subprocess.run([executable, "--input-type=module", "-e", script], cwd=REPO, input=json.dumps(payload), capture_output=True, text=True, encoding="utf-8", timeout=timeout, env=offline_env())
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout)
 
 
 def test_offline_node_environment_excludes_service_credentials(monkeypatch):
@@ -22,9 +32,8 @@ def test_offline_node_environment_excludes_service_credentials(monkeypatch):
 
 
 def test_reference_migrator_refuses_non_test_databases_before_connecting():
-    node = shutil.which("node")
-    if not node:
-        pytest.skip("Node is needed for the isolated migration runner")
+    # Guards a Node tool (parity/migrate-node.mjs); there is nothing to check once Node is gone.
+    node = golden.require_node("Node is needed for the isolated migration runner")
     repo = Path(__file__).resolve().parents[2]
     environment = {**offline_env(), "DATABASE_URL": "postgres://test:test@127.0.0.1:1/not_a_parity_database"}
     result = subprocess.run([node, str(repo / "backend/parity/migrate-node.mjs")], cwd=repo, env=environment, capture_output=True, text=True, timeout=30)
@@ -100,15 +109,8 @@ def test_standalone_documentation_adds_only_approved_origin_refusal():
 
 
 def test_configuration_defaults_match_node():
-    node = shutil.which("node")
-    if not node:
-        pytest.skip("Node is needed for the configuration golden test")
-    repo = Path(__file__).resolve().parents[2]
     # The exporter explicitly uses an in-memory PGlite database, never the deployment DB.
-    result = subprocess.run([node, str(repo / "backend/configuration/defaults/export.mjs"), "--check"], cwd=repo,
-                            env=offline_env(),
-                            capture_output=True, text=True, encoding="utf-8", timeout=60)
-    assert result.returncode == 0, result.stdout + result.stderr
+    golden.check_exporter(MODULE, "configuration-defaults", "backend/configuration/defaults/export.mjs", timeout=60)
 
 
 @pytest.mark.django_db
@@ -190,18 +192,16 @@ def test_workflow_role_permission_gaps_match_node(monkeypatch):
     from staff import roles
     from core.http import HttpError
 
-    node = shutil.which("node")
-    if not node:
-        pytest.skip("Node is needed for workflow role golden checks")
     samples = [
         {"role": {"permissions": []}, "state": {"type": "offer", "actions": [{"kind": "approve", "label": "Approve it"}, {"kind": "approve", "label": "Approve again"}]}},
         {"role": {"permissions": ["cases.decide", "offers.record"]}, "state": {"type": "offer", "actions": [{"kind": "approve"}]}},
         {"role": {"permissions": []}, "state": {"type": "final", "actions": [{"kind": "pay_out"}]}},
     ]
     script = "import {missingForState} from './src/config/workflow.js'; let s=''; for await(const c of process.stdin)s+=c; console.log(JSON.stringify(JSON.parse(s).map(x=>missingForState(x.role,x.state))));"
-    result = subprocess.run([node, "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], input=json.dumps(samples), capture_output=True, text=True, encoding="utf-8", timeout=30, env=offline_env())
-    assert result.returncode == 0, result.stderr
-    assert [roles.missing_for_state(sample["role"], sample["state"]) for sample in samples] == json.loads(result.stdout)
+    found = golden.expectations(MODULE, "workflow-role-gaps", samples, lambda: run_node(script, samples))
+    actual = [roles.missing_for_state(sample["role"], sample["state"]) for sample in samples]
+    for source, _, expected in found:
+        assert actual == expected, source
 
     # This branch is unreachable in the current black-box Node fixture; exercise it
     # directly so a role edit cannot strand a published case.
@@ -215,9 +215,6 @@ def test_workflow_role_permission_gaps_match_node(monkeypatch):
 
 def test_kyc_settings_validation_matches_node():
     from configuration.kyc_settings import validate
-    node = shutil.which("node")
-    if not node:
-        pytest.skip("Node is needed for KYC configuration golden checks")
     samples = [
         {},
         {"enabled": True},
@@ -237,28 +234,25 @@ const validate = new Function(...names, 'requestUrl', 'KycConfigError', snippet 
 let input='';for await(const chunk of process.stdin)input+=chunk;
 console.log(JSON.stringify(JSON.parse(input).map(x=>{try{return {value:validate(x)}}catch(e){return {error:e.message}}})));
 """
-    result = subprocess.run([node, "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], input=json.dumps(samples), capture_output=True, text=True, encoding="utf-8", timeout=30, env=offline_env())
-    assert result.returncode == 0, result.stderr
+    found = golden.expectations(MODULE, "kyc-settings", samples, lambda: run_node(script, samples))
     actual = []
     for sample in samples:
         try:
             actual.append({"value": validate(sample)})
         except Exception as error:
             actual.append({"error": str(error)})
-    assert actual == json.loads(result.stdout)
+    for source, _, expected in found:
+        assert actual == expected, source
 
 
 def test_original_upload_names_match_formidable():
     from configuration.upload import original_filename
-    node = shutil.which("node")
-    if not node:
-        pytest.skip("Node is needed for upload filename golden checks")
     headers = [f'form-data; name="file"; filename="{name}"' for name in ("logo.png", "dir/logo.png", r"C:\fakepath\logo.png", "a&amp;b.png", "a&#0034;b.png", "a%22b.png")]
     script = "import formidable from 'formidable';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(h=>formidable()._getFileName(h))));"
-    result = subprocess.run([node, "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], input=json.dumps(headers), capture_output=True, text=True, encoding="utf-8", timeout=30, env=offline_env())
-    assert result.returncode == 0, result.stderr
+    found = golden.expectations(MODULE, "formidable-filenames", headers, lambda: run_node(script, headers))
     actual = [original_filename(b"--x\r\nContent-Disposition: " + header.encode() + b"\r\n\r\nfile\r\n--x--\r\n", "multipart/form-data; boundary=x") for header in headers]
-    assert actual == json.loads(result.stdout)
+    for source, _, expected in found:
+        assert actual == expected, source
 
 
 def multipart_samples():
@@ -302,9 +296,6 @@ def test_multipart_structure_is_judged_as_formidable_does():
     import base64
     from configuration.upload import formidable_accepts
 
-    node = shutil.which("node")
-    if not node:
-        pytest.skip("Node is needed for the formidable comparison")
     samples = multipart_samples()
     script = """
 import formidable from 'formidable';import {Readable} from 'node:stream';
@@ -314,13 +305,12 @@ const req=Readable.from(data.length?[data]:[]);req.headers={'content-type':'mult
 try{await formidable({maxFiles:1}).parse(req);out[name]=true}catch{out[name]=false}}
 console.log(JSON.stringify(out));
 """
-    repo = Path(__file__).resolve().parents[2]
-    result = subprocess.run([node, "--input-type=module", "-e", script], cwd=repo, env=offline_env(), capture_output=True, text=True, timeout=60,
-                            input=json.dumps({name: base64.b64encode(body).decode() for name, body in samples.items()}))
-    assert result.returncode == 0, result.stderr
-    expected = json.loads(result.stdout)
-    assert expected["unterminated"] is False and expected["terminated"] is True
-    assert {name: formidable_accepts(body, "x") for name, body in samples.items()} == expected
+    payload = {name: base64.b64encode(body).decode() for name, body in samples.items()}
+    found = golden.expectations(MODULE, "formidable-multipart", payload, lambda: run_node(script, payload, timeout=60))
+    actual = {name: formidable_accepts(body, "x") for name, body in samples.items()}
+    for source, _, expected in found:
+        assert expected["unterminated"] is False and expected["terminated"] is True, source
+        assert actual == expected, source
 
 
 def test_unreadable_multipart_is_bad_upload():

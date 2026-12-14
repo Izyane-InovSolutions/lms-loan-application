@@ -22,6 +22,7 @@ def _openapi() -> OpenAPI:
         overrides = importlib.util.module_from_spec(module_spec)
         module_spec.loader.exec_module(overrides)
         overrides.apply_parser_errors(spec)
+        overrides.branding_version_operation(spec["paths"]["/api/v1/branding"]["get"])  # approved #17
         # Approved keep-or-fix #4 adds a refusal Node cannot produce. Keep the reference
         # contract unchanged, but validate that refusal against the shared error schema.
         for path, item in spec["paths"].items():

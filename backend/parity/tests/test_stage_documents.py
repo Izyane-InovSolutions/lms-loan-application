@@ -110,7 +110,7 @@ def test_a_changed_or_missing_document_cannot_be_signed(accepted):
     assert r["code"] == "document_changed"
     assert r["message"].startswith("The facility letter has changed since it was issued.")
     pathname = conn.execute("SELECT pathname FROM application_documents WHERE id = %s", (facility,)).fetchone()[0]
-    stored = config.RUN_DIR / "node" / "blob" / pathname
+    stored = config.BLOB_DIR / pathname
     assert stored.exists(), stored
     stored.unlink()
     r = customer.post(me(cid, facility, "sign"), json={"agreed": True, "signature": h.SIGNATURE}, expect=410).json()

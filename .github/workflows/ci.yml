@@ -28,6 +28,71 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  django:
+    name: Django backend (schema, migrations, unit tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Throwaway services only; the golden tests also run Node's own modules, hence npm ci.
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: los
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: los
+          TZ: Africa/Lusaka
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U los -d los" --health-interval 2s --health-timeout 3s --health-retries 30
+      redis:
+        image: redis:8-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      DATABASE_URL: postgres://los:ci@127.0.0.1:5432/los
+      REDIS_URL: redis://127.0.0.1:6379/0
+      TZ: Africa/Lusaka
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      # Node 24: the version the golden fixtures were recorded with (backend/tests/golden) and the
+      # one the Docker image runs, so the live-Node drift check compares like with like.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        working-directory: .
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+            backend/parity/requirements.txt
+      - run: pip install -r requirements-dev.txt
+      # Any drf-spectacular warning fails the build, as does any difference from the reviewed
+      # contract that is not an approved-fix annotation.
+      - name: OpenAPI schema is valid with no warnings
+        run: python manage.py spectacular --validate --fail-on-warn --file "$RUNNER_TEMP/openapi.yaml"
+      - name: OpenAPI schema matches the contract
+        run: python manage.py contract_diff
+      - name: Models match the migrations
+        run: python manage.py makemigrations --check --dry-run
+      - name: Unit tests
+        run: python -m pytest -q -p no:warnings
+      - name: Keep the generated schema
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openapi-django
+          path: ${{ runner.temp }}/openapi.yaml
+          retention-days: 14
+
   e2e:
     name: Browser tests
     runs-on: ubuntu-latest
