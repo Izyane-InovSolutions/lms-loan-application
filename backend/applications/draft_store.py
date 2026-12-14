@@ -2,6 +2,7 @@
 import logging
 import math
 
+from core.kv import kv
 from core.roles import role_has, roles_with
 from core.security._js import from_epoch_ms, js_string, js_trim, js_truthy, now_ms
 from staff.db import execute, fetch_one
@@ -12,6 +13,31 @@ from .customer import vocabulary
 
 TTL = 7 * 24 * 60 * 60
 log = logging.getLogger(__name__)
+
+# Concurrent writes to one draft (uploads finishing together, an autosave during an upload) once
+# read the draft, changed their part and wrote it all back, so the last writer erased what the
+# others had added. Every read-modify-write of a draft now holds its lock, and commits with a Redis
+# transaction that is retried if the draft changed anyway (a writer outside the lock, e.g. Node).
+# The key is shared with Node's draft handlers so both can take it during the cut-over.
+DRAFT_LOCK_MS, DRAFT_LOCK_WAIT_MS = 10_000, 20_000
+# One upload per document slot at a time: the file and its record must come from the same upload.
+SLOT_LOCK_MS, SLOT_LOCK_WAIT_MS = 60_000, 60_000
+
+
+def draft_lock(email):
+    return kv.lock(f"draftLock:{email}", ttl_ms=DRAFT_LOCK_MS, wait_ms=DRAFT_LOCK_WAIT_MS)
+
+
+def slot_lock(email, field):
+    return kv.lock(f"draftLock:{email}:{field}", ttl_ms=SLOT_LOCK_MS, wait_ms=SLOT_LOCK_WAIT_MS)
+
+
+def with_current_documents(draft, current):
+    """``draft`` carrying the documents stored now. Only uploads change them, so a writer that
+    read the draft earlier (an autosave, a resume) must not write back its older list."""
+    if isinstance(current, dict) and "documents" in current:
+        return {**draft, "documents": current["documents"]}
+    return draft
 
 
 def applicant_from_data(loan_type, data):

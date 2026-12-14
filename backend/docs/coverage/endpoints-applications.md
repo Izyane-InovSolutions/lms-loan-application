@@ -102,6 +102,7 @@ repeated below.
   the first hit. Their limits come from env `AI_DAILY_LIMIT_PER_APPLICANT` (60), `_PER_IP` (300) and `_GLOBAL` (5000).
   Every call counts against all three, even when it is refused.
 - **Upload writes one key only.** `/api/draft/documents` writes `draft:<token email>` and skips the aliases. `PUT /api/draft` rewrites every alias.
+- **Draft writes are serialized (Django fix #18).** Node reads, changes and writes the whole draft without a lock, so simultaneous uploads (or an autosave during one) overwrite each other's `documents`. Django takes `draftLock:<email>` and a WATCH/MULTI transaction for every draft write, keeps stored documents on saves, and answers 503 `busy` when the wait budget runs out.
 - `PUT /api/draft` never fails because the draft is missing from KV. It starts again from `{documents:{}}`.
 - `GET /api/v1/drafts/{id}` on a draft whose KV record is gone or has a different id deletes the summary row, then returns 404
   "This draft has expired or been submitted.".

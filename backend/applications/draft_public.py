@@ -1,23 +1,26 @@
 """Applicant draft/token endpoints, with approved standalone security/error fixes (#4)."""
+import logging
 import re
 import uuid
+from contextlib import contextmanager
 
 from accounts.kyc_lib import attach_to_draft, forget_draft_lookup, get_lookup
 from accounts.verification import contact_of, redeem_ticket
-from configuration.blob import delete_blobs_for_draft, put_blob
+from configuration.blob import blob_pathname, delete_blobs, delete_blobs_for_draft, put_blob, read_blob, sanitize_pathname
 from configuration.upload import MAX_FILE_SIZE, check_upload, formidable_reads, original_filename
 from core.contract import documented
 from core.http import body, fail
-from core.kv import kv
+from core.kv import KVBusy, kv
 from core.rbac import staff_with
 from core.security._js import js_string, js_trim, js_truthy, now_ms
 from core.security.tokens import generate_token, normalize_email
 from core.settings_store import get_setting
 from workflow.definition import obj
 from .customer import vocabulary
-from .draft_store import TTL, attribution_for, filing_branch_of, index, resolve_referral, unindex
+from .draft_store import TTL, attribution_for, draft_lock, filing_branch_of, index, resolve_referral, slot_lock, unindex, with_current_documents
 
 FIELDS = ("loanType", "currentStep", "personalData", "businessData", "loanData")
+log = logging.getLogger("los.drafts")
 
 
 def resolve_token_auth(request):
@@ -75,6 +78,16 @@ def draft_exists():
     fail(409, "An application is already in progress for this email. Resume it with the code we email to that address.", "draft_exists")
 
 
+@contextmanager
+def locked():
+    """A draft lock or transaction that stayed busy past its budget: 503, nothing written."""
+    try:
+        yield
+    except KVBusy:
+        log.warning("Draft write gave up waiting for its lock")
+        fail(503, "We’re still saving your application. Wait a moment and try again.", "busy")
+
+
 def require_token(request):
     auth = resolve_token_auth(request)
     if not auth:
@@ -104,11 +117,16 @@ def start(request):
         elif not js_truthy(obj(draft.get("attribution")).get("startedByStaff")) and get_setting("customerOptions").get("verifyAtStart") is not False:
             fail(401, "Confirm your email address or phone number with the code we send you before your application is saved.", "verification_required")
     with_agent_lookup(request, draft)
+    key = f"draft:{email}"
     if existing:
-        kv.set(f"draft:{email}", draft, ex=TTL)
-    elif not kv.set(f"draft:{email}", draft, ex=TTL, nx=True):
+        with locked():
+            with draft_lock(email):
+                draft = kv.transaction([key], lambda read: {key: with_current_documents(draft, read(key))}, ex=TTL)[key]
+                index(draft, email)
+    elif not kv.set(key, draft, ex=TTL, nx=True):
         draft_exists()
-    index(draft, email)
+    else:
+        index(draft, email)
     token = generate_token()
     kv.set(f"draftToken:{token}", email, ex=TTL)
     return {"draftToken": token, "draft": draft, "filingBranch": filing_branch_of(draft)}
@@ -131,18 +149,24 @@ def save(request):
     details = obj(form.get("personalInfo" if personal else "directorInfo"))
     next_email = normalize_email(details.get("email" if personal else "applicantEmail")) or auth["email"]
     candidates = list(dict.fromkeys([*(existing.get("aliases") or []), auth["email"], next_email]))[-5:]
-    taken = set()
-    for key in candidates:
-        holder = kv.get(f"draft:{key}")
-        if obj(holder).get("id") and holder["id"] != draft["id"]:
-            taken.add(key)
-    if next_email in taken:
-        fail(409, "Another application is already in progress for this email. Use a different email, or resume that application instead.", "email_in_use")
-    draft["aliases"] = [key for key in candidates if key not in taken]
-    for key in draft["aliases"]:
-        kv.set(f"draft:{key}", draft, ex=TTL)
-    kv.set(f'draftToken:{auth["token"]}', next_email, ex=TTL)
-    index(draft, next_email)
+
+    def writes(read):
+        current = with_current_documents(draft, read(f'draft:{auth["email"]}'))
+        taken = set()
+        for key in candidates:
+            holder = read(f"draft:{key}")
+            if obj(holder).get("id") and holder["id"] != current["id"]:
+                taken.add(key)
+        if next_email in taken:
+            fail(409, "Another application is already in progress for this email. Use a different email, or resume that application instead.", "email_in_use")
+        current["aliases"] = [key for key in candidates if key not in taken]
+        return {f"draft:{key}": current for key in current["aliases"]}
+
+    with locked():
+        with draft_lock(auth["email"]):
+            draft = next(iter(kv.transaction([f'draft:{auth["email"]}', *(f"draft:{key}" for key in candidates)], writes, ex=TTL).values()))
+            kv.set(f'draftToken:{auth["token"]}', next_email, ex=TTL)
+            index(draft, next_email)
     return {"draft": draft, "filingBranch": filing_branch_of(draft)}
 
 
@@ -199,12 +223,39 @@ def upload(request):
     slot = slot[1] if slot else ""
     photos = field.endswith("passportPhoto") or slot.startswith("custom.") or re.fullmatch(r"collateral\.[0-9]+(?:\.[0-9]+)?", slot)
     detected = check_upload(data, allowed=None if photos else ["application/pdf"])
-    stored = put_blob(f'drafts/{auth["email"]}/{field}-{filename}', data, contentType=detected)
-    ref = {**stored, "filename": filename, "contentType": detected, "size": file.size, "uploadedAt": now_ms()}
-    draft["documents"] = {**obj(draft.get("documents")), field: ref}
-    draft["savedAt"] = now_ms()
-    kv.set(f'draft:{auth["email"]}', draft, ex=TTL)
-    index(draft, auth["email"])
+    email, key = auth["email"], f'draft:{auth["email"]}'
+    pathname = f"drafts/{email}/{field}-{filename}"
+    with locked():
+        # One upload per slot at a time, so the stored file and its record come from the same one.
+        with slot_lock(email, field):
+            previous = obj(obj(kv.get(key)).get("documents")).get(field)
+            # Same slot and filename: the file is replaced in place, so keep the old one to put back.
+            replaced = isinstance(previous, dict) and blob_pathname(previous) == sanitize_pathname(pathname)
+            backup = read_blob(previous) if replaced else None
+            stored = put_blob(pathname, data, contentType=detected)
+            ref = {**stored, "filename": filename, "contentType": detected, "size": file.size, "uploadedAt": now_ms()}
+
+            def register(read):
+                current = read(key)
+                if not current:
+                    fail(404, "Draft not found.", "not_found")
+                return {key: {**current, "documents": {**obj(current.get("documents")), field: ref}, "savedAt": now_ms()}}
+
+            try:
+                with draft_lock(email):
+                    draft = kv.transaction([key], register, ex=TTL)[key]
+                    index(draft, email)
+            except BaseException:
+                # Not recorded (the draft was cleared, or the store stayed busy): the slot keeps
+                # its previous file, and a new file nothing points at is removed.
+                try:
+                    if backup:
+                        put_blob(pathname, backup["data"], contentType=backup["contentType"])
+                    elif not replaced:
+                        delete_blobs([stored])
+                except Exception:
+                    log.warning("Could not tidy up an unrecorded upload", exc_info=True)
+                raise
     return {"fieldKey": field, **ref}
 
 

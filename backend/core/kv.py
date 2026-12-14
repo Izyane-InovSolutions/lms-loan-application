@@ -20,12 +20,26 @@ Do not use Django's cache framework on these keys: it pickles values. Usage::
 from __future__ import annotations
 
 import json
+import logging
+import random
+import secrets
 import threading
-from typing import Any
+import time
+from contextlib import contextmanager
+from typing import Any, Callable, Iterator
 
 from core.security._js import json_stringify
 
-__all__ = ["KV", "decode", "encode", "kv"]
+__all__ = ["KV", "KVBusy", "decode", "encode", "kv"]
+
+log = logging.getLogger("los.kv")
+
+# Deletes the lock only while it still holds this holder's token (never someone else's lock).
+_RELEASE = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end"
+
+
+class KVBusy(Exception):
+    """A lock stayed taken, or a transaction kept conflicting, past its time budget."""
 
 
 def _no_constants(name: str) -> Any:
@@ -133,6 +147,51 @@ class KV:
     def exists(self, *keys: str) -> int:
         """``EXISTS``: how many of the keys exist."""
         return int(self.client.execute_command("EXISTS", *keys))
+
+    @contextmanager
+    def lock(self, key: str, *, ttl_ms: int, wait_ms: int) -> Iterator[None]:
+        """Holds ``key`` (``SET key <token> PX ttl NX``) for the block; raises KVBusy after ``wait_ms``.
+
+        The expiry frees the lock if its holder dies; release deletes it only while it still
+        holds this holder's token. Node can take the same key to share the lock.
+        """
+        token = secrets.token_hex(16)
+        deadline = time.monotonic() + wait_ms / 1000
+        delay = 0.005
+        while not self.client.execute_command("SET", key, token, "PX", int(ttl_ms), "NX"):
+            if time.monotonic() >= deadline:
+                raise KVBusy(key)
+            time.sleep(delay * (0.5 + random.random()))
+            delay = min(delay * 2, 0.1)
+        try:
+            yield
+        finally:
+            try:
+                self.client.execute_command("EVAL", _RELEASE, 1, key, token)
+            except Exception:  # it expires on its own; never hide the block's own outcome
+                log.warning("Could not release %s", key, exc_info=True)
+
+    def transaction(self, watch: list[str], build: Callable[[Callable[[str], Any]], dict], *, ex: int, attempts: int = 20) -> dict:
+        """An optimistic read-modify-write: ``WATCH`` the keys, ``build(read)`` the writes
+        (``{key: value}``), then ``MULTI``/``SET … EX``/``EXEC``. If a watched key changed in
+        between, nothing is written and ``build`` runs again on fresh values, so it must have no
+        side effects; an exception from it aborts. KVBusy after ``attempts`` conflicts.
+        """
+        import redis
+
+        for _ in range(attempts):
+            with self.client.pipeline() as pipe:
+                try:
+                    pipe.watch(*watch)
+                    writes = build(lambda key: decode(pipe.execute_command("GET", key)))
+                    pipe.multi()
+                    for key, value in writes.items():
+                        pipe.execute_command("SET", key, encode(value), "EX", int(ex))
+                    pipe.execute()
+                    return writes
+                except redis.WatchError:
+                    time.sleep(0.002 * (0.5 + random.random()))
+        raise KVBusy(",".join(watch))
 
 
 kv = KV()

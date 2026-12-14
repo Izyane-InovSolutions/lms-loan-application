@@ -136,11 +136,24 @@ def verify(request):
     draft = draft if isinstance(draft, dict) else {}
     # The code proved the email: a draft started before codes were asked for counts as confirmed.
     if not js_truthy(draft.get("verified")) and js_truthy(draft.get("id")):
+        from applications.draft_store import draft_lock, with_current_documents
+        from core.kv import KVBusy
+
         draft["verified"] = {"channel": "email", "value": email, "at": now_ms()}
         aliases = draft.get("aliases")
         aliases = aliases if isinstance(aliases, list) else (list(aliases) if isinstance(aliases, str) else [])
-        for alias in dict.fromkeys([js_string(entry) for entry in aliases] + [email]):
-            kv.set(f"draft:{alias}", draft, ex=DRAFT_TTL_SECONDS)
+        keys = [f"draft:{alias}" for alias in dict.fromkeys([js_string(entry) for entry in aliases] + [email])]
+
+        # Under the draft's lock, with the documents stored now (an upload may have just landed).
+        def writes(read):
+            current = with_current_documents(draft, read(f"draft:{email}"))
+            return {key: current for key in keys}
+
+        try:
+            with draft_lock(email):
+                draft = kv.transaction(keys, writes, ex=DRAFT_TTL_SECONDS)[f"draft:{email}"]
+        except KVBusy:
+            fail(503, "We’re still saving your application. Wait a moment and try again.", "busy")
 
     token = generate_token()
     kv.set(f"draftToken:{token}", email, ex=DRAFT_TTL_SECONDS)

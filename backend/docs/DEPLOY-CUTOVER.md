@@ -61,11 +61,12 @@ Before approving, the owner reviews this evidence:
 
 The owner also confirms these behaviour decisions. Each is in [coverage/README.md](coverage/README.md) or [coverage/platform.md](coverage/platform.md).
 
-- **Approved fixes:** fixes #1–#4 and #10–#17 change visible behaviour. For example:
+- **Approved fixes:** fixes #1–#4 and #10–#18 change visible behaviour. For example:
   - a malformed id gives 404, not 500;
   - negative amounts are refused;
   - JSON errors carry a `code`;
-  - branding carries a `version` and an ETag.
+  - branding carries a `version` and an ETag;
+  - simultaneous draft writes keep every document, and one that waits too long answers 503 `busy` (#18).
 - **Privacy decision #5:** unchanged, exactly as previously agreed.
 - **Writes made by GET requests:** platform.md §8.1 lists them. Opening a privacy request's summary or export still marks it `in_progress`, as Node does. This item is flagged for the owner.
 
