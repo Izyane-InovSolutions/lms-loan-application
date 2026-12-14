@@ -123,3 +123,108 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  # The same browser suite as "Browser tests" (which runs it on Node's in-process API), against
+  # the Django backend: the production bundle under `vite preview`, /api proxied to Django under
+  # gunicorn, Node's API handlers removed (tests/e2e/django/). Throwaway services and the
+  # test-only values of backend/parity/node.env; nothing here reaches a real service.
+  e2e-django:
+    name: Browser tests (Django backend)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: checks
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: los
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: los_parity
+          TZ: Africa/Lusaka
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U los -d los_parity" --health-interval 2s --health-timeout 3s --health-retries 30
+      redis:
+        image: redis:8-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 2s --health-timeout 3s --health-retries 30
+      # Catches the emails Django sends (sign-in and confirmation codes); the tests read the codes from Redis.
+      mailpit:
+        image: axllent/mailpit:v1.20.0
+        env:
+          MP_SMTP_AUTH_ACCEPT_ANY: '1'
+          MP_SMTP_AUTH_ALLOW_INSECURE: '1'
+        ports: ['1025:1025']
+    env:
+      TZ: Africa/Lusaka
+      CI_DATABASE_URL: postgres://los:ci@127.0.0.1:5432/los_parity
+      CI_REDIS_URL: redis://127.0.0.1:6379/0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r backend/requirements.txt
+      # As the parity stacks do: Node's schema first, then Django's migrations on top.
+      - name: Node's migrations on the database
+        run: node backend/parity/migrate-node.mjs
+        env:
+          DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+      - name: Start Django (gunicorn) with the test-only settings
+        run: |
+          set -a; source backend/parity/node.env; set +a
+          export DATABASE_URL="$CI_DATABASE_URL" REDIS_URL="$CI_REDIS_URL" LOS_COMPAT_REDIS_URL="$CI_REDIS_URL"
+          export APP_URL=http://localhost:4317 EMAIL_HOST=127.0.0.1 EMAIL_PORT=1025
+          export LOS_LOCAL_BLOB_DIR="$RUNNER_TEMP/blob" CELERY_TASK_ALWAYS_EAGER=true
+          mkdir -p "$LOS_LOCAL_BLOB_DIR"
+          cd backend
+          python manage.py migrate --noinput
+          nohup gunicorn los.wsgi:application --bind 127.0.0.1:8000 --workers 2 --threads 8 --timeout 120 \
+            > "$RUNNER_TEMP/django.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -sf http://127.0.0.1:8000/healthz > /dev/null && { echo "Django is up"; exit 0; }
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/django.log"
+          echo "::error title=Browser tests (Django backend)::Django did not start"
+          exit 1
+      - name: Browser tests against Django
+        run: npx playwright test --config tests/e2e/django/playwright.config.mjs
+        env:
+          CI: 'true'
+          E2E_BACKEND_URL: http://127.0.0.1:8000
+          E2E_REDIS_URL: ${{ env.CI_REDIS_URL }}
+          E2E_PROXY_LOG: ${{ runner.temp }}/proxy.log
+      # Proof the run exercised Django alone: no request fell through to the preview server.
+      - name: Every API request went to Django
+        run: |
+          log="$RUNNER_TEMP/proxy.log"
+          echo "Proxied API requests: $(grep -c '\[proxy\]' "$log")"
+          grep -o 'server=[^ ]*' "$log" | sort | uniq -c
+          if grep -E 'TRIPWIRE|proxy-error' "$log"; then
+            echo "::error title=Browser tests (Django backend)::Requests were not answered by Django (see above)"
+            exit 1
+          fi
+          [ "$(grep -c '\[proxy\]' "$log")" -gt 0 ] || { echo "::error title=Browser tests (Django backend)::No request reached Django"; exit 1; }
+      - name: Name the backend that failed
+        if: failure()
+        run: echo "::error title=Browser tests (Django backend)::The browser suite failed against the Django backend. Node's run is the separate 'Browser tests' job; the report is in the playwright-report-django artifact."
+      - name: Keep the report when something fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-django
+          path: |
+            test-results/
+            ${{ runner.temp }}/django.log
+            ${{ runner.temp }}/proxy.log
+          retention-days: 7
