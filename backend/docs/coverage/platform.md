@@ -905,6 +905,31 @@ route=<label>)` so that System health looks the same.
 For tasks that are not idempotent, use `acks_late=False` and no automatic retry, which matches Node's at-most-once,
 or add a dedupe key.
 
+**Django implementation (8 December 2026).** Every call site goes through `core.after.enqueue`, which refuses a
+payload naming a secret (`core.task_payload.assert_safe`), then queues **after the transaction commits**
+(`transaction.on_commit`). `los.celery.LosCelery.send_task` repeats the refusal for any direct `delay()`. A broker
+that cannot take a task makes it run in a background thread of the web process (Node's in-process behaviour) instead
+of being lost. Failures reach `error_reports` with `source='background'` and the task name as the route. Users travel
+as `actor_ref` `{id, name}` and are reloaded (id, name, email only) by the worker; applications as ids; Node's `req`
+as `request_context` `{ip, userAgent}` for audit rows. Tests: `tests/test_task_payloads.py` (including the bytes in
+a real Redis queue), `tests/test_plumbing.py`.
+
+| # | Django call site | Task (`applications/tasks.py`) | Arguments | Acks / retry | Duplicate guard |
+|---|---|---|---|---|---|
+| 1 | `applications/submission.py` `submit` | `los.application.zra` | application id | late (idempotent), no retry | overwrites `checks.zra` |
+| 2 | same | `los.application.submitted` | id, origin, staff name | early, no retry | `submissionKey` makes one application; prescreen upsert, CRB NX lock, LMS atomic claim |
+| 3 | same | `los.application.stage_documents` | id, origin, `actor_ref`, `request_context` | early, no retry | Postgres advisory lock per application (`stage_documents.issue_stage_documents`) |
+| 4 | `workflow/stage_document_routes.py` `tell_staff` (sign, upload) | `los.application.notify_staff` | recipient ids, notification text, origin | early | the sign/upload itself refuses a second time (`already_done`) |
+| 5 | `workflow/action_routes.py` `hand_to_lms` | `los.application.lms` | id, `actor_ref` | early; maintenance retries | atomic claim; stale `sending` → `uncertain` |
+| 6 | `workflow/case_work_routes.py` `accept_early_offer` | `los.application.notify_staff` | ids, text, origin | early | version-checked transition: a repeat finds no offer (409) |
+| 7 | action/customer/early-offer routes | `los.application.stage_documents` | as #3 (early offer: no actor, as Node) | early | advisory lock |
+| 8 | `action_routes.act` | `los.application.customer_update` | id, `{headline, body}`, origin | early | version-checked action: a repeat is `stale` |
+| 9 | `action_routes.act` | `los.application.action_notifications` | `actor_ref`, action, `{recommended, decided, accepted}`, id, `{status, assignedOfficer}` at the action, origin | early | as #8 |
+| 10 | `action_routes.act` (approval) | `los.application.offer_documents` | id | late (idempotent) | advisory lock + "already generated" check |
+| 11 | `workflow/customer_routes.py` `respond` | `los.application.notify_staff` | ids, text, origin | early | version-checked reply |
+| 12 | same | `los.application.rescreen` | id | late (idempotent) | prescreen upsert |
+| 13 | `customer_routes.accept_offer` | `los.application.notify_staff` | ids, text, origin | early | `expect_state` transition |
+
 ### 4.2 The daily maintenance run (`api/_lib/maintenance.js:20-86`)
 
 The steps are independent: a failure is logged and the next step still runs.
@@ -934,7 +959,19 @@ The steps are independent: a failure is logged and the next step still runs.
 - Manually: `POST /api/v1/admin/health/run-maintenance` (`api/_handlers/health.js:101`, `:107`). It takes **no**
   day lock.
 
-**Celery beat (recommendation):**
+**Django implementation (8 December 2026):** `staff/maintenance.py` runs the seven steps in Node's order
+(offer expiry in `workflow/maintenance.py`, retention in `privacy/retention.py`, LMS in `applications/lms_sync.py`).
+`staff/scheduler.py` decides when: Celery beat sends `los.maintenance.daily_check` (queue `los-maintenance`) every
+10 minutes; after `LOS_MAINTENANCE_HOUR` local time the first worker to take the run mutex `los:cron:running`
+(owner token, 2 h, compare-and-delete release) and `SET los:cron:daily:<date> NX EX 129600` runs it. A Node claim
+`{startedAt, pid}` counts as done, so the two backends never both run a day. A Django claim left "running" without
+the mutex (a killed worker) is taken over and rerun by the next check. The HTTP cron endpoint (`staff/cron.py`) runs
+on every authorised call, as Node does, claims the day so beat does not repeat it, and answers with the stored
+summary instead of running again when a scheduled run already did the day. Admin → "Run maintenance" runs at once
+(after waiting for a run in progress). The task's hard time limit (110 min) is below the mutex expiry.
+Tests: `tests/test_scheduler.py` (real Redis: concurrency, Node claims, interruption, ownership).
+
+**Original recommendation (kept for reference):**
 - `los.maintenance.tick`: every 10 minutes. It reproduces `scheduler.js` exactly: if the local hour is `>=
   LOS_MAINTENANCE_HOUR`, take the same `los:cron:daily:<date>` NX lock, then run `los.maintenance.daily`. Using
   the same key means that during cut-over Node and Django can't both run it.
@@ -1156,6 +1193,9 @@ headers; no `/healthz`. `/local-blob/*` is served from `.local-blob` (`:66-85`).
 > `server.js`, which sends `no-cache` for the page (`server.js:54`). **Fix (outside `backend/`, for the deploy
 > owner):** in nginx add `location = /index.html { add_header Cache-Control "no-cache"; }` (the `try_files`
 > fallback lands there), and `location /assets/ { add_header Cache-Control "public, max-age=31536000, immutable"; }`.
+> **Done for Django (8 December 2026):** `backend/deploy/linux/nginx-django.conf` and the Docker edge
+> (`backend/deploy/docker/Caddyfile.edge`) do exactly this, and `GET /branding` is now versioned with an ETag (fix #17), so
+> `BrandingProvider` revalidates on every load and gets a 304 when nothing changed. Node's `deploy/nginx.conf` is unchanged.
 > Also note that **nginx adds no security headers to the static page**: `server.js` only adds them to the `/api`
 > responses it serves. The branding logo itself is `max-age=300`, or immutable when `?v=` matches
 > (`api/_handlers/branding.js:30`).
@@ -1172,6 +1212,27 @@ that sets `request.data`), with the 6 MB limit (`DATA_UPLOAD_MAX_MEMORY_SIZE`) a
 `api/_lib/http.js:112`); `SECURE_CONTENT_TYPE_NOSNIFF`, `X_FRAME_OPTIONS='SAMEORIGIN'`,
 `SECURE_REFERRER_POLICY`, HSTS only when `APP_URL` is https; a `/healthz` view outside DRF; serve `dist/` with
 WhiteNoise using the same cache rules, or keep nginx or Caddy in front.
+
+### 8.1 Writes made by GET requests (Django audit, 8 December 2026)
+
+> The full per-item register, with Node and Django behaviour, security, retry implications and the
+> owner decisions D1–D3, is in [../GET-WRITES-REGISTER.md](../GET-WRITES-REGISTER.md). It adds three items this
+> table omits: the session touch, Node's lazy offer letter generation (not ported; decision D3)
+> and the throttle key on `application.viewed`.
+
+Every Django GET handler was searched for `execute(`, `record_audit`, `add_event`, `kv.set`, `enqueue` and
+service calls that write. The table below lists every write that a GET can trigger and says why it stays.
+No GET creates business records any more.
+
+| GET operation | Write | Kind | Decision |
+|---|---|---|---|
+| `GET /roles` | `kv.set` of the role cache | Cache population | Kept: approved Redis cache (in-process caches move to Redis, README "Infrastructure notes"). |
+| `GET /applications/{id}`, `/applications/{id}/documents`, `/drafts/{id}`, privacy summary/export/preview, partner staff/requests | `audit_log` row (`*_viewed`, `*_exported`) | Access auditing | Kept: Node writes the same rows. Read auditing is a compliance requirement, not a side effect. |
+| `GET /applications/{id}/documents/{docId}` (stage document) | `meta.viewedAt` set once on a system stage document (`applications/files.py:68-71`) | Read receipt | Kept for Node parity: the document's status becomes "viewed". The write is idempotent: it sets the value only when none is recorded. |
+| `GET /drafts/{id}` (staff), public draft reads | `unindex` deletes a stale summary key (`applications/draft_store.py:65`) | Index self-repair | Kept: it removes only a dangling Redis index entry for a draft that no longer exists. |
+| Privacy `GET .../summary`, `GET .../export` | `data_requests.status` open → `in_progress` (`privacy/views.py:83`, `mark_started`) | Workflow state | Kept for Node parity. Opening a request marks it as being worked on. **Flagged for the owner:** if they prefer an explicit "start" action, it becomes an approved correction. |
+| `GET /api/cron/purge-expired-drafts` | Runs daily maintenance (§4.2) | Scheduled job | Kept: Vercel Cron only sends GET, and the contract fixes the method. Bearer secret, daily lock and run mutex guard it. |
+| ~~`GET` offer letter / case documents~~ | ~~Lazily generated a missing offer letter~~ | — | **Removed.** Generation happens only in the background `offer_documents` task. Cases created before that task existed are repaired with `manage.py recover_offer_documents` (dry run by default, `--apply` to generate, `--id` for one case). |
 
 ---
 

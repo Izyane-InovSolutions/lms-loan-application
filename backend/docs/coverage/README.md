@@ -1,8 +1,10 @@
 # Phase 0 coverage: what Django must reproduce
 
-**Current handoff (8 December 2026):** [backend/HANDOFF.md](../../HANDOFF.md) records the
-latest verified groups, exact signing-PNG blocker, pending workflow work and isolated test
-commands. Phase 3 is incomplete; endpoint registration is not completion evidence.
+**Status (8 December 2026):** all 169 operations are ported. On the final code, every endpoint row
+below is Django-green twice, and the full parity suite passed twice: 963 normal and 64 ZRA UAT tests.
+The served schema matches the contract (`manage.py contract_diff`). Production cut-over has not
+happened. It needs the owner's approval: [DEPLOY-CUTOVER.md](../DEPLOY-CUTOVER.md). Removing Node:
+[NODE-RETIREMENT.md](../NODE-RETIREMENT.md). Current state and test commands: [backend/HANDOFF.md](../../HANDOFF.md).
 
 The checklist for the port. A row is done when its Django version exists (`Django` column) and its
 parity test passes against both backends (`Parity test` column).
@@ -50,6 +52,18 @@ scan results, the signed early-offer success path, `role_in_workflow`, SMS deliv
 guarantor validation (no built-in product uses them), and timeout-only codes (AI 504, ZRA 504,
 `zra_auth_busy`).
 
+Each of these gaps is covered by Django unit tests instead (8 December 2026):
+
+| Gap | Django test |
+|---|---|
+| ClamAV scan results | `tests/test_integration_gaps.py::test_clamav_stream_framing_and_results`, `::test_upload_scan_rejects_infection_and_required_unavailable_scanner` |
+| Signed early-offer success path | `tests/test_early_offer_accept.py` (acceptance and consent row, lost race, changed terms said once) |
+| `role_in_workflow` | `tests/test_batch_one.py` (409 `role_in_workflow`) |
+| SMS delivery | `tests/test_integration_gaps.py::test_sms_transport_and_delivery_refusal` |
+| Collateral and guarantor validation | `tests/test_submission_rules.py::test_guarantor_required_optional_invalid_and_cleaned_match_node`, `::test_collateral_rules_terms_and_appraisal_match_node` |
+| AI 504 | `tests/test_ai_providers.py` (`classify_failure(TimeoutError())`) |
+| ZRA 504, `zra_auth_busy` | `tests/test_zra_routes.py` |
+
 ## Must match Node exactly (verified against the code)
 
 | What | Format | Source |
@@ -92,16 +106,17 @@ snapshots stay unchanged; Django tests use the indicated `fixed` marker.
 | # | Approved Django behavior | Implementation status |
 |---|---|---|
 | 11 | A JSON body on an upload endpoint returns 400 `bad_upload` immediately, rather than hanging. | Shared upload reader; unit regression added. |
-| 12 | Reject negative monetary input such as `"-5"` rather than stripping its sign and saving 5. | Shared eligibility amount parser and newly ported workflow figures reject it. Valuation routes, remaining parsers and dedicated new regressions still need completion. |
+| 12 | Reject negative monetary input such as `"-5"` rather than stripping its sign and saving 5. | Complete (8 December 2026). Audited every monetary input parser. Some already refused a negative: `amount_of` (case figures, commitments at submission, income), `facts.parse_amount`, the approval band (`staff/views/users.py`), and range checks on loan amount and tenure and collateral `value > 0`. Two refuse it now: valuations (`workflow/case_work_routes.kwacha_field`) and the product-match preview's `commitments` (`applications/matching.match_draft`), which Node let raise the budget. Regressions: `tests/test_case_work_inputs.py`, `tests/test_match_commitments.py` (`fixed("#12")`). |
 | 13 | Trim branding colour whitespace before normalizing and saving the actual colour. | Branding settings validator; conditional parity assertion and unit regression added. |
 | 14 | Malformed and oversized JSON use `{code, message}` and `Cache-Control: no-store` on every API route. | Parser middleware; foundation and conditional parity assertions updated. Approved after reviewing the inherited inconsistent parser behavior. |
 | 15 | Legacy workflow versions published by a settings save name the saving admin in `publishedBy`, including the first save after startup. | Approved 7 December 2026: Django performs the lazy startup refresh during setup (#3), instead of losing the actor inside Node’s nested refresh. |
 | 16 | The first overview of a custom document template includes its published version 1 in history. | Approved 7 December 2026: defaults are created on the document-kind save (#3); Node races history against lazy creation and returns an empty history on that first overview. |
+| 17 | `GET /branding` carries a content `version` (16 hex, from the canonical JSON), `ETag: "<version>"` and `Cache-Control: no-cache`, and answers `If-None-Match` with 304 (stale branding fix required by the migration directive). | Complete (8 December 2026): `configuration/routes.py` `get_public`; contract overlay `branding_version_operation` (`contract_diff` treats it as approved); `BrandingProvider.jsx` sends `If-None-Match` and keeps `version` (works unchanged against Node); nginx and the Docker edge send `no-cache` for `index.html` and `immutable` for `/assets/`. Tests: `tests/test_branding_version.py` (10); parity `test_public_branding` marked `fixed("#17", snapshot=True)`, with `harness/branding_fix.py` checking the additions on every Django branding response before the snapshot compare. |
 
 - The Linux/systemd deployment has **no Redis** today. `deploy/setup.sh` must install it for Celery and the shared cache.
 - In-process caches (two-factor roles, credit bureau setup, KYC token, CRB SOAP client, Google OAuth token) go stale across
   several Django/Celery processes. They move to Redis with explicit invalidation on save.
 - **Stale branding root cause (confirmed):** `deploy/nginx.conf` serves `index.html` with no `Cache-Control`, and `GET /branding`
-  has no version or ETag. The fix is in the agreed plan (versioned branding, ETag/304, proxy cache rules).
+  has no version or ETag. **Fixed in Django (#17, 8 December 2026):** versioned branding with ETag/304, and the Django nginx site and Docker edge send `no-cache` for the page.
 - About 30 `src/config/*.js` / `src/utils/*.js` modules hold business rules shared by the frontend and backend (`platform.md` §7).
   Django gets Python versions, plus golden tests that run the JS and Python versions on the same inputs, so they can't drift apart.

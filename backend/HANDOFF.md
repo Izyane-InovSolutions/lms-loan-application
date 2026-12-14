@@ -1,15 +1,91 @@
 # Handoff: finish the Django REST backend for the Loan Origination System
 
-**Updated 8 December 2026, Africa/Lusaka. Phase 3 is in progress. This migration is not
-ready for cut-over. Read the current state and next steps below before the original scope.**
+**Updated 14 December 2026, Africa/Lusaka.**
+
+- **Status:** phases 2–5 are complete and verified on disposable databases. The work is committed (signed) on `feat/django-backend`, and a Draft PR is open; neither is merged.
+- **Not done:** production cut-over has NOT happened. It needs the owner's written go-ahead (docs/DEPLOY-CUTOVER.md).
+- **Phase 6** (removing Node) needs separate approval (docs/NODE-RETIREMENT.md).
+- **Production today:** Vercel's Git integration deploys `main` (docs/DEPLOY-CUTOVER.md §0). Never merge this branch without the go-ahead.
+
+The sections after "Final state" are history. Where they disagree, "Final state" wins.
+
+## Final state (14 December 2026)
+
+| Check | Result on the final code |
+|---|---|
+| Parity, Django against Node snapshots | **963 normal tests passed twice** (slot groups 138 + 340 + 264 + 221), and **64 ZRA UAT tests passed twice** |
+| Django unit, golden and integration suite | **842 passed**, 0 failed. 7 skipped: the live ClamAV tests, which need a disposable clamd and pass with one. |
+| Golden tests without Node (`LOS_GOLDEN_OFFLINE=1`) | **373 passed**. 6 skipped: live interop with a running Node, which no fixture can replace. Fixtures recorded from Node v24.14.1 at b834bd1 (`tests/golden/README.md`). |
+| External integrations (`tests/test_integration_*.py`) | 212 passed: ClamAV live with EICAR, SMS against a stub, AI and ZRA timeouts and errors against stubs |
+| Schema | `spectacular --validate --fail-on-warn` clean. `contract_diff`: 169/169 operations match. `makemigrations --check` clean. |
+| ZRA UAT page, in the production Docker image | 30/30 checks. The page, its 5 assets and the schema load. Swagger UI initialises in headless Chromium. Authenticate and lookup work through "Try it out", against the ZRA stub. Non-loopback callers get 404. With `NODE_ENV=production` every UAT route is 404, even from loopback. |
+| Daily maintenance recovery | `tests/test_maintenance_recovery.py`: a killed run is taken over. The replay repeats no email, digest or LMS hand-off. A failed step is caught up the next day. |
+| Production copy | `sanitize.sql` checked on a seeded copy: 22 foreign keys, 0 orphans, email links kept, no seeded personal value left. The documented on-host procedure was run end to end against a simulated production database, and `production_copy.sh` passed. |
+| Linux | `install-django.sh` rehearsed on Ubuntu 24.04 (systemd container): install, prepare, a switch per group, a one-group rollback and a full rollback. Its fixes are in the script. |
+| Docker, takeover, Celery | As on 8 December (below): `docker.sh`, `takeover.sh` and `celery.sh` passed |
+
+Fixed on 14 December:
+
+- **Connections:** Django now sends `Content-Length` on buffered responses, as Node does.
+  - Without it, waitress closed every connection. Heavy parity runs on Windows then ran out of client ports, which caused the intermittent ZRA UAT setup error (`WinError 10048`).
+  - A bounded reproduction passed 24/24 after the fix, half of it under 16 threads of load.
+- **SMS:** a whole-call 15 s deadline, matching Node's `AbortSignal.timeout`, and the `[sms] could not text …` warning on failure.
+- **One V8 date parser:** shared by privacy and case work (`core/security/_js.py`), and checked against Node's own results (`tests/js_date_golden.json`).
+- **Overdue digest:** sent at most once per day by beat (`los:cron:digest:<date>`).
+- **Single owner of the daily run:** Node's cron or scheduler until the last switch, then beat.
+
+Still open for the owner:
+
+- the production layout and data move off Vercel (DEPLOY-CUTOVER.md §0);
+- decisions D1–D3 in docs/GET-WRITES-REGISTER.md;
+- the cut-over date;
+- three pre-existing Node items:
+  - Node's `deploy/nginx.conf` has no `/healthz` location;
+  - `deploy/update.sh` restarts Node after a cut-over;
+  - `LOS_SECRETS_KEY` is 44 characters, under Django's 50 (check `--deploy` W009).
+
+## Earlier final state (8 December 2026, afternoon)
+
+| Check | Result on the final code |
+|---|---|
+| Parity, Django vs Node snapshots | **963 normal tests passed twice** (slot groups 138 + 340 + 264 + 221) and **64 ZRA UAT passed twice** |
+| Django unit and golden suite | **716 passed**, 0 failed, 0 skipped |
+| Schema | `spectacular --validate --fail-on-warn` clean; `manage.py contract_diff`: 169/169 operations match the contract (approved overlays #4, #14, #17) |
+| Coverage tables | every row in `docs/coverage/endpoints-*.md` is Django-green x2 |
+| Takeover | `deploy/rehearsal/takeover.sh` passed: only Django bookkeeping added, 0 LOS rows changed, Drizzle 23 rows unchanged |
+| Production-copy rehearsal tooling | `deploy/rehearsal/sanitize.sql` and `production_copy.sh`, both tested on a disposable copy (both refuse non-rehearsal databases) |
+| Celery | `deploy/rehearsal/celery.sh`: 13 call sites, unsafe payloads refused before Redis, one maintenance run across two workers, fallback without Redis |
+| Docker | `deploy/rehearsal/docker.sh` passed (disposable `los-rehearsal` project). Covers: Node stack, then the edge with all groups on Node, then all on Django (ETag/304, page no-cache, assets immutable). A Node session is accepted by Django. Node's daily claim stops a second run; after that claim, beat runs exactly once with a 36 h lock. Then a one-group rollback and a full rollback to Node. Drizzle stays at 23 rows. |
+
+Done this session, beyond the earlier sections:
+
+- **Fix #12:** complete.
+- **Fix #17 (stale branding):** `version`, ETag, `no-cache` and 304. Includes:
+  - the `BrandingProvider.jsx` change;
+  - `no-cache` for the page and `immutable` for assets on nginx and the Docker edge;
+  - the harness check (`parity/harness/branding_fix.py`, called by `Recorder.add` before normalising).
+- **Swagger from the contract:** `@documented` on every route; `contract_diff`; CI `django` job.
+- **Deployment:**
+  - Docker: `deploy/docker/` (Dockerfile, edge Caddyfile, compose override).
+  - Linux: `deploy/linux/` (systemd units, nginx with route groups, `install-django.sh` with prepare, switch and rollback).
+  - Docs: `docs/DEPLOY-DOCKER-DJANGO.md`, `docs/DEPLOY-LINUX-DJANGO.md`, `docs/DEPLOY-CUTOVER.md`, `docs/NODE-RETIREMENT.md`.
+- **New management commands:** `create_admin`, `import_local_kv` (Node's file store into Redis), `recover_offer_documents`, `contract_diff`.
+- **Writes made by GET requests:** audited (`docs/coverage/platform.md` §8.1). The privacy request open→in_progress write is flagged for the owner.
+
 
 ## Current checkout and working constraints
 
-- The branch is still `feat/django-backend`. There are extensive uncommitted changes and
-  untracked Django apps/tests. Run `git status` first and preserve this work. Nothing was
-  committed or pushed in this session; neither is authorized.
-- `api/`, `server.js`, `src/`, deployment files, `index.html` and `vite.config.js` have no
-  changes from this work. Node remains the reference. Do not port by changing Node.
+- The branch is still `feat/django-backend`.
+  - On 14 December the work was committed in signed groups and pushed. A Draft PR to `main` was opened.
+  - Pushes and further Draft-PR updates are authorized; merging is not.
+  - Run `git status` first and preserve any new work.
+- `api/`, `server.js`, the root deployment files (`deploy/`, `Dockerfile`, `vercel.json`), `index.html`
+  and `vite.config.js` have no changes from this work. Outside `backend/`, only these changed:
+  - `src/components/brand/BrandingProvider.jsx` (fix #17);
+  - `.github/workflows/ci.yml` (the `django` job);
+  - `.gitignore`.
+
+  Node remains the reference. Do not port by changing Node.
 - Never open `.env`, `.env.local` or `.env.e2e`. Use the isolated parity stack only.
 - The review is already done: at least 31 operations across all five groups were checked.
   Read [the review and evidence](docs/coverage/review-2026-12-04.md),
@@ -152,38 +228,14 @@ resend/receipt state, token refresh/lock contention and whole-call timeout cance
 
 ## Remaining work
 
-1. Finish/verify the workflow group. New routes live in `workflow/action_routes.py`,
-   `case_routes.py`, `customer_routes.py` and `document_routes.py`; engine pieces are
-   `actions.py`, `action_helpers.py`, `graph_actions.py`, `utility_actions.py`, `case_view.py`
-   and `runtime.py`. Helpers are ports, not all independently verified yet. Retest input
-   coercion, authorization, four-eyes, stage holds and optimistic transactions carefully.
-2. Still unported workflow endpoints include valuations/reports, legal records/uploads,
-   offer conditions, signed early-offer acceptance and the four stage-document handlers.
-   Early-offer **read** checks and stage/signing services exist; the acceptance/write flow
-   is unfinished. Customer acceptance/respond/withdraw and supporting-upload handlers were
-   just added; they have not yet passed their full parity files.
-3. Complete `test_workflow_{happy_path,actions,refusals,custom_flow}.py`,
-   `test_case_{work,customer,collateral,pre_approval}.py`, `test_stage_documents.py` and
-   `test_rules.py` twice. Implement the owner-approved negative-amount fix in valuation/
-   remaining amount parsers and add dedicated regressions without weakening positive parity.
-4. Audit GET side effects before cut-over. Lazy default creation has moved to setup, and the
-   new staff/customer detail reads do not lazily generate offers. Legacy approved cases still
-   need a setup/recovery path for missing generated files. Audit/view tracking inherited from
-   Node also needs checking against the agreed GET requirement; do not silently change paths
-   or frontend behavior to resolve this.
-5. Port partners/privacy and ZRA HTTP/UAT routes. The shared pre-approval/ZRA services exist;
-   their presence does not mean those endpoint groups are implemented. Keep privacy decision
-   #5 unchanged. Cover the signed early-offer success path and remaining untestable gaps with
-   meaningful Django-side tests.
-6. Port dashboard, overview and report HTTP handlers, then complete the 13 background call
-   sites, seven daily maintenance steps and Celery beat with `los:cron:daily:<date>` locking.
-7. Reconcile the remaining endpoint coverage tables with actual passing files. The completed
-   application/AI rows have been updated; some older progress notes are historical. Workflow
-   rows must stay pending until their whole files pass twice. Run all Django parity,
-   unit/golden and schema checks.
-8. Finish Swagger schema diff, warning-failing CI, deployment/cut-over, Redis systemd setup,
-   Docker/docs and frontend branding/cache version fix. Deployment and frontend are untouched.
-   Phase 6 deletions remain subject to explicit owner sign-off.
+1. **Owner decisions:**
+   - approve the cut-over (date and layout);
+   - confirm the GET writes flagged in platform.md §8.1;
+   - privacy decision #5 stays as agreed.
+2. **Production-copy rehearsal:** run on a fresh dump of the real database (DEPLOY-CUTOVER.md step 2), then follow steps 3–5.
+3. **After two stable weeks:** Node retirement, in the order of NODE-RETIREMENT.md. First convert the 16 unit tests that use Node as an oracle to recorded results.
+4. **Cleanup:** there are two ports of V8's Date parsing, the privacy module's `js_date` and core's `js_date_parse`. Merge them.
+5. **Known untested-over-HTTP gaps:** see the README's Django coverage table (ClamAV, SMS, AI 504, ZRA 504 and others). Each has unit coverage where it is reachable.
 
 ## Test commands and isolation
 
@@ -243,7 +295,7 @@ change for the frontend**, with complete Swagger docs. Work carefully: the owner
 
 ## Repo and environment
 
-- Repo: `c:\Users\Mcwayz\Documents\Projects\Web Systems\lms-loan-application`, branch
+- Repo: `lms-loan-application` (Izyane-InovSolutions on GitHub), branch
   `feat/django-backend` (branched from `origin/main` @ 19a394c; the local `main` is stale, ignore it).
 - Windows 11, Git Bash for shell scripts, Python 3.12 (`py -3.12`), Node 24, Docker.
 - **The migration work is broadly uncommitted**: run `git status` first. Never commit or push without
