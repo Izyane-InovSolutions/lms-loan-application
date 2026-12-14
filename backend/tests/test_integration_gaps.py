@@ -69,6 +69,10 @@ def test_sms_transport_and_delivery_refusal(monkeypatch, status, recipient, expe
         def read(self):
             return json.dumps({"SMSMessageData": {"Recipients": [recipient] if recipient else []}}).encode()
 
+        def read1(self, _size=-1):  # http.client.HTTPResponse: the body once, then b""
+            body, self.read1 = self.read(), lambda _size=-1: b""
+            return body
+
     def send(request, timeout):
         assert request.full_url == "https://api.sandbox.africastalking.com/version1/messaging"
         assert timeout == 15 and request.method == "POST"

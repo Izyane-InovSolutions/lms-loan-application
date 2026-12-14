@@ -76,6 +76,11 @@ class SecurityHeadersMiddleware:
         path = request.path
         if (is_v1(path) or is_fixed(path)) and "Cache-Control" not in response and not getattr(response, "los_raw", False):
             response["Cache-Control"] = "no-store"
+        # Node sends Content-Length on every buffered response. Without it a WSGI server must
+        # chunk the body, and waitress then closes the connection after every response, so
+        # each request costs the client a new TCP connection (and a TIME_WAIT port).
+        if not response.streaming and "Content-Length" not in response and response.status_code >= 200 and response.status_code not in (204, 304):
+            response["Content-Length"] = str(len(response.content))
         return response
 
 

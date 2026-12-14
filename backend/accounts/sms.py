@@ -3,12 +3,31 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
 from core.settings_store import get_setting
+
+log = logging.getLogger("los.sms")
+
+# Node: AbortSignal.timeout(15000), a limit on the whole call. urlopen's timeout limits each
+# socket operation only, so the body is also read against this deadline.
+SEND_TIMEOUT_SECONDS = 15
+
+
+def _read_within(answer, deadline: float) -> bytes:
+    chunks = []
+    while True:
+        if time.monotonic() > deadline:
+            raise TimeoutError("The SMS provider did not answer in time.")
+        chunk = answer.read1(65536)
+        if not chunk:
+            return b"".join(chunks)
+        chunks.append(chunk)
 
 
 def to_zambian_e164(phone) -> str | None:
@@ -41,9 +60,10 @@ class AfricasTalking:
             headers={"apiKey": self.api_key, "Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded"},
             method="POST",
         )
+        deadline = time.monotonic() + SEND_TIMEOUT_SECONDS
         try:
-            with urllib.request.urlopen(request, timeout=15) as answer:
-                status, raw = answer.status, answer.read()
+            with urllib.request.urlopen(request, timeout=SEND_TIMEOUT_SECONDS) as answer:
+                status, raw = answer.status, _read_within(answer, deadline)
         except urllib.error.HTTPError as error:
             status, raw = error.code, error.read()
         try:
@@ -77,5 +97,6 @@ def text_customer(phone, message):
     try:
         sms.send(to, js_slice(message, 300))
         return True
-    except Exception:
+    except Exception as error:  # noqa: BLE001 - a text never fails the work that sent it
+        log.warning("[sms] could not text %s…: %s", to[:7], error)
         return False

@@ -257,6 +257,23 @@ def test_security_headers(client):
         assert client.get("/api/v1/items")["Strict-Transport-Security"] == "max-age=31536000"
 
 
+def test_buffered_responses_carry_content_length(client):
+    """As Node does: without it waitress chunks the body and closes the connection every time."""
+    for path in ("/api/v1/items", "/api/v1/no-such-thing", "/something"):
+        r = client.get(path)
+        assert r["Content-Length"] == str(len(r.content)), path
+
+    from django.http import HttpResponse, StreamingHttpResponse
+
+    from core.middleware import SecurityHeadersMiddleware
+
+    request = type("R", (), {"path": "/api/v1/items"})()
+    streamed = SecurityHeadersMiddleware(lambda _: StreamingHttpResponse(iter([b"a", b"b"])))(request)
+    empty = SecurityHeadersMiddleware(lambda _: HttpResponse(status=204))(request)
+    unchanged = SecurityHeadersMiddleware(lambda _: HttpResponse(b"abc", headers={"Content-Length": "3"}))(request)
+    assert "Content-Length" not in streamed and "Content-Length" not in empty and unchanged["Content-Length"] == "3"
+
+
 # ---------------------------------------------------------------------------
 # JSON bodies (server.js)
 # ---------------------------------------------------------------------------
