@@ -86,7 +86,7 @@ def follower_ids(application: dict) -> list:
     return [value for snake, camel in (("sourced_by", "sourcedBy"), ("assigned_rm", "assignedRm"), ("assigned_officer", "assignedOfficer")) if (value := application.get(camel, application.get(snake)))]
 
 
-def send_overdue_digest(*, origin: str | None = None) -> int:
+def send_overdue_digest(*, origin: str | None = None, notify: bool = True) -> int:
     """Cron: one nudge per officer (or the credit staff of the branch) about cases open longer
     than the target (Settings → Workflow). Returns how many cases are overdue."""
     sla_days = (get_setting("workflow") or {}).get("slaDays")
@@ -102,7 +102,7 @@ def send_overdue_digest(*, origin: str | None = None) -> int:
     from core.json import js_number
 
     days = js_number(sla_days) if isinstance(sla_days, (int, float)) and not isinstance(sla_days, bool) else str(sla_days)
-    for row in overdue:
+    for row in overdue if notify else []:
         count = row["count"]
         title = f"{count} {'case has' if count == 1 else 'cases have'} been open more than {days} days"
         recipients = [row["officer"]] if row["officer"] else credit_staff_ids(branch_id=row["branch_id"])

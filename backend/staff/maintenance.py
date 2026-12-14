@@ -1,15 +1,22 @@
-"""The daily maintenance run (api/_lib/maintenance.js runDailyMaintenance), as far as Admin →
-System health needs it: POST /admin/health/run-maintenance runs it inline and stores its
-summary under ``los:cron:last-run`` for GET /admin/health. Celery beat will call
-:func:`run_daily_maintenance` for the scheduled run (Phase 3, last group).
+"""The daily maintenance run (api/_lib/maintenance.js runDailyMaintenance): seven independent
+steps, in Node's order:
 
-Each step is independent: one failing is logged and leaves its part of the summary ``null``
-(sessionsPurged ``false``), exactly as Node. Steps that belong to modules ported later
-(offer expiry: workflow; retention deletes: privacy; LMS retries and payouts: lms) are taken
-from those modules as soon as they exist (``STEP_IMPLEMENTATIONS``). Until then the step
-works out whether it has anything to do: with nothing due it returns what Node returns
-(0, zero counts), and with work due it is skipped with a warning (``null``), never claiming
-work it did not do.
+1. expired and idle sessions purged (core.security.sessions);
+2. draft summaries Redis has let expire removed from the pipeline;
+3. offers not accepted in time lapse, the customer emailed (workflow.maintenance);
+4. one overdue digest about cases past the decision target (staff.notify);
+5. closed applications past their retention period deleted with their files, and old audit
+   entries (privacy.retention);
+6. LMS: interrupted sends become "uncertain", queued or failed ones are retried up to the
+   cap, and payouts are pulled (applications.lms_sync);
+7. files of drafts that expired out of Redis swept from storage.
+
+One failing is logged and leaves its part of the summary ``null`` (sessionsPurged
+``false``); the others still run, exactly as Node. The summary is stored under
+``los:cron:last-run`` for GET /admin/health. When it runs (Celery beat, the HTTP cron
+endpoint, Admin → System health) and how repeats are avoided is in staff/scheduler.py.
+A step whose module cannot be imported is skipped with a warning (``null``) when it has work
+due, never claiming work it did not do.
 """
 
 from __future__ import annotations
@@ -37,12 +44,12 @@ LAST_RUN_TTL = 30 * 24 * 60 * 60
 DRAFT_TTL_SECONDS = 7 * 24 * 60 * 60
 DAY = dt.timedelta(days=1)
 
-# Steps owned by modules ported later: the dotted path of their implementation.
+# Steps implemented by their own modules: the dotted path of each implementation.
 STEP_IMPLEMENTATIONS = {
     "expire_offers": "workflow.maintenance.expire_offers",  # (origin) -> int
     "apply_retention": "privacy.retention.apply_retention",  # () -> dict
-    "retry_due_syncs": "lms.sync.retry_due_syncs",  # () -> {"attempted"}
-    "pull_disbursements": "lms.sync.pull_disbursements",  # () -> {"checked", "disbursed"}
+    "retry_due_syncs": "applications.lms_sync.retry_due_syncs",  # () -> {"attempted"}
+    "pull_disbursements": "applications.lms_sync.pull_disbursements",  # () -> {"checked", "disbursed"}
 }
 
 
@@ -198,7 +205,14 @@ def _warn(step: str, error: BaseException) -> None:
     log.warning("[cron] %s skipped: %s", step, error)
 
 
-def run_daily_maintenance(origin: str) -> dict:
+# Beat's once-a-day digest guard: a run that takes over an interrupted one must not nudge
+# every officer twice. The HTTP cron and Admin's "Run now" keep Node's behaviour (no guard).
+DIGEST_ONCE_SECONDS = 36 * 60 * 60
+
+
+def run_daily_maintenance(origin: str, *, digest_once_key: str | None = None) -> dict:
+    """The seven steps. `digest_once_key` (beat only) makes the overdue digest go out once per
+    key: a replay still counts the overdue cases, but does not notify again."""
     sessions_purged = True
     try:
         purge_expired_sessions()
@@ -220,7 +234,11 @@ def run_daily_maintenance(origin: str) -> dict:
 
     overdue = None
     try:
-        overdue = send_overdue_digest(origin=origin)
+        if digest_once_key and kv.set(digest_once_key, 1, nx=True, ex=DIGEST_ONCE_SECONDS) is None:
+            log.info("[cron] overdue digest already sent (%s); counting only", digest_once_key)
+            overdue = send_overdue_digest(origin=origin, notify=False)
+        else:
+            overdue = send_overdue_digest(origin=origin)
     except Exception as error:  # noqa: BLE001
         _warn("overdue digest", error)
 

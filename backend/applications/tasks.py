@@ -1,5 +1,17 @@
-"""Celery replacements for submission's independent after-response jobs."""
+"""Celery replacements for Node's afterResponse jobs (api/_lib/after.js, 13 call sites).
+
+Arguments are ids and explicit non-secret context only (core.task_payload): an acting user
+travels as `{id, name}` and is read again here, an application as its id. The inventory of
+call sites, retries and idempotency is in docs/coverage/platform.md §4.1.
+
+Acks: Celery's default (acked when started, at most once, as Node's in-process
+afterResponse) except for the three idempotent jobs below, which are acked late and requeued
+if a worker dies mid-run. None retries automatically; a failure reaches error_reports.
+"""
 from celery import shared_task
+
+from core.after import BackgroundTask
+from core.task_payload import load_actor, recorded_request
 
 from core.security._js import js_truthy
 from staff.notify import credit_staff_ids, notify_users
@@ -15,12 +27,12 @@ from .stage_documents import issue_stage_documents
 from .zra_verification import verify_application
 
 
-@shared_task(name="los.application.zra")
+@shared_task(base=BackgroundTask, name="los.application.zra", acks_late=True, reject_on_worker_lost=True)
 def verify_taxpayer(application_id):
     verify_application(application_id)
 
 
-@shared_task(name="los.application.submitted")
+@shared_task(base=BackgroundTask, name="los.application.submitted")
 def submission_followup(application_id, origin, staff_name=None):
     application = find_application(application_id)
     if not application:
@@ -38,33 +50,42 @@ def submission_followup(application_id, origin, staff_name=None):
         sync_application(application_id)
 
 
-@shared_task(name="los.application.stage_documents")
-def send_stage_documents(application_id, origin="", actor=None):
-    issue_stage_documents(application_id, origin=origin, actor=actor)
+@shared_task(base=BackgroundTask, name="los.application.stage_documents")
+def send_stage_documents(application_id, origin="", actor=None, context=None):
+    issue_stage_documents(application_id, origin=origin, actor=load_actor(actor), request=recorded_request(context))
 
 
-@shared_task(name="los.application.offer_documents")
+@shared_task(base=BackgroundTask, name="los.application.offer_documents", acks_late=True, reject_on_worker_lost=True)
 def generate_offer_documents(application_id):
     from .offer_documents import ensure_offer_documents
     ensure_offer_documents(application_id)
 
 
-@shared_task(name="los.application.lms")
+@shared_task(base=BackgroundTask, name="los.application.lms")
 def send_to_lms(application_id, actor=None):
-    sync_application(application_id, actor=actor)
+    sync_application(application_id, actor=load_actor(actor))
 
 
-@shared_task(name="los.application.customer_update")
-def customer_update(application, notification, origin):
+@shared_task(base=BackgroundTask, name="los.application.customer_update")
+def customer_update(application_id, notification, origin):
     from accounts.emails import send_application_update_email
     from accounts.sms import text_customer
+    application = find_application(application_id)
+    if not application:
+        return
     send_application_update_email(application["applicantEmail"], reference=application["reference"], headline=notification["headline"], body=notification["body"], url=f"{origin}/my-applications")
     text_customer(application.get("applicantPhone"), f"{notification['headline']} ({application['reference']}). Details: {origin}/my-applications")
 
 
-@shared_task(name="los.application.action_notifications")
-def action_notifications(viewer, action, result, application, origin):
+@shared_task(base=BackgroundTask, name="los.application.action_notifications")
+def action_notifications(actor, action, result, application_id, at_action, origin):
+    """`result` is `{recommended, decided, accepted}`; `at_action` the case's `status` and
+    `assignedOfficer` as the action left them (later actions may have moved it since)."""
     from staff.notify import follower_ids
+    viewer, application = load_actor(actor), find_application(application_id)
+    if not viewer or not application:
+        return
+    application = {**application, **(at_action or {})}
     id, who = application["id"], application.get("companyName") or application["applicantName"]
     if action == "assign" and application.get("assignedOfficer") and application["assignedOfficer"] != viewer["id"]:
         notify_users([application["assignedOfficer"]], type="assigned", title=f"{application['reference']} was assigned to you", body=f"{who}, by {viewer['name']}", application_id=id, origin=origin)
@@ -77,11 +98,11 @@ def action_notifications(viewer, action, result, application, origin):
         notify_users(followers, type="offer_accepted", title=f"{application['reference']}: offer accepted", body=f"{who}. Ready for payout.", application_id=id, origin=origin)
 
 
-@shared_task(name="los.application.notify_staff")
+@shared_task(base=BackgroundTask, name="los.application.notify_staff")
 def notify_staff(recipients, notification, origin):
     notify_users(recipients, origin=origin, **notification)
 
 
-@shared_task(name="los.application.rescreen")
+@shared_task(base=BackgroundTask, name="los.application.rescreen", acks_late=True, reject_on_worker_lost=True)
 def rescreen(application_id):
     run_prescreen(application_id)
