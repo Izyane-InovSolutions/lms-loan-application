@@ -146,8 +146,9 @@ for (const app of apps) {
   app.locations = await q(`select latitude::float8 as latitude, longitude::float8 as longitude, accuracy_meters from locations where application_id = '${app.id}'`)
   delete app.id
 }
-process.stdout.write(JSON.stringify(apps))
-process.exit(0)
+// Exit only once the write has drained: on Linux a pipe write is asynchronous, and exiting at
+// once cuts the output at the 64 KB pipe buffer (the database pool keeps Node alive otherwise).
+process.stdout.write(JSON.stringify(apps), () => process.exit(0))
 """
 
 

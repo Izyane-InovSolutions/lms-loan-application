@@ -39,18 +39,18 @@ jobs:
         env:
           POSTGRES_USER: los
           POSTGRES_PASSWORD: ci
-          POSTGRES_DB: los
+          POSTGRES_DB: los_parity
           TZ: Africa/Lusaka
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U los -d los" --health-interval 2s --health-timeout 3s --health-retries 30
+          --health-cmd "pg_isready -U los -d los_parity" --health-interval 2s --health-timeout 3s --health-retries 30
       redis:
         image: redis:8-alpine
         ports: ['6379:6379']
         options: >-
           --health-cmd "redis-cli ping" --health-interval 2s --health-timeout 3s --health-retries 30
     env:
-      DATABASE_URL: postgres://los:ci@127.0.0.1:5432/los
+      DATABASE_URL: postgres://los:ci@127.0.0.1:5432/los_parity
       REDIS_URL: redis://127.0.0.1:6379/0
       TZ: Africa/Lusaka
     defaults:
@@ -83,6 +83,11 @@ jobs:
         run: python manage.py contract_diff
       - name: Models match the migrations
         run: python manage.py makemigrations --check --dry-run
+      # As the parity stack does locally: the database under test is Node-migrated, so the
+      # schema test can compare it with Node's reference (tests/test_db_schema.py).
+      - name: Node's migrations on the database under test
+        run: node backend/parity/migrate-node.mjs
+        working-directory: .
       - name: Unit tests
         run: python -m pytest -q -p no:warnings
       - name: Keep the generated schema
