@@ -908,8 +908,9 @@ paths:
       security: [{}, { sessionCookie: [] }]
       x-draft-token: optional
       x-permission: public (session cookie optional, used when assisted=true)
-      x-source: api/draft/index.js:115
+      x-source: api/draft/index.js:127
       x-side-effects:
+        - 'KV draftLock:<email> (SET NX PX 10000, random token; released by its holder with a Lua compare-and-delete): every read-modify-write of the draft record holds it (api/_lib/draftLock.js)'
         - 'KV set draft:<email> (EX 604800; SET NX when new; plain SET when continuing an existing draft)'
         - 'KV set draftToken:<new token> = email, EX 604800'
         - 'KV get+del verify-ticket:<ticket> (redeemTicket, single use)'
@@ -941,6 +942,9 @@ paths:
         '500':
           description: "{\"message\":\"Something went wrong on our side.\"} (server.js)."
           content: { application/json: { schema: { $ref: '#/components/schemas/DraftBareError' } } }
+        '503':
+          description: "`busy` - \"We’re still saving your application. Wait a moment and try again.\" Another write to this draft held its lock (draftLock:<email>) past the 20 s wait; nothing was changed. Retry."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
     put:
       operationId: updateDraft
       tags: [draft-standalone]
@@ -954,8 +958,9 @@ paths:
       security: [{}, { sessionCookie: [] }]
       x-draft-token: required
       x-permission: public (draft token)
-      x-source: api/draft/index.js:165
+      x-source: api/draft/index.js:139
       x-side-effects:
+        - 'KV draftLock:<email> (SET NX PX 10000, random token; released by its holder with a Lua compare-and-delete): every read-modify-write of the draft record holds it (api/_lib/draftLock.js)'
         - 'KV set draft:<alias> for each alias kept (EX 604800)'
         - 'KV set draftToken:<token> = form email (EX 604800, sliding)'
         - 'KV get+del verify-ticket:<ticket>; KV set kyc-draft:<draftId> as for POST'
@@ -983,6 +988,9 @@ paths:
         '500':
           description: "{\"message\":\"Something went wrong on our side.\"}"
           content: { application/json: { schema: { $ref: '#/components/schemas/DraftBareError' } } }
+        '503':
+          description: "`busy` - \"We’re still saving your application. Wait a moment and try again.\" Another write to this draft held its lock (draftLock:<email>) past the 20 s wait; nothing was changed. Retry."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
     get:
       operationId: getOwnDraft
       tags: [draft-standalone]
@@ -990,7 +998,7 @@ paths:
       security: []
       x-draft-token: required
       x-permission: public (draft token)
-      x-source: api/draft/index.js:211
+      x-source: api/draft/index.js:143
       x-side-effects: [none]
       responses:
         '200':
@@ -1015,7 +1023,7 @@ paths:
       security: []
       x-draft-token: required
       x-permission: public (draft token)
-      x-source: api/draft/index.js:219
+      x-source: api/draft/index.js:151
       x-side-effects:
         - 'Blob delete of every draft document; KV del kyc-draft:<draftId>'
         - 'KV del draft:<alias> for every alias + token email; KV del draftToken:<token>'
@@ -1049,8 +1057,10 @@ paths:
       security: []
       x-draft-token: required
       x-permission: public (draft token)
-      x-source: api/draft/documents.js:23
+      x-source: api/draft/documents.js:24
       x-side-effects:
+        - 'KV draftLock:<email> (SET NX PX 10000, random token; released by its holder with a Lua compare-and-delete): every read-modify-write of the draft record holds it (api/_lib/draftLock.js)'
+        - 'KV draftLock:<email>:<fieldKey> held from the blob put to the registration, so uploads to one slot run one at a time; the registration re-reads the draft under draftLock:<email>, and if it fails the new file is deleted (or the slot''s previous file, same path, restored)'
         - 'Blob put drafts/<email>/<fieldKey>-<filename>'
         - 'KV set draft:<email> with documents[fieldKey] replaced, savedAt = now, EX 604800 (only the token email key, not aliases)'
         - 'DB upsert application_drafts (documentCount) - best effort'
@@ -1089,7 +1099,7 @@ paths:
           description: "No code: {\"message\":\"That file is too large. Upload a file of 4 MB or less.\"}"
           content: { application/json: { schema: { $ref: '#/components/schemas/DraftBareError' } } }
         '503':
-          description: "`scan_unavailable` - \"We can’t check uploads right now. Try again in a few minutes.\" (only with CLAMAV_REQUIRED=true)"
+          description: "`scan_unavailable` - \"We can’t check uploads right now. Try again in a few minutes.\" (only with CLAMAV_REQUIRED=true). Or `busy` - \"We’re still saving your application. Wait a moment and try again.\": another upload to this slot or write to this draft held its lock past the wait; the slot keeps its previous file and nothing was changed."
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
         '500':
           description: "{\"message\":\"Something went wrong on our side.\"} (e.g. blob store not configured)"

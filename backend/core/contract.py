@@ -47,9 +47,6 @@ def contract_operation(method: str, path: str) -> dict:
     if method.upper() == "GET" and path == "/api/v1/branding":
         from .contract_overrides import branding_version_operation
         branding_version_operation(operation)
-    from .contract_overrides import DRAFT_WRITES, draft_busy_operation
-    if (method.upper(), path) in DRAFT_WRITES:
-        draft_busy_operation(operation)
     if path.startswith(("/api/otp/", "/api/draft", "/api/ai/")) and method.lower() not in ("get", "head"):
         operation["responses"]["403"] = {
             "description": "`cross_origin`: the request origin differs from this site (keep-or-fix #4).",

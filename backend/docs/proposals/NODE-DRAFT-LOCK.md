@@ -1,9 +1,11 @@
-# Proposal: the same draft-write fix for Node (needs the owner's approval)
+# The same draft-write fix for Node (owner-approved, applied, not deployed)
 
-**Status: proposed, NOT applied.** Node serves production, so its code changes only with the
-owner's explicit approval. Nothing under `api/` or `server.js` is changed on this branch.
+**Status: applied on `feat/django-backend` with the owner's approval (14 December 2026); NOT
+deployed.** Production keeps running the previous Node code until a deployment is decided
+separately. The diff below is what was applied (`node-draft-lock.patch`). Tests:
+`tests/draftConcurrency.test.js` (vitest, 14).
 
-## The defect (production today)
+## The defect (in production until the fix is deployed)
 
 Every draft writer in Node reads the whole `draft:<email>` JSON record, changes it and writes all
 of it back, with no lock: `POST /api/draft/documents` (upload), `PUT /api/draft` (autosave),
@@ -50,12 +52,9 @@ object, so a mutation in one request is seen by the others.
 Django (fix #18) takes the same key, so during a mixed rollout both backends wait for each other.
 Django also re-checks with WATCH/MULTI, so it never overwrites a Node write either way.
 
-## Applying it, once approved
+## The applied diff
 
-```
-git apply backend/docs/proposals/node-draft-lock.patch   # the same diff as below
-npx vitest run
-```
+The same diff as `node-draft-lock.patch` (already applied; do not apply it again).
 
 ```diff
 diff --git a/api/_lib/draftLock.js b/api/_lib/draftLock.js

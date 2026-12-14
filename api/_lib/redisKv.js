@@ -47,6 +47,10 @@ export const createRedisKv = (client) => ({
   async exists(...keys) {
     return client.exists(...keys)
   },
+  // As @upstash/redis takes it: eval(script, keys, args).
+  async eval(script, keys = [], args = []) {
+    return client.eval(script, keys.length, ...keys, ...args)
+  },
 })
 
 export const connectRedis = (url) => {

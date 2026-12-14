@@ -73,7 +73,6 @@ def normalise(value, components=None):
 STANDALONE = ("/api/otp/", "/api/draft", "/api/ai/")
 # Operations whose responses an approved fix changes as a whole (the contract keeps Node's).
 APPROVED_OPERATIONS = {("GET", "/api/v1/branding"): "#17"}
-BUSY_PATHS = ("/api/draft", "/api/draft/documents", "/api/otp/verify")  # #18: draft writes may answer 503 `busy`
 ERROR_REF = {"$ref": "#/components/schemas/Error"}
 
 
@@ -86,8 +85,6 @@ def without_approved(path, status, response, original):
     endpoint is refused with 403 `cross_origin`."""
     if status == "403" and original is None and path.startswith(STANDALONE):
         return None, "#4"
-    if status == "503" and original is None and path in BUSY_PATHS and "Django fix #18" in (response or {}).get("description", ""):
-        return None, "#18"
     if status not in ("400", "413"):
         return response, None
     if not isinstance(response, dict):

@@ -1637,11 +1637,11 @@ paths:
         (see the drafts fragment) plus `filingBranch`.
       security: []
       x-permission: public
-      x-source: api/otp/verify.js:8
+      x-source: api/otp/verify.js:9
       x-side-effects:
         - "checkOtp(resume): INCR otp-attempts:resume:<email>:<id> (TTL 600); > 5 → DEL code + 429; wrong code → INCR los:otp-fail-email:<sha256(email)> (TTL 86400, lock at 20) and los:otp-fail-ip:<sha256(ip)> (TTL 3600, lock at 50)"
         - "DEL otp:resume:<email> (only once the draft is found)"
-        - "KV draft:<key> re-set for each alias + email with verified={channel:'email', value, at} TTL 7 d (only if not yet verified)"
+        - "KV draft:<key> re-set for each alias + email with verified={channel:'email', value, at} TTL 7 d (only if not yet verified), re-read and written under KV draftLock:<email> (api/_lib/draftLock.js)"
         - "KV draftToken:<token> = email TTL 604800 s"
       requestBody:
         required: true
@@ -1681,6 +1681,9 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/OtpMessage' }
+        '503':
+          description: "`busy` - \"We’re still saving your application. Wait a moment and try again.\" Another write to this draft held its lock (draftLock:<email>) past the 20 s wait; nothing was changed. Retry."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
 
   /api/otp/verify-email:
     post:

@@ -50,18 +50,3 @@ def branding_version_operation(operation):
         "description": "Not modified: If-None-Match matched the current ETag (Django fix #17).",
         "headers": {"ETag": {"schema": {"type": "string"}}, "Cache-Control": {"schema": {"type": "string", "enum": ["no-cache"]}}},
     }
-
-
-DRAFT_WRITES = {("POST", "/api/draft"), ("PUT", "/api/draft"), ("POST", "/api/draft/documents"), ("POST", "/api/otp/verify")}
-BUSY = "`busy`: the draft was being written by another request for longer than the wait budget; nothing was changed, retry (Django fix #18)."
-
-
-def draft_busy_operation(operation):
-    """#18 (concurrent uploads): draft writes are serialized, so a write that waits too long is refused with 503 `busy`."""
-    operation["description"] = operation.get("description", "") + "\n\nDjango fix #18 (concurrent uploads): every write to a draft record is serialized by a per-draft Redis lock and an optimistic WATCH/MULTI transaction, so simultaneous uploads, autosaves and verification never drop one another's document references; saves keep the documents already stored. A write that cannot get the lock within its wait budget answers 503 `busy` and changes nothing."
-    responses = operation.setdefault("responses", {})
-    existing = responses.get("503")
-    if existing:
-        existing["description"] = existing.get("description", "") + f"\n\nOr {BUSY}"
-    else:
-        responses["503"] = {"description": BUSY, "content": {"application/json": {"schema": copy.deepcopy(ERROR)}}}
