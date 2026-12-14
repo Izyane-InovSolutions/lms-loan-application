@@ -16,7 +16,8 @@ from applications.offer_documents import date_value
 from applications.products import obj
 from applications.records import add_event, find_visible_application
 from applications.signing import discard_signature, parse_signature, sign_offer_documents
-from applications.submission import enqueue
+from core.after import enqueue
+from core.task_payload import actor_ref, request_context
 from applications.tasks import action_notifications, customer_update, generate_offer_documents, send_stage_documents, send_to_lms
 from .actions import apply_action
 from .runtime import case_workflow
@@ -29,7 +30,7 @@ def hand_to_lms(application, actor=None):
         add_event(application_id=application["id"], type="lms", message="Booking in the LMS waits for the offer’s conditions: " + "; ".join(condition["text"] for condition in conditions))
         return
     if queue_sync(application):
-        enqueue(send_to_lms, application["id"], actor)
+        enqueue(send_to_lms, application["id"], actor_ref(actor))
 
 
 @documented("POST", "/api/v1/applications/{id}/actions")
@@ -83,10 +84,10 @@ def act(request, id):
     if result.get("approved"):
         enqueue(generate_offer_documents, updated["id"])
     if updated["state"] != application["state"]:
-        enqueue(send_stage_documents, updated["id"], origin, viewer)
-    enqueue(action_notifications, viewer, selected, result, updated, origin)
+        enqueue(send_stage_documents, updated["id"], origin, actor_ref(viewer), request_context(request))
+    enqueue(action_notifications, actor_ref(viewer), selected, {key: result.get(key) for key in ("recommended", "decided", "accepted")}, updated["id"], {"status": updated["status"], "assignedOfficer": updated.get("assignedOfficer")}, origin)
     if result.get("notify"):
-        enqueue(customer_update, updated, result["notify"], origin)
+        enqueue(customer_update, updated["id"], {"headline": result["notify"]["headline"], "body": result["notify"]["body"]}, origin)
     if result.get("handToLms"):
         hand_to_lms(updated, viewer)
     return load_case(application["id"], viewer)

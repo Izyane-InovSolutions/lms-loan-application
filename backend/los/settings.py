@@ -65,6 +65,7 @@ LOS_V1_ROUTES = [
     "accounts.kyc.ROUTES",
     "staff.views.users.ROUTES",
     "staff.views.audit.ROUTES",
+    "reports.overview.ROUTES",
     "applications.public.ROUTES",
     "applications.submission.ROUTES",
     "applications.cases.ROUTES",
@@ -73,6 +74,12 @@ LOS_V1_ROUTES = [
     "workflow.case_routes.ROUTES",
     "workflow.customer_routes.ROUTES",
     "workflow.document_routes.ROUTES",
+    "workflow.case_work_routes.ROUTES",
+    "workflow.stage_document_routes.ROUTES",
+    # dashboard, then reports (Node's dashboardRoutes, reportRoutes)
+    "reports.dashboard.ROUTES",
+    "reports.performance.ROUTES",
+    "staff.views.demo.ROUTES",
     "applications.matching.ROUTES",
     "applications.customer.ROUTES",
     "applications.files.ROUTES",
@@ -83,6 +90,8 @@ LOS_V1_ROUTES = [
     "configuration.settings_views.ROUTES",
     "configuration.connection_routes.ROUTES",
     "configuration.routes.LEGAL_ROUTES",
+    "privacy.views.ROUTES",
+    "staff.views.data_wipe.ROUTES",
     "configuration.template_routes.ROUTES",
     "staff.views.notifications.ROUTES",
     "staff.views.health.ROUTES",
@@ -90,11 +99,13 @@ LOS_V1_ROUTES = [
     # branding
     "configuration.routes.BRANDING_ROUTES",
     "workflow.routes.ROUTES",
+    "applications.zra_routes.ROUTES",
+    "applications.partner_routes.ROUTES",
 ]
 # Called before every /api/v1 request, errors ignored (Node: refreshCrb()).
 LOS_V1_BEFORE = []
 # Standalone endpoints (server.js's fixed routes): absolute paths, matched exactly.
-LOS_STANDALONE_ROUTES = ["accounts.otp.ROUTES", "applications.draft_public.ROUTES", "ai.routes.ROUTES"]
+LOS_STANDALONE_ROUTES = ["accounts.otp.ROUTES", "applications.draft_public.ROUTES", "ai.routes.ROUTES", "staff.cron.ROUTES"]
 
 ROOT_URLCONF = "los.urls"
 WSGI_APPLICATION = "los.wsgi.application"
@@ -109,7 +120,30 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", 
 
 LOS_SECRETS_KEY = env("LOS_SECRETS_KEY", default="")
 CRON_SECRET = env("CRON_SECRET", default="")
+# Local hour (TZ) after which Celery beat runs the daily maintenance (Node's LOS_MAINTENANCE_HOUR).
+# Node: Number(process.env.LOS_MAINTENANCE_HOUR ?? 3), so a set-but-empty value (parity/node.env) is 0
+# rather than a startup crash.
+def _js_hour(raw):
+    # Number(): "" is 0; a non-number is NaN, and `hours < NaN` is false, so it runs at any hour (0).
+    try:
+        value = float(raw.strip() or 0)
+    except ValueError:
+        return 0.0
+    return value if value == value else 0.0
+
+
+LOS_MAINTENANCE_HOUR = _js_hour(env("LOS_MAINTENANCE_HOUR", default="3"))
 CLIENT_IP_HEADER = env("CLIENT_IP_HEADER", default="").strip().lower()
+# ZRA (applications/zra_routes.py). The local UAT gate reads the same variables as Node's
+# api/_handlers/zra.js, compared as the exact string "true"; NODE_ENV (not DJANGO_ENV) as Node does.
+ZRA_UAT_MODE = env("ZRA_UAT_MODE", default="") == "true"
+ZRA_UAT_SMOKE_ENABLED = env("ZRA_UAT_SMOKE_ENABLED", default="") == "true"
+ZRA_APPLICATION_LOOKUP_ENABLED = env("ZRA_APPLICATION_LOOKUP_ENABLED", default="") == "true"
+ZRA_NODE_ENV = env("NODE_ENV", default="")
+ZRA_VERCEL_ENV = env("VERCEL_ENV", default="")
+ZRA_VERCEL = env("VERCEL", default="")
+# The UAT Swagger UI's files, from the frontend's swagger-ui-dist package (Node read the same).
+ZRA_SWAGGER_UI_DIR = Path(env("ZRA_SWAGGER_UI_DIR", default=str(BASE_DIR.parent / "node_modules" / "swagger-ui-dist")))
 SESSION_COOKIE_SECURE_SETTING = env("SESSION_COOKIE_SECURE", default="").strip().lower()
 LOCAL_BLOB_DIR = Path(env("LOS_LOCAL_BLOB_DIR", default=str(BASE_DIR.parent / ".local-blob")))
 LOS_BLOB_BACKEND = env("LOS_BLOB_BACKEND", default="local").strip().lower()
@@ -166,16 +200,50 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": r"/api(/v1)?",
     # The shared Error/Ok schemas, error responses and security schemes of contract/openapi.base.yaml.
     "APPEND_COMPONENTS": OPENAPI_COMPONENTS,
+    # Every operation is the contract's own (core.contract.documented), so drf-spectacular's enum
+    # hoisting would only rename the contract's inline enums (Ok.ok -> OkEnum); keep them as written.
     "POSTPROCESSING_HOOKS": [
-        "drf_spectacular.hooks.postprocess_schema_enums",
         "core.contract.add_contract_components",
     ],
 }
 
+# Celery: Node's afterResponse jobs (applications/tasks.py) and the daily maintenance check
+# (staff/tasks.py). Task arguments are ids and non-secret context (core/task_payload.py).
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default=REDIS_URL)
 CELERY_RESULT_BACKEND = None
+CELERY_TASK_IGNORE_RESULT = True
 CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=False)
 CELERY_TIMEZONE = TIME_ZONE
+CELERY_ENABLE_UTC = True
+CELERY_TASK_SERIALIZER = "json"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+# Publishing waits briefly for Redis, then core.after.dispatch runs the job in-process.
+CELERY_TASK_PUBLISH_RETRY = True
+CELERY_TASK_PUBLISH_RETRY_POLICY = {"max_retries": 3, "interval_start": 0, "interval_step": 0.5, "interval_max": 2}
+CELERY_BROKER_TRANSPORT_OPTIONS = {"visibility_timeout": 3 * 60 * 60, "socket_connect_timeout": 5}
+# One task at a time per worker process: slow LMS/email jobs don't hold others hostage.
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_WORKER_HIJACK_ROOT_LOGGER = False
+CELERY_WORKER_CANCEL_LONG_RUNNING_TASKS_ON_CONNECTION_LOSS = True
+CELERY_TASK_DEFAULT_QUEUE = "los"
+# Task modules outside INSTALLED_APPS (autodiscovery covers applications/tasks.py).
+CELERY_IMPORTS = ["applications.tasks", "staff.tasks"]
+CELERY_TASK_ROUTES = {"los.maintenance.*": {"queue": "los-maintenance"}}
+# After-response jobs: generous limits (document generation, LMS calls with their own timeouts).
+CELERY_TASK_SOFT_TIME_LIMIT = 10 * 60
+CELERY_TASK_TIME_LIMIT = 12 * 60
+CELERY_TASK_ANNOTATIONS = {
+    # Shorter than the maintenance mutex (2 h, staff/scheduler.py), so a run never outlives it.
+    "los.maintenance.daily_check": {"soft_time_limit": 100 * 60, "time_limit": 110 * 60},
+}
+# How often beat checks whether the day's maintenance is due (Node: every 10 minutes). Only the
+# Celery rehearsal shortens it; production keeps the default.
+LOS_MAINTENANCE_CHECK_SECONDS = max(env.int("LOS_MAINTENANCE_CHECK_SECONDS", default=600), 5)
+CELERY_BEAT_SCHEDULE = {
+    "los-daily-maintenance-check": {"task": "los.maintenance.daily_check", "schedule": float(LOS_MAINTENANCE_CHECK_SECONDS),
+        "options": {"expires": LOS_MAINTENANCE_CHECK_SECONDS * 0.9}},
+}
 
 # Preserve the existing SMTP deployment variables (Node/nodemailer).
 EMAIL_HOST = env("EMAIL_HOST", default="localhost")

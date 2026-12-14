@@ -16,7 +16,8 @@ from staff.db import execute, fetch_all, fetch_one, now
 from staff.inputs import text
 from staff.integrations import check_blob_store, describe_ai_health, describe_crb, describe_lms, sms_configured
 from staff.links import app_origin
-from staff.maintenance import CRON_LAST_RUN_KEY, run_daily_maintenance
+from staff.maintenance import CRON_LAST_RUN_KEY
+from staff.scheduler import requested_run
 
 
 @documented("POST", "/api/v1/client-errors")
@@ -85,7 +86,8 @@ def resolve(request, id):
 @documented("POST", "/api/v1/admin/health/run-maintenance")
 def maintenance(request):
     actor = require_user(request, permission="system.health")
-    result = run_daily_maintenance(app_origin(request))
+    # Runs now, as Node does; waits first for a run already in progress (staff/scheduler.py).
+    result = requested_run(app_origin(request), source="admin")
     record_audit(request=request, actor=actor, action="system.maintenance_run", detail=result)
     return result
 

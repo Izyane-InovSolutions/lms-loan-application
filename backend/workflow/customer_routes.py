@@ -18,7 +18,8 @@ from applications.offer_documents import date_value
 from applications.records import add_event, find_visible_application
 from applications.signing import discard_signature, parse_signature, sign_offer_documents
 from applications.stage_documents import is_offer_document
-from applications.submission import enqueue
+from core.after import enqueue
+from core.task_payload import actor_ref, request_context
 from applications.tasks import notify_staff, rescreen, send_stage_documents
 from .action_routes import hand_to_lms
 from .definition import state_documents
@@ -90,7 +91,7 @@ def accept_offer(request, id):
     recipients = follower_ids(application) or credit_staff_ids(branch_id=application.get("branchId"))
     origin = app_origin(request)
     enqueue(notify_staff, recipients, {"type": "offer_accepted", "title": f"{application['reference']}: offer accepted", "body": "Ready for payout.", "application_id": id}, origin)
-    enqueue(send_stage_documents, id, origin, viewer)
+    enqueue(send_stage_documents, id, origin, actor_ref(viewer), request_context(request))
     if accepted["target"].get("handToLms"):
         hand_to_lms(accepted["application"])
     return {"ok": True}

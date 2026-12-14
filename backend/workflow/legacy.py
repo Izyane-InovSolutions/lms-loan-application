@@ -124,3 +124,23 @@ def with_current_stage_names(definition):
         if appraisal and state is start:
             upgraded.append(appraisal)
     return {**copy.deepcopy(definition), "states": upgraded}
+
+
+def state_for_status(definition, analysis, application):
+    """src/config/workflow.js stateForStatus: a state for a case known only by its status
+    (sample data, imports): its v1 state on a workflow made from the old settings, else the
+    first state in the flow with that category, or, waiting on the applicant, the first
+    state that may ask them."""
+    from .definition import state_by_id
+
+    if definition.get("legacy"):
+        return legacy_state_of(definition, application)
+    finals = {"disbursed": "paid_out", "declined": "declined", "withdrawn": "withdrawn", "expired": "expired"}
+    if application.get("status") in finals:
+        return finals[application["status"]]
+    candidates = [state for state in (state_by_id(definition, id) for id in analysis.get("order") or []) if state and applies_to(state, application.get("loanType"))]
+    if application.get("status") == "info_requested":
+        match = next((state for state in candidates if state.get("askApplicant")), None)
+    else:
+        match = next((state for state in candidates if obj(analysis.get("categories")).get(state["id"]) == application.get("status")), None)
+    return (match or {}).get("id") or definition["start"]

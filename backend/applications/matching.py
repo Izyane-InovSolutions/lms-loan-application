@@ -41,11 +41,14 @@ def match_draft(email, loan_type_key, data, stated=None):
     if not loan_type:
         return None
     stated = obj(stated)
+    number = js_to_number(stated.get("commitments"))
+    if number < 0:
+        # Approved fix #12: Node lets a negative figure raise the budget; submission already refuses it.
+        fail(400, "Commitments must be a non-negative amount.", "invalid_amount")
     products = [product for product in build_products(get_setting("products")) if not product["deleted"] and product["enabled"] and product["loanType"] == loan_type["key"]]
     documents = draft_documents(email, loan_type["form"]) if email else []
     facts = eligibility_facts(loan_type["form"], data, documents)
     rules = eligibility_rules(get_published_ruleset())
-    number = js_to_number(stated.get("commitments"))
     return {**match_products(products, rules, facts, form=loan_type["form"], stated_income=stated.get("income"), commitments=number if js_truthy(number) else 0), "documentProblems": document_problems(loan_type["form"], data, documents)}
 
 

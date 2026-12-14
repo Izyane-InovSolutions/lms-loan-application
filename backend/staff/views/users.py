@@ -9,6 +9,7 @@ import math
 from django.db import transaction
 
 from core.audit import actor_label, record_audit
+from core.contract import documented
 from core.http import body, fail
 from core.json import OMIT
 from core.rbac import can, require_user
@@ -23,7 +24,6 @@ from ..db import execute, fetch_all, fetch_one, is_uuid, now
 from ..inputs import email as parse_email
 from ..inputs import ilike_pattern, text
 from ..notify import OPEN_STATUSES, sees_branch
-from ..openapi import contract
 from ..roles import assert_role_within, js_length
 
 USER_NOT_FOUND = "User not found."
@@ -206,7 +206,7 @@ def unique_referral_code() -> str:
 # ---------------------------------------------------------------------------
 
 
-@contract("usersList")
+@documented("GET", "/api/v1/users")
 def list_users(request):
     viewer = require_user(request, permission="users.view")
     role = request.search_params.get("role")
@@ -248,7 +248,7 @@ def list_users(request):
     return {"users": [{**public_user(row), "managerName": row["__manager_name"]} for row in rows]}
 
 
-@contract("usersInvite")
+@documented("POST", "/api/v1/users")
 def invite_user(request):
     actor = require_user(request, permission="users.manage")
     data = _payload(request)
@@ -355,7 +355,7 @@ def unassign_out_of_branch(person: dict, actor: dict) -> None:
             )
 
 
-@contract("usersUpdate")
+@documented("PATCH", "/api/v1/users/{id}")
 def update_user(request, id):  # noqa: A002 - the route's parameter name
     actor = require_user(request, permission="users.manage")
     target = _find_user(id)
@@ -466,7 +466,7 @@ def update_user(request, id):  # noqa: A002 - the route's parameter name
     return {"user": public_user(user)}
 
 
-@contract("usersSendPasswordLink")
+@documented("POST", "/api/v1/users/{id}/password-link")
 def send_password_link(request, id):  # noqa: A002
     """Resends an invite, or sends a reset link to someone already active."""
     actor = require_user(request, permission="users.manage")
@@ -493,7 +493,7 @@ def send_password_link(request, id):  # noqa: A002
     return {"emailed": link["emailed"], "purpose": purpose, "inviteUrl": OMIT if link["emailed"] or purpose != "invite" else link["url"]}
 
 
-@contract("usersListManagers")
+@documented("GET", "/api/v1/users/managers")
 def list_managers(request):
     """Active team leads, for the "reports to" picker."""
     require_user(request, permission="users.manage")
@@ -539,7 +539,7 @@ def has_history(user_id) -> bool:
     return False
 
 
-@contract("usersDelete")
+@documented("DELETE", "/api/v1/users/{id}")
 def delete_user(request, id):  # noqa: A002
     """Deletes a staff account: outright when nothing mentions them, otherwise anonymised
     (gone from Team, unable to sign in, contact details erased) with their name kept on

@@ -35,5 +35,5 @@ def email(value: Any) -> str | None:
 
 
 def ilike_pattern(search: str) -> str:
-    """``%search%`` with ``%``, ``_`` and ``\`` escaped (Postgres' default ILIKE escape)."""
+    r"""``%search%`` with ``%``, ``_`` and ``\`` escaped (Postgres' default ILIKE escape)."""
     return "%" + re.sub(r"[%_\\]", lambda match: "\\" + match[0], search) + "%"

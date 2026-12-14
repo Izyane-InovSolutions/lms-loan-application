@@ -290,8 +290,9 @@ class Router:
         return route.view(request, **params)
 
     def endpoints(self):
-        """(path, path_regex, method, callback) for drf-spectacular."""
-        return [(route.path, route.regex.pattern, route.method, route.view) for route in self.routes]
+        """(path, path_regex, method, callback) for drf-spectacular. A handler marked
+        `los_undocumented` (served for Node compatibility, outside the contract) is left out."""
+        return [(route.path, route.regex.pattern, route.method, route.view) for route in self.routes if not getattr(route.handler, "los_undocumented", False)]
 
 
 def _load(dotted_lists):

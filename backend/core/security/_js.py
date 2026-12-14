@@ -344,3 +344,126 @@ def utf8(text: str) -> bytes:
 def timing_safe_equal(left: bytes, right: bytes) -> bool:
     """``crypto.timingSafeEqual``, except that unequal lengths return False instead of throwing."""
     return len(left) == len(right) and hmac.compare_digest(left, right)
+
+
+# ECMAScript Date Time String Format (YYYY, YYYY-MM, YYYY-MM-DD, optionally THH:mm[:ss[.sss…]]
+# and Z or ±HH:mm; years may be ±YYYYYY). V8 reads any number of fraction digits (keeps 3).
+_ISO_DATE = re.compile(
+    r"(?P<year>[+-]\d{6}|\d{4})(?:-(?P<month>\d{2})(?:-(?P<day>\d{2}))?)?"
+    r"(?:T(?P<hour>\d{2}):(?P<minute>\d{2})(?::(?P<second>\d{2})(?:\.(?P<fraction>\d+))?)?(?P<zone>Z|[+-]\d{2}:\d{2})?)?\Z",
+    re.ASCII,
+)
+# What V8's fallback parser does with the same digits once the strict format fails (spaces
+# around a date, a space before the time): a full date, read as LOCAL time unless a zone is
+# given, even when there is no time. A padded `T` form is invalid in V8.
+_LEGACY_ISO = re.compile(
+    r"(?P<year>\d{4})-(?P<month>\d{2})-(?P<day>\d{2})"
+    r"(?: (?P<hour>\d{2}):(?P<minute>\d{2})(?::(?P<second>\d{2})(?:\.(?P<fraction>\d+))?)?(?P<zone>Z|[+-]\d{2}:\d{2})?)?\Z",
+    re.ASCII,
+)
+_JS_DATE_MAX_MS = 8.64e15
+
+
+def _iso_fields(part: dict, *, local: bool, zone) -> _dt.datetime | None:
+    """The instant an ISO-shaped match names, with V8's range rules, or None."""
+    if part["year"] == "-000000":
+        return None
+    year, month, day = int(part["year"]), int(part["month"] or 1), int(part["day"] or 1)
+    hour, minute, second = int(part["hour"] or 0), int(part["minute"] or 0), int(part["second"] or 0)
+    millis = int((part["fraction"] or "0")[:3].ljust(3, "0"))
+    # V8: month 1-12, any day 1-31 (rolling over past the month's end: 2026-02-31 is 3 March),
+    # hour up to 24:00 exactly.
+    if not (1 <= month <= 12 and 1 <= day <= 31 and hour <= 24 and minute <= 59 and second <= 59):
+        return None
+    if hour == 24 and (minute or second or (part["fraction"] and int(part["fraction"]))):
+        return None
+    offset = part["zone"]
+    if offset == "Z":
+        tz = _dt.timezone.utc
+    elif offset:
+        hours, minutes = int(offset[1:3]), int(offset[4:6])
+        if hours > 23 or minutes > 59:
+            return None
+        tz = _dt.timezone((1 if offset[0] == "+" else -1) * _dt.timedelta(hours=hours, minutes=minutes))
+    else:
+        tz = zone if local else _dt.timezone.utc
+    try:
+        moment = _dt.datetime(year, month, 1, 0, minute, second, millis * 1000, tzinfo=tz)
+        moment += _dt.timedelta(days=day - 1, hours=hour)
+        return moment.astimezone(_dt.timezone.utc)
+    except (ValueError, OverflowError):
+        return None
+
+
+def js_new_date(value: Any, *, local_zone: str | None = None, free_form: bool = True) -> _dt.datetime | None:
+    """``new Date(value)`` as an aware UTC datetime (millisecond precision), or None for an
+    Invalid Date. The one port of V8's Date parsing; golden-tested against Node
+    (tests/test_js_date.py).
+
+    - Numbers, booleans and null are epoch milliseconds (``Number(value)``). Beyond ±8.64e15
+      is invalid. Valid JS instants past Python's years 1-9999 are clamped to datetime.min
+      or max, so "in the future" and "in the past" checks still hold.
+    - Strings in the ECMAScript format: a date alone is UTC, a date-time without an offset is
+      local time (``local_zone``, default settings.TIME_ZONE, Node's TZ).
+    - V8's fallback parser: a padded or space-separated ``YYYY-MM-DD[ HH:mm…]`` is local time,
+      and a padded ``T`` form is invalid.
+    - Other free-form text ("Nov 20 2026", "11/20/2026", lower-case ``t``/``z``) is read with
+      dateutil as local time when ``free_form`` is true. That agrees with V8 for the common
+      English forms. With ``free_form=False`` such text is refused instead, which is narrower
+      than Node, and safe.
+    - Known gaps, both refused where V8 guesses: ``-000000-…``, and ISO years beyond 9999.
+    """
+    from zoneinfo import ZoneInfo
+
+    if value is None or isinstance(value, (bool, int, float)):
+        ms = float(value or 0)
+        if not math.isfinite(ms) or abs(ms) > _JS_DATE_MAX_MS:
+            return None
+        try:
+            return from_epoch_ms(int(ms))
+        except (OverflowError, ValueError):
+            return _dt.datetime.max.replace(tzinfo=_dt.timezone.utc) if ms > 0 else _dt.datetime.min.replace(tzinfo=_dt.timezone.utc)
+    if local_zone is None:
+        from django.conf import settings
+
+        local_zone = getattr(settings, "TIME_ZONE", "UTC")
+    zone = ZoneInfo(local_zone)
+    raw = js_string(value)
+    match = _ISO_DATE.match(raw)
+    if match:
+        return _iso_fields(match.groupdict(), local=match["hour"] is not None, zone=zone)
+    stripped = js_trim(raw)
+    match = _LEGACY_ISO.match(stripped)
+    if match:
+        return _iso_fields(match.groupdict(), local=True, zone=zone)
+    if _ISO_DATE.match(stripped):
+        return None  # a padded T form: invalid in V8
+    if not free_form or not re.search(r"[0-9]", stripped):
+        return None
+    # Text dateutil would read differently from V8 is refused: storing another date is worse
+    # than refusing. That covers:
+    # - non-ASCII digits (V8 refuses them);
+    # - numeric-only text ("5", "12.5", "20261120"), where V8's legacy rules differ;
+    # - "GMT+0200" or "UTC-1" offsets, which dateutil inverts (the POSIX sign);
+    # - a T form without HH:mm ("2026-11-20T10"), which V8 refuses.
+    if (any(ch.isdigit() and not ch.isascii() for ch in stripped)
+            or re.fullmatch(r"[0-9.,\s]+", stripped)
+            or re.search(r"(?i)\b(?:GMT|UTC)\s*[+-]", stripped)
+            or (re.search(r"[0-9][Tt][0-9]", stripped) and not re.search(r"[0-9][Tt][0-9]{2}:[0-9]{2}", stripped))):
+        return None
+    try:
+        from dateutil import parser as _dateutil
+
+        parsed = _dateutil.parse(stripped, default=_dt.datetime(2001, 1, 1))
+    except (ValueError, OverflowError):
+        return None
+    parsed = parsed if parsed.tzinfo else parsed.replace(tzinfo=zone)
+    try:
+        return truncate_to_ms(parsed.astimezone(_dt.timezone.utc))
+    except (ValueError, OverflowError):
+        return None
+
+
+def js_date_parse(text: str, *, local_zone: str | None = None) -> _dt.datetime | None:
+    """``new Date(String(text))``, as a UTC datetime or None. See :func:`js_new_date`."""
+    return js_new_date(js_string(text), local_zone=local_zone)

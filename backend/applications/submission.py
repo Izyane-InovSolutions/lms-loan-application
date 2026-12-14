@@ -22,7 +22,8 @@ from staff.db import execute, fetch_one, is_uuid, now
 from staff.inputs import email as parse_email, text
 from staff.links import app_origin
 from staff.views.users import js_to_number
-from core.after import dispatch
+from core.after import enqueue  # noqa: F401 - re-exported for the workflow routes
+from core.task_payload import actor_ref, request_context
 from core.audit import record_audit
 from workflow.definition import resolve_state, state_documents
 from workflow.versions import get_published_workflow
@@ -71,16 +72,6 @@ def delete_draft(address, draft, token):
             delete_blobs_for_draft(draft)
         except Exception:
             log.warning("[submit] draft files not removed")
-
-
-def _follow_up_failed(label, error):
-    log.error("Submission follow-up could not be queued/completed: %s", label, exc_info=error)
-
-
-def enqueue(task, *args):
-    # Node's afterResponse logs failures without changing a completed submission; with
-    # eager Celery the task runs once the response is built (core.after.dispatch).
-    dispatch(task, args, on_failure=_follow_up_failed)
 
 
 @documented("POST", "/api/v1/applications")
@@ -238,7 +229,7 @@ def submit(request):
     enqueue(verify_taxpayer, id)
     enqueue(submission_followup, id, origin, obj(staff).get("name"))
     if state_documents(start, flow["definition"]):
-        enqueue(send_stage_documents, id, origin, staff)
+        enqueue(send_stage_documents, id, origin, actor_ref(staff), request_context(request))
     return {"id": id, "reference": reference}
 
 

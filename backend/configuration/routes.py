@@ -6,19 +6,21 @@ Two route lists, registered at Node's places in ``settings.LOS_V1_ROUTES``:
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import time
 
 from django.http import HttpResponse
-from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 
 from core.audit import record_audit
+from core.contract import documented
 from core.http import body, fail
+from core.json import json_response
 from core.rbac import require_user
 from core.security._js import js_string, js_trim, js_truthy
 from core.settings_store import get_setting, set_setting
 
-from . import schema as s
 from .blob import delete_blobs, put_blob, read_blob
 from .branding import LOGO_MAX_BYTES, LOGO_TYPES, get_branding, public_branding
 from .legal import (
@@ -87,20 +89,7 @@ def _assert_kind(kind) -> None:
         fail(404, "Unknown document.", "not_found")
 
 
-@extend_schema(
-    operation_id="legalGetPublished",
-    tags=LEGAL_TAGS,
-    summary="The published terms or privacy notice (public)",
-    description="Latest `published` row of the kind. Version 1 (the placeholder) is created by the "
-    "database migration, so this read never writes (keep-or-fix #3).",
-    auth=[],
-    parameters=[s.KIND],
-    responses={
-        200: OpenApiResponse(s.SettingsLegalPublicSerializer, description="The published document."),
-        404: s.error("`not_found` ('Unknown document.')"),
-        500: s.SERVER_ERROR,
-    },
-)
+@documented("GET", "/api/v1/legal/{kind}")
 def published_legal(request, kind):
     """Public: the published text applicants read before submitting."""
     _assert_kind(kind)
@@ -108,19 +97,7 @@ def published_legal(request, kind):
     return {key: document[key] for key in ("kind", "version", "title", "body", "publishedAt")}
 
 
-@extend_schema(
-    operation_id="legalGetAdmin",
-    tags=LEGAL_TAGS,
-    summary="Published version, draft and history of a legal document",
-    parameters=[s.KIND],
-    responses={
-        200: OpenApiResponse(s.SettingsLegalAdminResponseSerializer, description="Editor view."),
-        401: s.UNAUTHENTICATED,
-        403: s.error("`two_factor_setup_required`, `forbidden`"),
-        404: s.error("`not_found` ('Unknown document.') - checked AFTER auth."),
-        500: s.SERVER_ERROR,
-    },
-)
+@documented("GET", "/api/v1/admin/legal/{kind}")
 def legal_for_admin(request, kind):
     require_user(request, permission=SETTINGS_MANAGE)
     _assert_kind(kind)
@@ -128,21 +105,7 @@ def legal_for_admin(request, kind):
     return {"published": published, "draft": get_draft_legal(kind), "history": legal_history(kind), "placeholder": is_placeholder(published)}
 
 
-@extend_schema(
-    operation_id="legalSaveDraft",
-    tags=LEGAL_TAGS,
-    summary="Save (create or replace) the draft of a legal document",
-    parameters=[s.KIND],
-    request=s.SettingsLegalDraftRequestSerializer,
-    responses={
-        200: OpenApiResponse(s.LegalDraftResponseSerializer, description="The saved draft row."),
-        400: s.error("`invalid_input` ('Give the document a title and its full text.')"),
-        401: s.UNAUTHENTICATED,
-        403: s.error("`cross_origin`, `two_factor_setup_required`, `forbidden`"),
-        404: s.error("`not_found` ('Unknown document.')"),
-        500: s.SERVER_ERROR,
-    },
-)
+@documented("PUT", "/api/v1/admin/legal/{kind}/draft")
 def save_legal(request, kind):
     actor = require_user(request, permission=SETTINGS_MANAGE)
     _assert_kind(kind)
@@ -157,21 +120,7 @@ def save_legal(request, kind):
     return {"draft": draft}
 
 
-@extend_schema(
-    operation_id="legalDiscardDraft",
-    tags=LEGAL_TAGS,
-    summary="Discard the draft of a legal document",
-    description="Always succeeds (and audits) even when there is no draft.",
-    parameters=[s.KIND],
-    request=None,
-    responses={
-        200: OpenApiResponse(s.OK, description="`{ok:true}`"),
-        401: s.UNAUTHENTICATED,
-        403: s.error("`cross_origin`, `two_factor_setup_required`, `forbidden`"),
-        404: s.error("`not_found` ('Unknown document.')"),
-        500: s.SERVER_ERROR,
-    },
-)
+@documented("DELETE", "/api/v1/admin/legal/{kind}/draft")
 def discard_legal(request, kind):
     actor = require_user(request, permission=SETTINGS_MANAGE)
     _assert_kind(kind)
@@ -180,23 +129,7 @@ def discard_legal(request, kind):
     return {"ok": True}
 
 
-@extend_schema(
-    operation_id="legalPublish",
-    tags=LEGAL_TAGS,
-    summary="Publish the draft as the next version",
-    description="In one transaction: the current published row becomes `archived`, the draft becomes "
-    "`published` with version = max(version)+1, publishedBy = actor, publishedAt = now. No request body is read.",
-    parameters=[s.KIND],
-    request=None,
-    responses={
-        200: OpenApiResponse(s.LegalPublishResponseSerializer, description="The new published row."),
-        400: s.error("`no_draft` ('Save a draft before publishing.')"),
-        401: s.UNAUTHENTICATED,
-        403: s.error("`cross_origin`, `two_factor_setup_required`, `forbidden`"),
-        404: s.error("`not_found` ('Unknown document.')"),
-        500: s.SERVER_ERROR,
-    },
-)
+@documented("POST", "/api/v1/admin/legal/{kind}/publish")
 def publish_legal(request, kind):
     actor = require_user(request, permission=SETTINGS_MANAGE)
     _assert_kind(kind)
@@ -220,53 +153,45 @@ LOGO_HEADERS_NOTE = (
 )
 
 
-@extend_schema(
-    operation_id="brandingGetPublic",
-    tags=BRANDING_TAGS,
-    summary="The public brand - name, logo address, letterhead contacts and theme",
-    description="Public. `name` falls back to \"Loan Origination\" when blank; `logo` counts only when it has "
-    "a pathname; the theme is normalised (unknown values -> defaults, colour lower-cased). "
-    "`Cache-Control: no-store`, no ETag (the version/ETag fix comes at cut-over).",
-    auth=[],
-    responses={200: OpenApiResponse(s.BrandingPublicSerializer, description="Public branding."), 500: s.SERVER_ERROR},
-)
+def branding_version(body: dict) -> str:
+    """A short fingerprint of what GET /branding shows: it changes whenever any of it does."""
+    canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
+
+
+def etag_matches(header: str | None, etag: str) -> bool:
+    """If-None-Match against our ETag (weak comparison, a list, or `*`; RFC 9110 13.1.2)."""
+    if not header:
+        return False
+    tags = [tag.strip() for tag in header.split(",")]
+    return "*" in tags or any(tag.removeprefix("W/") == etag for tag in tags)
+
+
+@documented("GET", "/api/v1/branding")
 def get_public(request):
-    """Public: the name and logo address every page shows."""
-    return public_branding()
+    """Public: the name and logo address every page shows.
+
+    Approved fix #17 (stale branding): the body carries a content `version`, the response an
+    ETag of it and `Cache-Control: no-cache`, and a matching If-None-Match gets 304, so browsers
+    always revalidate and a theme or name change reaches every visitor on their next page load."""
+    body = public_branding()
+    version = branding_version(body)
+    headers = {"ETag": f'"{version}"', "Cache-Control": "no-cache"}
+    if etag_matches(request.META.get("HTTP_IF_NONE_MATCH"), headers["ETag"]):
+        response = HttpResponse(status=304)
+        for name, value in headers.items():
+            response[name] = value
+        return response
+    return json_response({**body, "version": version}, headers=headers)
 
 
-@extend_schema(
-    operation_id="brandingGetCustomerOptions",
-    tags=BRANDING_TAGS,
-    summary="What applicants are offered (public)",
-    description="Public. The `customerOptions` setting merged over the defaults (all true). Extra stored keys pass through.",
-    auth=[],
-    responses={200: OpenApiResponse(s.SettingsCustomerOptionsSerializer, description="Customer options."), 500: s.SERVER_ERROR},
-)
+@documented("GET", "/api/v1/customer-options")
 def get_customer_options(request):
     """Public: what applicants are offered, as set by admins (Settings → Workflow)."""
     return get_setting("customerOptions")
 
 
-@extend_schema(
-    operation_id="brandingGetLogo",
-    tags=BRANDING_TAGS,
-    summary="The custom logo file (public)",
-    description="Public. The stored logo bytes. 404 when no custom logo is set (the page uses the bundled one) "
-    "or the file is gone from storage. " + LOGO_HEADERS_NOTE,
-    auth=[],
-    parameters=[
-        OpenApiParameter("v", str, OpenApiParameter.QUERY, required=False,
-                         description="The logo version (logo.version). Only an exact match gets the immutable 1-year cache."),
-    ],
-    responses={
-        (200, "image/png"): OpenApiResponse(s.LOGO_IMAGE, description="The image bytes."),
-        (200, "image/jpeg"): OpenApiResponse(s.LOGO_IMAGE, description="The image bytes."),
-        (200, "image/webp"): OpenApiResponse(s.LOGO_IMAGE, description="The image bytes."),
-        404: s.error("`not_found`: 'No custom logo is set.' or 'The logo is no longer in storage.'"),
-        500: s.SERVER_ERROR,
-    },
-)
+@documented("GET", "/api/v1/branding/logo")
 def get_logo(request):
     """Public: the custom logo itself. 404 when none is set, and the page uses the bundled one."""
     logo = get_branding()["logo"]
@@ -286,25 +211,7 @@ def get_logo(request):
     return response
 
 
-@extend_schema(
-    operation_id="brandingUploadLogo",
-    tags=BRANDING_TAGS,
-    summary="Upload a new logo",
-    description="multipart/form-data with one `file` (max 4.5 MB, one file). The type is sniffed from the bytes "
-    "(never the browser's claim) and must be PNG, JPEG or WebP; size <= 1 MiB. Optional ClamAV scan "
-    "(CLAMAV_HOST). Stored at `branding/logo-<version>.<png|jpg|webp>`, version = upload time in base-36 ms. "
-    "The previous logo file is deleted afterwards (a failure is only logged).",
-    request=s.LOGO_UPLOAD_REQUEST,
-    responses={
-        200: OpenApiResponse(s.BrandingLogoChangeResponseSerializer, description="The public branding after the change."),
-        400: s.error("`bad_upload`, `invalid_input` ('Choose a file to upload.'), `unsupported_type`, `infected`"),
-        401: s.UNAUTHENTICATED,
-        403: s.error("`cross_origin`, `two_factor_setup_required`, `forbidden`"),
-        413: s.error("`file_too_large`: > 4.5 MB ('...4 MB or less.') or > 1 MiB ('Upload a logo of 1 MB or less.')"),
-        500: s.SERVER_ERROR,
-        503: s.error("`scan_unavailable` (CLAMAV_REQUIRED=true and the scanner is unreachable)"),
-    },
-)
+@documented("POST", "/api/v1/admin/branding/logo")
 def upload_logo(request):
     actor = require_user(request, permission=SETTINGS_MANAGE)
     file = read_single_upload(request)["file"]
@@ -339,19 +246,7 @@ def _delete_previous(previous) -> None:
             log.warning("[branding] old logo not removed: %s", error)
 
 
-@extend_schema(
-    operation_id="brandingRemoveLogo",
-    tags=BRANDING_TAGS,
-    summary="Back to the bundled logo",
-    description="No-op (and no audit) when no custom logo is set; still returns the branding.",
-    request=None,
-    responses={
-        200: OpenApiResponse(s.BrandingLogoChangeResponseSerializer, description="The public branding after the change."),
-        401: s.UNAUTHENTICATED,
-        403: s.error("`cross_origin`, `two_factor_setup_required`, `forbidden`"),
-        500: s.SERVER_ERROR,
-    },
-)
+@documented("DELETE", "/api/v1/admin/branding/logo")
 def remove_logo(request):
     """Back to the bundled logo."""
     actor = require_user(request, permission=SETTINGS_MANAGE)
