@@ -44,6 +44,9 @@ def contract_operation(method: str, path: str) -> dict:
     if method.upper() == "PUT" and path == "/api/v1/settings/{key}":
         operation["description"] = operation.get("description", "") + "\n\nDjango keep-or-fix #13: branding colour whitespace is trimmed before normalization and saving (owner-approved)."
         operation["description"] += "\n\nDjango fix #15: legacy workflow publications triggered by workflow/offers/stages/lms saves always identify the saving admin in publishedBy. First-read workflow setup runs during migration/startup (#3), never on a GET."
+    if method.upper() == "GET" and path == "/api/v1/branding":
+        from .contract_overrides import branding_version_operation
+        branding_version_operation(operation)
     if path.startswith(("/api/otp/", "/api/draft", "/api/ai/")) and method.lower() not in ("get", "head"):
         operation["responses"]["403"] = {
             "description": "`cross_origin`: the request origin differs from this site (keep-or-fix #4).",
@@ -75,6 +78,9 @@ def _refs(value, found: set) -> None:
 
 def add_contract_components(result, generator=None, request=None, public=None):
     """Postprocessing hook: adds the contract components the schema references but lacks."""
+    # drf-spectacular returns each `documented` operation dict as stored on the view, so the
+    # overlays below must work on a copy, or every generation would stack them again.
+    result["paths"] = copy.deepcopy(result.get("paths", {}))
     source = contract().get("components", {})
     components = result.setdefault("components", {})
     pending: set = set()
