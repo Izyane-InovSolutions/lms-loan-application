@@ -1,5 +1,5 @@
 # Throwaway services for the parity tests (backend/parity/README.md). Same Postgres and
-# Redis major versions as production (deploy/docker/compose.yaml). Nothing is persisted.
+# Redis major versions as production (backend/deploy/docker/compose.yaml). Nothing is persisted.
 # Started by stack.sh, which sets the ports for its slot (the defaults below are slot 0).
 # Ports are bound to 127.0.0.1 only and chosen to stay clear of a normal dev setup.
 

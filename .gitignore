@@ -29,4 +29,4 @@ backend/deploy/rehearsal/.run/
 .pytest_cache/
 
 # Docker deployment: database and document backups
-deploy/docker/backups/
+backend/deploy/docker/backups/

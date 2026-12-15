@@ -1,21 +1,21 @@
-# BuildKit reads this instead of the root .dockerignore for backend/deploy/docker/Dockerfile.
-# The root rules (never secrets or local data), plus the Python and parity leftovers.
+# BuildKit reads this for backend/deploy/docker/Dockerfile (build context: the repository root).
+# Never secrets or local data, nor build output, the Python venv or the parity leftovers.
 .git
 .env
 .env.*
 !.env.example
 **/.env
 **/.env.*
-node_modules
-dist
+**/node_modules
+**/dist
 build
 .local-blob
 .local-kv.json
 .local-pg
-.e2e
-test-results
-playwright-report
-deploy/docker/backups
+**/.e2e
+**/test-results
+**/playwright-report
+v2
 .DS_Store
 backend/.venv
 backend/parity/.run

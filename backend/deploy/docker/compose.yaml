@@ -1,23 +1,41 @@
-# The whole workspace on one server. From this folder (deploy/docker):
+# The whole workspace on one server: the Django backend and the site. From this folder
+# (backend/deploy/docker):
 #
-#   cp .env.example .env     fill it in (see DEPLOY-DOCKER.md)
+#   cp .env.example .env     fill it in (see backend/docs/DEPLOY-DOCKER.md)
 #   docker compose up -d --build                  first install
 #   ./update.sh --pull                            every update after that
 #
 # Postgres and Redis are reachable only on the stack's own network. Data lives in named
 # volumes (and backups in ./backups), so containers can be rebuilt and replaced freely.
+#
+#   app             the edge on :3001: the built site, and /api and /healthz sent to Django
+#                   (Caddyfile.edge). The https Caddy, a host proxy or the Cloudflare tunnel
+#                   points at it.
+#   api             Django under gunicorn.        worker  Celery worker (both queues).
+#   beat            Celery beat (the daily maintenance check; exactly one).
+#   django-migrate  brings the schema up to date, then exits; the others wait for it.
 
 name: los
 
-x-app: &app
-  image: los-app:latest
+x-django: &django
+  image: los-api:latest
+  pull_policy: never
   env_file: .env
   environment:
-    DATABASE_URL: postgres://los:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/docker/.env}@postgres:5432/los
-    REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in deploy/docker/.env}@redis:6379
+    DATABASE_URL: postgres://los:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in backend/deploy/docker/.env}@postgres:5432/los
+    REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in backend/deploy/docker/.env}@redis:6379
     LOS_LOCAL_BLOB_DIR: /data/blob
+    NODE_ENV: production
+    TZ: ${TZ:-Africa/Lusaka}
   volumes:
     - documents:/data/blob
+  depends_on:
+    django-migrate:
+      condition: service_completed_successfully
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
 
 services:
   postgres:
@@ -53,48 +71,75 @@ services:
       timeout: 5s
       retries: 10
 
-  # Brings the database schema up to date, then exits. The app waits for it. update.sh
-  # runs it on its own first, so a failed migration leaves the running app alone.
-  migrate:
-    <<: *app
-    command: ["node", "scripts/db-migrate.js"]
-    pull_policy: never
+  # Brings the database schema up to date, then exits. update.sh runs it on its own first, so
+  # a failed migration leaves the running services alone. On an empty database the initial
+  # migration creates the schema; on one Node's Drizzle migrator made, it checks it and records itself.
+  django-migrate:
+    <<: *django
+    build:
+      context: ../../..
+      dockerfile: backend/deploy/docker/Dockerfile
+      target: api
+    command: ["python", "manage.py", "migrate", "--noinput"]
     restart: "no"
     volumes: []
     depends_on:
       postgres:
         condition: service_healthy
 
+  api:
+    <<: *django
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  # Background follow-ups and the maintenance queue.
+  worker:
+    <<: *django
+    restart: unless-stopped
+    command: ["celery", "-A", "los", "worker", "-Q", "los,los-maintenance", "--concurrency", "2", "--loglevel", "INFO"]
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A los inspect ping -d celery@$$HOSTNAME --timeout 10 | grep -q pong"]
+      interval: 60s
+      timeout: 20s
+      retries: 3
+    # Celery finishes the task in hand on SIGTERM; the longest ordinary task is ~2 minutes.
+    stop_grace_period: 150s
+
+  # Exactly one beat. Its check runs every 10 minutes; the Redis day lock makes a second one
+  # harmless, but one is the design.
+  beat:
+    <<: *django
+    restart: unless-stopped
+    command: ["celery", "-A", "los", "beat", "--loglevel", "INFO", "--schedule", "/tmp/celerybeat-schedule"]
+    healthcheck:
+      disable: true
+
+  # The edge: the built site, and the API sent to Django.
   app:
-    <<: *app
-    # Built once here; migrate runs the same image.
+    image: los-site:latest
+    pull_policy: never
     build:
-      context: ../..
+      context: ../../..
+      dockerfile: backend/deploy/docker/Dockerfile
+      target: site
       args:
         VITE_CRB_ENABLED: ${VITE_CRB_ENABLED:-false}
         VITE_MAP_TILE_URL: ${VITE_MAP_TILE_URL:-https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png}
         VITE_MAP_ATTRIBUTION: ${VITE_MAP_ATTRIBUTION:-&copy; OpenStreetMap contributors}
     restart: unless-stopped
-    environment:
-      DATABASE_URL: postgres://los:${POSTGRES_PASSWORD}@postgres:5432/los
-      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
-      LOS_LOCAL_BLOB_DIR: /data/blob
-      # The daily maintenance runs inside the app (api/_lib/scheduler.js): no host cron.
-      LOS_SCHEDULER: "true"
-      TZ: ${TZ:-Africa/Lusaka}
     # For a reverse proxy on the host (when the https profile is off). Only this machine
     # can reach it.
     ports:
       - "127.0.0.1:${APP_PORT:-3001}:3001"
-    # server.js waits up to 20 s for requests and background work (an LMS hand-off).
-    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/healthz >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    stop_grace_period: 10s
     depends_on:
-      migrate:
-        condition: service_completed_successfully
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+      api:
+        condition: service_started
 
   # HTTPS with certificates from Let's Encrypt, renewed automatically. On with
   # COMPOSE_PROFILES=https in .env; leave it off if the server already has a reverse proxy.
@@ -129,7 +174,7 @@ services:
     depends_on:
       - app
 
-  # Nightly database dump and documents archive into ./backups (deploy/docker/backups),
+  # Nightly database dump and documents archive into ./backups (backend/deploy/docker/backups),
   # kept for BACKUP_KEEP_DAYS. Copy that folder off the server too.
   backup:
     image: postgres:18-alpine

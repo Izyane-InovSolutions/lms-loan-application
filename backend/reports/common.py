@@ -16,7 +16,7 @@ DAY_MS = 24 * 60 * 60 * 1000
 APPROVED_STATUSES = ["approved", "accepted", "disbursed"]
 
 # Node never sets a session time zone, so its day buckets (date_trunc('day', ...)) follow the
-# database's own default (Africa/Lusaka in deploy/docker/compose.yaml). Django's connection
+# database's own default (Africa/Lusaka in backend/deploy/docker/compose.yaml). Django's connection
 # runs in UTC; this is the server default it would otherwise have had.
 DB_TIME_ZONE = "(SELECT reset_val FROM pg_settings WHERE name = 'TimeZone')"
 
