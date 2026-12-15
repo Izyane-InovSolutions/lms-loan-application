@@ -39,7 +39,7 @@ import {
   OCR_ENGINES,
   isServiceReady,
 } from "@/config/aiProviders";
-import { api } from "../api";
+import { api } from '@/shared/api/client';
 import { useAuth } from "../auth";
 import {
   Field,

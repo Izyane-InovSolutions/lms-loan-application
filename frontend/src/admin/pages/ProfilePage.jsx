@@ -5,7 +5,7 @@ import { Check, Copy, KeyRound, Loader2, LogOut, Monitor, ShieldCheck } from 'lu
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { roleLabel } from '@/config/roles'
-import { api } from '../api'
+import { api } from '@/shared/api/client'
 import { useAuth } from '../auth'
 import { Field, FormError, PageHeader, Panel, timeAgo, useToast } from '../components'
 

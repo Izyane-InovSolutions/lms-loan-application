@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { WIPE_CATEGORIES, WIPE_PHRASE } from '@/config/dataWipe'
-import { api } from '../api'
+import { api } from '@/shared/api/client'
 import { Field, FormError } from '../components'
 
 /*

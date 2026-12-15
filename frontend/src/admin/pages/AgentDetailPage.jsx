@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { LOAN_TYPE_LABELS, statusLabel } from '@/config/applications'
 import { DEFAULT_PERIOD, isPeriod, periodDates } from '@/config/reportPeriods'
-import { api } from '../api'
+import { api } from '@/shared/api/client'
 import { EmptyState, ErrorState, Initials, Panel, SkeletonRows, StatusBadge, dateTime, downloadCsv, money, roleTone, timeAgo } from '../components'
 
 /*

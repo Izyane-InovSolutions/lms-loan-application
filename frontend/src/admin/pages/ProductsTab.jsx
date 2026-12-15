@@ -30,7 +30,7 @@ import {
 import { INCOME_LABELS, eligibilityFor, productTags } from '@/config/eligibility'
 import { GUARANTOR_REQUIREMENTS } from '@/config/guarantors'
 import { COLLATERAL_CODE_PATTERN, COLLATERAL_REQUIREMENTS, buildCollateralCatalog, describeRequirement } from '@/config/collateral'
-import { api } from '../api'
+import { api } from '@/shared/api/client'
 import { Field, FormError, Panel } from '../components'
 import { Toggle as SettingToggle } from './SettingsPage'
 

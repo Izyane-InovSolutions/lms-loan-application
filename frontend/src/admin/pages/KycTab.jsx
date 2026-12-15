@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { AUTH_TYPES, CONTACT_TARGETS, FORM_TARGETS, KYC_ID_TYPES, KYC_PRESETS, LOOKUP_LIMIT_RANGE, OTHER_CONTACT_POLICIES, TIDY_UPS } from '@/config/kyc'
-import { api } from '../api'
+import { api } from '@/shared/api/client'
 import { Field, FormError, Panel } from '../components'
 import { SaveBar, SecretField, Toggle, useSettingGroup } from './SettingsPage'
 

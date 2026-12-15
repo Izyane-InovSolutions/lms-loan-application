@@ -6,7 +6,7 @@ import { Banknote, CheckCircle2, FileStack, Hourglass, MapPin, Users } from 'luc
 import { Select } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { DEFAULT_PERIOD, QUICK_PERIODS, isPeriod, pastMonths, periodDates, periodLabel as labelOf } from '@/config/reportPeriods'
-import { api } from '../api'
+import { api } from '@/shared/api/client'
 import { EmptyState, ErrorState, PageHeader, SkeletonRows, money, useToast } from '../components'
 import { BranchesTab } from './BranchesTab'
 

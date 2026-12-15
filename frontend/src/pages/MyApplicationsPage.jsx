@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { formatKwacha } from '@/config/loanProducts'
 import { FREQUENCIES, perPeriod } from '@/config/loanTerms'
 import { LOAN_TYPE_LABELS } from '@/config/applications'
-import { api } from '@/admin/api'
+import { api } from '@/shared/api/client'
 import { SignaturePad } from '@/components/application/SignaturePad'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/

@@ -61,7 +61,7 @@ function BranchField({ id, value, branches, onChange, disabled = false }) {
 
 // Who gets an approval band: anyone who reviews or decides cases.
 const hasApprovalBand = (role) => roleHas(role, 'cases.work') || roleHas(role, 'cases.decide')
-import { api, toQuery } from '../api'
+import { api, toQuery } from '@/shared/api/client'
 import { useAuth } from '../auth'
 import { EmptyState, Field, FormError, Initials, PageHeader, RoleBadge, StatusText, timeAgo, useToast } from '../components'
 

@@ -7,7 +7,7 @@ import { Select } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { PERMISSION_GROUPS, SCOPES } from '@/config/roles'
-import { api } from '../api'
+import { api } from '@/shared/api/client'
 import { useAuth } from '../auth'
 import { Field, FormError, PageHeader, Panel, roleTone, useToast } from '../components'
 

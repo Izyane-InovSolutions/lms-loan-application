@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Bell, CheckCheck } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { api } from './api'
+import { api } from '@/shared/api/client'
 import { timeAgo } from './components'
 
 const POLL_MS = 60 * 1000

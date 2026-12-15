@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
-import { api } from '../api'
+import { api } from '@/shared/api/client'
 import { Field, FormError, Panel } from '../components'
 import { SaveBar, SecretField, Toggle, useSettingGroup } from './SettingsPage'
 

@@ -10,7 +10,7 @@ import { partnerActive } from '@/config/partners'
 import { formatNrc } from '@/utils/nrc'
 import { buildProducts } from '@/config/loanProducts'
 import { downloadStaffTemplate, readStaffFile } from '../staffListFile'
-import { api } from '../api'
+import { api } from '@/shared/api/client'
 import { EmptyState, Field, FormError, Panel, dateTime } from '../components'
 import { SaveBar, Toggle, useSettingGroup } from './SettingsPage'
 

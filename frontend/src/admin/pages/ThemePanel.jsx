@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { useBranding } from '@/components/brand/BrandingProvider'
 import { DEFAULT_THEME, FONT_OPTIONS, PRESET_COLOURS, RADIUS_OPTIONS, SIDEBAR_STYLES, isHexColour, normaliseTheme, takesWhiteText, themeTokens } from '@/config/theme'
-import { api } from '../api'
+import { api } from '@/shared/api/client'
 import { FormError, Panel } from '../components'
 
 const same = (a, b) => JSON.stringify(normaliseTheme(a)) === JSON.stringify(normaliseTheme(b))

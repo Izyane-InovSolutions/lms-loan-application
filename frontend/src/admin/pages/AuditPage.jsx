@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { roleLabel } from '@/config/roles'
 import { statusLabel } from '@/config/applications'
 import { describeUserAgent } from '@/utils/userAgent'
-import { api, toQuery } from '../api'
+import { api, toQuery } from '@/shared/api/client'
 import { EmptyState, ErrorState, PageHeader, SkeletonRows, dateTime, downloadCsv, useToast } from '../components'
 
 // Plain-language names for recorded actions. Unknown ones fall back to the raw code,

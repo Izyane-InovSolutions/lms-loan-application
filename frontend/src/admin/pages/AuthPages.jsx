@@ -8,7 +8,7 @@ import { Logo } from '@/components/brand/Logo'
 import { useBranding } from '@/components/brand/BrandingProvider'
 import { cn } from '@/lib/utils'
 import { ROLES, roleLabel } from '@/config/roles'
-import { api } from '../api'
+import { api } from '@/shared/api/client'
 import { useAuth } from '../auth'
 import { Field, FormError, roleTone } from '../components'
 

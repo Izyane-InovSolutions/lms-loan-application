@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { documentKindKey } from '@/config/templates'
-import { api } from '../api'
+import { api } from '@/shared/api/client'
 import { Field, FormError, Panel, dateTime } from '../components'
 
 /**

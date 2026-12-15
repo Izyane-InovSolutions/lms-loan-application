@@ -44,7 +44,7 @@ import {
 } from "@/config/creditRules";
 import { validateEligibilityRules } from "@/config/productEligibility";
 import { EligibilityRules } from "./EligibilityRules";
-import { api } from "../api";
+import { api } from '@/shared/api/client';
 import { hasPermission } from "@/config/roles";
 import { useAuth } from "../auth";
 import {

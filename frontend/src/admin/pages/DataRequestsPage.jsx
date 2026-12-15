@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { LOAN_TYPE_LABELS, statusLabel } from '@/config/applications'
-import { api, toQuery } from '../api'
+import { api, toQuery } from '@/shared/api/client'
 import { EmptyState, ErrorState, Field, FormError, PageHeader, Panel, SkeletonRows, StatusBadge, dateTime, money, useToast } from '../components'
 
 const DAY_MS = 24 * 60 * 60 * 1000

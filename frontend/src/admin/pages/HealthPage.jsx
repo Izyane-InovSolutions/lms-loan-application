@@ -3,7 +3,7 @@ import { Check, ChevronDown, Loader2, Play, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { api } from '../api'
+import { api } from '@/shared/api/client'
 import { EmptyState, FormError, PageHeader, Panel, dateTime, timeAgo, useToast } from '../components'
 
 const CHECKS = [
