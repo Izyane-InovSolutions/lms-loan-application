@@ -7,7 +7,7 @@ import { Input } from '@/shared/ui/input'
 import { useBranding } from '@/shared/brand/BrandingProvider'
 import { BRAND_NAME_MAX, DEFAULT_BRAND_NAME, LOGO_TYPES } from '@/domain/branding'
 import { api } from '@/shared/api/client'
-import { Field, FormError, Panel } from '../../shared/ui/workspace'
+import { Field, FormError, Panel } from '@/shared/ui/workspace'
 import { ThemePanel } from './ThemePanel'
 
 /**

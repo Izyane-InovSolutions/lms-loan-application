@@ -9,7 +9,7 @@ import { cn } from '@/shared/lib/utils'
 import { DEFAULT_PERIOD, periodDates, periodLabel as labelOf } from '@/domain/reportPeriods'
 import { api } from '@/shared/api/client'
 import { EmptyState, ErrorState, Field, FormError, Initials, PageHeader, Panel, SkeletonRows, money, roleTone, useToast } from '../../shared/ui/workspace'
-import { Toggle } from './SettingsPage'
+import { Toggle } from '@/features/settings'
 import { FigureTiles, PeriodPicker, usePeriod } from './BranchesPage'
 
 /*

@@ -6,7 +6,7 @@ import { Input } from '@/shared/ui/input'
 import { cn } from '@/shared/lib/utils'
 import { documentKindKey } from '@/domain/templates'
 import { api } from '@/shared/api/client'
-import { Field, FormError, Panel, dateTime } from '../../shared/ui/workspace'
+import { Field, FormError, Panel, dateTime } from '@/shared/ui/workspace'
 
 /**
  * Settings → Documents: the offer letter and facility letter every approved loan gets, and

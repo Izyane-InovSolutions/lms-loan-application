@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from '@/shared/lib/utils'
 import { WIPE_CATEGORIES, WIPE_PHRASE } from '@/domain/dataWipe'
 import { api } from '@/shared/api/client'
-import { Field, FormError } from '../../shared/ui/workspace'
+import { Field, FormError } from '@/shared/ui/workspace'
 
 /*
  * Settings → Danger zone, for administrators only. Wipe data runs in three steps:

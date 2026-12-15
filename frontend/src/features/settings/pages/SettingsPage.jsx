@@ -40,7 +40,8 @@ import {
   isServiceReady,
 } from "@/domain/aiProviders";
 import { api } from '@/shared/api/client';
-import { useAuth } from "../auth";
+import { useAuth } from "@/admin/auth";
+import { Toggle, SaveBar, useSettingGroup, SecretField } from "../components/settingsKit";
 import {
   Field,
   FormError,
@@ -48,14 +49,14 @@ import {
   Panel,
   dateTime,
   useToast,
-} from "../../shared/ui/workspace";
-import { DocumentTemplatesTab } from "./DocumentTemplatesTab";
-import { BrandingTab } from "./BrandingTab";
-import { CrbTab } from "./CrbTab";
-import { KycTab } from "./KycTab";
-import { ProductsTab } from "./ProductsTab";
-import { PartnersTab } from "./PartnersTab";
-import { DangerZoneTab } from "./DangerZoneTab";
+} from "@/shared/ui/workspace";
+import { DocumentTemplatesTab } from "../tabs/DocumentTemplatesTab";
+import { BrandingTab } from "../tabs/BrandingTab";
+import { CrbTab } from "../tabs/CrbTab";
+import { KycTab } from "../tabs/KycTab";
+import { ProductsTab } from "@/admin/pages/ProductsTab";
+import { PartnersTab } from "@/admin/pages/PartnersTab";
+import { DangerZoneTab } from "../tabs/DangerZoneTab";
 
 /*
  * The settings sections, in groups. On larger screens the groups are line tabs with the
@@ -107,93 +108,6 @@ const TAB_GROUPS = [
     ],
   },
 ];
-
-export function Toggle({ id, label, description, checked, onChange, disabled }) {
-  return (
-    <label
-      htmlFor={id}
-      className={cn(
-        "flex cursor-pointer items-start justify-between gap-6",
-        disabled && "cursor-not-allowed opacity-60",
-      )}
-    >
-      <span>
-        <span className="block text-sm font-medium text-foreground">
-          {label}
-        </span>
-        {description ? (
-          <span className="mt-0.5 block text-sm text-muted-foreground">
-            {description}
-          </span>
-        ) : null}
-      </span>
-      <span className="relative mt-0.5 shrink-0">
-        <input
-          id={id}
-          type="checkbox"
-          role="switch"
-          checked={checked}
-          disabled={disabled}
-          onChange={(event) => onChange(event.target.checked)}
-          className="peer sr-only"
-        />
-        <span className="block h-6 w-11 rounded-full bg-muted transition-colors peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2" />
-        <span className="absolute left-0.5 top-0.5 size-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
-      </span>
-    </label>
-  );
-}
-
-export function SaveBar({ dirty, saving, onSave, children }) {
-  return (
-    <div className="mt-5 flex flex-wrap items-center justify-end gap-2 border-t pt-4">
-      {children}
-      <Button size="sm" onClick={onSave} disabled={!dirty || saving}>
-        {saving ? <Loader2 className="animate-spin" /> : null}
-        Save
-      </Button>
-    </div>
-  );
-}
-
-/** One settings key: edited locally, saved whole, with the server's validation message on failure. */
-export function useSettingGroup(key, initial, notify) {
-  const [value, setValue] = useState(initial);
-  const [saved, setSaved] = useState(initial);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    setValue(initial);
-    setSaved(initial);
-  }, [initial]);
-  const save = async (override) => {
-    setSaving(true);
-    setError("");
-    try {
-      const response = await api(`/settings/${key}`, {
-        method: "PUT",
-        body: override || value,
-      });
-      setSaved(response[key]);
-      setValue(response[key]);
-      notify("Settings saved");
-      return response[key];
-    } catch (saveError) {
-      setError(saveError.message);
-      return null;
-    } finally {
-      setSaving(false);
-    }
-  };
-  return {
-    value,
-    set: (changes) => setValue((prev) => ({ ...prev, ...changes })),
-    dirty: JSON.stringify(value) !== JSON.stringify(saved),
-    saving,
-    error,
-    save,
-  };
-}
 
 export function SettingsPage() {
   const notify = useToast();
@@ -985,35 +899,6 @@ function ZraTab({ settings, integrations, notify, onSaved }) {
         </SaveBar>
       </Panel>
     </div>
-  );
-}
-
-/** A credential input: never shows the stored value; blank keeps it. */
-export function SecretField({
-  id,
-  label,
-  isSet,
-  value,
-  onChange,
-  unsetHint = "Stored encrypted.",
-}) {
-  return (
-    <Field
-      id={id}
-      label={label}
-      hint={
-        isSet ? "Saved. Leave blank to keep it, or type a new one." : unsetHint
-      }
-    >
-      <Input
-        id={id}
-        type="password"
-        autoComplete="new-password"
-        placeholder={isSet ? "••••••••" : ""}
-        value={value || ""}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </Field>
   );
 }
 

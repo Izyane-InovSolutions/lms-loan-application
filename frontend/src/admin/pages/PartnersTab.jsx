@@ -12,7 +12,7 @@ import { buildProducts } from '@/domain/loanProducts'
 import { downloadStaffTemplate, readStaffFile } from '../staffListFile'
 import { api } from '@/shared/api/client'
 import { EmptyState, Field, FormError, Panel, dateTime } from '../../shared/ui/workspace'
-import { SaveBar, Toggle, useSettingGroup } from './SettingsPage'
+import { SaveBar, Toggle, useSettingGroup } from '@/features/settings'
 
 const blankPartner = () => ({ id: '', name: '', mouReference: '', mouEndsOn: '', active: true, staffList: null, isNew: true })
 

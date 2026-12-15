@@ -32,7 +32,7 @@ import { GUARANTOR_REQUIREMENTS } from '@/domain/guarantors'
 import { COLLATERAL_CODE_PATTERN, COLLATERAL_REQUIREMENTS, buildCollateralCatalog, describeRequirement } from '@/domain/collateral'
 import { api } from '@/shared/api/client'
 import { Field, FormError, Panel } from '../../shared/ui/workspace'
-import { Toggle as SettingToggle } from './SettingsPage'
+import { Toggle as SettingToggle } from '@/features/settings'
 
 /*
  * Settings → Loan products: the products applicants choose from, each on one of the two
