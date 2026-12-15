@@ -8,8 +8,8 @@ import { Logo } from '@/shared/brand/Logo'
 import { useBranding } from '@/shared/brand/BrandingProvider'
 import { cn } from '@/shared/lib/utils'
 import { ROLES, roleLabel } from '@/domain/roles'
-import { api } from '@/shared/api/client'
 import { useAuth } from '../AuthProvider.jsx'
+import { useForgotPassword, usePasswordToken, useSetPassword } from '../api.js'
 import { Field, FormError, roleTone } from '@/shared/ui/workspace'
 
 /** Two-panel frame for the signed-out pages: a navy brand panel and the form. */
@@ -226,6 +226,7 @@ export function LoginPage() {
 }
 
 export function ForgotPasswordPage() {
+  const forgotPassword = useForgotPassword()
   const [email, setEmail] = useState('')
   const [sentMessage, setSentMessage] = useState('')
   const [error, setError] = useState('')
@@ -236,7 +237,7 @@ export function ForgotPasswordPage() {
     setError('')
     setSubmitting(true)
     try {
-      const { message } = await api('/auth/password/forgot', { method: 'POST', body: { email: email.trim() } })
+      const { message } = await forgotPassword.mutateAsync(email.trim())
       setSentMessage(message)
     } catch (requestError) {
       setError(requestError.message)
@@ -285,21 +286,17 @@ export function SetPasswordPage() {
   const token = params.get('token') || ''
   const { acceptSession } = useAuth()
   const navigate = useNavigate()
-  const [details, setDetails] = useState({ status: 'loading' })
+  const tokenQuery = usePasswordToken(token)
+  const setPasswordRequest = useSetPassword()
+  const details = tokenQuery.data
+    ? { status: 'ready', ...tokenQuery.data }
+    : tokenQuery.isError
+      ? { status: 'invalid', message: tokenQuery.error.message }
+      : { status: 'loading' }
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-
-  useEffect(() => {
-    let cancelled = false
-    api(`/auth/password/token?token=${encodeURIComponent(token)}`)
-      .then((data) => !cancelled && setDetails({ status: 'ready', ...data }))
-      .catch((tokenError) => !cancelled && setDetails({ status: 'invalid', message: tokenError.message }))
-    return () => {
-      cancelled = true
-    }
-  }, [token])
 
   const tooShort = password.length > 0 && password.length < MIN_PASSWORD
   const mismatch = confirm.length > 0 && confirm !== password
@@ -310,7 +307,7 @@ export function SetPasswordPage() {
     setError('')
     setSubmitting(true)
     try {
-      const result = await api('/auth/password/set', { method: 'POST', body: { token, password } })
+      const result = await setPasswordRequest.mutateAsync({ token, password })
       if (result?.twoFactorRequired) {
         navigate('/admin/login', { replace: true, state: { challenge: result.challenge } })
         return

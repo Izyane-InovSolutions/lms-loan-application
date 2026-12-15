@@ -6,14 +6,15 @@ import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { roleDescription, roleLabel } from '@/domain/roles'
-import { api } from '@/shared/api/client'
 import { Field, FormError, useToast } from '@/shared/ui/workspace'
+import { useInviteUser } from '../api.js'
 import { BranchField, ManualLink, PartnerField, staffRoleKeys, takesBranch, takesManager, takesPartner } from './fields.jsx'
 
 const EMPTY_INVITE = { name: '', email: '', role: 'loan_officer', phone: '', managerId: '', partnerId: '', branchId: '' }
 
-export function InviteDialog({ open, onOpenChange, managers, partners = [], branches = [], onInvited }) {
+export function InviteDialog({ open, onOpenChange, managers, partners = [], branches = [] }) {
   const notify = useToast()
+  const inviteUser = useInviteUser()
   const [form, setForm] = useState(EMPTY_INVITE)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -34,11 +35,7 @@ export function InviteDialog({ open, onOpenChange, managers, partners = [], bran
     setError('')
     setSubmitting(true)
     try {
-      const result = await api('/users', {
-        method: 'POST',
-        body: { ...form, managerId: takesManager(form.role) ? form.managerId || null : null, partnerId: takesPartner(form.role) ? form.partnerId || null : null, branchId: takesBranch(form.role) ? form.branchId || null : null },
-      })
-      onInvited()
+      const result = await inviteUser.mutateAsync({ ...form, managerId: takesManager(form.role) ? form.managerId || null : null, partnerId: takesPartner(form.role) ? form.partnerId || null : null, branchId: takesBranch(form.role) ? form.branchId || null : null })
       if (result.emailed) {
         notify(`Invitation sent to ${result.user.email}`)
         onOpenChange(false)

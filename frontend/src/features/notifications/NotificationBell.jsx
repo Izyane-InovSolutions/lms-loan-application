@@ -1,32 +1,22 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bell, CheckCheck } from 'lucide-react'
 
 import { cn } from '@/shared/lib/utils'
-import { api } from '@/shared/api/client'
 import { timeAgo } from '@/shared/ui/workspace'
 
-const POLL_MS = 60 * 1000
+import { useMarkAllRead, useMarkRead, useNotifications } from './api.js'
+
+const EMPTY = { notifications: [], unread: 0 }
 
 /** The bell: unread count, and the latest notifications in a panel. Polls once a minute. */
 export function NotificationBell({ tone = 'dark' }) {
   const navigate = useNavigate()
-  const [data, setData] = useState({ notifications: [], unread: 0 })
+  const { data = EMPTY } = useNotifications()
+  const markRead = useMarkRead()
+  const markAllRead = useMarkAllRead()
   const [open, setOpen] = useState(false)
   const panel = useRef(null)
-
-  const load = useCallback(() => api('/notifications').then(setData).catch(() => {}), [])
-
-  useEffect(() => {
-    load()
-    const timer = setInterval(load, POLL_MS)
-    const onFocus = () => load()
-    window.addEventListener('focus', onFocus)
-    return () => {
-      clearInterval(timer)
-      window.removeEventListener('focus', onFocus)
-    }
-  }, [load])
 
   useEffect(() => {
     if (!open) return undefined
@@ -43,14 +33,11 @@ export function NotificationBell({ tone = 'dark' }) {
 
   const openItem = async (item) => {
     setOpen(false)
-    if (!item.readAt) api('/notifications/read', { method: 'POST', body: { ids: [item.id] } }).then(load).catch(() => {})
+    if (!item.readAt) markRead.mutate(item.id)
     if (item.applicationId) navigate(`/admin/applications/${item.applicationId}`)
   }
 
-  const readAll = async () => {
-    const { unread } = await api('/notifications/read', { method: 'POST', body: { all: true } })
-    setData((prev) => ({ ...prev, unread, notifications: prev.notifications.map((item) => ({ ...item, readAt: item.readAt || new Date().toISOString() })) }))
-  }
+  const readAll = () => markAllRead.mutateAsync()
 
   return (
     <div className="relative" ref={panel}>

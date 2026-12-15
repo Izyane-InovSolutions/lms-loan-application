@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Loader2, Search, UserPlus, Users } from 'lucide-react'
 
@@ -7,9 +7,9 @@ import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { branchLabel } from '@/domain/branches'
 import { USER_STATUSES, hasPermission, roleLabel } from '@/domain/roles'
-import { api, toQuery } from '@/shared/api/client'
 import { useAuth } from '@/features/auth'
 import { EmptyState, FormError, Initials, PageHeader, RoleBadge, StatusText, timeAgo } from '@/shared/ui/workspace'
+import { useBranches, useManagers, usePartners, useUsers } from '../api.js'
 import { EditDialog } from '../components/EditDialog.jsx'
 import { InviteDialog } from '../components/InviteDialog.jsx'
 import { staffRoleKeys } from '../components/fields.jsx'
@@ -20,31 +20,12 @@ export function UsersPage() {
   const [params, setParams] = useSearchParams()
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [result, setResult] = useState({ status: 'loading', users: [] })
   const [editing, setEditing] = useState(null)
   const [inviteOpen, setInviteOpen] = useState(params.get('invite') === '1' && canManage)
-  const [managers, setManagers] = useState([])
-  const [partners, setPartners] = useState([])
-  const [branches, setBranches] = useState([])
-
   // The MoU partners, for linking a partner's staff member to theirs (src/domain/partners.js).
-  useEffect(() => {
-    if (!canManage) return
-    api('/partners')
-      .then((data) => setPartners(data.partners))
-      .catch(() => setPartners([]))
-  }, [canManage])
-
-  // Every branch, retired ones too (their staff keep the name): Settings, else the public list of active ones.
-  useEffect(() => {
-    api('/settings')
-      .then((data) => setBranches(data.settings?.branches?.list || []))
-      .catch(() =>
-        api('/products')
-          .then((data) => setBranches(data.branches || []))
-          .catch(() => setBranches([]))
-      )
-  }, [])
+  const partners = usePartners(canManage)
+  const branches = useBranches()
+  const managers = useManagers(canManage)
 
   const role = params.get('role') || 'all'
   const status = params.get('status') || 'all'
@@ -62,26 +43,12 @@ export function UsersPage() {
     return () => clearTimeout(timer)
   }, [search])
 
-  const load = useCallback(async () => {
-    setResult((prev) => ({ ...prev, status: prev.users.length ? 'refreshing' : 'loading' }))
-    try {
-      const { users } = await api(`/users${toQuery({ role, status, q: debouncedSearch })}`)
-      setResult({ status: 'ready', users })
-    } catch (error) {
-      setResult({ status: 'error', users: [], message: error.message })
-    }
-  }, [role, status, debouncedSearch])
-
-  useEffect(() => {
-    load()
-  }, [load])
-
-  useEffect(() => {
-    if (!canManage) return
-    api('/users/managers')
-      .then(({ managers: list }) => setManagers(list))
-      .catch(() => setManagers([]))
-  }, [canManage, result.users.length])
+  const usersQuery = useUsers({ role, status, q: debouncedSearch })
+  const result = {
+    status: usersQuery.data ? (usersQuery.data.users.length || !usersQuery.isPlaceholderData ? 'ready' : 'loading') : usersQuery.isError ? 'error' : 'loading',
+    users: usersQuery.data?.users ?? [],
+    message: usersQuery.error?.message,
+  }
 
   const counts = useMemo(() => {
     const invited = result.users.filter((user) => user.status === 'invited').length
@@ -275,8 +242,8 @@ export function UsersPage() {
 
       {canManage ? (
         <>
-          <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} managers={managers} partners={partners} branches={branches} onInvited={load} />
-          <EditDialog person={editing} viewer={viewer} managers={managers} partners={partners} branches={branches} onClose={() => setEditing(null)} onSaved={load} />
+          <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} managers={managers} partners={partners} branches={branches} />
+          <EditDialog person={editing} viewer={viewer} managers={managers} partners={partners} branches={branches} onClose={() => setEditing(null)} />
         </>
       ) : null}
     </div>

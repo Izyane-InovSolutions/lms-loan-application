@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { api } from '@/shared/api/client'
+import { demoLogin, fetchMe, fetchRoles, fetchStages, fetchWorkflow, login, logout, verifyLogin } from './api.js'
 import { isStaffRole, registerRoles } from '@/domain/roles'
 import { registerStatusLabels } from '@/domain/applications'
 import { DEFAULT_STAGES_CONFIG } from '@/domain/stages'
@@ -19,16 +19,16 @@ export function AuthProvider({ children }) {
 
   const refresh = useCallback(async () => {
     try {
-      const { user, demoEnabled, features = {} } = await api('/auth/me')
+      const { user, demoEnabled, features = {} } = await fetchMe()
       let roles = []
       let flow = { stages: DEFAULT_STAGES_CONFIG, requireAcceptance: true }
       let workflow = null
       if (user && isStaffRole(user.role)) {
         const [loadedRoles, loadedFlow, loadedWorkflow] = await Promise.all([
-          api('/roles').then((data) => data.roles).catch(() => []),
-          api('/stages').catch(() => flow),
+          fetchRoles().catch(() => []),
+          fetchStages().catch(() => flow),
           // The published workflow and older versions still in use: pipeline columns, queues.
-          api('/workflow').catch(() => null),
+          fetchWorkflow().catch(() => null),
         ])
         roles = loadedRoles
         flow = loadedFlow
@@ -50,20 +50,20 @@ export function AuthProvider({ children }) {
 
   /** Returns the user, or { twoFactorRequired, challenge } when a code is needed next. */
   const signIn = useCallback(async (email, password) => {
-    const result = await api('/auth/login', { method: 'POST', body: { email, password } })
+    const result = await login(email, password)
     if (result.twoFactorRequired) return result
     await refresh()
     return result.user
   }, [refresh])
 
   const verifyTwoFactor = useCallback(async (challenge, code) => {
-    const result = await api('/auth/login/verify', { method: 'POST', body: { challenge, code } })
+    const result = await verifyLogin(challenge, code)
     await refresh()
     return result
   }, [refresh])
 
   const signInAsDemo = useCallback(async (role) => {
-    await api('/auth/demo', { method: 'POST', body: { role } })
+    await demoLogin(role)
     return refresh()
   }, [refresh])
 
@@ -71,7 +71,7 @@ export function AuthProvider({ children }) {
   const acceptSession = useCallback(() => refresh(), [refresh])
 
   const signOut = useCallback(async () => {
-    await api('/auth/logout', { method: 'POST' }).catch(() => {})
+    await logout().catch(() => {})
     setState((prev) => ({ ...prev, status: 'signed-out', user: null }))
   }, [])
 

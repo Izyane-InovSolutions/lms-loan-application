@@ -1,12 +1,12 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { ArrowDownToLine, ChevronLeft, ChevronRight, Loader2, Plus, Search, ShieldAlert, Trash2 } from 'lucide-react'
 
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { LOAN_TYPE_LABELS, statusLabel } from '@/domain/applications'
-import { api, toQuery } from '@/shared/api/client'
 import { EmptyState, ErrorState, Field, FormError, PageHeader, Panel, SkeletonRows, StatusBadge, dateTime, money, useToast } from '@/shared/ui/workspace'
+import { useErasePerson, useExportPerson, useFindPerson, useLedger, useLinkableRequests, useLogRequest, usePreviewErasure, useUpdateRequest } from '../api.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const STATUS_FILTERS = [
@@ -51,15 +51,17 @@ const saveBlob = (blob, filename) => {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-function Ledger({ refreshKey, onChanged }) {
+function Ledger() {
   const notify = useToast()
+  const logRequest = useLogRequest()
+  const updateRequest = useUpdateRequest()
   const [status, setStatus] = useState('active')
   const [type, setType] = useState('all')
   const [sort, setSort] = useState('due')
   const [page, setPage] = useState(1)
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState('')
+  const ledger = useLedger({ status, type, sort, page })
+  const data = ledger.data
+  const loading = ledger.isFetching
   const [logOpen, setLogOpen] = useState(false)
   const [logForm, setLogForm] = useState({ email: '', type: 'access' })
   const [editing, setEditing] = useState(null)
@@ -67,33 +69,15 @@ function Ledger({ refreshKey, onChanged }) {
   const [dialogError, setDialogError] = useState('')
   const [saving, setSaving] = useState(false)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setLoadError('')
-    try {
-      setData(await api(`/admin/data-requests/ledger${toQuery({ status: status === 'all' ? undefined : status, type, sort, dir: 'asc', page })}`))
-    } catch (error) {
-      setLoadError(error.message)
-    } finally {
-      setLoading(false)
-    }
-  }, [status, type, sort, page])
-
-  useEffect(() => {
-    load()
-  }, [load, refreshKey])
-
   const submitLog = async (event) => {
     event.preventDefault()
     setSaving(true)
     setDialogError('')
     try {
-      await api('/admin/data-requests/ledger', { method: 'POST', body: logForm })
+      await logRequest.mutateAsync(logForm)
       notify('Request logged. It is due in 30 days.')
       setLogOpen(false)
       setLogForm({ email: '', type: 'access' })
-      await load()
-      onChanged()
     } catch (error) {
       setDialogError(error.message)
     } finally {
@@ -106,11 +90,9 @@ function Ledger({ refreshKey, onChanged }) {
     setSaving(true)
     setDialogError('')
     try {
-      await api(`/admin/data-requests/ledger/${editing.id}`, { method: 'PATCH', body: editForm })
+      await updateRequest.mutateAsync({ id: editing.id, body: editForm })
       notify('Request updated')
       setEditing(null)
-      await load()
-      onChanged()
     } catch (error) {
       setDialogError(error.message)
     } finally {
@@ -167,10 +149,10 @@ function Ledger({ refreshKey, onChanged }) {
       </div>
 
       <div aria-live="polite" aria-busy={loading}>
-        {loading && !data ? (
+        {!data && !ledger.isError ? (
           <SkeletonRows rows={3} className="p-5" />
-        ) : loadError ? (
-          <ErrorState message={loadError} onRetry={load} />
+        ) : !data ? (
+          <ErrorState message={ledger.error.message} onRetry={() => ledger.refetch()} />
         ) : data.items.length ? (
           <ul className="divide-y">
             {data.items.map((request) => {
@@ -301,8 +283,11 @@ export function DataRequestsPage() {
   const notify = useToast()
   const [email, setEmail] = useState('')
   const [requestId, setRequestId] = useState('')
-  const [linkable, setLinkable] = useState([])
-  const [ledgerKey, setLedgerKey] = useState(0)
+  const linkable = useLinkableRequests()
+  const findPerson = useFindPerson()
+  const exportPerson = useExportPerson()
+  const previewErasure = usePreviewErasure()
+  const erasePerson = useErasePerson()
   const [result, setResult] = useState(null)
   const [pageError, setPageError] = useState('')
   const [dialogError, setDialogError] = useState('')
@@ -312,22 +297,13 @@ export function DataRequestsPage() {
   const [preview, setPreview] = useState(null)
   const [previewError, setPreviewError] = useState('')
 
-  useEffect(() => {
-    api(`/admin/data-requests/ledger${toQuery({ status: 'active', pageSize: 100 })}`)
-      .then((data) => setLinkable(data.items))
-      .catch(() => setLinkable([]))
-  }, [ledgerKey])
-
-  const withLink = (path, params = {}) => `${path}${toQuery({ ...params, requestId: requestId || undefined })}`
-
   const search = async (event) => {
     event?.preventDefault()
     setBusy('search')
     setPageError('')
     setResult(null)
     try {
-      setResult(await api(withLink('/admin/data-requests', { email: email.trim() })))
-      setLedgerKey((key) => key + 1)
+      setResult(await findPerson.mutateAsync({ email: email.trim(), requestId }))
     } catch (searchError) {
       setPageError(searchError.message)
     } finally {
@@ -338,15 +314,9 @@ export function DataRequestsPage() {
   const download = async () => {
     setBusy('export')
     try {
-      const response = await fetch(`/api/v1${withLink('/admin/data-requests/export', { email: result.email })}`, { credentials: 'same-origin' })
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}))
-        throw new Error(body.message || 'The export failed. Please try again.')
-      }
-      const name = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') || '')?.[1] || 'personal-data.json'
-      saveBlob(await response.blob(), name)
+      const { blob, filename } = await exportPerson.mutateAsync({ email: result.email, requestId })
+      saveBlob(blob, filename)
       notify('Download started')
-      setLedgerKey((key) => key + 1)
     } catch (exportError) {
       notify(exportError.message || 'We couldn’t reach the server. Check your connection and try again.', { tone: 'error' })
     } finally {
@@ -361,7 +331,7 @@ export function DataRequestsPage() {
     setPreviewError('')
     setConfirmOpen(true)
     try {
-      setPreview(await api(`/admin/data-requests/preview?email=${encodeURIComponent(result.email)}`))
+      setPreview(await previewErasure.mutateAsync(result.email))
     } catch (error) {
       setPreviewError(error.message)
     }
@@ -371,7 +341,7 @@ export function DataRequestsPage() {
     setBusy('erase')
     setDialogError('')
     try {
-      const { erased } = await api('/admin/data-requests/erase', { method: 'POST', body: { email: result.email, confirm, requestId: requestId || undefined } })
+      const { erased } = await erasePerson.mutateAsync({ email: result.email, confirm, requestId })
       notify(`Erased ${erased.applications} ${erased.applications === 1 ? 'application' : 'applications'}${erased.account ? ' and the account' : ''}`)
       setConfirmOpen(false)
       setConfirm('')
@@ -389,7 +359,7 @@ export function DataRequestsPage() {
     <div className="space-y-6">
       <PageHeader title="Data requests" description="When someone asks for a copy of their data, or for it to be deleted. Every search, export and erasure is audited." />
 
-      <Ledger refreshKey={ledgerKey} onChanged={() => setLedgerKey((key) => key + 1)} />
+      <Ledger />
 
       <form onSubmit={search} className="flex max-w-3xl flex-wrap gap-2">
         <div className="relative min-w-60 flex-1">

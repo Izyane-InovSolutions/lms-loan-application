@@ -6,12 +6,15 @@ import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { roleDescription, roleLabel } from '@/domain/roles'
-import { api } from '@/shared/api/client'
 import { Field, FormError, useToast } from '@/shared/ui/workspace'
+import { useDeleteUser, useSendPasswordLink, useUpdateUser } from '../api.js'
 import { BranchField, ManualLink, PartnerField, hasApprovalBand, staffRoleKeys, takesBranch, takesManager, takesPartner } from './fields.jsx'
 
-export function EditDialog({ person, viewer, managers, partners = [], branches = [], onClose, onSaved }) {
+export function EditDialog({ person, viewer, managers, partners = [], branches = [], onClose }) {
   const notify = useToast()
+  const updateUser = useUpdateUser()
+  const deleteUser = useDeleteUser()
+  const sendPasswordLink = useSendPasswordLink()
   const [form, setForm] = useState(null)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -45,8 +48,7 @@ export function EditDialog({ person, viewer, managers, partners = [], branches =
     setError('')
     setSaving(true)
     try {
-      await api(`/users/${person.id}`, { method: 'PATCH', body: changes })
-      onSaved()
+      await updateUser.mutateAsync({ id: person.id, body: changes })
       notify(message)
       onClose()
     } catch (saveError) {
@@ -77,8 +79,7 @@ export function EditDialog({ person, viewer, managers, partners = [], branches =
     setError('')
     setSaving(true)
     try {
-      await api(`/users/${person.id}`, { method: 'DELETE' })
-      onSaved()
+      await deleteUser.mutateAsync(person.id)
       notify(`${person.name}’s account has been deleted`)
       onClose()
     } catch (deleteError) {
@@ -93,7 +94,7 @@ export function EditDialog({ person, viewer, managers, partners = [], branches =
     setError('')
     setSendingLink(true)
     try {
-      const result = await api(`/users/${person.id}/password-link`, { method: 'POST' })
+      const result = await sendPasswordLink.mutateAsync(person.id)
       if (result.emailed) {
         notify(result.purpose === 'invite' ? 'Invitation sent again' : 'Password reset link sent')
       } else if (result.inviteUrl) {

@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { Check, ChevronDown, Loader2, Play, X } from 'lucide-react'
 
 import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
-import { api } from '@/shared/api/client'
 import { EmptyState, FormError, PageHeader, Panel, dateTime, timeAgo, useToast } from '@/shared/ui/workspace'
+import { useHealth, useResolveError, useRunMaintenance } from '../api.js'
 
 const CHECKS = [
   ['database', 'Database', (check) => (check.kind === 'postgres' ? `Postgres${check.milliseconds !== undefined ? `, ${check.milliseconds} ms` : ''}` : 'Local database (development)')],
@@ -24,44 +24,29 @@ const OPTIONAL = ['lms', 'ai', 'crb', 'sms', 'virusScan']
 
 export function HealthPage() {
   const notify = useToast()
-  const [state, setState] = useState({ status: 'loading' })
   const [showResolved, setShowResolved] = useState(false)
   const [expanded, setExpanded] = useState(null)
-  const [running, setRunning] = useState(false)
-
-  const load = useCallback(async () => {
-    try {
-      setState({ status: 'ready', ...(await api(`/admin/health${showResolved ? '?resolved=1' : ''}`)) })
-    } catch (error) {
-      setState({ status: 'error', message: error.message })
-    }
-  }, [showResolved])
-
-  useEffect(() => {
-    load()
-  }, [load])
+  const health = useHealth(showResolved)
+  const resolveError = useResolveError()
+  const maintenance = useRunMaintenance()
+  const running = maintenance.isPending
 
   const resolve = async (id) => {
-    await api(`/admin/health/errors/${id}/resolve`, { method: 'POST' })
+    await resolveError.mutateAsync(id)
     notify('Marked as resolved')
-    load()
   }
 
   const runMaintenance = async () => {
-    setRunning(true)
     try {
-      await api('/admin/health/run-maintenance', { method: 'POST' })
+      await maintenance.mutateAsync()
       notify('Daily maintenance finished')
-      load()
     } catch (error) {
       notify(error.message, { tone: 'error' })
-    } finally {
-      setRunning(false)
     }
   }
 
-  if (state.status === 'loading') return <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label="Loading" />
-  if (state.status === 'error') return <FormError message={state.message} />
+  const state = health.data
+  if (!state) return health.isError ? <FormError message={health.error.message} /> : <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label="Loading" />
 
   return (
     <div className="space-y-6">

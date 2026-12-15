@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Loader2, Lock, Plus, RotateCcw, Trash2 } from 'lucide-react'
 
 import { Button } from '@/shared/ui/button'
@@ -7,8 +7,8 @@ import { Select } from '@/shared/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { cn } from '@/shared/lib/utils'
 import { PERMISSION_GROUPS, SCOPES } from '@/domain/roles'
-import { api } from '@/shared/api/client'
 import { useAuth } from '@/features/auth'
+import { useCreateRole, useDeleteRole, useResetRole, useRestoreRole, useRoles, useSaveRole } from '../api.js'
 import { Field, FormError, PageHeader, Panel, roleTone, useToast } from '@/shared/ui/workspace'
 
 /**
@@ -21,29 +21,21 @@ import { Field, FormError, PageHeader, Panel, roleTone, useToast } from '@/share
 export function RolesPage() {
   const { refresh } = useAuth()
   const notify = useToast()
-  const [state, setState] = useState({ status: 'loading', roles: [], removed: [] })
+  const rolesQuery = useRoles()
+  const restoreRole = useRestoreRole()
+  const state = {
+    status: rolesQuery.data ? 'ready' : rolesQuery.isError ? 'error' : 'loading',
+    roles: rolesQuery.data?.roles ?? [],
+    removed: rolesQuery.data?.removed ?? [],
+    message: rolesQuery.error?.message,
+  }
   const [restoring, setRestoring] = useState(null)
   const [selectedKey, setSelectedKey] = useState('sales_manager')
   const [creating, setCreating] = useState(false)
 
-  const load = useCallback(async () => {
-    try {
-      const { roles, removed = [] } = await api('/roles')
-      setState({ status: 'ready', roles, removed })
-      return roles
-    } catch (error) {
-      setState({ status: 'error', roles: [], removed: [], message: error.message })
-      return []
-    }
-  }, [])
-
-  useEffect(() => {
-    load()
-  }, [load])
-
   // Everyone's labels and the signed-in person's own permissions follow the change.
   const afterChange = async (message, nextKey) => {
-    await Promise.all([load(), refresh()])
+    await refresh()
     if (nextKey) setSelectedKey(nextKey)
     notify(message)
   }
@@ -53,7 +45,7 @@ export function RolesPage() {
   const restore = async (role) => {
     setRestoring(role.key)
     try {
-      await api(`/roles/${role.key}/restore`, { method: 'POST' })
+      await restoreRole.mutateAsync(role.key)
       await afterChange(`${role.label} is back, with its default permissions`, role.key)
     } catch (error) {
       notify(error.message)
@@ -135,6 +127,9 @@ const sameSet = (a, b) => a.length === b.length && a.every((item) => b.includes(
 
 function RoleEditor({ role, onChanged }) {
   const [form, setForm] = useState(() => ({ label: role.label, description: role.description || '', scope: role.scope, permissions: role.permissions }))
+  const saveRole = useSaveRole()
+  const resetRole = useResetRole()
+  const deleteRole = useDeleteRole()
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -158,13 +153,13 @@ function RoleEditor({ role, onChanged }) {
     }
   }
 
-  const save = () => run('save', () => api(`/roles/${role.key}`, { method: 'PATCH', body: form }), `${form.label} saved`)
-  const reset = () => run('reset', () => api(`/roles/${role.key}/reset`, { method: 'POST' }), `${role.label} is back to its defaults`)
+  const save = () => run('save', () => saveRole.mutateAsync({ key: role.key, body: form }), `${form.label} saved`)
+  const reset = () => run('reset', () => resetRole.mutateAsync(role.key), `${role.label} is back to its defaults`)
   const remove = () =>
     run(
       'delete',
       async () => {
-        await api(`/roles/${role.key}`, { method: 'DELETE' })
+        await deleteRole.mutateAsync(role.key)
         setConfirmDelete(false)
       },
       `${role.label} deleted`
@@ -307,6 +302,7 @@ function RoleEditor({ role, onChanged }) {
 }
 
 function NewRoleDialog({ open, onOpenChange, roles, onCreated }) {
+  const createRole = useCreateRole()
   const [label, setLabel] = useState('')
   const [description, setDescription] = useState('')
   const [from, setFrom] = useState('')
@@ -329,10 +325,7 @@ function NewRoleDialog({ open, onOpenChange, roles, onCreated }) {
     setBusy(true)
     setError('')
     try {
-      const { role } = await api('/roles', {
-        method: 'POST',
-        body: { label, description, scope: template?.scope || 'own', permissions: template?.permissions || [] },
-      })
+      const { role } = await createRole.mutateAsync({ label, description, scope: template?.scope || 'own', permissions: template?.permissions || [] })
       onOpenChange(false)
       await onCreated(role)
     } catch (submitError) {

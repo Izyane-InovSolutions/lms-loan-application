@@ -1,12 +1,12 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import QRCode from 'qrcode'
 import { Check, Copy, KeyRound, Loader2, LogOut, Monitor, ShieldCheck } from 'lucide-react'
 
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { roleLabel } from '@/domain/roles'
-import { api } from '@/shared/api/client'
 import { useAuth } from '@/features/auth'
+import { useDisableTwoFactor, useEnableTwoFactor, useRevokeSessions, useSessions, useSetEmailPreference, useStartTwoFactor } from '../api.js'
 import { Field, FormError, PageHeader, Panel, timeAgo, useToast } from '@/shared/ui/workspace'
 
 /** Your account: notification emails, two-step sign-in and the browsers you are signed in on. */
@@ -34,12 +34,13 @@ export function ProfilePage() {
 }
 
 function EmailPreference({ user, onChange, notify }) {
+  const setPreference = useSetEmailPreference()
   const [saving, setSaving] = useState(false)
   const enabled = user.notificationPrefs?.email !== false
   const toggle = async () => {
     setSaving(true)
     try {
-      await api('/me/preferences', { method: 'PUT', body: { email: !enabled } })
+      await setPreference.mutateAsync(!enabled)
       await onChange()
       notify(enabled ? 'Notification emails off' : 'Notification emails on')
     } finally {
@@ -60,6 +61,9 @@ function EmailPreference({ user, onChange, notify }) {
 }
 
 function TwoFactorPanel({ user, onChange, notify }) {
+  const startTwoFactor = useStartTwoFactor()
+  const enableTwoFactor = useEnableTwoFactor()
+  const disableTwoFactor = useDisableTwoFactor()
   const [setup, setSetup] = useState(null)
   const [code, setCode] = useState('')
   const [recoveryCodes, setRecoveryCodes] = useState(null)
@@ -72,7 +76,7 @@ function TwoFactorPanel({ user, onChange, notify }) {
     setError('')
     setBusy(true)
     try {
-      const data = await api('/auth/2fa/setup', { method: 'POST' })
+      const data = await startTwoFactor.mutateAsync()
       setSetup({ ...data, qr: await QRCode.toDataURL(data.otpauthUrl, { margin: 1, width: 200 }) })
     } catch (startError) {
       setError(startError.message)
@@ -86,7 +90,7 @@ function TwoFactorPanel({ user, onChange, notify }) {
     setError('')
     setBusy(true)
     try {
-      const { recoveryCodes: codes } = await api('/auth/2fa/enable', { method: 'POST', body: { code } })
+      const { recoveryCodes: codes } = await enableTwoFactor.mutateAsync(code)
       setRecoveryCodes(codes)
       setSetup(null)
       setCode('')
@@ -105,7 +109,7 @@ function TwoFactorPanel({ user, onChange, notify }) {
     setBusy(true)
     try {
       const body = /^\d{6}$/.test(proof.trim()) ? { code: proof.trim() } : { password: proof }
-      await api('/auth/2fa/disable', { method: 'POST', body })
+      await disableTwoFactor.mutateAsync(body)
       setDisabling(false)
       setProof('')
       await onChange()
@@ -227,16 +231,12 @@ const deviceName = (userAgent = '') => {
 }
 
 function SessionsPanel({ notify }) {
-  const [sessions, setSessions] = useState(null)
-  const load = useCallback(() => api('/auth/sessions').then(({ sessions: list }) => setSessions(list)), [])
-  useEffect(() => {
-    load()
-  }, [load])
+  const sessions = useSessions().data?.sessions
+  const revokeSessions = useRevokeSessions()
 
   const revoke = async (body, message) => {
-    const { revoked } = await api('/auth/sessions/revoke', { method: 'POST', body })
+    const { revoked } = await revokeSessions.mutateAsync(body)
     notify(message(revoked))
-    load()
   }
 
   return (
