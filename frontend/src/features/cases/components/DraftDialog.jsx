@@ -9,10 +9,10 @@ import { applyPath } from '@/domain/applicationSteps'
 import { hasPermission } from '@/domain/roles'
 import { setAssistedFlag } from '@/shared/lib/assisted'
 import { hydrateDraftFiles } from '@/services/draftApi'
-import { api } from '@/shared/api/client'
 import { useAuth } from '@/admin/auth'
 import { FormError, dateTime, money, timeAgo, useToast } from '@/shared/ui/workspace'
 import { sectionsFor } from '../case/fields'
+import { useDraft, useRemindDraft, useResumeDraft } from '../api'
 
 /**
  * An unfinished application, opened from the pipeline: who it is and how to reach them,
@@ -23,17 +23,21 @@ export function DraftDialog({ draftId, onOpenChange, onChanged }) {
   const { user } = useAuth()
   const navigate = useNavigate()
   const notify = useToast()
-  const [state, setState] = useState({ status: 'loading' })
+  const query = useDraft(draftId)
+  const resume = useResumeDraft()
+  const remindDraft = useRemindDraft()
+  // Data first: a failed background read keeps the draft on screen.
+  const state = useMemo(() => {
+    if (query.data) return { status: 'ready', ...query.data }
+    if (query.isError) return { status: 'error', message: query.error.message }
+    return { status: 'loading' }
+  }, [query.data, query.isError, query.error])
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
     if (!draftId) return
-    setState({ status: 'loading' })
     setError('')
-    api(`/drafts/${draftId}`)
-      .then((data) => setState({ status: 'ready', ...data }))
-      .catch((loadError) => setState({ status: 'error', message: loadError.message }))
   }, [draftId])
 
   const sections = useMemo(
@@ -47,7 +51,7 @@ export function DraftDialog({ draftId, onOpenChange, onChanged }) {
     setBusy('continue')
     setError('')
     try {
-      const { draftToken, draft } = await api(`/drafts/${draftId}/resume`, { method: 'POST' })
+      const { draftToken, draft } = await resume.mutateAsync(draftId)
       const hydrated = await hydrateDraftFiles(draft, draftToken)
       setAssistedFlag()
       navigate(applyPath(draft.loanData?.productId || draft.loanType, draft.currentStep || 0, draft.loanType), { state: { resumedDraft: { ...hydrated, draftToken } } })
@@ -61,7 +65,7 @@ export function DraftDialog({ draftId, onOpenChange, onChanged }) {
     setBusy('remind')
     setError('')
     try {
-      await api(`/drafts/${draftId}/remind`, { method: 'POST' })
+      await remindDraft.mutateAsync(draftId)
       notify(`Reminder emailed to ${state.draft.email}`)
       onChanged?.()
       onOpenChange(false)

@@ -21,11 +21,8 @@ const OVERSIZE = {
 // Files outside shared/api and features/*/api that may import the backend client (admin/api.js today,
 // shared/api/client.js later) directly.
 const DIRECT_API = [
-  'src/features/cases/components/DraftDialog.jsx',
   'src/admin/NotificationBell.jsx',
   'src/admin/auth.jsx',
-  'src/features/cases/case/useCase.js',
-  'src/features/cases/pages/ApplicationsPage.jsx',
   'src/admin/pages/AuditPage.jsx',
   'src/admin/pages/AuthPages.jsx',
   'src/admin/pages/DataRequestsPage.jsx',

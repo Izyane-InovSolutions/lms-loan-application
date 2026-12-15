@@ -1,13 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { hasPermission } from '@/domain/roles'
-import { api } from '@/shared/api/client'
+import { useAssignees, useCaseAction, useCaseQuery, useCaseUpload, useCaseWrite, useRefreshCase } from '../api'
 import { caseOwnership } from './ownership'
 import { allowsCreditCheck } from '@/domain/consent'
 import { heldForPartner, mayActOnHeldCase } from '@/domain/partners'
 import { CRB_FRESH_HOURS } from './caseTabs'
 
 export function useCase(id, user, notify) {
-  const [state, setState] = useState({ status: 'loading' })
+  const query = useCaseQuery(id)
+  // Data first: a failed background read keeps the case on screen.
+  const state = useMemo(() => {
+    if (query.data) return { status: 'ready', ...query.data }
+    if (query.isError) return { status: 'error', message: query.error.message, code: query.error.code }
+    return { status: 'loading' }
+  }, [query.data, query.isError, query.error])
+  const refresh = useRefreshCase(id)
+  const { mutateAsync: runAction } = useCaseAction(id)
+  const { mutateAsync: write } = useCaseWrite(id)
+  const { mutateAsync: sendFile } = useCaseUpload(id)
   // The tab picked; null opens the one for the stage's own work (caseTabs).
   const [tab, setTab] = useState(null)
   const [documentId, setDocumentId] = useState(null)
@@ -17,28 +27,6 @@ export function useCase(id, user, notify) {
   const [handoff, setHandoff] = useState(null)
   // Counted up by the summary's "Enter the figure", which opens the figures for editing.
   const [figureRequest, setFigureRequest] = useState(0)
-  // Who the case can be assigned to at its stage ({ stage, people }); null until loaded.
-  const [assignees, setAssignees] = useState(null)
-
-  const load = useCallback(async () => {
-    try {
-      const data = await api(`/applications/${id}`)
-      setState({ status: 'ready', ...data })
-    } catch (error) {
-      setState({ status: 'error', message: error.message, code: error.code })
-    }
-  }, [id])
-
-  useEffect(() => {
-    load()
-  }, [load])
-
-  // The prescreen runs just after submit; poll briefly until it lands.
-  useEffect(() => {
-    if (state.status !== 'ready' || state.prescreen) return undefined
-    const timer = setTimeout(load, 2500)
-    return () => clearTimeout(timer)
-  }, [state, load])
 
   // Held for its partner (pre-screening, then waiting for the partner): read-only here, but
   // for notes, unless this is a system administrator (src/domain/partners.js).
@@ -83,63 +71,44 @@ export function useCase(id, user, notify) {
   }, [stageKey])
   // Asked again whenever the case moves on: each stage has its own people.
   const caseKey = state.status === 'ready' ? `${state.application.id}:${state.application.state}:${state.application.version}` : null
-  useEffect(() => {
-    if (!may.assign || !caseKey) return undefined
-    let cancelled = false
-    api(`/applications/${id}/assignees`)
-      .then((result) => !cancelled && setAssignees(result))
-      .catch(() => !cancelled && setAssignees({ stage: '', people: [] }))
-    return () => {
-      cancelled = true
-    }
-  }, [may.assign, caseKey, id])
+  // Who the case can be assigned to at its stage ({ stage, people }); null until loaded.
+  const assignees = useAssignees(id, caseKey, may.assign).data ?? null
 
-  /** Posts a workflow action against the version on screen; a stale screen is told to refresh. */
+  /** Posts a workflow action against the version on screen; a stale screen is read again (useCaseAction). */
   const act = useCallback(
-    async (action, payload = {}, message) => {
-      try {
-        const data = await api(`/applications/${id}/actions`, { method: 'POST', body: { action, version: state.application.version, ...payload } })
-        setState({ status: 'ready', ...data })
-        // Moved on to a stage they don't work (or closed): say it's done and offer the way back, rather than leave them on a read-only page.
-        const before = state.workflow
-        const after = data.workflow
-        if (before && after && !before.readOnly && after.readOnly && after.state?.id !== before.state?.id) {
-          setHandoff({ stage: after.state.label, roles: after.state.roles || [], closed: after.state.type === 'final' })
-        } else if (message) notify(message)
-      } catch (error) {
-        if (error.code === 'stale') load()
-        throw error
-      }
+    async (name, payload = {}, message) => {
+      const data = await runAction({ action: name, version: state.application.version, ...payload })
+      // Moved on to a stage they don't work (or closed): say it's done and offer the way back, rather than leave them on a read-only page.
+      const before = state.workflow
+      const after = data.workflow
+      if (before && after && !before.readOnly && after.readOnly && after.state?.id !== before.state?.id) {
+        setHandoff({ stage: after.state.label, roles: after.state.roles || [], closed: after.state.type === 'final' })
+      } else if (message) notify(message)
     },
-    [id, state, notify, load]
+    [runAction, state, notify]
   )
 
   const post = useCallback(
     async (path, body, message) => {
-      const data = await api(`/applications/${id}${path}`, { method: 'POST', body })
-      setState({ status: 'ready', ...data })
+      await write({ method: 'POST', path, body })
       if (message) notify(message)
     },
-    [id, notify]
+    [write, notify]
   )
   const put = useCallback(
     async (path, body, message) => {
-      const data = await api(`/applications/${id}${path}`, { method: 'PUT', body })
-      setState({ status: 'ready', ...data })
+      const data = await write({ method: 'PUT', path, body })
       if (message) notify(typeof message === 'function' ? message(data) : message)
     },
-    [id, notify]
+    [write, notify]
   )
-  // A file to the case (multipart, as uploadStaffDocument sends), answered with the case.
+  // A file to the case (multipart, as the staff document upload sends), answered with the case.
   const upload = useCallback(
     async (path, form, message) => {
-      const response = await fetch(`/api/v1/applications/${id}${path}`, { method: 'POST', body: form, credentials: 'same-origin' })
-      const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(data.message || 'The upload failed.')
-      setState({ status: 'ready', ...data })
+      await sendFile({ path, form })
       if (message) notify(message)
     },
-    [id, notify]
+    [sendFile, notify]
   )
 
   const [crbPull, setCrbPull] = useState({ status: 'idle' })
@@ -153,13 +122,13 @@ export function useCase(id, user, notify) {
         // Another officer (or tab) is already pulling: show their report once it lands.
         if (error.code === 'crb_in_progress') {
           setCrbPull({ status: 'pulling' })
-          setTimeout(() => load().finally(() => setCrbPull({ status: 'idle' })), 5000)
+          setTimeout(() => refresh().finally(() => setCrbPull({ status: 'idle' })), 5000)
           return
         }
         setCrbPull({ status: 'error', message: error.message })
       }
     },
-    [post, load]
+    [post, refresh]
   )
 
   // Opening a case pulls its credit report when credit staff open it, the applicant
@@ -176,5 +145,5 @@ export function useCase(id, user, notify) {
     if (!fresh) pullCrb()
   }, [state, may.work, id, pullCrb])
 
-  return { state, setState, tab, setTab, documentId, setDocumentId, tabs, dialog, setDialog, handoff, setHandoff, figureRequest, setFigureRequest, assignees, held, readOnly, may, act, post, put, upload, crbPull, pullCrb }
+  return { state, tab, setTab, documentId, setDocumentId, tabs, dialog, setDialog, handoff, setHandoff, figureRequest, setFigureRequest, assignees, held, readOnly, may, act, post, put, upload, crbPull, pullCrb }
 }

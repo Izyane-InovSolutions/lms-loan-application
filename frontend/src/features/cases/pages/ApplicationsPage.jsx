@@ -11,12 +11,12 @@ import { hasPermission, registeredRoles } from '@/domain/roles'
 import { applyPath } from '@/domain/applicationSteps'
 import { useProductCatalog } from '@/shared/hooks/useProducts'
 import { setAssistedFlag } from '@/shared/lib/assisted'
-import { api, toQuery } from '@/shared/api/client'
 import { useAuth } from '@/admin/auth'
 import { EmptyState, FormError, OutcomeMark, PageHeader, StatusBadge, daysSince, downloadCsv, money, timeAgo, useToast } from '@/shared/ui/workspace'
 import { AssistedApplicationTypeDialog } from '../components/AssistedApplicationTypeDialog'
 import { DraftDialog } from '../components/DraftDialog'
 import { DRAFT_STAGE, endStages, retiredStages, stageLabel, workStages } from '../lib/stages'
+import { applicationsQueryString, loadApplications, useApplications, useDrafts } from '../api'
 import { PAGE_SIZES, Pager } from '../components/Pager'
 import { DraftList } from '../components/DraftList'
 
@@ -53,10 +53,8 @@ export function ApplicationsPage() {
   const notify = useToast()
   const [params, setParams] = useSearchParams()
   const [search, setSearch] = useState(params.get('q') || '')
-  const [result, setResult] = useState({ status: 'loading', applications: [], total: 0, statusCounts: {} })
   const [exporting, setExporting] = useState(false)
   const [chooseType, setChooseType] = useState(false)
-  const [drafts, setDrafts] = useState({ status: 'idle', drafts: [], privateCount: 0 })
   const [openDraft, setOpenDraft] = useState(null)
   const showDrafts = hasPermission(user, 'drafts.view')
   // Staff with a branch only ever see their own; administrators and everyone else can narrow to one.
@@ -122,34 +120,27 @@ export function ApplicationsPage() {
   // What the server filters by: a stage is a workflow state, across every status.
   const listParams = (extra = {}) => {
     const { stage, ...rest } = filters
-    return toQuery({ ...rest, status: stage || filters.status === 'all' ? '' : filters.status, state: stage, ...extra })
+    return applicationsQueryString({ ...rest, status: stage || filters.status === 'all' ? '' : filters.status, state: stage, ...extra })
   }
   const query = listParams({ page: filters.page > 1 ? filters.page : '', pageSize: filters.pageSize !== DEFAULT_PAGE_SIZE ? filters.pageSize : '' })
 
-  // Drafts are loaded for the tab's count too, and again when a draft window closes.
-  useEffect(() => {
-    if (!showDrafts) return undefined
-    let cancelled = false
-    setDrafts((prev) => ({ ...prev, status: prev.status === 'ready' ? 'ready' : 'loading' }))
-    api('/drafts')
-      .then((data) => !cancelled && setDrafts({ status: 'ready', drafts: data.drafts, privateCount: data.privateCount || 0 }))
-      .catch((error) => !cancelled && setDrafts({ status: 'error', drafts: [], privateCount: 0, message: error.message }))
-    return () => {
-      cancelled = true
-    }
-  }, [showDrafts, openDraft])
+  // Drafts are loaded for the tab's count too, and again when a draft changes.
+  const draftsQuery = useDrafts(showDrafts)
+  const drafts = useMemo(() => {
+    if (!showDrafts) return { status: 'idle', drafts: [], privateCount: 0 }
+    if (draftsQuery.data) return { status: 'ready', drafts: draftsQuery.data.drafts, privateCount: draftsQuery.data.privateCount || 0 }
+    if (draftsQuery.isError) return { status: 'error', drafts: [], privateCount: 0, message: draftsQuery.error.message }
+    return { status: 'loading', drafts: [], privateCount: 0 }
+  }, [showDrafts, draftsQuery.data, draftsQuery.isError, draftsQuery.error])
 
-  useEffect(() => {
-    if (draftTab) return undefined
-    let cancelled = false
-    setResult((prev) => ({ ...prev, status: prev.applications.length ? 'refreshing' : 'loading' }))
-    api(`/applications${query}`)
-      .then((data) => !cancelled && setResult({ status: 'ready', ...data }))
-      .catch((error) => !cancelled && setResult({ status: 'error', applications: [], total: 0, statusCounts: {}, message: error.message }))
-    return () => {
-      cancelled = true
-    }
-  }, [query])
+  // The list for the filters in the URL; the page on screen stays (dimmed) while the next one loads.
+  const applicationsQuery = useApplications(query, !draftTab)
+  const result = useMemo(() => {
+    const { data } = applicationsQuery
+    if (data) return { status: applicationsQuery.isPlaceholderData ? (data.applications.length ? 'refreshing' : 'loading') : 'ready', ...data }
+    if (applicationsQuery.isError) return { status: 'error', applications: [], total: 0, statusCounts: {}, message: applicationsQuery.error.message }
+    return { status: 'loading', applications: [], total: 0, statusCounts: {} }
+  }, [applicationsQuery.data, applicationsQuery.isPlaceholderData, applicationsQuery.isError, applicationsQuery.error])
 
   // Tabs: Draft, Open, each stage of the workflow in order, its ends, All. Counts come with
   // every list load (they ignore the tab); drafts are counted once the Draft tab is opened.
@@ -190,7 +181,7 @@ export function ApplicationsPage() {
     try {
       const rows = []
       for (let page = 1; page <= 10; page += 1) {
-        const data = await api(`/applications${listParams({ page, pageSize: 200 })}`)
+        const data = await loadApplications(listParams({ page, pageSize: 200 }))
         rows.push(...data.applications)
         if (rows.length >= data.total) break
       }

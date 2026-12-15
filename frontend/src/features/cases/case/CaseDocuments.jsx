@@ -8,14 +8,6 @@ import { requestableSlots } from '@/domain/applications'
 import { findFormMismatches } from '@/domain/documentChecks'
 import { expectedForSlot } from './CaseSummary'
 
-export const uploadStaffDocument = async (id, form, setState, notify) => {
-  const response = await fetch(`/api/v1/applications/${id}/documents`, { method: 'POST', body: form, credentials: 'same-origin' })
-  const body = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(body.message || 'The upload failed.')
-  setState({ status: 'ready', ...body })
-  notify('Document added')
-}
-
 /** Document list beside a viewer, with the AI findings for the one on screen. */
 export function Documents({ application, product, documents, selectedId, onSelect: setSelectedId, onUpload }) {
   const [uploading, setUploading] = useState(false)

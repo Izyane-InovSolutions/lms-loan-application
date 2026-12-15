@@ -22,7 +22,7 @@ import { MouBadge } from '@/shared/ui/MouBadge'
 import { heldReason, mayActOnHeldCase } from '@/domain/partners'
 import { withinAssignmentRange, scrollToPanel, caseTabs, workStatus } from './caseTabs'
 import { useCase } from './useCase'
-import { uploadStaffDocument, Documents, IdentityFlags } from './CaseDocuments'
+import { Documents, IdentityFlags } from './CaseDocuments'
 import { BackLink, Fact, Details, BranchPanel } from './CaseDetails'
 import { HandoffDialog, CaseDialogs } from './CaseDialogs'
 import { CaseActions } from './CaseActions'
@@ -32,7 +32,7 @@ export function CasePage() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const notify = useToast()
-  const { state, setState, tab, setTab, documentId, setDocumentId, tabs, dialog, setDialog, handoff, setHandoff, figureRequest, setFigureRequest, assignees, held, readOnly, may, act, post, put, upload, crbPull, pullCrb } = useCase(id, user, notify)
+  const { state, tab, setTab, documentId, setDocumentId, tabs, dialog, setDialog, handoff, setHandoff, figureRequest, setFigureRequest, assignees, held, readOnly, may, act, post, put, upload, crbPull, pullCrb } = useCase(id, user, notify)
 
   if (state.status === 'loading') {
     return (
@@ -274,7 +274,7 @@ export function CasePage() {
         {/* What they sent, and what we sent them to sign. */}
         {currentTab === 'documents' ? (
           <div className="space-y-4">
-            <Documents application={application} product={product} documents={documents} selectedId={documentId} onSelect={setDocumentId} onUpload={may.upload ? (form) => uploadStaffDocument(id, form, setState, notify) : null} />
+            <Documents application={application} product={product} documents={documents} selectedId={documentId} onSelect={setDocumentId} onUpload={may.upload ? (form) => upload('/documents', form, 'Document added') : null} />
             <div className="grid items-start gap-4 lg:grid-cols-2">
               <StageDocumentsPanel
                 documents={stageDocuments}

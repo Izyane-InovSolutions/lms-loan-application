@@ -13,6 +13,7 @@ import { VerificationChecklist } from './CasePanels'
 import { CALCULATIONS, FREQUENCIES, perPeriod } from '@/domain/loanTerms'
 import { lendingCover } from '@/domain/appraisal'
 import { CoverWarning } from './UnderwritingPanel'
+import { useRequestOfferCode } from '../api'
 
 /** Accepting the offer in person: the customer reads back the code emailed to them. */
 function AcceptOfferDialog({ open, onOpenChange, application, user, act, requireSignature }) {
@@ -22,6 +23,7 @@ function AcceptOfferDialog({ open, onOpenChange, application, user, act, require
   const [busy, setBusy] = useState(false)
   const [name, setName] = useState('')
   const [signature, setSignature] = useState(null)
+  const requestCode = useRequestOfferCode()
 
   useEffect(() => {
     if (open) {
@@ -35,10 +37,12 @@ function AcceptOfferDialog({ open, onOpenChange, application, user, act, require
 
   const sendCode = async () => {
     setError('')
-    const response = await fetch('/api/otp/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: application.applicantEmail, purpose: 'offer', agentName: user.name }) })
-    const body = await response.json().catch(() => ({}))
-    if (!response.ok) setError(body.message || 'The code could not be sent.')
-    else setSent(true)
+    try {
+      await requestCode.mutateAsync({ email: application.applicantEmail, purpose: 'offer', agentName: user.name })
+      setSent(true)
+    } catch (requestError) {
+      setError(requestError.data?.message || 'The code could not be sent.')
+    }
   }
 
   const submit = async (event) => {
