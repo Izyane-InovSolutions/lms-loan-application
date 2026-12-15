@@ -1,4 +1,4 @@
-"""Shared Lusaka reporting calendar (src/config/reportPeriods.js); no Django dependency."""
+"""Shared Lusaka reporting calendar (src/domain/reportPeriods.js); no Django dependency."""
 import datetime as dt
 import re
 

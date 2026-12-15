@@ -55,7 +55,7 @@ __all__ = [
 ]
 
 # ---------------------------------------------------------------------------
-# Theme (src/config/theme.js) and branding (src/config/branding.js, api/_lib/branding.js)
+# Theme (src/domain/theme.js) and branding (src/domain/branding.js, api/_lib/branding.js)
 # ---------------------------------------------------------------------------
 
 DEFAULT_BRAND_NAME = "Loan Origination"

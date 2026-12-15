@@ -318,7 +318,7 @@ change for the frontend**, with complete Swagger docs. Work carefully: the owner
   - 8 standalone endpoints (`/api/otp/*`, `/api/draft*`, `/api/ai/*`, `/api/cron/*`);
   - Postgres via Drizzle, with 23 migrations in `api/_lib/db/migrations`;
   - Redis for KV.
-- The backend imports ~30 shared business-rule modules from `src/config/*.js` and `src/utils/*.js`
+- The backend imports ~30 shared business-rule modules from `src/domain/*.js`
   (listed in `backend/docs/coverage/platform.md` §7). They need Python versions kept in sync with
   the JS, guarded by golden tests that run both on the same inputs.
 

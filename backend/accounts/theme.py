@@ -1,4 +1,4 @@
-"""The parts of src/config/theme.js and src/config/branding.js the emails use."""
+"""The parts of src/domain/theme.js and src/domain/branding.js the emails use."""
 
 from __future__ import annotations
 

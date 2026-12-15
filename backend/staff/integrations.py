@@ -1,6 +1,6 @@
 """What Admin → System health reports about the outside services, without calling them:
 api/_lib/lms/index.js describeLms (getLmsConfig), api/_lib/ai/index.js describeAi
-(resolveSetup, src/config/aiProviders.js), api/_lib/crb/index.js describeCrb (resolveCrb,
+(resolveSetup, src/domain/aiProviders.js), api/_lib/crb/index.js describeCrb (resolveCrb,
 product109.js readConfig/missingConfig), api/_lib/sms.js getSms and api/_lib/blob.js
 checkBlobStore. The modules that call these services own the clients; this is only their
 read-only description, identical to Node's.
@@ -69,7 +69,7 @@ def describe_lms() -> dict:
 
 
 # ---------------------------------------------------------------------------
-# AI (src/config/aiProviders.js: the fields that decide readiness and the model names)
+# AI (src/domain/aiProviders.js: the fields that decide readiness and the model names)
 # ---------------------------------------------------------------------------
 
 # connection id → [(field key, env var, default, required)]

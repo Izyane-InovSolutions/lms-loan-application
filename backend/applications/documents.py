@@ -1,4 +1,4 @@
-"""Document slots, requirements and supersession (src/config/applications.js)."""
+"""Document slots, requirements and supersession (src/domain/applications.js)."""
 import datetime as dt
 import re
 

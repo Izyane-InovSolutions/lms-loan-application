@@ -84,7 +84,7 @@ class NewSession:
 
 
 def is_staff_role(role: Any) -> bool:
-    """``src/config/roles.js`` ``isStaffRole``: any non-empty string other than ``customer``."""
+    """``src/domain/roles.js`` ``isStaffRole``: any non-empty string other than ``customer``."""
     return isinstance(role, str) and len(role) > 0 and role != "customer"
 
 

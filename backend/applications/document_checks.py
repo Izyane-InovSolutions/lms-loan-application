@@ -1,4 +1,4 @@
-"""Deterministic document/form comparisons (src/utils/documentChecks.js)."""
+"""Deterministic document/form comparisons (src/domain/documentChecks.js)."""
 import re
 
 from core.security._js import js_string, js_truthy

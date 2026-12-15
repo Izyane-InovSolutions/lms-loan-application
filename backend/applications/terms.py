@@ -1,4 +1,4 @@
-"""Repayment schedules and totals (src/config/loanTerms.js)."""
+"""Repayment schedules and totals (src/domain/loanTerms.js)."""
 import calendar
 import datetime as dt
 import math

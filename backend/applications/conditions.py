@@ -1,4 +1,4 @@
-"""Offer conditions as the approver's checklist (src/config/conditions.js)."""
+"""Offer conditions as the approver's checklist (src/domain/conditions.js)."""
 import re
 from core.security._js import js_string, js_truthy
 from staff.inputs import js_slice

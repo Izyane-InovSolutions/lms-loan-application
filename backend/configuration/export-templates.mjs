@@ -1,7 +1,7 @@
 // Read immutable template vocabulary/starting wording, without importing any server module.
 // The server's starting wording (placeholders, earlierBodies) came from Node's api/_lib/templates.js,
 // retired with Node: it is carried over from the committed file, frozen against
-// backend/tests/golden/fixtures/test_template_helpers.json. The rest still comes from src/config.
+// backend/tests/golden/fixtures/test_template_helpers.json. The rest still comes from src/domain.
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { TEMPLATE_KINDS, MERGE_FIELDS, SIGNATURE_FIELD } from '../../frontend/src/domain/templates.js'

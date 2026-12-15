@@ -97,7 +97,7 @@ def sample_pdf(title):
 
 
 def document_slots():
-    """DOCUMENT_SLOTS (src/config/applications.js): the built-in catalogue's slots per form."""
+    """DOCUMENT_SLOTS (src/domain/applications.js): the built-in catalogue's slots per form."""
     catalogue = defaults()["documentCatalogue"]
     return {form: [{"slot": slot["slot"], "label": slot["label"], "docType": slot["docType"]} for slot in catalogue[form]] for form in ("personal", "business")}
 

@@ -1,4 +1,4 @@
-"""Product/category/catalogue builders (src/config/loanProducts.js and collateral.js)."""
+"""Product/category/catalogue builders (src/domain/loanProducts.js and collateral.js)."""
 import copy
 import functools
 import json

@@ -22,7 +22,7 @@ DB_TIME_ZONE = "(SELECT reset_val FROM pg_settings WHERE name = 'TimeZone')"
 
 
 def open_statuses():
-    """OPEN_STATUSES (src/config/applications.js), in their order."""
+    """OPEN_STATUSES (src/domain/applications.js), in their order."""
     return [status for status, entry in vocabulary()["statuses"].items() if entry.get("open")]
 
 

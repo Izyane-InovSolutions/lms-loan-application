@@ -1,4 +1,4 @@
-"""Applicant figures, pricing and affordability (src/config/eligibility.js).
+"""Applicant figures, pricing and affordability (src/domain/eligibility.js).
 
 Negative monetary text is refused under owner-approved fix #12.
 """

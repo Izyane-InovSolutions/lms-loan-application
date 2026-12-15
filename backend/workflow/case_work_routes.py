@@ -39,7 +39,7 @@ from configuration.upload import read_single_upload
 from .action_routes import hand_to_lms
 from .runtime import case_workflow
 
-# src/config/underwriting.js
+# src/domain/underwriting.js
 LEGAL_ROLES = [("advocate", "Advocate"), ("conveyancer", "Conveyancer"), ("legal_officer", "Legal officer"), ("other", "Other")]
 VALUATION_METHODS = [("market", "Market comparison"), ("income", "Income"), ("cost", "Cost"), ("other", "Other")]
 LEGAL_SLOT_PATTERN = re.compile(r"(?:title_deed|search_report|legal_opinion|other_[0-9]{1,2})\Z")

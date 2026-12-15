@@ -1,5 +1,5 @@
 """The institution's customer records platform (KYC), in the "standard" format of
-src/config/kyc.js: GET /customers/lookup?id_type=…&id_number=… answering
+src/domain/kyc.js: GET /customers/lookup?id_type=…&id_number=… answering
 {found: true, customer: {…}} or 404. Point the backend here with PUT /api/v1/settings/kyc
 (tests/_auth_helpers.py: KYC_SETTINGS), base URL <STUB_URL>/kyc.
 

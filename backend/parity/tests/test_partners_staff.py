@@ -1,6 +1,6 @@
 """Settings → Partners: a partner's staff list (upload, look-up, page, edit by hand) and the partner names.
 
-api/_handlers/partners.js:20-93, api/_lib/preApproval.js, src/config/partners.js (parseStaffCsv).
+api/_handlers/partners.js:20-93, api/_lib/preApproval.js, src/domain/partners.js (parseStaffCsv).
 """
 
 import pytest

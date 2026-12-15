@@ -1,4 +1,4 @@
-"""Settings → Danger zone → Wipe data (api/_handlers/dataWipe.js, src/config/dataWipe.js).
+"""Settings → Danger zone → Wipe data (api/_handlers/dataWipe.js, src/domain/dataWipe.js).
 
 Off unless LOS_DATA_WIPE_ENABLED is set (features().dataWipe): then the endpoint answers 404
 as if it weren't there. Administrators only (the built-in admin role, not any role with

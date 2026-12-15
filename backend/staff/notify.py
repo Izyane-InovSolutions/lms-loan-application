@@ -13,7 +13,7 @@ from .db import execute, fetch_all, fetch_one, now
 
 log = logging.getLogger("los.notify")
 
-# src/config/applications.js OPEN_STATUSES.
+# src/domain/applications.js OPEN_STATUSES.
 OPEN_STATUSES = ["submitted", "in_review", "info_requested", "pending_approval"]
 
 

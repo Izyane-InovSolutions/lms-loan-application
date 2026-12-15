@@ -59,7 +59,7 @@ def public_user(user: dict) -> dict:
 
 
 def role_label(role) -> str:
-    """src/config/roles.js roleLabel on the server: the built-in label, or the key."""
+    """src/domain/roles.js roleLabel on the server: the built-in label, or the key."""
     return (ROLES.get(role) or {}).get("label") or role
 
 

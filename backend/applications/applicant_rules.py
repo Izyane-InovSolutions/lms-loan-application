@@ -1,4 +1,4 @@
-"""Conditional applicant questions and documents (src/config/applicantRules.js)."""
+"""Conditional applicant questions and documents (src/domain/applicantRules.js)."""
 import re
 
 from core.security._js import js_string, js_trim, js_truthy

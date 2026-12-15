@@ -1,4 +1,4 @@
-"""Credit policy evaluation, descriptions and validation (src/config/creditRules.js)."""
+"""Credit policy evaluation, descriptions and validation (src/domain/creditRules.js)."""
 import copy
 from decimal import Decimal, ROUND_HALF_UP
 import functools

@@ -1,4 +1,4 @@
-"""Workflow graph rules shared with src/config/workflow.js."""
+"""Workflow graph rules shared with src/domain/workflow.js."""
 import re
 import unicodedata
 

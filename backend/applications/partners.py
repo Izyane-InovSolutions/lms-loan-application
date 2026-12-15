@@ -1,4 +1,4 @@
-"""Pre-approval vocabulary and staff CSV parsing (src/config/partners.js)."""
+"""Pre-approval vocabulary and staff CSV parsing (src/domain/partners.js)."""
 import datetime as dt
 import re
 

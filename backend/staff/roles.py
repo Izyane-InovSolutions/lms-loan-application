@@ -35,7 +35,7 @@ BEYOND_OWN_ACCESS = "You can only manage roles that have no more access than you
 LOCKED = "The administrator role’s permissions are fixed."
 RESERVED_KEYS = {"customer", "system", "self"}
 
-# src/config/roles.js PERMISSION_GROUPS labels.
+# src/domain/roles.js PERMISSION_GROUPS labels.
 PERMISSION_LABELS = {
     "applications.assist": "Fill in applications for customers",
     "team.lead": "Lead a team of agents",
@@ -64,7 +64,7 @@ PERMISSION_LABELS = {
 }
 assert set(PERMISSION_LABELS) == set(PERMISSIONS)
 
-# src/config/workflow.js ACTION_KINDS (label and permission).
+# src/domain/workflow.js ACTION_KINDS (label and permission).
 ACTION_KINDS = {
     "move": {"label": "Move on", "permission": "cases.work"},
     "return": {"label": "Send back", "permission": "cases.work"},
@@ -126,7 +126,7 @@ def slug_for(label: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# The workflow's use of roles (api/_handlers/roles.js, src/config/workflow.js)
+# The workflow's use of roles (api/_handlers/roles.js, src/domain/workflow.js)
 # ---------------------------------------------------------------------------
 
 

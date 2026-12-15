@@ -1,4 +1,4 @@
-"""Guarantor validation and filing (src/config/guarantors.js)."""
+"""Guarantor validation and filing (src/domain/guarantors.js)."""
 import re
 
 from core.security._js import js_string, js_trim, js_truthy

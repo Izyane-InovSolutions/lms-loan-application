@@ -49,7 +49,7 @@ ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
 STEP_SECONDS = 30
 DIGITS = 6
 USED_TTL_SECONDS = 5 * 60
-# src/config/branding.js DEFAULT_BRAND_NAME; the handler passes the configured brand name.
+# src/domain/branding.js DEFAULT_BRAND_NAME; the handler passes the configured brand name.
 DEFAULT_BRAND_NAME = "Loan Origination"
 
 _JS_SPACE = "\t\n\v\f\r    -     　﻿"

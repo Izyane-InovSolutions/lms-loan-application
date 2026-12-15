@@ -1,4 +1,4 @@
-"""Legacy settings → workflow graph and existing-case state mapping (src/config/workflow.js)."""
+"""Legacy settings → workflow graph and existing-case state mapping (src/domain/workflow.js)."""
 import copy
 
 from core.security._js import js_trim, js_truthy
@@ -127,7 +127,7 @@ def with_current_stage_names(definition):
 
 
 def state_for_status(definition, analysis, application):
-    """src/config/workflow.js stateForStatus: a state for a case known only by its status
+    """src/domain/workflow.js stateForStatus: a state for a case known only by its status
     (sample data, imports): its v1 state on a workflow made from the old settings, else the
     first state in the flow with that category, or, waiting on the applicant, the first
     state that may ask them."""

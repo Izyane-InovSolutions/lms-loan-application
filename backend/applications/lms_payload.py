@@ -1,4 +1,4 @@
-"""Frappe field mapping (src/utils/loanPayloadMapper.js and lms/sync.js)."""
+"""Frappe field mapping (src/domain/loanPayloadMapper.js and lms/sync.js)."""
 import datetime as dt
 import math
 import re

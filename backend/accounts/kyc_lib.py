@@ -1,6 +1,6 @@
 """Customer records (KYC) on the institution's platform.
 
-Ports of src/config/kyc.js (the mapping helpers), api/_lib/kyc/client.js (the outbound lookup),
+Ports of src/domain/kyc.js (the mapping helpers), api/_lib/kyc/client.js (the outbound lookup),
 api/_lib/kyc/lookups.js (looked-up records kept under a reference) and
 api/_lib/kyc/earlierApplication.js (the agent's fallback to an earlier application).
 """
@@ -29,7 +29,7 @@ from core.settings_store import get_setting
 from .people import now
 
 # ---------------------------------------------------------------------------
-# src/config/kyc.js
+# src/domain/kyc.js
 # ---------------------------------------------------------------------------
 
 KYC_ID_TYPES = {
@@ -208,7 +208,7 @@ def mask_contact_email(address: Any) -> str | None:
 
 
 # ---------------------------------------------------------------------------
-# IDs (src/config/partners.js, src/config/applicantRules.js)
+# IDs (src/domain/partners.js, src/domain/applicantRules.js)
 # ---------------------------------------------------------------------------
 
 _NRC = re.compile(r"[0-9]{6}/[0-9]{2}/[0-9]\Z")

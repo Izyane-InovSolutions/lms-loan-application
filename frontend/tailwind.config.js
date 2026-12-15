@@ -61,7 +61,7 @@ export default {
           foreground: 'hsl(var(--popover-foreground))',
         },
       },
-      // `text-primary` is the accent shaded to read as text (src/config/theme.js); fills,
+      // `text-primary` is the accent shaded to read as text (src/domain/theme.js); fills,
       // borders and rings keep the exact accent. A light accent like orange stays legible.
       textColor: {
         primary: {
@@ -75,7 +75,7 @@ export default {
         sm: 'calc(var(--radius) - 4px)',
       },
       fontFamily: {
-        // The theme's font (src/config/theme.js), set as --font-sans.
+        // The theme's font (src/domain/theme.js), set as --font-sans.
         sans: ['var(--font-sans)'],
       },
       boxShadow: {

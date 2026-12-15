@@ -1,4 +1,4 @@
-"""Product requirements and matching (src/config/productEligibility.js)."""
+"""Product requirements and matching (src/domain/productEligibility.js)."""
 import copy
 import math
 

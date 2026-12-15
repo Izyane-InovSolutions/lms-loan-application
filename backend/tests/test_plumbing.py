@@ -369,7 +369,7 @@ def test_renderer_is_used_by_views(client):
 
 @pytest.fixture
 def built_in_only(monkeypatch):
-    """The roles list with no saved changes: the built-ins of src/config/roles.js."""
+    """The roles list with no saved changes: the built-ins of src/domain/roles.js."""
     monkeypatch.setattr(roles, "list_roles", lambda: [roles.from_built_in(key) for key in roles.BUILT_IN_ROLES])
     monkeypatch.setattr(rbac, "needs_two_factor_setup", lambda user: bool(user.get("needs2fa")))
 

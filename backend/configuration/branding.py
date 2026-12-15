@@ -1,4 +1,4 @@
-"""The brand: a port of ``api/_lib/branding.js`` and the theme normaliser of ``src/config/theme.js``.
+"""The brand: a port of ``api/_lib/branding.js`` and the theme normaliser of ``src/domain/theme.js``.
 
     get_branding()      the saved brand with the defaults filling any gap
     public_branding()   what GET /branding answers

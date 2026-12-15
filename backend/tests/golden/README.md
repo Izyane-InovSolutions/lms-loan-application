@@ -67,8 +67,9 @@ format, module, caseCount
 provenance:
   source                          always "node"
   nodeReferenceCommit             git log -1 --format=%H -- <nodeReferencePaths>
-  nodeReferencePaths              the Node code paths (api server.js src/config src/utils
-                                  in the frozen fixtures; frontend/src/domain now)
+  nodeReferencePaths              the Node code paths: new recordings name frontend/src/domain;
+                                  fixtures recorded earlier name api server.js src/config src/utils
+                                  or frontend/src/config frontend/src/utils
   nodeReferenceUncommittedChanges true if those paths had local changes when recorded
   nodeVersion                     node --version
   recordedAt                      UTC time of recording

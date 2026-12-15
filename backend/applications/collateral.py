@@ -1,4 +1,4 @@
-"""Pledged security, validation and appraisal (src/config/collateral.js)."""
+"""Pledged security, validation and appraisal (src/domain/collateral.js)."""
 import math
 
 from core.security._js import js_string, js_trim, js_truthy

@@ -1,4 +1,4 @@
-"""Roles and permissions: src/config/roles.js (built-ins, kept in sync by hand: change both) and
+"""Roles and permissions: src/domain/roles.js (built-ins, kept in sync by hand: change both) and
 the read side of api/_lib/roles.js (built-ins merged with the `roles` table).
 
 Node caches the list for 30 s in each process. Here the list lives in Redis

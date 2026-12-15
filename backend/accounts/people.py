@@ -58,7 +58,7 @@ def user_by_id(user_id: Any) -> dict | None:
 
 
 def role_label(role: Any) -> Any:
-    """src/config/roles.js roleLabel on the server: the built-in label, else the key itself."""
+    """src/domain/roles.js roleLabel on the server: the built-in label, else the key itself."""
     entry = ROLES.get(role) if isinstance(role, str) else None
     return (entry or {}).get("label") or role
 
