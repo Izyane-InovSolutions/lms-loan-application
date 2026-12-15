@@ -38,7 +38,10 @@
       "files": [
         "src/components/**/*.jsx",
         "src/admin/**/*.jsx",
-        "src/pages/MyApplicationsPage.jsx"
+        "src/pages/MyApplicationsPage.jsx",
+        "src/app/**/*.jsx",
+        "src/features/**/*.jsx",
+        "src/shared/**/*.jsx"
       ],
       "rules": {
         "react/prop-types": "off"

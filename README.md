@@ -145,13 +145,16 @@ For a walkthrough of the whole loan journey and a full list of test scenarios, s
 
 | Command | Where | What it runs |
 | --- | --- | --- |
-| `npm test` | `frontend/` | Vitest: unit tests of the frontend's own modules (products, workflow, NRC checks, case ownership, rule diffs, the draft client). |
+| `npm test` | `frontend/` | Vitest: unit tests of the frontend's own modules (products, workflow, NRC checks, case ownership, rule diffs, the draft client) and the architecture test, which enforces the `src/` folder rules (imports, `domain/` purity, the 600-line limit). |
+| `npm run typecheck` | `frontend/` | TypeScript over `src/` (`allowJs`). `npm run api:types` regenerates `src/shared/api/schema.d.ts` from `backend/contract/openapi.node.yaml`; CI fails if it is stale. |
 | `npm run lint` | `frontend/` | ESLint over `src/` and `tests/` |
 | `npm run test:e2e` | `frontend/` | Playwright: the real app in a browser against Django, covering a referred personal loan from application to payout, a business loan, an agent-assisted application, pricing and terms changes, and every page for every role. It needs `E2E_BACKEND_URL` (a running Django) and `E2E_REDIS_URL` (its Redis, where the tests read one-time codes); see `frontend/playwright.config.js`. Locally it drives your installed Google Chrome. |
 | `.venv/bin/python -m pytest` | `backend/` | The backend suite: unit and integration tests, plus golden fixtures recorded from the retired Node backend that Django must still match. Needs `DATABASE_URL` and `REDIS_URL`. |
 | `bash parity/stack.sh up 0`, then `test 0`, then `down 0` | `backend/` | The parity suite: the whole API driven over HTTP against a dedicated Django (in Docker), compared with recorded snapshots. See `backend/parity/README.md`. |
 
-GitHub Actions (`.github/workflows/ci.yml`) runs the frontend's lint, unit tests and build,
+`swagger-ui-dist` is a runtime dependency in `frontend/package.json` on purpose: Django serves its files for the ZRA test page.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the frontend's lint, typecheck, unit tests and build,
 the backend's schema checks and suite, and the browser tests against Django on every push
 and pull request. When the browser tests fail, the Playwright report is kept as a
 downloadable artifact.
