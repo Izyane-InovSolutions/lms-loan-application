@@ -6,7 +6,7 @@ import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { cn } from '@/shared/lib/utils'
 import { ELIGIBILITY_FACTS, ELIGIBILITY_OPERATORS, describeEligibilityRule } from '@/domain/productEligibility'
-import { Panel } from '../../shared/ui/workspace'
+import { Panel } from '@/shared/ui/workspace'
 
 /*
  * Policy rules → Product eligibility: the requirements an applicant must meet, from their

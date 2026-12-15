@@ -43,10 +43,10 @@ import {
   validatePolicies,
 } from "@/domain/creditRules";
 import { validateEligibilityRules } from "@/domain/productEligibility";
-import { EligibilityRules } from "./EligibilityRules";
+import { EligibilityRules } from "../components/EligibilityRules";
 import { api } from '@/shared/api/client';
 import { hasPermission } from "@/domain/roles";
-import { useAuth } from "../auth";
+import { useAuth } from "@/admin/auth";
 import {
   ErrorState,
   FormError,
@@ -55,8 +55,8 @@ import {
   SkeletonRows,
   dateTime,
   useToast,
-} from "../../shared/ui/workspace";
-import { diffPolicies, policiesToCsv } from "../rulesDiff";
+} from "@/shared/ui/workspace";
+import { diffPolicies, policiesToCsv } from "../lib/rulesDiff";
 
 const DIFF_TONE = {
   added: "text-success",

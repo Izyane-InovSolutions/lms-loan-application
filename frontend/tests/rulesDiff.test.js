@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diffPolicies, policiesToCsv } from '../src/admin/rulesDiff.js'
+import { diffPolicies, policiesToCsv } from '../src/features/rules/lib/rulesDiff.js'
 
 const rule = (id, extra = {}) => ({ id, fact: 'amount', operator: 'gt', value: 100, outcome: 'refer', message: 'Big', enabled: true, ...extra })
 const policy = (id, rules, extra = {}) => ({ id, name: id, product: 'personal', enabled: true, rules, ...extra })

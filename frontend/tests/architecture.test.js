@@ -15,7 +15,7 @@ const OVERSIZE = {
   'src/admin/pages/AuditPage.jsx': 699,
   'src/admin/pages/PipelinePage.jsx': 621,
   'src/admin/pages/UsersPage.jsx': 701,
-  'src/admin/pages/RulesPage.jsx': 1329,
+  'src/features/rules/pages/RulesPage.jsx': 1329,
 }
 
 // Files outside shared/api and features/*/api that may import the backend client (admin/api.js today,
@@ -31,7 +31,7 @@ const DIRECT_API = [
   'src/admin/pages/PipelinePage.jsx',
   'src/admin/pages/ProfilePage.jsx',
   'src/admin/pages/RolesPage.jsx',
-  'src/admin/pages/RulesPage.jsx',
+  'src/features/rules/pages/RulesPage.jsx',
   'src/admin/pages/UsersPage.jsx',
   'src/admin/pages/WorkflowPage.jsx',
   'src/pages/MyApplicationsPage.jsx',
