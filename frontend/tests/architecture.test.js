@@ -3,21 +3,13 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-// The folder rules of src/: app/, features/<name>/, shared/ and domain/. Later tasks only shrink the
-// two allowlists below. Paths are relative to frontend/, with forward slashes.
-
-// Files over 600 lines, with today's line count. A listed file may shrink, never grow.
-const OVERSIZE = {
-}
-
-// Files outside shared/api, features/*/api.js and features/*/api/ that may import the backend client (admin/api.js today,
-// shared/api/client.js later) directly.
-const DIRECT_API = []
+// The folder rules of src/: app/, features/<name>/, shared/ and domain/. Paths are relative to frontend/,
+// with forward slashes.
 
 const MAX_LINES = 600
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const EXTENSIONS = ['.js', '.jsx', '.ts', '.tsx']
-const CLIENTS = ['src/admin/api.js', 'src/shared/api/client.js']
+const CLIENTS = ['src/shared/api/client.js']
 const IMPORT_PATTERNS = [
   /\b(?:import|export)\s[^'"`;]*?\sfrom\s*['"]([^'"]+)['"]/g, // import x from 'y', export * from 'y'
   /\bimport\s*['"]([^'"]+)['"]/g, // import 'y'
@@ -108,13 +100,12 @@ describe('architecture', () => {
     expect(appImports).toEqual([])
   })
 
-  it('files stay under 600 lines unless listed, and listed files do not grow', () => {
+  it('files stay under 600 lines outside domain and generated types', () => {
     const sizeViolations = files
       .filter((f) => !zone(f, 'domain') && !f.endsWith('.d.ts')) // .d.ts: generated
       .flatMap((f) => {
         const lines = fs.readFileSync(path.join(root, f), 'utf8').split('\n').length - 1
-        const limit = OVERSIZE[f] ?? MAX_LINES
-        return lines > limit ? [`${f} has ${lines} lines, the limit is ${limit}`] : []
+        return lines > MAX_LINES ? [`${f} has ${lines} lines, the limit is ${MAX_LINES}`] : []
       })
     expect(sizeViolations).toEqual([])
   })
@@ -122,8 +113,7 @@ describe('architecture', () => {
   it('only api modules and shared/api call the backend client directly', () => {
     const allowed = (file) =>
       file.startsWith('src/shared/api/') ||
-      /^src\/features\/[^/]+\/api(\.(js|ts)|\/[^/]+\.(js|ts))$/.test(file) ||
-      DIRECT_API.includes(file)
+      /^src\/features\/[^/]+\/api(\.(js|ts)|\/[^/]+\.(js|ts))$/.test(file)
     const directApiViolations = local
       .filter((imp) => CLIENTS.includes(imp.target) && !allowed(imp.file))
       .map(describeImport)

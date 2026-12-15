@@ -500,13 +500,12 @@ once after an HTTP 401.
 
 | File | Responsibility |
 | --- | --- |
-| `frontend/src/pages/DashboardPage.tailwind.jsx` | Lookup controls, applicant consent, status feedback, and form autofill. |
-| `frontend/src/services/applicationsApi.js` | Sends the request to the same-origin LOS API. |
+| `frontend/src/features/apply/api/applicationsApi.js` | Sends the lookup request to the same-origin LOS API. |
 | `backend/applications/zra_routes.py` | Validates consent/input, applies lookup limits, and handles the application and UAT routes. |
 | `backend/applications/zra.py` | Chooses Admin Settings credentials or server environment configuration; HTTPS checks, API-key and bearer headers, upstream pacing, token lifecycle, and response parsing. |
 | `backend/core/security/secrets.py` | Encrypts stored tokens and credentials; requires `LOS_SECRETS_KEY`. |
 | `backend/core/security/ratelimit.py`, `backend/core/kv.py` | Applicant IP limits, and the shared Redis store for request pacing and token locks. |
-| `backend/configuration/connection_routes.py`, `frontend/src/admin/pages/SettingsPage.jsx` | Manage and test the ZRA connection. |
+| `backend/configuration/connection_routes.py`, `frontend/src/features/settings/tabs/ZraTab.jsx` | Manage and test the ZRA connection. |
 | `backend/tests/test_zra_client.py`, `test_zra_routes.py`, `test_integration_zra.py` | Client, routes, the upstream gate and the applicant limit, token lifecycle and storage, and documented lookup results, with test doubles. |
 
 #### ZRA criteria and implementation
@@ -587,7 +586,7 @@ A role is a name, a **scope** (which applications its members see) and a set of
 defaults. Administrators change them, and add their own, under **People → Roles**. A
 change applies straight away to everyone with that role, without signing anyone out.
 
-The permissions and defaults are in `frontend/src/config/roles.js` and, for the server,
+The permissions and defaults are in `frontend/src/domain/roles.js` and, for the server,
 `backend/core/roles.py` (keep the two in step); the workspace's changes are in the `roles`
 table (`backend/staff/roles.py`). Which applications a scope covers is defined in one
 place, `scope_applications` in `backend/applications/visibility.py`. The server checks the
@@ -710,22 +709,25 @@ backend/                   # Django REST API (Python)
 └── docs/                  # Deployment guides, coverage notes, decisions
 frontend/                  # React app (Vite)
 ├── src/
-│   ├── pages/             # LandingPage, MyApplicationsPage, DashboardPage.tailwind.jsx
-│   │   └── apply/         #   the wizard's step screens and form defaults
-│   ├── admin/             # Staff workspace: shell, pages, case/ (the case page)
-│   ├── config/            # Roles, products and pricing, statuses, credit rules, consent wording
-│   ├── components/        # Landing sections, form fields, wizard parts, ui/ primitives
-│   ├── hooks/             # useApplicationDraft, useDocumentAnalysis, useProducts
-│   ├── services/          # API clients
-│   └── lib/, utils/       # Helpers: referral, assisted mode, error reporting, text rendering
+│   ├── app/               # Entry point, routes, layouts, global styles
+│   ├── features/<name>/   # One folder per area (apply, cases, settings, …) with
+│   │                      #   pages/, components/, hooks/, api.js (or api/) and index.js
+│   ├── shared/            # api/ (the one backend client, query setup, generated types),
+│   │                      #   ui/ primitives, form/, brand/, hooks/, lib/
+│   ├── domain/            # Roles, products and pricing, statuses, credit rules, consent wording
+│   └── assets/
 └── tests/                 # Vitest suites; tests/e2e/ Playwright specs
 docs/                      # System walkthrough, business case, sample files
 ```
 
-Some modules in `frontend/src/config/` and `frontend/src/utils/` (roles, pricing, credit
-rules, wording) were shared with the old Node API. Django keeps its own copies, and the
-backend's golden tests run the frontend's versions to check that the two still agree:
-change both.
+Code outside a feature enters it only through its `index.js`, and `shared/` and `domain/` import
+no feature. `domain/` is plain JavaScript with relative imports only (no JSX, no `@/` alias),
+because the backend's tests run it under Node. `npm test` enforces these rules and the
+600-line limit.
+
+Everything in `frontend/src/domain/` (roles, pricing, credit rules, wording) was shared with the
+old Node API. Django keeps its own copies, and the backend's golden tests run the frontend's
+versions to check that the two still agree: change both.
 
 ## Deploying
 
