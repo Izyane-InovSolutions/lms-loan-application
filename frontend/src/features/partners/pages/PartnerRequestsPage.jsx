@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from '@/shared/lib/utils'
 import { OverLimitNotice } from '@/shared/ui/OverLimitNotice'
 import { api } from '@/shared/api/client'
-import { EmptyState, ErrorState, Field, FormError, PageHeader, SkeletonRows, dateTime, money, useToast } from '../../shared/ui/workspace'
+import { EmptyState, ErrorState, Field, FormError, PageHeader, SkeletonRows, dateTime, money, useToast } from '@/shared/ui/workspace'
 
 const VIEWS = [
   { id: 'pending', label: 'Waiting for you' },

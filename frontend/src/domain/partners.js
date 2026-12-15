@@ -115,7 +115,7 @@ const HEADERS = {
   name: ['name', 'full name', 'full_name', 'employee name'],
 }
 
-/** The columns of a staff list, as the template names them (parseStaffCsv also reads the other spellings in HEADERS; src/admin/staffListFile.js). */
+/** The columns of a staff list, as the template names them (parseStaffCsv also reads the other spellings in HEADERS; src/features/partners/lib/staffListFile.js). */
 export const STAFF_CSV_COLUMNS = ['nrc', 'employee_number', 'name']
 
 /**

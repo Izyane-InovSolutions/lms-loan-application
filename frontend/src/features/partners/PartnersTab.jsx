@@ -9,9 +9,9 @@ import { cn } from '@/shared/lib/utils'
 import { partnerActive } from '@/domain/partners'
 import { formatNrc } from '@/domain/nrc'
 import { buildProducts } from '@/domain/loanProducts'
-import { downloadStaffTemplate, readStaffFile } from '../staffListFile'
+import { downloadStaffTemplate, readStaffFile } from './lib/staffListFile'
 import { api } from '@/shared/api/client'
-import { EmptyState, Field, FormError, Panel, dateTime } from '../../shared/ui/workspace'
+import { EmptyState, Field, FormError, Panel, dateTime } from '@/shared/ui/workspace'
 import { SaveBar, Toggle, useSettingGroup } from '@/features/settings'
 
 const blankPartner = () => ({ id: '', name: '', mouReference: '', mouEndsOn: '', active: true, staffList: null, isNew: true })

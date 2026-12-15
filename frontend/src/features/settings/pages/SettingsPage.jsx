@@ -12,7 +12,7 @@ import { BrandingTab } from "../tabs/BrandingTab"
 import { CrbTab } from "../tabs/CrbTab"
 import { KycTab } from "../tabs/KycTab"
 import { ProductsTab } from "@/features/products"
-import { PartnersTab } from "@/admin/pages/PartnersTab"
+import { PartnersTab } from "@/features/partners"
 import { DangerZoneTab } from "../tabs/DangerZoneTab"
 import { WorkflowTab } from "../tabs/WorkflowTab";
 import { LmsTab } from "../tabs/LmsTab";
