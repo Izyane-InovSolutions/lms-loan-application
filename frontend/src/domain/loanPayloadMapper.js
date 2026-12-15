@@ -1,5 +1,5 @@
 import dayjs from 'dayjs'
-import { positionLabel } from '../config/applicantRules.js'
+import { positionLabel } from './applicantRules.js'
 
 const PERSONAL_DOCUMENT_LABELS = {
   payslips: 'Salary Slip',

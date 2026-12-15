@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { cn } from '@/shared/lib/utils'
-import { WIPE_CATEGORIES, WIPE_PHRASE } from '@/config/dataWipe'
+import { WIPE_CATEGORIES, WIPE_PHRASE } from '@/domain/dataWipe'
 import { api } from '@/shared/api/client'
 import { Field, FormError } from '../../shared/ui/workspace'
 

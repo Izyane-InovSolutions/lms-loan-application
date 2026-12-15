@@ -40,7 +40,7 @@ export const CONSENT_NOTICES = {
     version: 'crb-notice-2026-11',
     text: 'As part of assessing this application, {name} will request your credit report from a licensed credit reference bureau.',
   },
-  // A product pre-approved for an employer's staff (src/config/partners.js): shown, and recorded as shown.
+  // A product pre-approved for an employer's staff (src/domain/partners.js): shown, and recorded as shown.
   partner_notice: {
     version: 'partner-notice-2026-11',
     text:

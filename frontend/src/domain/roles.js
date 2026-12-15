@@ -54,7 +54,7 @@ export const PERMISSION_GROUPS = [
       {
         key: 'offers.issue',
         label: 'Issue offers on pre-approved loans',
-        description: 'Once the partner confirms a pre-approved applicant works there, issue the offer straight away (src/config/partners.js). Never on a case they brought in.',
+        description: 'Once the partner confirms a pre-approved applicant works there, issue the offer straight away (src/domain/partners.js). Never on a case they brought in.',
       },
       {
         key: 'legal.verify',

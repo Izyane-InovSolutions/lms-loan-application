@@ -4,7 +4,7 @@ Run from the repository root (Node on PATH, no .env files involved)::
 
     backend/.venv/bin/python backend/tests/golden/record.py test_policy_rules    # some modules
 
-Live cases run Node code that still exists (``frontend/src/config``, ``frontend/src/utils``) and are
+Live cases run Node code that still exists (``frontend/src/domain``) and are
 recorded afresh. Frozen cases (their Node code was retired) are carried forward unchanged from the
 committed fixture, with their original provenance. A module that would lose a recorded case is not written.
 
@@ -32,7 +32,7 @@ BACKEND = HERE.parents[1]
 ROOT = HERE.parents[2]
 FIXTURES = HERE / "fixtures"
 FORMAT = 1
-REFERENCE_PATHS = ["frontend/src/config", "frontend/src/utils"]
+REFERENCE_PATHS = ["frontend/src/domain"]
 
 MODULES = [
     "test_ai_cloud_ocr", "test_ai_content", "test_ai_providers", "test_application_helpers",

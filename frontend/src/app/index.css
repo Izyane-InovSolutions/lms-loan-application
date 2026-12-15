@@ -51,7 +51,7 @@
 
     --radius: 0.75rem;
 
-    /* Follow the theme in Settings → Branding (src/config/theme.js), which overrides them at
+    /* Follow the theme in Settings → Branding (src/domain/theme.js), which overrides them at
        runtime: the admin sidebar, the page behind admin cards, and the typeface. */
     --sidebar: 204 62% 20%;
     --sidebar-marker: 204 62% 72%;

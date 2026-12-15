@@ -5,8 +5,8 @@ import { ArrowDownToLine, ArrowLeft, Clock, FilePen, FileStack, Hourglass, Mail,
 
 import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
-import { LOAN_TYPE_LABELS, statusLabel } from '@/config/applications'
-import { DEFAULT_PERIOD, isPeriod, periodDates } from '@/config/reportPeriods'
+import { LOAN_TYPE_LABELS, statusLabel } from '@/domain/applications'
+import { DEFAULT_PERIOD, isPeriod, periodDates } from '@/domain/reportPeriods'
 import { api } from '@/shared/api/client'
 import { EmptyState, ErrorState, Initials, Panel, SkeletonRows, StatusBadge, dateTime, downloadCsv, money, roleTone, timeAgo } from '../../shared/ui/workspace'
 

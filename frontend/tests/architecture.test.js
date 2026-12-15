@@ -158,7 +158,7 @@ describe('architecture', () => {
 
   it('files stay under 600 lines unless listed, and listed files do not grow', () => {
     const sizeViolations = files
-      .filter((f) => !zone(f, 'domain') && !zone(f, 'config') && !f.endsWith('.d.ts')) // .d.ts: generated
+      .filter((f) => !zone(f, 'domain') && !f.endsWith('.d.ts')) // .d.ts: generated
       .flatMap((f) => {
         const lines = fs.readFileSync(path.join(root, f), 'utf8').split('\n').length - 1
         const limit = OVERSIZE[f] ?? MAX_LINES

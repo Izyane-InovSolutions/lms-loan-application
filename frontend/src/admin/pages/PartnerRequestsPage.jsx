@@ -16,7 +16,7 @@ const VIEWS = [
 
 /**
  * Partner requests: a partner's staff confirm, or refuse, that applicants for their
- * pre-approved loans work there (src/config/partners.js). While a request waits for them they
+ * pre-approved loans work there (src/domain/partners.js). While a request waits for them they
  * can review it: who the person is, what they said about their job, and their ID copy, photo
  * and payslips (PARTNER_DOCUMENT_SLOTS); never the rest of the application.
  */

@@ -94,7 +94,7 @@ export const missingForState = (role, state) => {
 
 /**
  * What a stage does besides moving the case on (`state.work`): setting the loan terms
- * (src/config/loanTerms.js), whose forward move waits for saved terms, or the underwriting
+ * (src/domain/loanTerms.js), whose forward move waits for saved terms, or the underwriting
  * checks. One stage of each per loan type, and the terms before the decision.
  */
 export const STAGE_WORK = { terms: 'Sets the loan terms', underwriting: 'Underwriting checks' }

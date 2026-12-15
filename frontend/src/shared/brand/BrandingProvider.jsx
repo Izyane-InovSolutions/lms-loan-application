@@ -1,8 +1,8 @@
 /* eslint-disable react/prop-types */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 
-import { DEFAULT_BRAND_NAME } from '@/config/branding'
-import { DEFAULT_THEME, normaliseTheme } from '@/config/theme'
+import { DEFAULT_BRAND_NAME } from '@/domain/branding'
+import { DEFAULT_THEME, normaliseTheme } from '@/domain/theme'
 import { applyTheme } from '@/shared/lib/applyTheme'
 import bundledLogo from '@/assets/Icon.png'
 

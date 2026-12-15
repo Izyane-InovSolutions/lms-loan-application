@@ -2,8 +2,8 @@ import React, { useState } from 'react'
 import { AlertTriangle, ChevronDown, Gauge, HandCoins, Percent, Scale, Wallet } from 'lucide-react'
 
 import { cn } from '@/shared/lib/utils'
-import { eligibilityFor } from '@/config/eligibility'
-import { monthlyEquivalent } from '@/config/loanTerms'
+import { eligibilityFor } from '@/domain/eligibility'
+import { monthlyEquivalent } from '@/domain/loanTerms'
 import { money } from '../../shared/ui/workspace'
 
 /**

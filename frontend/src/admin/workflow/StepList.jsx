@@ -3,8 +3,8 @@ import React, { useState } from 'react'
 import { ArrowRight, ChevronDown, ChevronUp, GripVertical, PencilLine } from 'lucide-react'
 
 import { cn } from '@/shared/lib/utils'
-import { roleLabel } from '@/config/roles'
-import { ACTION_KINDS, STATE_TYPES, stateById } from '@/config/workflow'
+import { roleLabel } from '@/domain/roles'
+import { ACTION_KINDS, STATE_TYPES, stateById } from '@/domain/workflow'
 import { listSteps } from './editing'
 
 /*

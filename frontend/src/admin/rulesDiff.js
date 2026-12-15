@@ -1,4 +1,4 @@
-import { OUTCOMES, PRODUCTS, describeCondition } from '@/config/creditRules'
+import { OUTCOMES, PRODUCTS, describeCondition } from '@/domain/creditRules'
 
 const RULE_FIELDS = ['fact', 'operator', 'value', 'outcome', 'message', 'enabled']
 const POLICY_FIELDS = ['name', 'product', 'enabled']

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatNrc } from '../src/utils/nrc.js'
+import { formatNrc } from '../src/domain/nrc.js'
 
 describe('NRC formatting', () => {
   it('shapes the digits as they are typed: 123456/78/9', () => {

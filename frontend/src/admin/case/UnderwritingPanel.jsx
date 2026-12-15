@@ -5,14 +5,14 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { cn } from '@/shared/lib/utils'
-import { collateralItems, itemLabel } from '@/config/collateral'
-import { lendingCover } from '@/config/appraisal'
-import { LEGAL_CHECKS, LEGAL_ROLES, VALUATION_METHODS, legalDocumentsOf, nextLegalSlot, underwritingStatus } from '@/config/underwriting'
+import { collateralItems, itemLabel } from '@/domain/collateral'
+import { lendingCover } from '@/domain/appraisal'
+import { LEGAL_CHECKS, LEGAL_ROLES, VALUATION_METHODS, legalDocumentsOf, nextLegalSlot, underwritingStatus } from '@/domain/underwriting'
 import { FormError, Panel, money, timeAgo } from '../../shared/ui/workspace'
 import { DocumentPreview, ReviewRow } from './LegalReview'
 
 /*
- * The case's Underwriting tab (src/config/underwriting.js), in up to three sections, each
+ * The case's Underwriting tab (src/domain/underwriting.js), in up to three sections, each
  * saying whether it is complete or what is missing:
  *   Asset valuation      per pledged asset: details, the valuer's report (first), the figures
  *                        and a remark (cases.work).

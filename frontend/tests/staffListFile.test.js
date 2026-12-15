@@ -2,7 +2,7 @@ import ExcelJS from 'exceljs'
 import { describe, expect, it } from 'vitest'
 
 import { STAFF_SHEET, buildStaffTemplate, staffCsvFromWorkbook } from '../src/admin/staffListFile.js'
-import { parseStaffCsv } from '../src/config/partners.js'
+import { parseStaffCsv } from '../src/domain/partners.js'
 
 /** Writes a workbook to .xlsx bytes and opens it again, as an upload would. */
 const roundTrip = async (workbook) => {

@@ -2,7 +2,7 @@ import React, { lazy } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 
-import { hasPermission, isStaffRole } from '@/config/roles'
+import { hasPermission, isStaffRole } from '@/domain/roles'
 import { AuthProvider, useAuth } from '../../admin/auth'
 import { ToastProvider } from '../../shared/ui/workspace'
 import { Shell } from './Shell'
@@ -92,7 +92,7 @@ function RequireStaff() {
  * Sends people to their home page when their role cannot open a page (e.g. after a demo
  * role switch). `permission` may be a list: any one of them opens the page.
  */
-/** A partner's staff only ever see Partner requests (src/config/partners.js): the dashboard and cases aren't theirs. */
+/** A partner's staff only ever see Partner requests (src/domain/partners.js): the dashboard and cases aren't theirs. */
 function PartnerStaffAway({ children }) {
   const { user } = useAuth()
   if (isPartnerStaff(user)) return <Navigate to="/admin/partner-requests" replace />

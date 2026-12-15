@@ -4,7 +4,7 @@ import { ArrowDownToLine, ChevronLeft, ChevronRight, Loader2, Plus, Search, Shie
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
-import { LOAN_TYPE_LABELS, statusLabel } from '@/config/applications'
+import { LOAN_TYPE_LABELS, statusLabel } from '@/domain/applications'
 import { api, toQuery } from '@/shared/api/client'
 import { EmptyState, ErrorState, Field, FormError, PageHeader, Panel, SkeletonRows, StatusBadge, dateTime, money, useToast } from '../../shared/ui/workspace'
 

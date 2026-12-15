@@ -31,7 +31,7 @@ def test_credit_engine_unknown_facts_scope_boolean_strictness_and_outcomes():
     rules = p.vocabulary()["rules"]
     facts = [{}, {"amount": 5000, "applicant_age": 17, "debt_to_income": .55, "location_provided": False}, {"applicant_age": 30, "net_monthly_pay": 10000, "debt_to_income": .1, "location_provided": True}, {"documents_unchecked": 4, "documents_wrong_type": 1, "business_age_months": 8}, {"location_provided": 0, "address_found": 1}, {"kyc_confirmed_on_record": False, "id_contact_mismatch": True}]
     samples = [{"rules": rules, "facts": value, "form": form} for value, form in itertools.product(facts, ("personal", "business"))]
-    script = "import {evaluateRules} from './frontend/src/config/creditRules.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(x=>evaluateRules(x.rules,x.facts,x.form))));"
+    script = "import {evaluateRules} from './frontend/src/domain/creditRules.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(x=>evaluateRules(x.rules,x.facts,x.form))));"
     found = golden.expectations(MODULE, "evaluate-rules", samples, lambda: node(script, samples))
     actual = [p.evaluate_rules(sample["rules"], sample["facts"], sample["form"]) for sample in samples]
     for source, _, expected in found:
@@ -47,13 +47,13 @@ def test_policy_validation_and_legacy_conversion_match_node():
     samples = [None, "bad", [], [good], [good, {**good, "name": "personal"}], [{"name": ""}], [{**good, "product": "both"}], [{**good, "rules": [{**good["rules"][0], "fact": "unknown"}]}]]
     for change in ({"operator": "invalid"}, {"outcome": "no"}, {"value": "bad"}, {"value": None}, {"message": ""}, {"fact": "location_provided", "value": 1}, {"outcome": "not_eligible", "products": []}, {"outcome": "not_eligible", "products": ["personal", "personal", "X", "valid-product"], "operator": "missing"}, {"outcome": "not_eligible", "products": ["personal", "personal", "X", "valid-product"]}):
         samples.append([{**good, "rules": [{**good["rules"][0], **change}]}])
-    script = "import {validatePolicies} from './frontend/src/config/creditRules.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(x=>{try{return {value:validatePolicies(x)}}catch(e){return {error:e.message}}})));"
+    script = "import {validatePolicies} from './frontend/src/domain/creditRules.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(x=>{try{return {value:validatePolicies(x)}}catch(e){return {error:e.message}}})));"
     found = golden.expectations(MODULE, "validate-policies", samples, lambda: node(script, samples))
     actual = [result_of(p.validate_policies, value) for value in samples]
     for source, _, expected in found:
         assert actual == expected, source
     stored = [None, [], p.vocabulary()["rules"], {"policies": p.vocabulary()["policies"]}]
-    script = "import {rulesToPolicies,flattenPolicies} from './frontend/src/config/creditRules.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(x=>({policies:rulesToPolicies(x),flat:flattenPolicies(rulesToPolicies(x))}))));"
+    script = "import {rulesToPolicies,flattenPolicies} from './frontend/src/domain/creditRules.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(x=>({policies:rulesToPolicies(x),flat:flattenPolicies(rulesToPolicies(x))}))));"
     found = golden.expectations(MODULE, "legacy-policy-conversion", stored, lambda: node(script, stored))
     actual = [{"policies": p.rules_to_policies(value), "flat": p.flatten_policies(p.rules_to_policies(value))} for value in stored]
     for source, _, expected in found:
@@ -62,13 +62,13 @@ def test_policy_validation_and_legacy_conversion_match_node():
 
 def test_fact_format_and_conditions_match_node():
     samples = [{"fact": fact, "value": value} for fact, value in itertools.product(p.vocabulary()["facts"], (None, 0, 1, 1234.567, -1.5))]
-    script = "import {formatFact} from './frontend/src/config/creditRules.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(x=>formatFact(x.fact,x.value))));"
+    script = "import {formatFact} from './frontend/src/domain/creditRules.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(x=>formatFact(x.fact,x.value))));"
     found = golden.expectations(MODULE, "format-fact", samples, lambda: node(script, samples))
     actual = [p.format_fact(sample["fact"], sample["value"]) for sample in samples]
     for source, _, expected in found:
         assert actual == expected, source
     rules = p.vocabulary()["rules"] + [{"fact": "unknown", "operator": "missing"}]
-    script = "import {describeCondition} from './frontend/src/config/creditRules.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(describeCondition)));"
+    script = "import {describeCondition} from './frontend/src/domain/creditRules.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(describeCondition)));"
     found = golden.expectations(MODULE, "describe-condition", rules, lambda: node(script, rules))
     actual = [p.describe_condition(rule) for rule in rules]
     for source, _, expected in found:
@@ -78,14 +78,14 @@ def test_fact_format_and_conditions_match_node():
 def test_product_matching_and_eligibility_validation_match_node():
     products, rules = build_products(), p.vocabulary()["eligibility"] + e.policy_eligibility_rules(p.vocabulary()["policies"])
     samples = [{"form": form, "facts": facts, "income": income} for form, facts, income in itertools.product(("personal", "business"), ({}, {"applicant_age": 17, "identity_mismatches": 1}, {"applicant_age": 30, "net_monthly_pay": 12000, "average_monthly_credits": 100000, "identity_mismatches": 0}), (None, "K6,000", 100000))]
-    script = "import {matchProducts,DEFAULT_ELIGIBILITY_RULES,policyEligibilityRules} from './frontend/src/config/productEligibility.js';import {DEFAULT_POLICIES} from './frontend/src/config/creditRules.js';import {buildProducts} from './frontend/src/config/loanProducts.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(x=>matchProducts(buildProducts().filter(p=>p.form===x.form),[...DEFAULT_ELIGIBILITY_RULES,...policyEligibilityRules(DEFAULT_POLICIES)],x.facts,{form:x.form,statedIncome:x.income,commitments:500}))));"
+    script = "import {matchProducts,DEFAULT_ELIGIBILITY_RULES,policyEligibilityRules} from './frontend/src/domain/productEligibility.js';import {DEFAULT_POLICIES} from './frontend/src/domain/creditRules.js';import {buildProducts} from './frontend/src/domain/loanProducts.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(x=>matchProducts(buildProducts().filter(p=>p.form===x.form),[...DEFAULT_ELIGIBILITY_RULES,...policyEligibilityRules(DEFAULT_POLICIES)],x.facts,{form:x.form,statedIncome:x.income,commitments:500}))));"
     found = golden.expectations(MODULE, "match-products", samples, lambda: node(script, samples))
     actual = [e.match_products([product for product in products if product["form"] == sample["form"]], rules, sample["facts"], form=sample["form"], stated_income=sample["income"], commitments=500) for sample in samples]
     for source, _, expected in found:
         assert actual == expected, source
     good = {"fact": "applicant_age", "operator": "gte", "value": 18, "message": " Be an adult ", "products": ["personal", "personal", "unknown"], "loanTypes": ["personal"]}
     samples = [None, [], [good], [{**good, "fact": "amount"}], [{**good, "operator": "missing"}], [{**good, "value": None}], [{**good, "value": True}], [{**good, "message": ""}], [good, good]]
-    script = "import {validateEligibilityRules} from './frontend/src/config/productEligibility.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(x=>{try{return {value:validateEligibilityRules(x,{productIds:['personal'],loanTypeKeys:['personal']})}}catch(e){return {error:e.message}}})));"
+    script = "import {validateEligibilityRules} from './frontend/src/domain/productEligibility.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(x=>{try{return {value:validateEligibilityRules(x,{productIds:['personal'],loanTypeKeys:['personal']})}}catch(e){return {error:e.message}}})));"
     found = golden.expectations(MODULE, "validate-eligibility", samples, lambda: node(script, samples))
     actual = [result_of(lambda value: e.validate_eligibility_rules(value, product_ids=["personal"], loan_type_keys=["personal"]), value) for value in samples]
     for source, _, expected in found:

@@ -4,7 +4,7 @@ import { Check, Copy, KeyRound, Loader2, LogOut, Monitor, ShieldCheck } from 'lu
 
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
-import { roleLabel } from '@/config/roles'
+import { roleLabel } from '@/domain/roles'
 import { api } from '@/shared/api/client'
 import { useAuth } from '../auth'
 import { Field, FormError, PageHeader, Panel, timeAgo, useToast } from '../../shared/ui/workspace'

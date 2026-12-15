@@ -1,6 +1,6 @@
 import React from 'react'
 import { MessageCircle } from 'lucide-react'
-import { consentText } from '@/config/consent'
+import { consentText } from '@/domain/consent'
 import { useBranding } from '@/shared/brand/BrandingProvider'
 
 /**

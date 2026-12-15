@@ -3,10 +3,10 @@
  * steps so an officer reads it in the order the applicant filled it in.
  */
 
-import { guarantorsOf } from '@/config/guarantors'
-import { collateralItems, collateralLendingValue, collateralValue, describeTerms, itemLabel, lendingValue, pledgeTerms } from '@/config/collateral'
-import { employerField, positionLabel } from '@/config/applicantRules'
-import { formatKwacha } from '@/config/loanProducts'
+import { guarantorsOf } from '@/domain/guarantors'
+import { collateralItems, collateralLendingValue, collateralValue, describeTerms, itemLabel, lendingValue, pledgeTerms } from '@/domain/collateral'
+import { employerField, positionLabel } from '@/domain/applicantRules'
+import { formatKwacha } from '@/domain/loanProducts'
 
 const phone = (value) => (value ? `+260 ${value}` : '')
 

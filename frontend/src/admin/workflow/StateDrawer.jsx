@@ -6,8 +6,8 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
-import { registeredRoles } from '@/config/roles'
-import { ACTION_KINDS, STAGE_WORK, STATE_TYPES, SYSTEM_FINALS, isOfferDocument, missingForState, needsApproval, stateById, stateDocuments } from '@/config/workflow'
+import { registeredRoles } from '@/domain/roles'
+import { ACTION_KINDS, STAGE_WORK, STATE_TYPES, SYSTEM_FINALS, isOfferDocument, missingForState, needsApproval, stateById, stateDocuments } from '@/domain/workflow'
 import { addAction, changeAction, changeState, removeAction, removeState, setStateEnabled } from './editing'
 
 /*

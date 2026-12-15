@@ -6,8 +6,8 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { cn } from '@/shared/lib/utils'
-import { registeredRoles } from '@/config/roles'
-import { validateWorkflow } from '@/config/workflow'
+import { registeredRoles } from '@/domain/roles'
+import { validateWorkflow } from '@/domain/workflow'
 import { api } from '@/shared/api/client'
 import { useAuth } from '../auth'
 import { FormError, PageHeader, Panel, dateTime, useToast } from '../../shared/ui/workspace'
@@ -18,7 +18,7 @@ import { StepList } from '../workflow/StepList'
 import { addAction, addState, changeChecklist, connect, connectToNew, forEditing, moveStateBefore, moveStep, setStateEnabled } from '../workflow/editing'
 
 /*
- * Settings for the loan workflow (src/config/workflow.js): the states an application moves
+ * Settings for the loan workflow (src/domain/workflow.js): the states an application moves
  * through, who works on each, and what happens next. Edits make a draft; publishing makes
  * it the version new applications follow, while open cases finish on theirs.
  */

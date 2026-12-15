@@ -1,7 +1,7 @@
-import { fontStylesheet, normaliseTheme, themeCss } from '@/config/theme'
+import { fontStylesheet, normaliseTheme, themeCss } from '@/domain/theme'
 
 /*
- * Puts a theme (src/config/theme.js) on the page: its colour tokens as a stylesheet that
+ * Puts a theme (src/domain/theme.js) on the page: its colour tokens as a stylesheet that
  * overrides src/app/index.css, its font from Google Fonts, and the browser's tab colour.
  *
  * The stylesheet and font address are also kept in this browser, and index.html applies

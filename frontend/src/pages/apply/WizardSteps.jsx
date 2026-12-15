@@ -26,13 +26,13 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker'
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import dayjs from 'dayjs'
 import { aiFailureMessage, isRetryableAiFailure } from '../../services/aiApi'
-import { COLLATERAL_REQUIREMENTS, MAX_COLLATERAL_ITEMS, acceptedItems, collateralLendingValue, collateralRequirement, collateralValue, describeTerms, itemLabel, lendingValue, pledgeTerms, typeLabel } from '@/config/collateral'
-import { describeInterest, formatKwacha, subcategoryOf } from '@/config/loanProducts'
+import { COLLATERAL_REQUIREMENTS, MAX_COLLATERAL_ITEMS, acceptedItems, collateralLendingValue, collateralRequirement, collateralValue, describeTerms, itemLabel, lendingValue, pledgeTerms, typeLabel } from '@/domain/collateral'
+import { describeInterest, formatKwacha, subcategoryOf } from '@/domain/loanProducts'
 import { cn } from '@/shared/lib/utils'
-import { INCOME_LABELS, compareIncome } from '@/config/eligibility'
-import { GUARANTOR_REQUIREMENTS, MAX_GUARANTORS, RELATIONSHIPS, asksForGuarantors, guarantorsOf } from '@/config/guarantors'
-import { acceptsPhotos, collateralProofs, readDocument } from '@/utils/documentSlots'
-import { EMPLOYMENT_OPTIONS, businessPeople, employerField, idField, positionLabel, positionsFor, presentDocuments } from '@/config/applicantRules'
+import { INCOME_LABELS, compareIncome } from '@/domain/eligibility'
+import { GUARANTOR_REQUIREMENTS, MAX_GUARANTORS, RELATIONSHIPS, asksForGuarantors, guarantorsOf } from '@/domain/guarantors'
+import { acceptsPhotos, collateralProofs, readDocument } from '@/domain/documentSlots'
+import { EMPLOYMENT_OPTIONS, businessPeople, employerField, idField, positionLabel, positionsFor, presentDocuments } from '@/domain/applicantRules'
 
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -352,7 +352,7 @@ export function WizardStep(props) {
   const isZambianApplicant = idField(personalData.employmentInfo.nationality).kind === 'nrc'
   const collateralItems = collateralRule === 'none' ? [] : activeData.collateral?.items || []
 
-  // The product's documents, in the order it lists them, each where its file lives (utils/documentSlots.js).
+  // The product's documents, in the order it lists them, each where its file lives (src/domain/documentSlots.js).
   const productAttachments = presentDocuments(product, activeData).filter((document) => !document.skipped).map((document) => ({ key: document.slot, label: document.label, file: readDocument(activeData.documents, document.slot) }))
   const collateralAttachments = collateralItems.flatMap((item, index) =>
     collateralProofs(activeData.documents, index).map(({ slot, file }, position) => ({ key: slot, label: `Collateral ${index + 1} proof ${position + 1}`, file }))

@@ -6,9 +6,9 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { cn } from '@/shared/lib/utils'
-import { partnerActive } from '@/config/partners'
-import { formatNrc } from '@/utils/nrc'
-import { buildProducts } from '@/config/loanProducts'
+import { partnerActive } from '@/domain/partners'
+import { formatNrc } from '@/domain/nrc'
+import { buildProducts } from '@/domain/loanProducts'
 import { downloadStaffTemplate, readStaffFile } from '../staffListFile'
 import { api } from '@/shared/api/client'
 import { EmptyState, Field, FormError, Panel, dateTime } from '../../shared/ui/workspace'
@@ -36,7 +36,7 @@ function StatusPill({ partner }) {
 
 /**
  * Settings → Partners: the MoU partners whose employees get pre-approved loans
- * (src/config/partners.js), as a table; a partner opens on its own view (?partner=<id>),
+ * (src/domain/partners.js), as a table; a partner opens on its own view (?partner=<id>),
  * to edit it and see its staff list. A loan product is made pre-approved for one of them
  * on the Loan products tab; their own staff confirm applicants on the Partner requests page.
  */

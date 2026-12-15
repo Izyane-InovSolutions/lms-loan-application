@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { DEFAULT_LOAN_TYPES, LOAN_PRODUCTS } from '../../config/loanProducts'
-import { DEFAULT_COLLATERAL_CATALOG, activeCatalog } from '../../config/collateral'
+import { DEFAULT_LOAN_TYPES, LOAN_PRODUCTS } from '../../domain/loanProducts'
+import { DEFAULT_COLLATERAL_CATALOG, activeCatalog } from '../../domain/collateral'
 
 /*
  * Loan products as configured in the workspace (Settings → Loan products), and the
- * collateral applicants can pledge (active types and items, src/config/collateral.js).
+ * collateral applicants can pledge (active types and items, src/domain/collateral.js).
  *
  * Starts from the built-in defaults so the page renders at once, then swaps in the
  * configured values. Fetched once per page load and shared by every component.

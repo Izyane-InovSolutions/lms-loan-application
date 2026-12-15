@@ -258,7 +258,7 @@ export const purposeOf = (product) => {
 export const INTEREST_TYPES = { fixed: 'Fixed rate', variable: 'Variable rate' }
 
 /**
- * Who qualifies (src/config/eligibility.js), per product:
+ * Who qualifies (src/domain/eligibility.js), per product:
  *   minIncome        no longer set here: who qualifies by income is decided by the policies'
  *                    "Not eligible for…" rules (net pay bands). Kept as null; one saved
  *                    before is moved into the published policy (rulesets.js).
@@ -393,9 +393,9 @@ const finish = (product) => {
     loanType: product.loanType || product.form,
     // Its sub category in that loan type (subcategoryOf falls back to the type's first).
     subcategory: product.subcategory || null,
-    // Pre-approved for one MoU partner's employees (src/config/partners.js).
+    // Pre-approved for one MoU partner's employees (src/domain/partners.js).
     preApproval: { ...DEFAULT_PRE_APPROVAL, ...(product.preApproval || {}) },
-    // Whether applicants name guarantors (src/config/guarantors.js).
+    // Whether applicants name guarantors (src/domain/guarantors.js).
     guarantors: { requirement: 'none', ...(product.guarantors || {}) },
     // Deleted, but applications were made under it: kept so they still read, never offered.
     deleted: Boolean(product.deleted),

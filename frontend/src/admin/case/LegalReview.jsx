@@ -5,8 +5,8 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { cn } from '@/shared/lib/utils'
-import { appraisedItems, collateralItems, describeTerms, itemLabel, lendingValue, pledgeTerms } from '@/config/collateral'
-import { proofsOfItem, reviewableDocuments } from '@/config/legalReview'
+import { appraisedItems, collateralItems, describeTerms, itemLabel, lendingValue, pledgeTerms } from '@/domain/collateral'
+import { proofsOfItem, reviewableDocuments } from '@/domain/legalReview'
 import { FormError, Panel, money, timeAgo } from '../../shared/ui/workspace'
 
 /*

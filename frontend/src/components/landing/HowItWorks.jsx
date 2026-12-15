@@ -1,7 +1,7 @@
 import React from 'react'
 
 import { SectionHeading } from '@/components/landing/SectionHeading'
-import { APPLICATION_JOURNEY } from '@/config/loanProducts'
+import { APPLICATION_JOURNEY } from '@/domain/loanProducts'
 
 const COUNT_WORDS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven']
 const stepCount = (count) => COUNT_WORDS[count] || String(count)

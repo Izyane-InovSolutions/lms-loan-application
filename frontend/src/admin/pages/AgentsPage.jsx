@@ -7,7 +7,7 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { cn } from '@/shared/lib/utils'
-import { DEFAULT_PERIOD, QUICK_PERIODS, isPeriod, pastMonths, periodDates, periodLabel as labelOf } from '@/config/reportPeriods'
+import { DEFAULT_PERIOD, QUICK_PERIODS, isPeriod, pastMonths, periodDates, periodLabel as labelOf } from '@/domain/reportPeriods'
 import { api } from '@/shared/api/client'
 import { EmptyState, ErrorState, Initials, PageHeader, SkeletonRows, downloadCsv, money, roleTone, timeAgo } from '../../shared/ui/workspace'
 

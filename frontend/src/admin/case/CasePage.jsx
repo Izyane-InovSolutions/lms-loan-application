@@ -19,11 +19,11 @@ import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { cn } from '@/shared/lib/utils'
-import { LOAN_TYPE_LABELS, OPEN_STATUSES, WITHDRAWABLE_STATUSES, channelLabel, requestableSlots, statusLabel } from '@/config/applications'
-import { hasPermission, roleLabel } from '@/config/roles'
-import { checklistOf } from '@/config/stages'
+import { LOAN_TYPE_LABELS, OPEN_STATUSES, WITHDRAWABLE_STATUSES, channelLabel, requestableSlots, statusLabel } from '@/domain/applications'
+import { hasPermission, roleLabel } from '@/domain/roles'
+import { checklistOf } from '@/domain/stages'
 import { SignaturePad } from '@/shared/ui/SignaturePad'
-import { findFormMismatches } from '@/utils/documentChecks'
+import { findFormMismatches } from '@/domain/documentChecks'
 import { api } from '@/shared/api/client'
 import { caseOwnership } from './ownership'
 import { useAuth } from '../auth'
@@ -45,20 +45,20 @@ import {
 } from './CasePanels'
 import { CaseSummary, expectedForSlot } from './CaseSummary'
 import { sectionsFor } from './fields'
-import { conditionsOf } from '@/config/conditions'
-import { CALCULATIONS, FREQUENCIES, perPeriod } from '@/config/loanTerms'
-import { lendingCover } from '@/config/appraisal'
+import { conditionsOf } from '@/domain/conditions'
+import { CALCULATIONS, FREQUENCIES, perPeriod } from '@/domain/loanTerms'
+import { lendingCover } from '@/domain/appraisal'
 import { LegalReview } from './LegalReview'
 import { LoanTermsPanel } from './LoanTermsPanel'
 import { CoverWarning, UnderwritingPanel } from './UnderwritingPanel'
 import { PreApprovalPanel } from './PreApprovalPanel'
 import { KycPanel } from './KycPanel'
 import { PrescreenStats } from './PrescreenStats'
-import { allowsCreditCheck } from '@/config/consent'
-import { crbApplies } from '@/config/applicantRules'
+import { allowsCreditCheck } from '@/domain/consent'
+import { crbApplies } from '@/domain/applicantRules'
 import { MouBadge } from '@/shared/ui/MouBadge'
 import { useProductCatalog } from '@/shared/hooks/useProducts'
-import { heldForPartner, heldReason, mayActOnHeldCase } from '@/config/partners'
+import { heldForPartner, heldReason, mayActOnHeldCase } from '@/domain/partners'
 
 const withinAssignmentRange = (person, amount) =>
   Number(amount) >= (person.approvalMin ?? 0) && (person.approvalMax == null || Number(amount) <= person.approvalMax)
@@ -104,7 +104,7 @@ export function CasePage() {
   }, [state, load])
 
   // Held for its partner (pre-screening, then waiting for the partner): read-only here, but
-  // for notes, unless this is a system administrator (src/config/partners.js).
+  // for notes, unless this is a system administrator (src/domain/partners.js).
   const held = state.status === 'ready' && heldForPartner(state.application) && !mayActOnHeldCase(user)
   // What this person's role lets them do here (Team → Roles); the server checks each again.
   // A case at a stage this role doesn't work on (one it worked on before) opens read-only: the server refuses
@@ -801,7 +801,7 @@ function Fact({ label, value }) {
 }
 
 /**
- * Buttons for the current state's actions (the workflow, src/config/workflow.js), grouped
+ * Buttons for the current state's actions (the workflow, src/domain/workflow.js), grouped
  * the way people think of them: approve, decline and send back in one state are one
  * "Decide"; one person's decision is a "Recommend"; a stage's own step is done from the
  * Stages panel. Actions this person can't take say why, instead of disappearing.

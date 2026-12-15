@@ -190,7 +190,7 @@ def test_workflow_role_permission_gaps_match_node(monkeypatch):
         {"role": {"permissions": ["cases.decide", "offers.record"]}, "state": {"type": "offer", "actions": [{"kind": "approve"}]}},
         {"role": {"permissions": []}, "state": {"type": "final", "actions": [{"kind": "pay_out"}]}},
     ]
-    script = "import {missingForState} from './frontend/src/config/workflow.js'; let s=''; for await(const c of process.stdin)s+=c; console.log(JSON.stringify(JSON.parse(s).map(x=>missingForState(x.role,x.state))));"
+    script = "import {missingForState} from './frontend/src/domain/workflow.js'; let s=''; for await(const c of process.stdin)s+=c; console.log(JSON.stringify(JSON.parse(s).map(x=>missingForState(x.role,x.state))));"
     found = golden.expectations(MODULE, "workflow-role-gaps", samples, lambda: run_node(script, samples))
     actual = [roles.missing_for_state(sample["role"], sample["state"]) for sample in samples]
     for source, _, expected in found:

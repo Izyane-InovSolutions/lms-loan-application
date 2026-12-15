@@ -3,8 +3,8 @@ import { AlertTriangle, Check, CheckCircle2, ChevronDown, CircleDashed, Clipboar
 
 import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
-import { FACTS, OUTCOMES, describeCondition, formatFact } from '@/config/creditRules'
-import { findFormMismatches } from '@/utils/documentChecks'
+import { FACTS, OUTCOMES, describeCondition, formatFact } from '@/domain/creditRules'
+import { findFormMismatches } from '@/domain/documentChecks'
 import { OutcomeMark, timeAgo } from '../../shared/ui/workspace'
 
 /*

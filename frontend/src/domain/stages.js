@@ -1,7 +1,7 @@
 /**
  * The older stages settings (Settings → Stages, now retired from the workspace). Until a
  * workflow is saved in the Workflow editor, these still describe it: legacyToWorkflow
- * (src/config/workflow.js) turns them into the workflow cases follow.
+ * (src/domain/workflow.js) turns them into the workflow cases follow.
  *
  * The backbone — submitted, in review, awaiting approval, approved, accepted, paid out —
  * stays fixed, because decisions, offers and the LMS hang off it. Around it, admins add

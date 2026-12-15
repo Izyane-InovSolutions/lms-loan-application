@@ -6,7 +6,7 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { cn } from '@/shared/lib/utils'
 import { useBranding } from '@/shared/brand/BrandingProvider'
-import { DEFAULT_THEME, FONT_OPTIONS, PRESET_COLOURS, RADIUS_OPTIONS, SIDEBAR_STYLES, isHexColour, normaliseTheme, takesWhiteText, themeTokens } from '@/config/theme'
+import { DEFAULT_THEME, FONT_OPTIONS, PRESET_COLOURS, RADIUS_OPTIONS, SIDEBAR_STYLES, isHexColour, normaliseTheme, takesWhiteText, themeTokens } from '@/domain/theme'
 import { api } from '@/shared/api/client'
 import { FormError, Panel } from '../../shared/ui/workspace'
 
@@ -15,7 +15,7 @@ const same = (a, b) => JSON.stringify(normaliseTheme(a)) === JSON.stringify(norm
 /**
  * Settings → Branding → Theme: the accent colour, sidebar, corners and font of the whole
  * system — the workspace, the application site, emails and generated documents
- * (src/config/theme.js). Changes preview live across the page before they're saved;
+ * (src/domain/theme.js). Changes preview live across the page before they're saved;
  * leaving without saving puts the saved theme back.
  */
 export function ThemePanel({ initial, notify }) {

@@ -41,11 +41,11 @@ import {
   factsForProduct,
   isEligibilityRule,
   validatePolicies,
-} from "@/config/creditRules";
-import { validateEligibilityRules } from "@/config/productEligibility";
+} from "@/domain/creditRules";
+import { validateEligibilityRules } from "@/domain/productEligibility";
 import { EligibilityRules } from "./EligibilityRules";
 import { api } from '@/shared/api/client';
-import { hasPermission } from "@/config/roles";
+import { hasPermission } from "@/domain/roles";
 import { useAuth } from "../auth";
 import {
   ErrorState,

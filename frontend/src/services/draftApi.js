@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { injectFiles } from '../utils/fileTree'
+import { injectFiles } from '@/features/apply'
 
 // The draft endpoints are the Django backend's, at /api: proxied to it by Vite in dev and by
 // nginx or Caddy when deployed.

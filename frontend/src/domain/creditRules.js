@@ -73,7 +73,7 @@ export const OPERATORS = {
  * What a rule does when it fires. The first three judge the case (the credit outcome); "not
  * eligible" decides which loans the applicant qualifies for instead: when it fires, the
  * products it names (`products`, by id) are ruled out — on the website's loan finder, for
- * "we'll match you", and on submission (src/config/productEligibility.js) — with its message,
+ * "we'll match you", and on submission (src/domain/productEligibility.js) — with its message,
  * which the applicant reads. It never changes the credit outcome.
  */
 export const OUTCOMES = {

@@ -4,8 +4,8 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { AlarmClock, ArrowDownRight, ArrowUpRight, Banknote, Briefcase, CheckCircle2, Clock, FileText, Gavel, Hourglass, Inbox, Minus, PieChart as PieIcon, UserCheck, UserX } from 'lucide-react'
 
 import { cn } from '@/shared/lib/utils'
-import { CHANNELS, LOAN_TYPE_LABELS, statusLabel } from '@/config/applications'
-import { roleLabel } from '@/config/roles'
+import { CHANNELS, LOAN_TYPE_LABELS, statusLabel } from '@/domain/applications'
+import { roleLabel } from '@/domain/roles'
 import { money } from '../../shared/ui/workspace'
 import { Donut, ShareMeter, Sparkline, periodDays } from './dashboardVisuals'
 

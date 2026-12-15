@@ -5,11 +5,11 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { cn } from '@/shared/lib/utils'
-import { CALCULATIONS, CHARGE_NAMES, FREQUENCIES, INTEREST_TYPES, chargeAmount, checkTerms, defaultTerms, scheduleFor, summarizeTerms } from '@/config/loanTerms'
+import { CALCULATIONS, CHARGE_NAMES, FREQUENCIES, INTEREST_TYPES, chargeAmount, checkTerms, defaultTerms, scheduleFor, summarizeTerms } from '@/domain/loanTerms'
 import { Field, FormError, Panel, dateTime, money } from '../../shared/ui/workspace'
 
 /*
- * The case's Loan terms tab (src/config/loanTerms.js): what the appraiser structures at the
+ * The case's Loan terms tab (src/domain/loanTerms.js): what the appraiser structures at the
  * terms stage (amount, tenure, frequency, rate, calculation, charges), the summary those terms
  * give and their repayment schedule. Editable only at that stage, by whoever works the case
  * there; read-only before and after. Saving posts the `save_terms` action.

@@ -5,9 +5,9 @@ import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/shared/ui/card'
 import { cn } from '@/shared/lib/utils'
-import { describeFee, describeInterest, formatKwacha, purposeOf } from '@/config/loanProducts'
-import { productTags } from '@/config/eligibility'
-import { asksForCollateral, describeRequirement } from '@/config/collateral'
+import { describeFee, describeInterest, formatKwacha, purposeOf } from '@/domain/loanProducts'
+import { productTags } from '@/domain/eligibility'
+import { asksForCollateral, describeRequirement } from '@/domain/collateral'
 import { MouBadge, isMouProduct } from '@/shared/ui/MouBadge'
 
 function Fact({ label, value, hint }) {
@@ -30,7 +30,7 @@ function Fact({ label, value, hint }) {
 /**
  * One loan product: what it is for, how it classifies, its pricing and what it asks, and
  * — once the applicant has said what they earn — what it would lend them (`eligibility`,
- * src/config/eligibility.js). Only a product they qualify for can be started; before they
+ * src/domain/eligibility.js). Only a product they qualify for can be started; before they
  * have said, its button takes them to the income field (`onNeedFigures`).
  */
 export function LoanProductCard({ product, eligibility = { status: 'unknown' }, onApply, onNeedFigures }) {

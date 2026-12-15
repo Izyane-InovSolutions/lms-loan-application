@@ -4,8 +4,8 @@ import { Check, Loader2, Search } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
-import { KYC_ID_TYPES } from '@/config/kyc'
-import { NRC_INPUT_PROPS, formatNrc } from '@/utils/nrc'
+import { KYC_ID_TYPES } from '@/domain/kyc'
+import { NRC_INPUT_PROPS, formatNrc } from '@/domain/nrc'
 
 /**
  * For an agent filling in an application with a customer: look them up on the

@@ -31,14 +31,14 @@ import { Select } from "@/shared/ui/select";
 import { TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { cn } from "@/shared/lib/utils";
 import { SimpleText } from "@/shared/lib/simpleText";
-import { registeredRoles, roleLabel } from "@/config/roles";
+import { registeredRoles, roleLabel } from "@/domain/roles";
 import {
   AI_CONNECTIONS,
   AI_FIELDS,
   AI_MODEL_PROVIDERS,
   OCR_ENGINES,
   isServiceReady,
-} from "@/config/aiProviders";
+} from "@/domain/aiProviders";
 import { api } from '@/shared/api/client';
 import { useAuth } from "../auth";
 import {
@@ -1191,7 +1191,7 @@ function TestResult({ result }) {
   );
 }
 
-/** One connection field from src/config/aiProviders.js. */
+/** One connection field from src/domain/aiProviders.js. */
 function AiFieldInput({ field, value, fromEnv, onChange }) {
   const id = `ai-${field.key}`;
   const envHint = fromEnv

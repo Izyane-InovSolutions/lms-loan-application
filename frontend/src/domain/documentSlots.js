@@ -6,7 +6,7 @@
  * collateral.0.1 is item 1's second file → documents.collateral[0][1]). A removed file leaves
  * a gap, so the others keep their slots (and their checks). Drafts from before held one file
  * per item (documents.collateral[0], slot collateral.0): it reads as that item's first file.
- * These paths are what api/_lib/drafts and slotFromDraftPath (src/config/applications.js)
+ * These paths are what api/_lib/drafts and slotFromDraftPath (src/domain/applications.js)
  * turn back into slots.
  */
 

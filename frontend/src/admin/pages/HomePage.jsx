@@ -4,9 +4,9 @@ import { Check, Copy, FilePlus2, History, Loader2, UserPlus, Users } from 'lucid
 
 import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
-import { applyPath } from '@/config/applicationSteps'
-import { hasPermission, registeredRoles, roleDescription, roleLabel } from '@/config/roles'
-import { LOAN_TYPE_LABELS, LMS_SYNC_LABELS, statusLabel } from '@/config/applications'
+import { applyPath } from '@/domain/applicationSteps'
+import { hasPermission, registeredRoles, roleDescription, roleLabel } from '@/domain/roles'
+import { LOAN_TYPE_LABELS, LMS_SYNC_LABELS, statusLabel } from '@/domain/applications'
 import { setAssistedFlag } from '@/shared/lib/assisted'
 import { api } from '@/shared/api/client'
 import { useAuth } from '../auth'

@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { cn } from '@/shared/lib/utils'
-import { AUTH_TYPES, CONTACT_TARGETS, FORM_TARGETS, KYC_ID_TYPES, KYC_PRESETS, LOOKUP_LIMIT_RANGE, OTHER_CONTACT_POLICIES, TIDY_UPS } from '@/config/kyc'
+import { AUTH_TYPES, CONTACT_TARGETS, FORM_TARGETS, KYC_ID_TYPES, KYC_PRESETS, LOOKUP_LIMIT_RANGE, OTHER_CONTACT_POLICIES, TIDY_UPS } from '@/domain/kyc'
 import { api } from '@/shared/api/client'
 import { Field, FormError, Panel } from '../../shared/ui/workspace'
 import { SaveBar, SecretField, Toggle, useSettingGroup } from './SettingsPage'
@@ -17,7 +17,7 @@ const targetLabel = (form, field) => FORM_TARGETS[form]?.[field]?.label || CONTA
 /**
  * Settings → Customer records: the institution's own platform (core banking, a KYC hub or
  * anything else answering JSON over HTTP), to fill application forms from the customer's
- * record (src/config/kyc.js, api/_lib/kyc/client.js). Secrets are stored encrypted.
+ * record (src/domain/kyc.js, api/_lib/kyc/client.js). Secrets are stored encrypted.
  */
 export function KycTab({ settings, notify }) {
   const group = useSettingGroup('kyc', settings.kyc, notify)

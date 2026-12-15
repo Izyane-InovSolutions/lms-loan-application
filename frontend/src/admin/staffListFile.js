@@ -1,4 +1,4 @@
-import { STAFF_CSV_COLUMNS } from '@/config/partners'
+import { STAFF_CSV_COLUMNS } from '@/domain/partners'
 
 /*
  * A partner's staff list as a file: the Excel template to fill in, and reading an upload

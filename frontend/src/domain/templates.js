@@ -29,7 +29,7 @@ export const TEMPLATE_KIND_KEYS = Object.keys(TEMPLATE_KINDS)
 /**
  * The documents signed by accepting the offer: the offer letter alone. The facility letter
  * (key loan_agreement) follows once the offer is accepted, as a stage document of its own
- * (src/config/workflow.js → stateDocuments).
+ * (src/domain/workflow.js → stateDocuments).
  */
 export const OFFER_DOCUMENT_KINDS = ['offer_letter']
 

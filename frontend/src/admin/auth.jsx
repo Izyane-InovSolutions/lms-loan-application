@@ -1,8 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { api } from '@/shared/api/client'
-import { isStaffRole, registerRoles } from '@/config/roles'
-import { registerStatusLabels } from '@/config/applications'
-import { DEFAULT_STAGES_CONFIG } from '@/config/stages'
+import { isStaffRole, registerRoles } from '@/domain/roles'
+import { registerStatusLabels } from '@/domain/applications'
+import { DEFAULT_STAGES_CONFIG } from '@/domain/stages'
 
 const AuthContext = createContext(null)
 

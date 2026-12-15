@@ -26,10 +26,10 @@ import {
   productDefaults,
   purposeOf,
   subcategoryOf,
-} from '@/config/loanProducts'
-import { INCOME_LABELS, eligibilityFor, productTags } from '@/config/eligibility'
-import { GUARANTOR_REQUIREMENTS } from '@/config/guarantors'
-import { COLLATERAL_CODE_PATTERN, COLLATERAL_REQUIREMENTS, buildCollateralCatalog, describeRequirement } from '@/config/collateral'
+} from '@/domain/loanProducts'
+import { INCOME_LABELS, eligibilityFor, productTags } from '@/domain/eligibility'
+import { GUARANTOR_REQUIREMENTS } from '@/domain/guarantors'
+import { COLLATERAL_CODE_PATTERN, COLLATERAL_REQUIREMENTS, buildCollateralCatalog, describeRequirement } from '@/domain/collateral'
 import { api } from '@/shared/api/client'
 import { Field, FormError, Panel } from '../../shared/ui/workspace'
 import { Toggle as SettingToggle } from './SettingsPage'
@@ -541,7 +541,7 @@ function DeleteProductDialog({ product, open, onOpenChange, onDelete }) {
   )
 }
 
-/** Whether a personal-loan product is pre-approved for one partner's employees (src/config/partners.js), and up to what amount. */
+/** Whether a personal-loan product is pre-approved for one partner's employees (src/domain/partners.js), and up to what amount. */
 function PreApprovalFields({ id, preApproval, partners, onChange }) {
   return (
     <div className="space-y-4">
@@ -590,7 +590,7 @@ function PreApprovalFields({ id, preApproval, partners, onChange }) {
 }
 
 /**
- * A product's purpose, interest type and eligibility (src/config/eligibility.js), with its
+ * A product's purpose, interest type and eligibility (src/domain/eligibility.js), with its
  * classification worked out from its settings and a worked example of who qualifies.
  */
 function EligibilityFields({ product, loanTypes, onChange }) {

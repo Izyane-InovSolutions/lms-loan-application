@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { AlertCircle, CheckCircle2, ChevronDown, X } from 'lucide-react'
 
 import { cn } from '@/shared/lib/utils'
-import { roleLabel, USER_STATUSES } from '@/config/roles'
+import { roleLabel, USER_STATUSES } from '@/domain/roles'
 
 /**
  * Keeps one failing page from blanking the whole workspace: the sidebar stays usable and

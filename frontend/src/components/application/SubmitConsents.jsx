@@ -3,7 +3,7 @@ import { Handshake, Loader2, MapPin, ShieldCheck, UserCheck } from 'lucide-react
 
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
-import { consentText } from '@/config/consent'
+import { consentText } from '@/domain/consent'
 import { useBranding } from '@/shared/brand/BrandingProvider'
 
 /**

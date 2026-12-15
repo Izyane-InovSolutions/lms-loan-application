@@ -6,11 +6,11 @@ import { Input } from '@/shared/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { cn } from '@/shared/lib/utils'
 import { OverLimitNotice } from '@/shared/ui/OverLimitNotice'
-import { PRE_APPROVAL_STAGES } from '@/config/partners'
+import { PRE_APPROVAL_STAGES } from '@/domain/partners'
 import { Field, FormError, dateTime, money } from '../../shared/ui/workspace'
 
 /**
- * A pre-approved partner loan on the case page (src/config/partners.js): where it is on the
+ * A pre-approved partner loan on the case page (src/domain/partners.js): where it is on the
  * route, the partner's answer and the staff-list match, and, for those who issue offers,
  * "Issue offer" and "Send to full review".
  */

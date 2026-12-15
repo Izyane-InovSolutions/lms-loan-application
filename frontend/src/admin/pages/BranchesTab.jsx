@@ -10,7 +10,7 @@ import { SaveBar, Toggle, useSettingGroup } from "./SettingsPage";
 const blankBranch = () => ({ id: "", name: "", town: "", phone: "", active: true, isNew: true });
 
 /**
- * Branches → Manage branches: the lender's branches (src/config/branches.js). A branch is retired
+ * Branches → Manage branches: the lender's branches (src/domain/branches.js). A branch is retired
  * (switched off) rather than removed once staff or applications use it: it then isn't offered
  * on the application form or in Team, but keeps its cases and staff. The server says so
  * when a removal isn't allowed.

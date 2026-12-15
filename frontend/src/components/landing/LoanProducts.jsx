@@ -8,8 +8,8 @@ import { SectionHeading } from '@/components/landing/SectionHeading'
 import { LoanProductCard } from '@/components/landing/LoanProductCard'
 import { useProductCatalog } from '@/shared/hooks/useProducts'
 import { cn } from '@/shared/lib/utils'
-import { INCOME_LABELS, eligibilityFor, readFigures } from '@/config/eligibility'
-import { MATCHING_PREFIX, subcategoryOf } from '@/config/loanProducts'
+import { INCOME_LABELS, eligibilityFor, readFigures } from '@/domain/eligibility'
+import { MATCHING_PREFIX, subcategoryOf } from '@/domain/loanProducts'
 import { fromVerdict, usePolicyVerdicts } from '@/hooks/usePolicyVerdicts'
 
 // Each loan type is shown with the icon of the form its applicants fill in.
@@ -35,7 +35,7 @@ export const offeredSubcategories = (type, loanTypes, products) =>
 
 /**
  * Choosing a loan: the loan category first (who borrows), then its sub category (Asset or
- * non-asset loans, …), then what they earn, then the products of that sub category with what each would lend them (src/config/eligibility.js) and whether
+ * non-asset loans, …), then what they earn, then the products of that sub category with what each would lend them (src/domain/eligibility.js) and whether
  * the policy's income bands allow it (usePolicyVerdicts). Only
  * products they qualify for can be started; the others say why.
  */

@@ -6,8 +6,8 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
-import { branchLabel } from '@/config/branches'
-import { USER_STATUSES, hasPermission, registeredRoles, roleDescription, roleHas, roleLabel } from '@/config/roles'
+import { branchLabel } from '@/domain/branches'
+import { USER_STATUSES, hasPermission, registeredRoles, roleDescription, roleHas, roleLabel } from '@/domain/roles'
 
 // Every staff role in the workspace, custom ones included, as the auth provider loaded them.
 const staffRoleKeys = () => registeredRoles().map((role) => role.key)
@@ -15,7 +15,7 @@ const staffRoleKeys = () => registeredRoles().map((role) => role.key)
 // Who gets a "reports to" picker: people who bring business in without leading a team (agents).
 const takesManager = (role) => roleHas(role, 'applications.assist') && !roleHas(role, 'team.lead')
 
-// Who belongs to an MoU partner: members of a role with the "partner" scope (src/config/partners.js).
+// Who belongs to an MoU partner: members of a role with the "partner" scope (src/domain/partners.js).
 const takesPartner = (role) => registeredRoles().find((entry) => entry.key === role)?.scope === 'partner'
 // Administrators and partner staff see past branches, so a branch would mean nothing for them.
 const takesBranch = (role) => role !== 'admin' && !takesPartner(role)
@@ -78,7 +78,7 @@ export function UsersPage() {
   const [partners, setPartners] = useState([])
   const [branches, setBranches] = useState([])
 
-  // The MoU partners, for linking a partner's staff member to theirs (src/config/partners.js).
+  // The MoU partners, for linking a partner's staff member to theirs (src/domain/partners.js).
   useEffect(() => {
     if (!canManage) return
     api('/partners')

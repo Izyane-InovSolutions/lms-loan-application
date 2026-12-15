@@ -41,8 +41,8 @@ def test_demo_report_and_bureau_identity_match_node():
 
 def test_partner_csv_and_preapproval_refusals_match_node():
     samples = [None, "", "Name,Employee number\nAda,EMP1", '\ufeffNRC;Employee No.;Full Name\r\n 123456 / 78 / 9 ;E1;"Banda, Ada"\r\n123456/78/9;E2;Duplicate\r\nbad;E3;No\r\n654321/10/1;;"A ""quoted"" name"\n', 'nrc,name\n123456/78/9,"Multi\nline"\n', 'nrc,name\n123456/78/9,"Unclosed quote\n', 'nrc,nrc,name\nwrong,123456/78/9,Ada']
-    expected = node("import {parseStaffCsv} from './frontend/src/config/partners.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(parseStaffCsv)));", samples)
+    expected = node("import {parseStaffCsv} from './frontend/src/domain/partners.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(parseStaffCsv)));", samples)
     assert [partners.parse_staff_csv(sample) for sample in samples] == expected
     samples = [None, {"name": "Acme", "active": False}, {"name": "Acme", "active": True, "mouEndsOn": "2026-12-06"}, {"name": "Acme", "active": True, "mouEndsOn": "2026-12-07"}]
-    expected = node("import {partnerActive,partnerInactiveReason} from './frontend/src/config/partners.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(x=>[partnerActive(x,new Date('2026-12-07T10:00:00Z')),partnerInactiveReason(x,new Date('2026-12-07T10:00:00Z'))])));", samples)
+    expected = node("import {partnerActive,partnerInactiveReason} from './frontend/src/domain/partners.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(x=>[partnerActive(x,new Date('2026-12-07T10:00:00Z')),partnerInactiveReason(x,new Date('2026-12-07T10:00:00Z'))])));", samples)
     assert [[partners.partner_active(sample, dt.date(2026, 12, 7)), partners.partner_inactive_reason(sample, dt.date(2026, 12, 7))] for sample in samples] == expected

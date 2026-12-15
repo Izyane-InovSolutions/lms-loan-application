@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui/dialog'
-import { OTP_EXPIRY_MINUTES } from '@/config/loanProducts'
+import { OTP_EXPIRY_MINUTES } from '@/domain/loanProducts'
 import { requestOtp, verifyOtp, hydrateDraftFiles, extractDraftErrorMessage } from '@/services/draftApi'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/

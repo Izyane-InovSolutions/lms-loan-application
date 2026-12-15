@@ -19,7 +19,7 @@ def test_reporting_calendar_matches_node():
     keys = [*periods.QUICK, "month:2026-12", "month:2026-01", "month:2024-02", "month:1999-12", "month:2099-12", "month:2026-13", "today", ""]
     samples = [{"now": now, "key": key} for now in dates for key in keys]
     script = """
-import {isPeriod,periodRange,periodDates,periodLabel,pastMonths} from './frontend/src/config/reportPeriods.js';
+import {isPeriod,periodRange,periodDates,periodLabel,pastMonths} from './frontend/src/domain/reportPeriods.js';
 let input='';for await(const c of process.stdin)input+=c;
 console.log(JSON.stringify(JSON.parse(input).map(({now,key})=>{const date=new Date(now),valid=isPeriod(key,date);return {valid,label:periodLabel(key),...(valid?{range:periodRange(key,date),dates:periodDates(key,date)}:{}),months:pastMonths(3,date)}})));
 """

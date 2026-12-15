@@ -4,7 +4,7 @@ import { Archive, AlertTriangle, ArchiveRestore, Check, ExternalLink, FileUp, Lo
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { cn } from '@/shared/lib/utils'
-import { documentKindKey } from '@/config/templates'
+import { documentKindKey } from '@/domain/templates'
 import { api } from '@/shared/api/client'
 import { Field, FormError, Panel, dateTime } from '../../shared/ui/workspace'
 

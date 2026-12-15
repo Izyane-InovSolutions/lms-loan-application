@@ -5,12 +5,12 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { cn } from '@/shared/lib/utils'
-import { ELIGIBILITY_FACTS, ELIGIBILITY_OPERATORS, describeEligibilityRule } from '@/config/productEligibility'
+import { ELIGIBILITY_FACTS, ELIGIBILITY_OPERATORS, describeEligibilityRule } from '@/domain/productEligibility'
 import { Panel } from '../../shared/ui/workspace'
 
 /*
  * Policy rules → Product eligibility: the requirements an applicant must meet, from their
- * documents and answers, to qualify for a loan product (src/config/productEligibility.js).
+ * documents and answers, to qualify for a loan product (src/domain/productEligibility.js).
  * "We'll match you" applicants are offered only the products they meet; on applications from
  * the website finder an unmet rule is shown to the officer. Saved and published with the
  * credit rules, as one version.

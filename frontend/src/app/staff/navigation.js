@@ -1,9 +1,9 @@
 import { Activity, Columns3, FileStack, Handshake, History, KeyRound, LayoutDashboard, MapPin, Scale, Settings, ShieldCheck, TrendingUp, Users, Workflow } from 'lucide-react'
-import { hasPermission, isStaffRole } from '@/config/roles'
+import { hasPermission, isStaffRole } from '@/domain/roles'
 
 const allowedTo = (permission) => (user) => hasPermission(user, permission)
 
-/** A partner's staff (scope "partner", src/config/partners.js): only Partner requests. */
+/** A partner's staff (scope "partner", src/domain/partners.js): only Partner requests. */
 export const isPartnerStaff = (user) => user?.scope === 'partner'
 
 /**

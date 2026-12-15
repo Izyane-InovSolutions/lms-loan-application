@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { actionTarget, analyzeWorkflow, legacyStateOf, legacyToWorkflow, resolveState, validateWorkflow } from '../src/config/workflow.js'
+import { actionTarget, analyzeWorkflow, legacyStateOf, legacyToWorkflow, resolveState, validateWorkflow } from '../src/domain/workflow.js'
 
 const ROLES = ['admin', 'loan_officer', 'sales_manager', 'rm', 'dsa']
 const valid = (definition) => {

@@ -2,7 +2,7 @@ import React from 'react'
 import { AlertTriangle, Check } from 'lucide-react'
 
 import { cn } from '@/shared/lib/utils'
-import { FORM_TARGETS, readPath } from '@/config/kyc'
+import { FORM_TARGETS, readPath } from '@/domain/kyc'
 import { Panel, dateTime } from '../../shared/ui/workspace'
 
 const HOW = {

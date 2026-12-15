@@ -22,16 +22,16 @@ const FaceCaptureCamera = lazy(() => import('../components/FaceCaptureCamera').t
 import dayjs from 'dayjs'
 import footerLogo from '../assets/izyane-black.svg'
 import { submitApplication, fetchSession, requestConsentCode, extractApiError, matchLoanProducts, fetchPrefill } from '../services/applicationsApi'
-import { extractFiles } from '../utils/fileTree'
+import { extractFiles } from '@/features/apply'
 import { readReferral } from '../shared/lib/referral'
 import { isAssistedFlagSet, clearAssistedFlag } from '../shared/lib/assisted'
 import { useProductCatalog } from '../shared/hooks/useProducts'
-import { describeInterest, getProduct, matchingProduct, priceLoan } from '../config/loanProducts'
-import { asksForCollateral, collateralErrors, collateralRequirement, MAX_COLLATERAL_ITEMS } from '../config/collateral'
-import { affordabilityError, eligibilityFor } from '../config/eligibility'
+import { describeInterest, getProduct, matchingProduct, priceLoan } from '../domain/loanProducts'
+import { asksForCollateral, collateralErrors, collateralRequirement, MAX_COLLATERAL_ITEMS } from '../domain/collateral'
+import { affordabilityError, eligibilityFor } from '../domain/eligibility'
 import { fromVerdict, usePolicyVerdicts } from '../hooks/usePolicyVerdicts'
-import { MAX_GUARANTORS, guarantorErrors } from '../config/guarantors'
-import { EMPLOYMENT_OPTIONS, businessPeople, crbApplies, employerField, isValidPassportNumber, isZambian, positionsFor, presentDocuments } from '../config/applicantRules'
+import { MAX_GUARANTORS, guarantorErrors } from '../domain/guarantors'
+import { EMPLOYMENT_OPTIONS, businessPeople, crbApplies, employerField, isValidPassportNumber, isZambian, positionsFor, presentDocuments } from '../domain/applicantRules'
 import { useApplicationDraft } from '../hooks/useApplicationDraft'
 import { useDocumentAnalysis } from '../hooks/useDocumentAnalysis'
 import {
@@ -42,9 +42,9 @@ import {
   isRetryableAiFailure,
 } from '../services/aiApi'
 import { describeRequestError } from '../shared/lib/requestError'
-import { documentNotes, findFormMismatches } from '../utils/documentChecks'
-import { formatNrc } from '../utils/nrc'
-import { acceptsPhotos, collateralProofs, nextCollateralSlot, readDocument, removeCollateralProof, writeDocument } from '../utils/documentSlots'
+import { documentNotes, findFormMismatches } from '../domain/documentChecks'
+import { formatNrc } from '../domain/nrc'
+import { acceptsPhotos, collateralProofs, nextCollateralSlot, readDocument, removeCollateralProof, writeDocument } from '../domain/documentSlots'
 
 import { Button } from '@/shared/ui/button'
 import { Badge } from '@/shared/ui/badge'
@@ -61,12 +61,12 @@ import {
   stepIndex,
   stepIndexOf,
   stepSlug,
-} from '@/config/applicationSteps'
+} from '@/domain/applicationSteps'
 import { WizardStep } from './apply/WizardSteps'
 import { DraftContactConsent } from '@/components/application/DraftContactConsent'
 import { ConfirmItsYou, VerifyContactDialog } from '@/components/application/VerifyContactDialog'
 import { isVerificationRequired } from '@/services/draftApi'
-import { fillEmptySections, fillForm } from '@/config/kyc'
+import { fillEmptySections, fillForm } from '@/domain/kyc'
 import { AgentCustomerLookup } from '@/components/application/AgentCustomerLookup'
 import { useCustomerOptions } from '@/hooks/useCustomerOptions'
 import { CRB_ENABLED, businessInitial, personalInitial } from './apply/formDefaults'
@@ -305,7 +305,7 @@ function DashboardPage() {
   }, [currentStep])
 
   // Limits and pricing come from the workspace's product settings (useProductCatalog); the
-  // largest amount from what they earn (src/config/eligibility.js), once they have said.
+  // largest amount from what they earn (src/domain/eligibility.js), once they have said.
   const { minAmount, minTenure, maxTenure } = product
   // The policy's income bands (Policy rules) have the last word on whether this product is open to them.
   const verdicts = usePolicyVerdicts(product.matching ? null : product.loanType, { income: loanData.income, commitments: loanData.commitments })
@@ -452,7 +452,7 @@ function DashboardPage() {
 
   // "We'll match you", on the Loan Terms step: the loan type's products the applicant
   // qualifies for, worked out by the server from their documents and answers
-  // (src/config/productEligibility.js). Asked again when the income they type (only when the
+  // (src/domain/productEligibility.js). Asked again when the income they type (only when the
   // documents gave none) or their other repayments change.
   const matchType = choosingProduct ? product.loanType : loanData.matchType || null
   // A loan chosen on the Loan type step is checked against the documents too: if they rule it
@@ -729,7 +729,7 @@ function DashboardPage() {
     updateDirectorDocumentField(index, field, file, event.target)
   }
 
-  // `field` is the document's slot: payslips, custom.title-deed, collateral.0 (utils/documentSlots.js).
+  // `field` is the document's slot: payslips, custom.title-deed, collateral.0 (src/domain/documentSlots.js).
   const updateDocumentField = (field, file, inputElement = null) => {
     const errorKey = `documents.${field}`
     let validationMessage = ''
@@ -964,7 +964,7 @@ function DashboardPage() {
       }
     }
 
-    // The documents the product asks for, in the slots they live in (utils/documentSlots.js).
+    // The documents the product asks for, in the slots they live in (src/domain/documentSlots.js).
     const validateProductDocuments = () => {
       // Only those that apply to the answers given (no payslips without a salary, applicantRules.js).
       presentDocuments(product, activeData).filter((document) => !document.skipped).forEach((document) => {

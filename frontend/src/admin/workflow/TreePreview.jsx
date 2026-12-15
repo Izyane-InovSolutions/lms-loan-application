@@ -3,8 +3,8 @@ import React from 'react'
 import { CornerUpLeft, X } from 'lucide-react'
 
 import { cn } from '@/shared/lib/utils'
-import { roleLabel } from '@/config/roles'
-import { STATE_TYPES, forwardEdges, stateById } from '@/config/workflow'
+import { roleLabel } from '@/domain/roles'
+import { STATE_TYPES, forwardEdges, stateById } from '@/domain/workflow'
 
 /*
  * The Tree preview: the journey from the start state, following the actions that move a

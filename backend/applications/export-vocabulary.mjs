@@ -1,12 +1,12 @@
 // Static vocabulary projection used by the customer summary; no database or env files.
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { LOAN_PRODUCTS, STANDARD_PRODUCTS, DEFAULT_PRICING, DEFAULT_ELIGIBILITY, DEFAULT_COLLATERAL_RULES, DEFAULT_LOAN_TYPES, DEFAULT_SUBCATEGORIES, DOCUMENT_CATALOGUE, APPLICANT_FORMS, LOAN_PURPOSES, productDefaults } from '../../frontend/src/config/loanProducts.js'
-import { APPLICATION_STATUSES, WITHDRAWABLE_STATUSES } from '../../frontend/src/config/applications.js'
-import { DEFAULT_PRE_APPROVAL } from '../../frontend/src/config/partners.js'
-import { DEFAULT_COLLATERAL_CATALOG } from '../../frontend/src/config/collateral.js'
-import { STEP_TITLES, STEP_SLUGS } from '../../frontend/src/config/applicationSteps.js'
-import { CONSENT_NOTICES } from '../../frontend/src/config/consent.js'
+import { LOAN_PRODUCTS, STANDARD_PRODUCTS, DEFAULT_PRICING, DEFAULT_ELIGIBILITY, DEFAULT_COLLATERAL_RULES, DEFAULT_LOAN_TYPES, DEFAULT_SUBCATEGORIES, DOCUMENT_CATALOGUE, APPLICANT_FORMS, LOAN_PURPOSES, productDefaults } from '../../frontend/src/domain/loanProducts.js'
+import { APPLICATION_STATUSES, WITHDRAWABLE_STATUSES } from '../../frontend/src/domain/applications.js'
+import { DEFAULT_PRE_APPROVAL } from '../../frontend/src/domain/partners.js'
+import { DEFAULT_COLLATERAL_CATALOG } from '../../frontend/src/domain/collateral.js'
+import { STEP_TITLES, STEP_SLUGS } from '../../frontend/src/domain/applicationSteps.js'
+import { CONSENT_NOTICES } from '../../frontend/src/domain/consent.js'
 const result = {
   products: LOAN_PRODUCTS.map(({ id, name, form }) => ({ id, name, form })),
   statuses: APPLICATION_STATUSES,

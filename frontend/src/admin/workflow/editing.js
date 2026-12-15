@@ -1,7 +1,7 @@
-import { ACTION_KINDS, SYSTEM_FINAL_IDS, stateById } from '@/config/workflow'
+import { ACTION_KINDS, SYSTEM_FINAL_IDS, stateById } from '@/domain/workflow'
 
 /*
- * Pure edits on a workflow definition (src/config/workflow.js), for the Workflow editor.
+ * Pure edits on a workflow definition (src/domain/workflow.js), for the Workflow editor.
  * Each returns a new definition; ids are made from names and kept once made, so a case's
  * state keeps its meaning when a state is renamed.
  */

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { applyPath, isProductSlug } from '../src/config/applicationSteps.js'
-import { acceptsPhotos, collateralProofs, readDocument, removeCollateralProof, writeDocument } from '../src/utils/documentSlots.js'
-import { slotFromDraftPath } from '../src/config/applications.js'
-import { extractFiles } from '../src/utils/fileTree.js'
+import { applyPath, isProductSlug } from '../src/domain/applicationSteps.js'
+import { acceptsPhotos, collateralProofs, readDocument, removeCollateralProof, writeDocument } from '../src/domain/documentSlots.js'
+import { slotFromDraftPath } from '../src/domain/applications.js'
+import { extractFiles } from '../src/features/apply/index.js'
 
 describe('wizard URLs for products', () => {
   it('keeps the built-in products’ paths and gives added ones their form’s steps', () => {

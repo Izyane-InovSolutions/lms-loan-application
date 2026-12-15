@@ -1,9 +1,9 @@
 # Golden fixtures: Node's answers, recorded
 
 Twenty-seven test modules in `backend/tests/` compare a Django port with the Node code it replaced
-(`api/`, `server.js`, and the frontend's `src/config` and `src/utils`, now `frontend/src/`). The Node backend (`api/`, `server.js`) has been
+(`api/`, `server.js`, and the frontend's `src/config` and `src/utils`, now `frontend/src/domain/`). The Node backend (`api/`, `server.js`) has been
 retired, so most comparisons are now **frozen**: Node's recorded output is the only reference.
-The frontend's shared code (`frontend/src/config`, `frontend/src/utils`) still exists, so the cases that run it stay
+The frontend's shared code (`frontend/src/domain`) still exists, so the cases that run it stay
 **live**. Each comparison has up to two halves:
 
 - **Fixture half (always runs).** Django's result must equal Node's output as recorded in
@@ -29,8 +29,8 @@ happens automatically. Frozen cases are unaffected either way.
 
 ## Re-recording (live cases)
 
-Re-record a module when the frontend code its live cases run (`frontend/src/config`,
-`frontend/src/utils`) changes on purpose. Only the live cases are recorded afresh. Frozen cases
+Re-record a module when the frontend code its live cases run (`frontend/src/domain`)
+changes on purpose. Only the live cases are recorded afresh. Frozen cases
 cannot be re-recorded, since their Node code is gone: in record mode each one leaves a marker and is
 still checked against its fixture, and the recorder copies it from the committed fixture unchanged,
 with the provenance it was recorded with (`frozenFrom`). The recorder writes nothing for a module
@@ -68,7 +68,7 @@ provenance:
   source                          always "node"
   nodeReferenceCommit             git log -1 --format=%H -- <nodeReferencePaths>
   nodeReferencePaths              the Node code paths (api server.js src/config src/utils
-                                  in the frozen fixtures; frontend/src/config frontend/src/utils now)
+                                  in the frozen fixtures; frontend/src/domain now)
   nodeReferenceUncommittedChanges true if those paths had local changes when recorded
   nodeVersion                     node --version
   recordedAt                      UTC time of recording

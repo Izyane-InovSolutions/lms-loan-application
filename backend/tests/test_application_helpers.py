@@ -30,7 +30,7 @@ def node(script, payload):
 def test_repayment_schedules_and_totals_match_node():
     samples = [{"amount": 5123.45, "tenure": tenure, "annualRate": rate, "frequency": frequency, "calculation": calculation, "effectiveDate": "2028-01-31", "charges": [{"type": "percent", "value": 5.5}, {"type": "fixed", "value": 12.34}]}
                for frequency in ("monthly", "quarterly", "fortnightly", "weekly") for calculation in ("flat", "reducing") for tenure in (1, 6, 17) for rate in (0, 0.1, 60, 300)]
-    script = "import {scheduleFor,summarizeTerms} from './frontend/src/config/loanTerms.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(t=>({schedule:scheduleFor(t),summary:summarizeTerms(t)}))));"
+    script = "import {scheduleFor,summarizeTerms} from './frontend/src/domain/loanTerms.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(t=>({schedule:scheduleFor(t),summary:summarizeTerms(t)}))));"
     found = golden.expectations(MODULE, "repayment-schedules", samples, lambda: node(script, samples))
     actual = [{"schedule": schedule_for(sample), "summary": summarize_terms(sample)} for sample in samples]
     for source, _, expected in found:
@@ -42,7 +42,7 @@ def test_product_name_projection_matches_node():
     samples = [{}, {"personal": {"name": "Salary loan"}}, {"personal": None, "business": None},
                {"custom": {"form": "business", "name": "Custom loan"}}, {"custom": {"form": "invalid", "name": "Ignored"}},
                {"personal": {"deleted": True, "name": "Retired salary"}}, {"personal": {"name": None}}]
-    script = "import {buildProducts} from './frontend/src/config/loanProducts.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(v=>Object.fromEntries(buildProducts(v).map(p=>[p.id,p.name])))));"
+    script = "import {buildProducts} from './frontend/src/domain/loanProducts.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(v=>Object.fromEntries(buildProducts(v).map(p=>[p.id,p.name])))));"
     found = golden.expectations(MODULE, "product-names", samples, lambda: node(script, samples))
     actual = [product_names(sample) for sample in samples]
     for source, _, expected in found:
@@ -60,8 +60,8 @@ def test_product_category_and_collateral_builders_match_node():
         {"collateral": {"types": [{"key": "motor_vehicle", "label": "Vehicle"}, {"key": "custom", "label": "Custom", "haircut": "0.1", "ltv": None}, {"key": "old", "label": "Old", "retired": True}], "items": [{"code": "A", "type": "custom", "name": "Custom item"}, {"code": "B", "type": "missing", "name": "Dropped"}, {"code": "C", "type": "old", "name": "Retired"}]}},
     ]
     script = """
-import {buildProducts,buildLoanTypes} from './frontend/src/config/loanProducts.js';
-import {buildCollateralCatalog,activeCatalog} from './frontend/src/config/collateral.js';
+import {buildProducts,buildLoanTypes} from './frontend/src/domain/loanProducts.js';
+import {buildCollateralCatalog,activeCatalog} from './frontend/src/domain/collateral.js';
 let s='';for await(const c of process.stdin)s+=c;
 console.log(JSON.stringify(JSON.parse(s).map(x=>({products:buildProducts(x.products),loanTypes:buildLoanTypes(x.loanTypes),catalog:buildCollateralCatalog(x.collateral),active:activeCatalog(buildCollateralCatalog(x.collateral))}))));
 """

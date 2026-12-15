@@ -3,7 +3,7 @@
  * (DashboardPage.tailwind.jsx) and its step screens (WizardSteps.jsx).
  */
 
-import { BUSINESS_STRUCTURES, GENDER_OPTIONS, MARITAL_STATUS_OPTIONS, NATIONALITY_OPTIONS, RELATIONSHIP_OPTIONS } from '@/config/applicantRules'
+import { BUSINESS_STRUCTURES, GENDER_OPTIONS, MARITAL_STATUS_OPTIONS, NATIONALITY_OPTIONS, RELATIONSHIP_OPTIONS } from '@/domain/applicantRules'
 
 // Kept in applicantRules.js, where the server can read them too (customer records, kyc.js).
 export { GENDER_OPTIONS, MARITAL_STATUS_OPTIONS, NATIONALITY_OPTIONS, RELATIONSHIP_OPTIONS }
@@ -49,9 +49,9 @@ export const personalInitial = {
     custom: {},
     collateral: [],
   },
-  // What is pledged, when the product asks for collateral (src/config/collateral.js).
+  // What is pledged, when the product asks for collateral (src/domain/collateral.js).
   collateral: { items: [] },
-  // Who guarantees the loan, when the product asks (src/config/guarantors.js).
+  // Who guarantees the loan, when the product asks (src/domain/guarantors.js).
   guarantors: [],
 }
 
