@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createSerialRunner, uploadRetryDelay } from '../src/features/apply/hooks/useApplicationDraft.js'
+import { createSerialRunner, uploadRetryDelay } from '../src/features/apply/lib/draftRetry.js'
 import {
   LOCAL_DRAFT_MAX_AGE_MS,
   clearLocalDraft,
