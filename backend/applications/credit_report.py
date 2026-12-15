@@ -4,10 +4,12 @@
 crb_reports keeps the bureau's own fields (crb_normalize.py); nothing here asks the bureau. The names are
 those of product109 in its public schema (https://secure3.crbafrica.com/crbws_zm/zm?wsdl=1), and the
 others the printed report's page also accepted. A field it didn't send is null, but for an account's
-amounts and days and an address's duration, which are 0 as printed. The printed report's adverse-action
-lines are fixed text on its page, the same for everyone; here they are the reasons the bureau gave for
-this person."""
+amounts and days and an address's duration, which are 0 as printed; notReported names the account's. The
+printed report's adverse-action lines are fixed text on its page, the same for everyone; here they are the
+reasons the bureau gave for this person. Its totals count open accounts only, so it prints K0.00 for someone
+whose one debt is written off, and add every currency together; see totals_by_currency for these."""
 import datetime as dt
+import math
 import re
 from zoneinfo import ZoneInfo
 
@@ -18,14 +20,18 @@ from core.security._js import js_string
 from staff.db import fetch_one
 from .cases import record_view
 from .crb_normalize import coalesce, ensure_list, format_nrc, is_disputed, is_empty, safe_int, safe_number, safe_str, stable_stringify
+from .crb_outcome import found_of, outcome_of
 from .eligibility import round2
 from .products import obj
 from .records import application_row, find_visible_application
 
-# A status on neither list is non-performing. These are the printed report's lists, and the last of each,
-# which it leaves out and so prints as non-performing.
-OPEN = ("CURRENT", "ACTIVE", "PERFORMING", "ACCOUNT ACTIVE")
-SETTLED = ("ACCOUNT CLOSED", "ACCOUNT CLOSED STATUS", "CLOSED", "SETTLED", "EARLY SETTLEMENT", "PAID UP")
+# Any other status is non-performing. This is the printed report's list, and the last two, which it leaves
+# out and so prints as non-performing. It decides which table an account is in, not whether it is counted.
+PERFORMING = ("CURRENT", "ACTIVE", "PERFORMING", "ACCOUNT CLOSED", "ACCOUNT CLOSED STATUS", "CLOSED", "SETTLED", "EARLY SETTLEMENT", "ACCOUNT ACTIVE", "PAID UP")
+# An account's figures, and the bureau's names for them. Each is optional in its schema, so one it left out
+# is not a zero it sent. It doesn't say that scheduledPaymentAmount is monthly: repaymentTerm is another field.
+FIGURES = {"principalAmount": ("principalAmount",), "balanceAmount": ("balanceAmount", "outstandingBalance"), "daysInArrears": ("arrearDays",),
+           "scheduledPayments": ("scheduledPaymentAmount", "monthlyInstalment"), "arrearsAmount": ("arrearAmount",), "worstArrear": ("worstArrear",)}
 # The printed report's index.
 SCORE_BANDS = [("AA", 624, None), ("BB", 615, 623), ("CC", 608, 614), ("DD", 601, 607), ("EE", 596, 600),
                ("FF", 584, 595), ("GG", 567, 583), ("HH", 548, 566), ("II", 529, 547), ("JJ", 0, 528)]
@@ -84,16 +90,19 @@ def summary_rows(summary):
 
 def account_row(account):
     """One account. The bureau has no listed amount: the label is on the printed report, always blank."""
-    amount = lambda *names: round2(safe_number(next((account[name] for name in names if account.get(name) is not None), None)))  # noqa: E731
+    sent = {figure: safe_number(next((account[name] for name in names if account.get(name) is not None), None), None) for figure, names in FIGURES.items()}
+    amount = lambda figure: round2(sent[figure] or 0)  # noqa: E731
+    days = lambda figure: math.trunc(sent[figure] or 0)  # noqa: E731
     return {
-        "tradeSector": first(account, "tradeSector"), "currency": first(account, "currency") or "ZMW",
-        "principalAmount": amount("principalAmount"), "balanceAmount": amount("balanceAmount", "outstandingBalance"),
+        "tradeSector": first(account, "tradeSector"), "currency": first(account, "currency"),
+        "principalAmount": amount("principalAmount"), "balanceAmount": amount("balanceAmount"),
         "accountType": first(account, "accountType"), "lastPayment": first(account, "lastPaymentDate"), "disputed": is_disputed(account),
         "repaymentTerms": first(account, "repaymentTerm"), "listingDate": first(account, "createdDate", "accountOpeningDate"),
-        "accountStatus": first(account, "accountStatus"), "daysInArrears": safe_int(account.get("arrearDays"), 0),
-        "scheduledPayments": amount("scheduledPaymentAmount", "monthlyInstalment"), "arrearsAmount": amount("arrearAmount"),
-        "listedAmount": None, "worstArrear": safe_int(account.get("worstArrear"), 0),
+        "accountStatus": first(account, "accountStatus"), "daysInArrears": days("daysInArrears"),
+        "scheduledPayments": amount("scheduledPayments"), "arrearsAmount": amount("arrearsAmount"),
+        "listedAmount": None, "worstArrear": days("worstArrear"),
         "ownership": first(account, "accountOwner"), "accountRef": first(account, "accountNo", "accountNumber"),
+        "notReported": [figure for figure, value in sent.items() if value is None],
     }
 
 
@@ -101,11 +110,48 @@ def numbered(accounts):
     return [{"number": index, **account} for index, account in enumerate(accounts, 1)]
 
 
+def performs(account):
+    return (account["accountStatus"] or "").upper() in PERFORMING
+
+
 def totals(accounts):
-    return {"monthlyCommitments": round2(sum(account["scheduledPayments"] for account in accounts)),
+    return {"accounts": len(accounts),
+            "monthlyCommitments": round2(sum(account["scheduledPayments"] for account in accounts)),
             "outstandingBalance": round2(sum(account["balanceAmount"] for account in accounts)),
             "totalArrears": round2(sum(account["arrearsAmount"] for account in accounts)),
-            "maxDaysInArrears": max([0, *[account["daysInArrears"] for account in accounts]])}
+            "maxDaysInArrears": max([0, *[account["daysInArrears"] for account in accounts]]),
+            "notReported": [figure for figure in ("scheduledPayments", "arrearsAmount", "daysInArrears") if any(figure in account["notReported"] for account in accounts)]}
+
+
+def totals_line(currency, accounts):
+    """nonPerforming is part of the line, not more to add to it."""
+    return {"currency": currency, **totals(accounts), "nonPerforming": totals([account for account in accounts if not performs(account)])}
+
+
+def currency_code(account):
+    """The currency to count the account under, or None if the bureau gave no currency code. XXX is the
+    standard code for "no currency"."""
+    code = (account["currency"] or "").upper()
+    return code if re.fullmatch("[A-Z]{3}", code) and code != "XXX" else None
+
+
+def totals_by_currency(accounts):
+    """The totals of the accounts that still have a balance, whatever their status and even if disputed. One
+    with nothing left to pay is out, although the bureau can still give its old instalment. Each currency
+    has its own line, kwacha first: amounts are never converted, or added across currencies. An account
+    without a currency code has a line to itself, with whatever the bureau sent, since two may differ."""
+    owed = [account for account in accounts if account["balanceAmount"] > 0]
+    known = sorted({currency_code(account) for account in owed} - {None}, key=lambda code: (code != "ZMW", code))
+    return [*[totals_line(code, [account for account in owed if currency_code(account) == code]) for code in known],
+            *[totals_line(account["currency"], [account]) for account in owed if not currency_code(account)]]
+
+
+def report_summary(accounts):
+    """The figures are the kwacha line's. They had no currency when this was first published; anything
+    owed in another is in totalsByCurrency only, and otherCurrencies says when there is some."""
+    lines = totals_by_currency(accounts)
+    kwacha = next((line for line in lines if line["currency"] == "ZMW"), None) or totals_line("ZMW", [])
+    return {**kwacha, "otherCurrencies": any(line["currency"] != "ZMW" for line in lines), "totalsByCurrency": lines}
 
 
 def printed_report(row):
@@ -113,15 +159,11 @@ def printed_report(row):
     report = obj(row.get("report"))
     data = obj(report.get("reportData"))
     header, profile = obj(data.get("header")), obj(data.get("personalProfile"))
-    score, grade = row.get("score"), report.get("grade")
+    score, grade, outcome = row.get("score"), report.get("grade"), outcome_of(report)
     printed_score = "-".join(js_string(part) for part in (score, grade) if part is not None) or None
     # The bureau can repeat an account. Only an identical one is dropped: references are masked, so two
     # accounts can share one.
     accounts = [account_row(account) for account in unique(entries(data, "accountList"), stable_stringify)]
-    status = lambda account: (account["accountStatus"] or "").upper()  # noqa: E731
-    performing = [account for account in accounts if status(account) in OPEN + SETTLED]
-    non_performing = [account for account in accounts if status(account) not in OPEN + SETTLED]
-    current = [account for account in performing if status(account) in OPEN]
     addresses = [{"address": first(entry, "address", "physicalAddress", "line1", "line"), "city": first(entry, "city", "town"),
                   "durationMonths": safe_int(coalesce(entry, "durationInMonths", "durationMonths"), 0), "durationYears": safe_int(coalesce(entry, "durationInYears", "durationYears"), 0)} for entry in entries(data, "addressList")]
     phones = [{"phoneNumber": first(entry, "phoneNo", "phoneNumber"), "phoneType": first(entry, "phoneType")} for entry in entries(data, "phoneList")]
@@ -130,7 +172,7 @@ def printed_report(row):
     shareholdings = [{**company(entry), "numberOfShares": safe_number(entry.get("numberOfShares"), None), "value": safe_number(entry.get("shareValue"), None)} for entry in entries(data, "shareholdingList")]
     return {
         "id": row["id"], "applicationId": row["applicationId"], "provider": row["provider"], "pulledAt": row["createdAt"],
-        "sample": bool(report.get("sample")), "found": report.get("found") is not False,
+        "sample": bool(report.get("sample")), "found": found_of(outcome), "outcome": outcome, "responseCode": report.get("responseCode"),
         "identity": {"requestedNrc": obj(report.get("identity")).get("requestedNrc"), "reportedNrc": obj(report.get("identity")).get("reportedNrc"),
                      "mismatch": bool(obj(report.get("identity")).get("mismatch")), "testIdentity": obj(report.get("testIdentity")).get("nrc")},
         "header": {"bureau": first(header, "crbName"), "requester": first(header, "requester"), "product": first(header, "productDisplayName"),
@@ -145,14 +187,12 @@ def printed_report(row):
         "directorships": unique([entry for entry in directorships if entry["companyCrn"] or entry["companyName"]], lambda entry: tuple(entry.values())),
         "shareholdings": unique([entry for entry in shareholdings if entry["companyCrn"] or entry["companyName"]], lambda entry: tuple(entry.values())),
         "summary": summary_rows(data.get("summary")),
-        "performingAccounts": numbered(performing),
-        "nonPerformingAccounts": numbered(non_performing),
+        "performingAccounts": numbered([account for account in accounts if performs(account)]),
+        "nonPerformingAccounts": numbered([account for account in accounts if not performs(account)]),
         "creditScoreBands": [{"band": band, "from": low, "to": high, "risk": RISKS.get(band)} for band, low, high in SCORE_BANDS],
         "bureauScore": {"score": score, "grade": grade, "printed": printed_score, "probabilityOfDefault": report.get("probabilityOfDefault"),
                         "adverseActionReasons": ensure_list(report.get("reasonCodes"))},
-        # As printed, the first figures count open accounts only, so a written-off debt isn't in them:
-        # nonPerforming says what they leave out.
-        "reportSummary": {**totals(current), "creditScore": score, "grade": grade, "nonPerforming": {"accounts": len(non_performing), **totals(non_performing)}},
+        "reportSummary": {**report_summary(accounts), "creditScore": score, "grade": grade},
     }
 
 

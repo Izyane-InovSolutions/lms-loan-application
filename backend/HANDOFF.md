@@ -235,7 +235,29 @@ resend/receipt state, token refresh/lock contention and whole-call timeout cance
 2. **Production-copy rehearsal:** run on a fresh dump of the real database (DEPLOY-CUTOVER.md step 2), then follow steps 3–5.
 3. **After two stable weeks:** Node retirement, in the order of NODE-RETIREMENT.md. First convert the 16 unit tests that use Node as an oracle to recorded results.
 4. **Cleanup:** there are two ports of V8's Date parsing, the privacy module's `js_date` and core's `js_date_parse`. Merge them.
-5. **Known untested-over-HTTP gaps:** see the README's Django coverage table (ClamAV, SMS, AI 504, ZRA 504 and others). Each has unit coverage where it is reachable.
+5. **Credit bureau, open since 15 December 2026:**
+   - **The case page's totals differ** from those of `GET /applications/{id}/crb`, on Node and on Django. The page shows
+     the figures stored with the report by Node's rule (`extractCommitments`): written-off and disputed debts are left
+     out, a closed account's old instalment is counted, and all currencies are added together as kwacha. The owner's
+     sample shows K138 a month and K0 owed there, against K1,845.00 and K7,388.00. The automatic credit rules use only
+     the score. Whether the page changes is the owner's decision.
+   - **Response code 109 is unexplained.** Question for the bureau: "What does response code 109 mean when requesting the
+     Product109 Credit Risk [Bank Sector] report, particularly when the bureau returns no report payload?" It sent only
+     that code, about its own test person. Its schema has no list of codes and no message field.
+     `GET /applications/{id}/crb` calls the answer `unconfirmed`. Once the bureau confirms a code, add it to
+     `NO_RECORD_CODES` in `applications/crb_outcome.py`: that also corrects the answers already stored.
+   - **The case page still says "No record at the bureau" for a 109**, and for every other answer without a report, on
+     Node and on Django. Nothing from the bureau confirms that. The owner kept the page's wording out of the totals
+     change of 15 December 2026: it is a separate decision, as new wording on Django would differ from Node.
+   - **An answer without a report counts as a credit check.** "The credit report isn't in yet" stops an offer only
+     when nothing is stored for the case, and that answer is stored. Django does as Node does.
+   - **Is `scheduledPaymentAmount` always a month's payment?** Monthly commitments add it as sent. The bureau's schema
+     doesn't say, and has the frequency in another field (`repaymentTerm`). Every account of the sample is "Monthly".
+     To ask the bureau with the question above.
+   - **Nine lists of the bureau's report aren't stored**, by Node or Django (`SECTIONS` in `crb_normalize.py`): other
+     names, collateral, credit applications, direct debits, dispute statements, emails, employment, fraud and
+     guarantors. Keeping them means holding more personal data, so it is the owner's decision.
+6. **Known untested-over-HTTP gaps:** see the README's Django coverage table (ClamAV, SMS, AI 504, ZRA 504 and others). Each has unit coverage where it is reachable.
 
 ## Test commands and isolation
 

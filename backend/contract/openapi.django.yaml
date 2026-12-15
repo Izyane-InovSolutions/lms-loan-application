@@ -19,7 +19,7 @@ paths:
         The latest stored report of the case, with the printed report's sections in their printed order. It asks the
         bureau nothing and costs nothing: `POST /api/v1/applications/{id}/crb` pulls a new report. The tables are the
         bureau's data as stored. A field the bureau didn't send is null, but for an account's amounts and days and an
-        address's duration, which are 0 as printed. Django only: Node answers 405.
+        address's duration, which are 0 as printed; an account's `notReported` names them. Django only: Node answers 405.
       security:
         - sessionCookie: []
       x-permission:
@@ -63,14 +63,27 @@ components:
     CreditReport:
       type: object
       additionalProperties: false
-      required: [id, applicationId, provider, pulledAt, sample, found, identity, header, personalProfile, physicalAddresses, phones, directorships, shareholdings, summary, performingAccounts, nonPerformingAccounts, creditScoreBands, bureauScore, reportSummary]
+      required: [id, applicationId, provider, pulledAt, sample, found, outcome, responseCode, identity, header, personalProfile, physicalAddresses, phones, directorships, shareholdings, summary, performingAccounts, nonPerformingAccounts, creditScoreBands, bureauScore, reportSummary]
       properties:
         id: {type: string, format: uuid}
         applicationId: {type: string, format: uuid}
         provider: {type: string, example: product109}
         pulledAt: {type: string, format: date-time, description: When this system pulled the report.}
         sample: {type: boolean, description: True for the sample provider's made-up report. It has a score and no tables.}
-        found: {type: boolean, description: False when the bureau has no record of this person.}
+        found: {type: boolean, nullable: true, description: 'True when there is a report (see `outcome` for whose). False only when the bureau has confirmed that it has no record of this person. Null when there is no report and the answer does not say why: do not read that as no record.'}
+        outcome:
+          type: string
+          enum: [report, identity_mismatch, incomplete, no_record, empty, unconfirmed]
+          description: >-
+            `report`: a report about the NRC that was asked for, or a `sample`. `identity_mismatch`: a report about
+            another NRC (see `identity`). `incomplete`: a report without an NRC, so nothing says whose it is.
+            `no_record`: no report, and a response code the bureau has confirmed to mean that it has no record of this
+            person. `unconfirmed`: no report, and a response code the bureau has not explained. It may be a refusal or an
+            error, so do not treat it as a clean record. The bureau has confirmed no code yet, so for now every code
+            without a report, 109 included, is `unconfirmed`. (Product 109 is the report asked for, not a response
+            code.) `empty`: neither a report nor a response code. A request that failed is not here: it is not stored,
+            and `POST /api/v1/applications/{id}/crb` answers it with its own error code, such as `crb_auth_failed`.
+        responseCode: {type: integer, nullable: true, example: 200, description: 'The bureau''s own code for its answer, as sent. Null when it sent none.'}
         identity: {$ref: '#/components/schemas/CreditReportIdentity'}
         header: {$ref: '#/components/schemas/CreditReportHeader'}
         personalProfile: {$ref: '#/components/schemas/CreditReportProfile'}
@@ -183,11 +196,11 @@ components:
     CreditReportAccount:
       type: object
       additionalProperties: false
-      required: [number, tradeSector, currency, principalAmount, balanceAmount, accountType, lastPayment, disputed, repaymentTerms, listingDate, accountStatus, daysInArrears, scheduledPayments, arrearsAmount, listedAmount, worstArrear, ownership, accountRef]
+      required: [number, tradeSector, currency, principalAmount, balanceAmount, accountType, lastPayment, disputed, repaymentTerms, listingDate, accountStatus, daysInArrears, scheduledPayments, arrearsAmount, listedAmount, worstArrear, ownership, accountRef, notReported]
       properties:
         number: {type: integer, minimum: 1, description: Its place in this table.}
         tradeSector: {type: string, nullable: true}
-        currency: {type: string, example: ZMW}
+        currency: {type: string, nullable: true, example: ZMW, description: 'As the bureau sent it. Null when it sent none: the printed report shows ZMW there.'}
         principalAmount: {type: number}
         balanceAmount: {type: number}
         accountType: {type: string, nullable: true}
@@ -203,6 +216,10 @@ components:
         worstArrear: {type: integer}
         ownership: {type: string, nullable: true, description: 'The bureau''s own word. The printed report says owner for every account.'}
         accountRef: {type: string, nullable: true, description: 'As the bureau sent it, usually masked.'}
+        notReported:
+          type: array
+          description: The figures of this account the bureau left out. They are 0 here, as printed, but the bureau sent no 0.
+          items: {type: string, enum: [principalAmount, balanceAmount, daysInArrears, scheduledPayments, arrearsAmount, worstArrear]}
     CreditReportBand:
       type: object
       additionalProperties: false
@@ -229,23 +246,67 @@ components:
       type: object
       additionalProperties: false
       description: >-
-        The Credit Bureau Report Summary. As printed, its figures count open accounts only (current, active or
-        performing), so debts on non-performing accounts are not in them: `nonPerforming` has those.
-      required: [monthlyCommitments, outstandingBalance, totalArrears, maxDaysInArrears, creditScore, grade, nonPerforming]
+        The Credit Bureau Report Summary. It counts every account that still has a balance, whatever its status and
+        even if disputed, so a written-off debt is in it. (The printed report counts open accounts only, and can show
+        0.00 for someone who owes.) An account with no balance is not counted, even where the bureau still gives its
+        instalment, and nor is one whose balance the bureau didn't send. The figures at this level are in kwacha only:
+        `totalsByCurrency` has every currency. A 0 says nothing about the person's debts when there is no report (see
+        `outcome`) or it is a `sample`.
+      required: [currency, accounts, monthlyCommitments, outstandingBalance, totalArrears, maxDaysInArrears, notReported, nonPerforming, otherCurrencies, totalsByCurrency, creditScore, grade]
       properties:
+        currency: {type: string, enum: [ZMW], description: The currency of the figures at this level.}
+        accounts: {type: integer, description: How many accounts in kwacha are counted.}
         monthlyCommitments: {type: number}
         outstandingBalance: {type: number}
         totalArrears: {type: number}
         maxDaysInArrears: {type: integer}
+        notReported: {$ref: '#/components/schemas/CreditReportFiguresNotReported'}
+        nonPerforming: {$ref: '#/components/schemas/CreditReportNonPerforming'}
+        otherCurrencies: {type: boolean, description: 'True when the person also owes on an account in another currency, or in one the bureau didn''t give. Only `totalsByCurrency` has those.'}
+        totalsByCurrency:
+          type: array
+          description: >-
+            A line for each currency the person owes in, ZMW first (the same figures as above). Amounts are never
+            converted, and never added across currencies: do not add the lines together. Empty when no account listed
+            has a balance.
+          items: {$ref: '#/components/schemas/CreditReportCurrencyTotals'}
         creditScore: {type: integer, nullable: true}
         grade: {type: string, nullable: true}
-        nonPerforming:
-          type: object
-          additionalProperties: false
-          required: [accounts, monthlyCommitments, outstandingBalance, totalArrears, maxDaysInArrears]
-          properties:
-            accounts: {type: integer, description: How many non-performing accounts there are.}
-            monthlyCommitments: {type: number}
-            outstandingBalance: {type: number}
-            totalArrears: {type: number}
-            maxDaysInArrears: {type: integer}
+    CreditReportCurrencyTotals:
+      type: object
+      additionalProperties: false
+      required: [currency, accounts, monthlyCommitments, outstandingBalance, totalArrears, maxDaysInArrears, notReported, nonPerforming]
+      properties:
+        currency:
+          type: string
+          nullable: true
+          example: USD
+          description: >-
+            The currency of every amount on this line. Null when the bureau gave none, and its own word when that is not
+            a currency code ("K"). Such an account has a line to itself, since two of them may be in different currencies.
+        accounts: {type: integer, minimum: 1, description: How many accounts are counted.}
+        monthlyCommitments: {type: number, description: 'Their `scheduledPayments`, added as the bureau gave them, whatever their `repaymentTerms`. Never worked out from a balance.'}
+        outstandingBalance: {type: number, description: Their balances.}
+        totalArrears: {type: number, description: Their arrears.}
+        maxDaysInArrears: {type: integer, description: The most days in arrears of any of them.}
+        notReported: {$ref: '#/components/schemas/CreditReportFiguresNotReported'}
+        nonPerforming: {$ref: '#/components/schemas/CreditReportNonPerforming'}
+    CreditReportNonPerforming:
+      type: object
+      description: The part owed on non-performing accounts. It is already in the figures beside it, so do not add it to them.
+      additionalProperties: false
+      required: [accounts, monthlyCommitments, outstandingBalance, totalArrears, maxDaysInArrears, notReported]
+      properties:
+        accounts: {type: integer, description: How many of the accounts counted are non-performing.}
+        monthlyCommitments: {type: number}
+        outstandingBalance: {type: number}
+        totalArrears: {type: number}
+        maxDaysInArrears: {type: integer}
+        notReported: {$ref: '#/components/schemas/CreditReportFiguresNotReported'}
+    CreditReportFiguresNotReported:
+      type: array
+      description: >-
+        The figures the bureau left out for at least one of the accounts counted. What is made from them is then a
+        minimum: `scheduledPayments` is in monthlyCommitments, `arrearsAmount` in totalArrears and `daysInArrears` in
+        maxDaysInArrears.
+      items: {type: string, enum: [scheduledPayments, arrearsAmount, daysInArrears]}

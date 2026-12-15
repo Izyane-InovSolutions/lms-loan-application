@@ -8,6 +8,7 @@ from xml.etree import ElementTree as ET
 import pytest
 
 from applications import crb_provider as p
+from applications.crb_outcome import outcome_of
 from .test_application_helpers import node
 
 ARGUMENTS = ("username", "password", "code", "infinityCode", "nationalID", "name1", "name2", "reportReason", "reportSector")
@@ -45,7 +46,8 @@ def wsdl(base, names):
 
 
 @contextmanager
-def bureau(*, names=ARGUMENTS, wsdl_status=200, soap_status=200, mode="ok"):
+def bureau(*, names=ARGUMENTS, wsdl_status=200, soap_status=200, mode="ok", answer=None):
+    """`answer` replaces what is inside getProduct109Response."""
     calls = []
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -67,6 +69,8 @@ def bureau(*, names=ARGUMENTS, wsdl_status=200, soap_status=200, mode="ok"):
             elif mode == "bad":
                 self.wfile.write(b"not XML")
                 return
+            elif answer is not None:
+                body = f'<getProduct109Response xmlns="urn:parity:crb">{answer}</getProduct109Response>'
             else:
                 body = '<getProduct109Response xmlns="urn:parity:crb"><return><responseCode>0</responseCode><reportData><personalProfile><nationalID>123456/78/9</nationalID><otherNames>Ada C</otherNames><surname>Banda</surname></personalProfile><scoreOutput><positiveScore>650</positiveScore><grade>A</grade></scoreOutput></reportData></return></getProduct109Response>'
             self.wfile.write(('<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>' + body + '</soap:Body></soap:Envelope>').encode())
@@ -110,9 +114,39 @@ def test_soap_report_and_exact_argument_order_match_node():
         assert [call["method"] for call in calls] == ["GET"]
 
 
-@pytest.mark.parametrize("options", [{"names": ARGUMENTS[:-1]}, {"wsdl_status": 401}, {"wsdl_status": 403}, {"mode": "fault", "soap_status": 500}, {"mode": "bad"}])
+@pytest.mark.parametrize("options", [{"names": ARGUMENTS[:-1]}, {"wsdl_status": 401}, {"wsdl_status": 403}, {"soap_status": 401}, {"soap_status": 403}, {"mode": "fault", "soap_status": 500}, {"mode": "bad"}])
 def test_soap_refusals_match_node(options):
     with bureau(**options) as (config, calls):
         expected = node_report(config)
         assert result_of(p.Product109Provider(config)) == expected
         assert "private details" not in expected["error"]
+
+
+PROFILE = "<personalProfile><nationalID>{}</nationalID></personalProfile>"
+
+
+@pytest.mark.parametrize("answer, outcome, code", [
+    ("<return><responseCode>200</responseCode><reportData>" + PROFILE.format("123456/78/9") + "</reportData></return>", "report", 200),
+    ("<return><responseCode>200</responseCode><reportData>" + PROFILE.format("111111/11/1") + "</reportData></return>", "identity_mismatch", 200),
+    ("<return><responseCode>200</responseCode><reportData><scoreOutput><positiveScore>650</positiveScore></scoreOutput></reportData></return>", "incomplete", 200),
+    ("<return><responseCode>109</responseCode></return>", "unconfirmed", 109),  # all that the bureau sent on 15 December 2026
+    ("<return><responseCode>200</responseCode></return>", "unconfirmed", 200),  # even a code that also comes with reports
+    ("<return><responseCode>31337</responseCode><reportData/></return>", "unconfirmed", 31337),
+])
+def test_what_each_answer_is_taken_for(answer, outcome, code):
+    with bureau(answer=answer) as (config, _):
+        built, expected = result_of(p.Product109Provider(config))["value"], node_report(config)["value"]
+    assert (outcome_of(built["report"]), built["report"]["responseCode"]) == (outcome, code)
+    assert built == expected
+
+
+@pytest.mark.parametrize("answer", ["", "<return/>"])
+def test_an_empty_answer_is_an_error(answer):
+    with bureau(answer=answer) as (config, _):
+        assert result_of(p.Product109Provider(config)) == {"error": "The credit bureau sent an empty answer.", "code": "crb_malformed_response", "uncertain": True}
+
+
+@pytest.mark.parametrize("options", [{"wsdl_status": 401}, {"wsdl_status": 403}, {"soap_status": 401}, {"soap_status": 403}])
+def test_refused_credentials_have_their_own_error(options):
+    with bureau(**options) as (config, _):
+        assert result_of(p.Product109Provider(config))["code"] == "crb_auth_failed"

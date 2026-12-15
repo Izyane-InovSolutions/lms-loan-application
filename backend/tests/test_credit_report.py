@@ -1,9 +1,11 @@
 """GET /api/v1/applications/:id/crb: the stored bureau report in the printed report's layout.
 
 BUREAU is the bureau's answer behind the owner's sample print (its own test identity), in the field names
-and types of the bureau's schema; every expected figure below is read off that print."""
+and types of the bureau's schema; every expected figure below is read off that print, except the totals.
+The print counts open accounts only and shows K0.00; the owner chose to count every account with a balance."""
 import copy
 import datetime as dt
+import json
 import uuid
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo
@@ -12,8 +14,9 @@ import pytest
 from django.test import Client
 from openapi_schema_validator import OAS30Validator
 
+from applications import credit_pull
 from applications.crb_normalize import build_stored_report
-from applications.crb_provider import demo_report
+from applications.crb_provider import CrbError, demo_report
 from core.contract import additions
 from core.json import dumps
 from core.security import sessions
@@ -54,9 +57,16 @@ BUREAU = {"responseCode": 200, "reportData": {
         *[{**LOAN, "principalAmount": str(principal), "createdDate": at(listed), "accountStatus": status, "accountNo": ref} for principal, listed, status, ref in MICROFINANCE]],
 }}
 PRINTED_LOAN = {"tradeSector": "MicroFinance Sector", "currency": "ZMW", "balanceAmount": 0, "accountType": "Installment", "lastPayment": None, "disputed": False,
-                "repaymentTerms": "Monthly", "daysInArrears": 0, "scheduledPayments": 0, "arrearsAmount": 0, "listedAmount": None, "worstArrear": 0, "ownership": None}
+                "repaymentTerms": "Monthly", "daysInArrears": 0, "scheduledPayments": 0, "arrearsAmount": 0, "listedAmount": None, "worstArrear": 0, "ownership": None, "notReported": []}
 SECTIONS = ["header", "personalProfile", "physicalAddresses", "phones", "directorships", "shareholdings", "summary", "performingAccounts",
             "nonPerformingAccounts", "creditScoreBands", "bureauScore", "reportSummary"]
+
+
+def bureau(accounts):
+    """The bureau's answer, with these accounts."""
+    raw = copy.deepcopy(BUREAU)
+    raw["reportData"]["accountList"] = accounts
+    return raw
 
 
 @pytest.fixture
@@ -84,6 +94,13 @@ def case():
     return SimpleNamespace(id=str(row["id"]), email=email, reference=row["reference"], path=path, person=person, store=store, answer=answer, read=lambda role="admin": person(role).get(path))
 
 
+def money(accounts, commitments, outstanding, arrears, days, missing=()):
+    return {"accounts": accounts, "monthlyCommitments": commitments, "outstandingBalance": outstanding, "totalArrears": arrears, "maxDaysInArrears": days, "notReported": list(missing)}
+
+
+NOTHING = money(0, 0, 0, 0, 0)
+
+
 def documented_shape(body):
     """`body` is what the API documentation says this endpoint returns, and nothing more."""
     schema = {"$ref": "#/components/schemas/CreditReport", "components": additions()["components"]}
@@ -103,6 +120,7 @@ def test_the_report_is_the_printed_one(case):
     body = documented_shape(r.json())
     assert [key for key in body if key in SECTIONS] == SECTIONS  # the print's order
     assert (body["applicationId"], body["provider"], body["pulledAt"], body["sample"], body["found"]) == (case.id, "product109", "2026-12-10T08:00:00.000Z", False, True)
+    assert (body["outcome"], body["responseCode"]) == ("report", 200)
     assert body["header"] == {"bureau": "Credit Reference Bureau(Africa) Limited", "requester": "ABSA Bank Zambia PLC", "product": "Credit Risk [Bank Sector]", "reportDate": "2026-12-03T14:30:00.000Z", "requestNo": "77"}
     assert body["personalProfile"] == {"crn": "390791", "names": "Surname Othername", "id": NRC, "gender": "M", "bureauScore": "549-HH"}
     assert body["physicalAddresses"] == body["phones"] == body["directorships"] == body["shareholdings"] == []
@@ -123,9 +141,10 @@ def test_the_report_is_the_printed_one(case):
         ("FF", 584, 595, None), ("GG", 567, 583, None), ("HH", 548, 566, None), ("II", 529, 547, None), ("JJ", 0, 528, "Highest risk")]
     assert body["bureauScore"] == {"score": 549, "grade": "HH", "printed": "549-HH", "probabilityOfDefault": 28.25,
                                    "adverseActionReasons": ["Low credit activity in Bank Sector", "High level of historical credit activity"]}
-    # The print's zeros, and what they leave out.
-    assert body["reportSummary"] == {"monthlyCommitments": 0, "outstandingBalance": 0, "totalArrears": 0, "maxDaysInArrears": 0, "creditScore": 549, "grade": "HH",
-                                     "nonPerforming": {"accounts": 1, "monthlyCommitments": 1845, "outstandingBalance": 7388, "totalArrears": 7388, "maxDaysInArrears": 150}}
+    # The written-off debt is the only one left. The print shows 0.00 for it.
+    debt = money(1, 1845, 7388, 7388, 150)
+    kwacha = {"currency": "ZMW", **debt, "nonPerforming": debt}
+    assert body["reportSummary"] == {**kwacha, "otherCurrencies": False, "totalsByCurrency": [kwacha], "creditScore": 549, "grade": "HH"}
 
 
 def test_the_sections_the_sample_print_has_empty(case):
@@ -143,20 +162,159 @@ def test_the_sections_the_sample_print_has_empty(case):
     assert body["shareholdings"] == [{"companyCrn": "9002", "companyName": "Unit Plc", "numberOfShares": 1000, "value": 2500.5}]
 
 
-def test_open_accounts_are_the_ones_counted(case):
-    raw = copy.deepcopy(BUREAU)
-    raw["reportData"]["accountList"] = [
+def totals_of(case, accounts, **options):
+    """The totals when these are the person's accounts. A second report in a test needs a later `at`."""
+    case.answer(bureau(accounts), **options)
+    return documented_shape(case.read().json())["reportSummary"]["totalsByCurrency"]
+
+
+def owed(balance, instalment=0.0, **other):
+    return {**LOAN, "accountStatus": "CURRENT", "principalAmount": "9000", "balanceAmount": balance, "scheduledPaymentAmount": instalment, **other}
+
+
+def test_every_account_with_a_balance_is_counted_and_no_other(case):
+    case.answer(bureau([{"currency": "ZMW", **account} for account in [
         {"accountStatus": "Current", "outstandingBalance": "1,500.255", "monthlyInstalment": 100.1, "arrearAmount": 20, "arrearDays": "31", "disputed": "true"},
         {"accountStatus": "ACTIVE", "balanceAmount": 500, "scheduledPaymentAmount": 50.2, "arrearDays": 5},
         {"accountStatus": "ACCOUNT ACTIVE", "balanceAmount": 10, "scheduledPaymentAmount": 1}, {"accountStatus": "PAID UP", "scheduledPaymentAmount": 2},
-        {"accountStatus": "SETTLED", "balanceAmount": 9, "scheduledPaymentAmount": 9, "arrearDays": 99}, {"accountStatus": "Default", "balanceAmount": 70, "arrearAmount": 70, "arrearDays": 200}, {}]
-    case.answer(raw)
+        {"accountStatus": "SETTLED", "balanceAmount": 9, "scheduledPaymentAmount": 9, "arrearDays": 99}, {"accountStatus": "Default", "balanceAmount": 70, "arrearAmount": 70, "arrearDays": 200}, {},
+        # Nothing owed, although the bureau still gives an instalment, arrears and days; then an overpaid one.
+        {"accountStatus": "WRITTEN OFF", "balanceAmount": 0, "scheduledPaymentAmount": 300, "arrearAmount": 300, "arrearDays": 400},
+        {"accountStatus": "CURRENT", "balanceAmount": -25, "scheduledPaymentAmount": 25}]]))
     body = documented_shape(case.read().json())
-    assert [(account["number"], account["accountStatus"], account["disputed"]) for account in body["performingAccounts"]] == [(1, "Current", True), (2, "ACTIVE", False), (3, "ACCOUNT ACTIVE", False), (4, "PAID UP", False), (5, "SETTLED", False)]
-    assert [(account["number"], account["accountStatus"]) for account in body["nonPerformingAccounts"]] == [(1, "Default"), (2, None)]
-    assert {key: body["reportSummary"][key] for key in ("monthlyCommitments", "outstandingBalance", "totalArrears", "maxDaysInArrears", "nonPerforming")} == {
-        "monthlyCommitments": 151.3, "outstandingBalance": 2010.26, "totalArrears": 20, "maxDaysInArrears": 31,
-        "nonPerforming": {"accounts": 2, "monthlyCommitments": 0, "outstandingBalance": 70, "totalArrears": 70, "maxDaysInArrears": 200}}
+    assert [(account["number"], account["accountStatus"], account["disputed"]) for account in body["performingAccounts"]] == [
+        (1, "Current", True), (2, "ACTIVE", False), (3, "ACCOUNT ACTIVE", False), (4, "PAID UP", False), (5, "SETTLED", False), (6, "CURRENT", False)]
+    assert [(account["number"], account["accountStatus"]) for account in body["nonPerformingAccounts"]] == [(1, "Default"), (2, None), (3, "WRITTEN OFF")]
+    missing = ["scheduledPayments", "arrearsAmount", "daysInArrears"]  # some of them lack each
+    assert body["reportSummary"]["totalsByCurrency"] == [{"currency": "ZMW", **money(5, 160.3, 2089.26, 90, 200, missing), "nonPerforming": money(1, 0, 70, 70, 200, ["scheduledPayments"])}]
+
+
+def test_amounts_in_different_currencies_are_never_added(case):
+    accounts = [
+        owed(300, 30, currency="USD"), owed(40.5, 4.25, currency="EUR"), owed(1000, 100),
+        owed(200, 20, currency="USD", accountStatus="WRITTEN OFF", arrearAmount=200.0, arrearDays=90), owed(2000, 150, accountStatus="DEFAULT", arrearAmount=500.0, arrearDays=45),
+        owed(0.0, 999, currency="GBP"),  # nothing owed in pounds
+        owed(5, 1, currency=" usd ")]
+    case.answer(bureau(accounts))
+    body = documented_shape(case.read().json())
+    lines = body["reportSummary"]["totalsByCurrency"]
+    assert lines == [
+        {"currency": "ZMW", **money(2, 250, 3000, 500, 45), "nonPerforming": money(1, 150, 2000, 500, 45)},
+        {"currency": "EUR", **money(1, 4.25, 40.5, 0, 0), "nonPerforming": NOTHING},
+        {"currency": "USD", **money(3, 51, 505, 200, 90), "nonPerforming": money(1, 20, 200, 200, 90)}]
+    # The figures outside the lines are the kwacha line's, and each account keeps the bureau's amount and currency.
+    assert {key: body["reportSummary"][key] for key in lines[0]} == lines[0] and body["reportSummary"]["otherCurrencies"] is True
+    listed = [*body["performingAccounts"], *body["nonPerformingAccounts"]]
+    assert sorted((account["currency"], account["balanceAmount"], account["scheduledPayments"]) for account in listed) == sorted(
+        (account["currency"].strip(), account["balanceAmount"], account["scheduledPaymentAmount"]) for account in accounts)
+
+
+def test_debts_in_a_foreign_currency_only_are_not_shown_as_kwacha(case):
+    closed_kwacha_loan = BUREAU["reportData"]["accountList"][0]
+    assert totals_of(case, [closed_kwacha_loan, owed(75, 5, currency="USD"), owed(25, 3, currency="USD")]) == [{"currency": "USD", **money(2, 8, 100, 0, 0), "nonPerforming": NOTHING}]
+    summary = case.read().json()["reportSummary"]
+    assert {key: summary[key] for key in ("currency", *NOTHING)} == {"currency": "ZMW", **NOTHING} and summary["otherCurrencies"] is True
+
+
+def test_an_account_without_a_currency_is_not_taken_for_kwacha(case):
+    case.answer(bureau([owed(10, 1, currency=None), owed(1000, 100), owed(20, 2, currency="N/A")]))
+    body = documented_shape(case.read().json())
+    assert [account["currency"] for account in body["performingAccounts"]] == [None, "ZMW", None]
+    # Nor are the two added to each other: they may not be in the same currency.
+    assert [(line["currency"], line["accounts"], line["monthlyCommitments"], line["outstandingBalance"]) for line in body["reportSummary"]["totalsByCurrency"]] == [("ZMW", 1, 100, 1000), (None, 1, 1, 10), (None, 1, 2, 20)]
+    assert (body["reportSummary"]["outstandingBalance"], body["reportSummary"]["otherCurrencies"]) == (1000, True)
+
+
+def test_a_word_that_is_not_a_currency_code_is_kept_and_never_added(case):
+    case.answer(bureau([owed(10, 1, currency="K"), owed(20, 2, currency="K"), owed(30, 3, currency="XXX"), owed(40, 4, currency="Zambian Kwacha"), owed(50, 5, currency="ZMK"), owed(60, 6, currency="ZMK", accountStatus="DEFAULT"), owed(1000, 100)]))
+    body = documented_shape(case.read().json())
+    assert [(line["currency"], line["accounts"], line["monthlyCommitments"], line["outstandingBalance"]) for line in body["reportSummary"]["totalsByCurrency"]] == [
+        ("ZMW", 1, 100, 1000), ("ZMK", 2, 11, 110), ("K", 1, 1, 10), ("K", 1, 2, 20), ("XXX", 1, 3, 30), ("Zambian Kwacha", 1, 4, 40)]  # ZMK is the kwacha of before 2013
+    assert [account["currency"] for account in body["performingAccounts"]] == ["K", "K", "XXX", "Zambian Kwacha", "ZMK", "ZMW"]
+
+
+@pytest.mark.parametrize("status", ["CURRENT", "ACCOUNT CLOSED", "WRITTEN OFF", "DISPUTED", "EARLY SETTLEMENT", "Something new", None])
+@pytest.mark.parametrize("disputed", ["false", "true"])
+def test_only_the_balance_decides_whether_an_account_is_counted(case, status, disputed):
+    account = owed(0.01, 138, accountStatus=status, disputed=disputed, arrearAmount=5.0, arrearDays=12)
+    [line] = totals_of(case, [account])
+    assert {key: line[key] for key in NOTHING} == money(1, 138, 0.01, 5, 12)
+    for day, balance in enumerate((0.0, -0.01, -500), 11):
+        assert totals_of(case, [{**account, "balanceAmount": balance}], at=f"2026-12-{day}T08:00:00Z") == []
+    body = case.read().json()
+    [listed] = [*body["performingAccounts"], *body["nonPerformingAccounts"]]
+    assert (listed["accountStatus"], listed["disputed"], listed["balanceAmount"], listed["scheduledPayments"]) == (status, disputed == "true", -500, 138)
+
+
+def test_a_closed_accounts_old_instalment_is_not_a_commitment(case):
+    bank_loan, written_off, *rest = BUREAU["reportData"]["accountList"]
+    assert (bank_loan["scheduledPaymentAmount"], bank_loan["balanceAmount"]) == (138, 0)
+    assert totals_of(case, [bank_loan, *rest]) == []  # the sample without its one debt
+    [line] = totals_of(case, [{**bank_loan, "balanceAmount": 0.01}, written_off, *rest], at="2026-12-11T08:00:00Z")  # a closed account that is still owed on
+    assert (line["monthlyCommitments"], line["outstandingBalance"]) == (1983, 7388.01)
+
+
+def test_a_balance_is_never_taken_for_an_instalment(case):
+    no_instalment = {key: value for key, value in owed(4000.5).items() if key != "scheduledPaymentAmount"}
+    [line] = totals_of(case, [no_instalment, owed(100, 250)])
+    assert (line["monthlyCommitments"], line["outstandingBalance"]) == (250, 4100.5)
+    [line] = totals_of(case, [no_instalment], at="2026-12-11T08:00:00Z")
+    assert (line["monthlyCommitments"], line["outstandingBalance"]) == (0, 4000.5)
+
+
+def test_a_figure_the_bureau_left_out_is_not_passed_off_as_zero(case):
+    paid_this_month = owed(100, 0.0)  # a zero the bureau sent
+    bare = {"currency": "ZMW", "accountStatus": "CURRENT", "balanceAmount": 50, "scheduledPaymentAmount": "N/A", "accountNo": "bare"}
+    case.answer(bureau([paid_this_month, bare, {"currency": "ZMW", "accountStatus": "CURRENT", "scheduledPaymentAmount": 70, "accountNo": "no balance"}]))
+    body = documented_shape(case.read().json())
+    assert [(account["scheduledPayments"], account["notReported"]) for account in body["performingAccounts"]] == [
+        (0, []), (0, ["principalAmount", "daysInArrears", "scheduledPayments", "arrearsAmount", "worstArrear"]), (70, ["principalAmount", "balanceAmount", "daysInArrears", "arrearsAmount", "worstArrear"])]
+    # The last has no balance to count. The total says that it lacks the second one's instalment.
+    assert body["reportSummary"]["totalsByCurrency"] == [{"currency": "ZMW", **money(2, 0, 150, 0, 0, ["scheduledPayments", "arrearsAmount", "daysInArrears"]), "nonPerforming": NOTHING}]
+    [line] = totals_of(case, [paid_this_month], at="2026-12-11T08:00:00Z")
+    assert (line["monthlyCommitments"], line["notReported"]) == (0, [])
+
+
+def test_a_repeated_account_is_counted_once(case):
+    accounts = BUREAU["reportData"]["accountList"]
+    reordered = [dict(reversed(account.items())) for account in accounts]
+    [line] = totals_of(case, [*accounts, *reordered])
+    assert (line["accounts"], line["monthlyCommitments"], line["outstandingBalance"], line["nonPerforming"]["accounts"]) == (1, 1845, 7388, 1)
+    # Another loan behind the same masked reference is another debt.
+    [line] = totals_of(case, [*accounts, {**accounts[1], "createdDate": at("2025-10-01 09:00"), "balanceAmount": 12, "scheduledPaymentAmount": 5}], at="2026-12-11T08:00:00Z")
+    assert (line["accounts"], line["monthlyCommitments"], line["outstandingBalance"], line["nonPerforming"]["accounts"]) == (2, 1850, 7400, 2)
+
+
+def test_accounts_without_a_reference_are_told_apart_by_everything_else(case):
+    nameless = {key: value for key, value in owed(100, 10).items() if key != "tradeSector"}  # nor an accountNo
+    lines = totals_of(case, [nameless, dict(nameless), {**nameless, "accountNo": "N/A"}, {**nameless, "principalAmount": "9001"}, {**nameless, "accountNo": "104XXXX112"}])
+    # The second is the first again. The third has a reference field, if an empty one, so it isn't an exact copy.
+    assert [(line["accounts"], line["monthlyCommitments"], line["outstandingBalance"]) for line in lines] == [(4, 40, 400)]
+
+
+def test_every_total_can_be_worked_out_again_from_the_accounts_listed(case):
+    case.answer(bureau([owed(300, 30, currency="USD"), owed(1000.1, 100, disputed="true"), owed(0.0, 138, accountStatus="ACCOUNT CLOSED"), owed(70.2, 7, accountStatus="ACCOUNT CLOSED"),
+                        owed(200, 20, accountStatus="WRITTEN OFF", arrearAmount=200.0, arrearDays=90), owed(-5, 1), owed(40, 4, currency="USD", accountStatus="DEFAULT", arrearAmount=12.5, arrearDays=31)]))
+    body = documented_shape(case.read().json())
+    def again(accounts, currency):
+        counted = [account for account in accounts if account["balanceAmount"] > 0 and account["currency"] == currency]
+        column = lambda name: [account[name] for account in counted]  # noqa: E731
+        return money(len(counted), sum(column("scheduledPayments")), round(sum(column("balanceAmount")), 2), sum(column("arrearsAmount")), max([0, *column("daysInArrears")]))
+    bad = body["nonPerformingAccounts"]
+    assert body["reportSummary"]["totalsByCurrency"] == [{"currency": currency, **again([*body["performingAccounts"], *bad], currency), "nonPerforming": again(bad, currency)} for currency in ("ZMW", "USD")]
+    assert (body["reportSummary"]["monthlyCommitments"], body["reportSummary"]["outstandingBalance"]) == (127, 1270.3)
+
+
+def test_the_totals_leave_the_bureaus_data_as_it_was(case):
+    case.answer(BUREAU)
+    stored = lambda: fetch_all("SELECT * FROM crb_reports WHERE application_id = %s", [case.id])  # noqa: E731
+    before = stored()
+    body = case.read().json()
+    assert stored() == before and before[0]["report"] == json.loads(dumps(build_stored_report(BUREAU, {"nrc": NRC})["report"]))
+    # Each account is listed with the bureau's own figures, counted or not.
+    listed = [*body["performingAccounts"], *body["nonPerformingAccounts"]]
+    assert sorted((account["accountRef"], account["scheduledPayments"], account["balanceAmount"]) for account in listed) == sorted(
+        (account["accountNo"], account["scheduledPaymentAmount"], account["balanceAmount"]) for account in BUREAU["reportData"]["accountList"])
 
 
 def test_an_account_the_bureau_repeats_is_listed_once(case):
@@ -205,7 +363,9 @@ def test_a_report_about_someone_else_says_so(case):
     raw["reportData"]["personalProfile"]["nationalID"] = "111111/11/1"
     built = build_stored_report(raw, {"nrc": NRC})
     case.store({**built["report"], "testIdentity": {"nrc": NRC}}, built["score"])
-    assert documented_shape(case.read().json())["identity"] == {"requestedNrc": NRC, "reportedNrc": "111111/11/1", "mismatch": True, "testIdentity": NRC}
+    body = documented_shape(case.read().json())
+    assert body["identity"] == {"requestedNrc": NRC, "reportedNrc": "111111/11/1", "mismatch": True, "testIdentity": NRC}
+    assert (body["found"], body["outcome"]) == (True, "identity_mismatch")
 
 
 def test_a_sample_report_and_an_unknown_person_have_no_tables(case):
@@ -215,9 +375,80 @@ def test_a_sample_report_and_an_unknown_person_have_no_tables(case):
     assert (body["sample"], body["found"], body["header"]["bureau"], body["bureauScore"]["score"], body["personalProfile"]["bureauScore"]) == (True, True, None, sample["score"], str(sample["score"]))
     case.answer({"responseCode": 404, "reportData": {}}, at="2026-12-11T08:00:00Z")
     unknown = documented_shape(case.read().json())
-    assert (unknown["sample"], unknown["found"], unknown["personalProfile"]["bureauScore"], unknown["reportSummary"]["creditScore"]) == (False, False, None, None)
+    assert (unknown["sample"], unknown["found"], unknown["personalProfile"]["bureauScore"], unknown["reportSummary"]["creditScore"]) == (False, None, None, None)
+    assert (body["outcome"], body["responseCode"], unknown["outcome"], unknown["responseCode"]) == ("report", None, "unconfirmed", 404)
+    assert body["reportSummary"]["totalsByCurrency"] == unknown["reportSummary"]["totalsByCurrency"] == []
     for report in (body, unknown):
         assert {tuple(report[name]) for name in ("physicalAddresses", "phones", "directorships", "shareholdings", "summary", "performingAccounts", "nonPerformingAccounts")} == {()}
+
+
+def test_an_answer_without_a_report_is_not_proof_of_no_record(case, monkeypatch):
+    # What the bureau answered about its own test person, with no explanation.
+    case.answer({"responseCode": 109})
+    read = lambda: tuple(documented_shape(case.read().json())[key] for key in ("found", "outcome", "responseCode"))  # noqa: E731
+    assert read() == (None, "unconfirmed", 109)
+    # If the bureau confirms a code to mean that it has no record, only that code says so.
+    monkeypatch.setattr("applications.crb_outcome.NO_RECORD_CODES", (777,))
+    outcomes = []
+    for day, raw in enumerate([{"responseCode": 777}, {"responseCode": 109}, {"responseCode": -1}, {}, {"reportData": {}}, {**BUREAU, "responseCode": 777}, {**BUREAU, "responseCode": 109}], 11):
+        case.answer(raw, at=f"2026-12-{day}T08:00:00Z")
+        outcomes.append(read())
+    assert outcomes == [(False, "no_record", 777), (None, "unconfirmed", 109), (None, "unconfirmed", -1), (None, "empty", None), (None, "empty", None), (True, "report", 777), (True, "report", 109)]
+
+
+def test_a_report_that_does_not_say_whose_it_is_is_incomplete(case):
+    raw = copy.deepcopy(BUREAU)
+    del raw["reportData"]["personalProfile"]
+    case.answer(raw)
+    body = documented_shape(case.read().json())
+    assert (body["found"], body["outcome"], body["identity"]["reportedNrc"], body["identity"]["mismatch"], body["reportSummary"]["outstandingBalance"]) == (True, "incomplete", None, False, 7388)
+
+
+class Bureau:
+    """A bureau whose next answer is `answer`, or which fails with it."""
+    name, sample = "product109", False
+
+    def __init__(self, answer):
+        self.answer = answer
+
+    def fetch_report(self, identity):
+        if isinstance(self.answer, CrbError):
+            raise self.answer
+        return build_stored_report(self.answer, identity)
+
+
+@pytest.fixture
+def pull(case, monkeypatch):
+    """Runs a credit check on the case, as a member of staff does, with a bureau that answers this."""
+    data = {"personalInfo": {"firstName": "Ada", "surname": "Banda", "nrc": NRC}, "employmentInfo": {"nationality": "Zambia"}}
+    execute("UPDATE applications SET data = %s::jsonb WHERE id = %s", [dumps(data), case.id])
+    execute("INSERT INTO consents (application_id, type, granted, notice_version, method) VALUES (%s, 'crb', true, 'unit', 'applicant_checkbox')", [case.id])
+    monkeypatch.setattr(credit_pull, "run_prescreen", lambda *args, **kwargs: None)
+
+    def run(answer):
+        monkeypatch.setattr(credit_pull, "get_crb", lambda: Bureau(answer))
+        return case.person().post(case.path, content_type="application/json")
+    return run
+
+
+@pytest.mark.parametrize("code", ["crb_auth_failed", "crb_fault", "crb_server_error", "crb_malformed_response", "crb_timeout"])
+def test_a_request_that_failed_is_an_error_and_not_an_answer(case, pull, code):
+    r = pull(CrbError("The bureau did not answer as it should.", code=code))
+    assert (r.status_code, r.json()["code"]) == (502, code)
+    assert fetch_all("SELECT id FROM crb_reports WHERE application_id = %s", [case.id]) == []
+    assert case.read().json()["code"] == "no_credit_report"
+    assert [event["message"] for event in fetch_all("SELECT message FROM application_events WHERE application_id = %s", [case.id])] == ["Credit bureau check failed: The bureau did not answer as it should."]
+    [audit] = fetch_all("SELECT detail FROM audit_log WHERE entity_id = %s AND action = 'application.crb_failed'", [case.id])
+    assert audit["detail"]["code"] == code
+
+
+def test_an_unexplained_answer_is_kept_with_its_code(case, pull):
+    r = pull({"responseCode": 109})
+    assert r.status_code == 200
+    [row] = fetch_all("SELECT score, report FROM crb_reports WHERE application_id = %s", [case.id])
+    assert (row["score"], row["report"]["responseCode"], row["report"]["product"]) == (None, 109, "109")
+    body = documented_shape(case.read().json())
+    assert (body["found"], body["outcome"], body["responseCode"], body["reportSummary"]["totalsByCurrency"]) == (None, "unconfirmed", 109, [])
 
 
 def test_a_case_without_a_report(case):
