@@ -5,11 +5,13 @@ import { Loader2, MailCheck } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
-import { api } from '@/shared/api/client'
+import { useCustomerSignIn, useRequestLoginCode } from '../api'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-export function SignIn({ initialEmail, onSignedIn, staffUser }) {
+export function SignIn({ initialEmail, staffUser }) {
+  const requestCode = useRequestLoginCode()
+  const signIn = useCustomerSignIn()
   const [email, setEmail] = useState(initialEmail)
   const [code, setCode] = useState('')
   const [stage, setStage] = useState('email')
@@ -26,9 +28,7 @@ export function SignIn({ initialEmail, onSignedIn, staffUser }) {
     setBusy(true)
     setError('')
     try {
-      const response = await fetch('/api/otp/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: normalized, purpose: 'login' }) })
-      const body = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(body.message || 'We could not send a code. Try again.')
+      await requestCode.mutateAsync(normalized)
       setStage('code')
     } catch (sendError) {
       setError(sendError.message)
@@ -42,8 +42,7 @@ export function SignIn({ initialEmail, onSignedIn, staffUser }) {
     setBusy(true)
     setError('')
     try {
-      await api('/auth/customer', { method: 'POST', body: { email: email.trim().toLowerCase(), code: code.trim() } })
-      await onSignedIn()
+      await signIn.mutateAsync({ email: email.trim().toLowerCase(), code: code.trim() })
     } catch (verifyError) {
       setError(verifyError.message)
       setBusy(false)

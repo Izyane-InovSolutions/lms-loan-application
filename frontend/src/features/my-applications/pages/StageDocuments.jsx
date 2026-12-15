@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { cn } from '@/shared/lib/utils'
-import { api } from '@/shared/api/client'
+import { useSignStageDocument, useUploadSignedCopy } from '../api'
 import { SignaturePad } from '@/shared/ui/SignaturePad'
 import { viewLabel } from './ApplicationDetail'
 
@@ -24,7 +24,7 @@ export const documentStatus = (document) =>
  * each to read, and those marked to sign signed online, or printed,
  * signed and uploaded.
  */
-export function StageDocuments({ application, documents, email, onDone }) {
+export function StageDocuments({ application, documents }) {
   const [open, setOpen] = useState(null)
   const closed = CLOSED_STATUSES.includes(application.status)
   const waiting = documents.some((document) => !document.done && document.requiresSignature && document.status !== 'uploaded')
@@ -75,9 +75,9 @@ export function StageDocuments({ application, documents, email, onDone }) {
               ) : null}
               {actionable && open?.id === document.id ? (
                 open.mode === 'sign' ? (
-                  <SignDocument application={application} document={document} email={email} onDone={onDone} />
+                  <SignDocument application={application} document={document} />
                 ) : (
-                  <UploadSignedCopy application={application} document={document} href={href} onDone={onDone} />
+                  <UploadSignedCopy application={application} document={document} href={href} />
                 )
               ) : null}
             </li>
@@ -89,7 +89,8 @@ export function StageDocuments({ application, documents, email, onDone }) {
 }
 
 /** Signing one document online: a drawn or typed signature. They signed in with an emailed code, so no second one. */
-function SignDocument({ application, document, onDone }) {
+function SignDocument({ application, document }) {
+  const signDocument = useSignStageDocument(application.id)
   const [agreed, setAgreed] = useState(false)
   const [name, setName] = useState('')
   const [signature, setSignature] = useState(null)
@@ -100,8 +101,7 @@ function SignDocument({ application, document, onDone }) {
     setBusy(true)
     setError('')
     try {
-      await api(`/me/applications/${application.id}/stage-documents/${document.id}/sign`, { method: 'POST', body: { agreed: true, signature: { name: name.trim(), ...signature } } })
-      onDone()
+      await signDocument.mutateAsync({ documentId: document.id, body: { agreed: true, signature: { name: name.trim(), ...signature } } })
     } catch (signError) {
       setError(signError.message)
       setBusy(false)
@@ -139,7 +139,8 @@ function SignDocument({ application, document, onDone }) {
 }
 
 /** Printing, signing and uploading a document instead: a scan or photo, which we check. */
-function UploadSignedCopy({ application, document, href, onDone }) {
+function UploadSignedCopy({ application, document, href }) {
+  const uploadCopy = useUploadSignedCopy(application.id)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const fileInput = useRef(null)
@@ -155,12 +156,7 @@ function UploadSignedCopy({ application, document, href, onDone }) {
     setBusy(true)
     setError('')
     try {
-      const form = new FormData()
-      form.append('file', file)
-      const response = await fetch(`/api/v1/me/applications/${application.id}/stage-documents/${document.id}/upload`, { method: 'POST', body: form, credentials: 'same-origin' })
-      const body = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(body.message || 'The upload failed. Try again.')
-      onDone()
+      await uploadCopy.mutateAsync({ documentId: document.id, file })
     } catch (uploadError) {
       setError(uploadError.message)
       setBusy(false)

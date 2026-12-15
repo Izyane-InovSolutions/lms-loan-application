@@ -6,7 +6,7 @@ import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { formatKwacha } from '@/domain/loanProducts'
 import { FREQUENCIES } from '@/domain/loanTerms'
-import { api } from '@/shared/api/client'
+import { useRespondToOffer } from '../api'
 import { SignaturePad } from '@/shared/ui/SignaturePad'
 import { dateLabel } from './dateLabel'
 import { viewLabel } from './ApplicationDetail'
@@ -42,7 +42,8 @@ export function OfferDocuments({ documents, applicationId, title, opened = {}, o
  * The approved offer: its terms, its documents, and accepting (by signing, where the
  * lender requires it) or turning it down.
  */
-export function OfferPanel({ application, documents, onDone }) {
+export function OfferPanel({ application, documents }) {
+  const respond = useRespondToOffer(application.id)
   const offer = application.offer
   const signing = offer.requireSignature
   const [agreed, setAgreed] = useState(false)
@@ -53,12 +54,11 @@ export function OfferPanel({ application, documents, onDone }) {
   const [error, setError] = useState('')
   const [confirmDecline, setConfirmDecline] = useState(false)
 
-  const run = async (key, path, body) => {
+  const run = async (key, action, body) => {
     setBusy(key)
     setError('')
     try {
-      await api(path, { method: 'POST', body })
-      onDone()
+      await respond.mutateAsync({ action, body })
     } catch (runError) {
       setError(runError.message)
       setBusy(null)
@@ -70,7 +70,7 @@ export function OfferPanel({ application, documents, onDone }) {
   const ready = signing ? agreed && name.trim().length >= 3 && signature : agreed
 
   const accept = () =>
-    run('accept', `/me/applications/${application.id}/accept`, signing ? { agreed: true, signature: { name: name.trim(), ...signature } } : { agreed: true })
+    run('accept', 'accept', signing ? { agreed: true, signature: { name: name.trim(), ...signature } } : { agreed: true })
 
   return (
     <section aria-labelledby="offer-title" className="mt-8 rounded-xl border border-success/40 bg-success/5 p-5">
@@ -151,7 +151,7 @@ export function OfferPanel({ application, documents, onDone }) {
             {signing ? 'Sign and accept' : 'Accept the offer'}
           </Button>
           {confirmDecline ? (
-            <Button variant="destructive" onClick={() => run('decline', `/me/applications/${application.id}/withdraw`, { reason: 'Turned down the offer' })} disabled={Boolean(busy)}>
+            <Button variant="destructive" onClick={() => run('decline', 'withdraw', { reason: 'Turned down the offer' })} disabled={Boolean(busy)}>
               {busy === 'decline' ? <Loader2 className="animate-spin" /> : null}
               Yes, turn it down
             </Button>

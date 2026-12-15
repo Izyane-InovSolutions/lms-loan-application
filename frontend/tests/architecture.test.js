@@ -12,15 +12,7 @@ const OVERSIZE = {
 
 // Files outside shared/api, features/*/api.js and features/*/api/ that may import the backend client (admin/api.js today,
 // shared/api/client.js later) directly.
-const DIRECT_API = [
-  'src/features/my-applications/pages/ApplicationDetail.jsx',
-  'src/features/my-applications/pages/ApplicationList.jsx',
-  'src/features/my-applications/pages/MyApplicationsPage.jsx',
-  'src/features/my-applications/pages/OfferPanel.jsx',
-  'src/features/my-applications/pages/Requests.jsx',
-  'src/features/my-applications/pages/SignIn.jsx',
-  'src/features/my-applications/pages/StageDocuments.jsx',
-]
+const DIRECT_API = []
 
 const MAX_LINES = 600
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')

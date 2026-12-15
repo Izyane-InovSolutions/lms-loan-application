@@ -4,9 +4,10 @@ import { Check, CircleAlert, FileText, Loader2, Paperclip, Send, Upload } from '
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
-import { api } from '@/shared/api/client'
+import { useAttachDocument, useRespondToRequest, useWithdrawApplication } from '../api'
 
-export function WithdrawLink({ application, onDone }) {
+export function WithdrawLink({ application }) {
+  const withdrawApplication = useWithdrawApplication(application.id)
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
@@ -15,8 +16,7 @@ export function WithdrawLink({ application, onDone }) {
     setBusy(true)
     setError('')
     try {
-      await api(`/me/applications/${application.id}/withdraw`, { method: 'POST', body: { reason } })
-      onDone()
+      await withdrawApplication.mutateAsync(reason)
     } catch (withdrawError) {
       setError(withdrawError.message)
       setBusy(false)
@@ -54,7 +54,9 @@ export function WithdrawLink({ application, onDone }) {
  * again (checked as it arrives, so problems can be fixed before sending), any other files,
  * and a note.
  */
-export function RespondToRequest({ application, onDone }) {
+export function RespondToRequest({ application }) {
+  const attachDocument = useAttachDocument(application.id)
+  const respondToRequest = useRespondToRequest(application.id)
   const requested = application.infoRequest.documents || []
   const [message, setMessage] = useState('')
   const [attached, setAttached] = useState([])
@@ -82,13 +84,7 @@ export function RespondToRequest({ application, onDone }) {
     setUploading(slot)
     setError('')
     try {
-      const form = new FormData()
-      form.append('label', file.name)
-      if (slot) form.append('slot', slot)
-      form.append('file', file)
-      const response = await fetch(`/api/v1/me/applications/${application.id}/documents`, { method: 'POST', body: form, credentials: 'same-origin' })
-      const body = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(body.message || 'The upload failed. Try again.')
+      const body = await attachDocument.mutateAsync({ file, slot })
       // A new copy of a requested document replaces the one sent a moment ago.
       setAttached((current) => [...current.filter((document) => !slot || document.slot !== slot), body.document])
     } catch (uploadError) {
@@ -102,8 +98,7 @@ export function RespondToRequest({ application, onDone }) {
     setSending(true)
     setError('')
     try {
-      await api(`/me/applications/${application.id}/respond`, { method: 'POST', body: { message } })
-      onDone()
+      await respondToRequest.mutateAsync(message)
     } catch (sendError) {
       setError(sendError.message)
       setSending(false)

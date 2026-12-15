@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Inbox, Loader2, LogOut } from 'lucide-react'
 
@@ -6,28 +6,15 @@ import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
 import { formatKwacha } from '@/domain/loanProducts'
 import { LOAN_TYPE_LABELS } from '@/domain/applications'
-import { api } from '@/shared/api/client'
+import { useMyApplications } from '../api'
 import { dateLabel } from './dateLabel'
 import { ApplicationDetail } from './ApplicationDetail'
 
 export function Applications({ user, onSignOut }) {
-  const [state, setState] = useState({ status: 'loading' })
+  const { data, isError, error, refetch } = useMyApplications()
   const [openId, setOpenId] = useState(null)
 
-  const load = useCallback(async () => {
-    try {
-      const data = await api('/me/applications')
-      setState({ status: 'ready', ...data })
-    } catch (error) {
-      setState({ status: 'error', message: error.message })
-    }
-  }, [])
-
-  useEffect(() => {
-    load()
-  }, [load])
-
-  if (openId) return <ApplicationDetail id={openId} email={user.email} onBack={() => { setOpenId(null); load() }} />
+  if (openId) return <ApplicationDetail id={openId} onBack={() => { setOpenId(null); refetch() }} />
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -47,11 +34,13 @@ export function Applications({ user, onSignOut }) {
         </div>
       </div>
 
-      {state.status === 'loading' ? (
-        <Loader2 className="mt-10 size-6 animate-spin text-muted-foreground" aria-label="Loading" />
-      ) : state.status === 'error' ? (
-        <p role="alert" className="mt-8 text-destructive">{state.message}</p>
-      ) : state.applications.length === 0 && state.earlier.length === 0 ? (
+      {!data ? (
+        isError ? (
+          <p role="alert" className="mt-8 text-destructive">{error.message}</p>
+        ) : (
+          <Loader2 className="mt-10 size-6 animate-spin text-muted-foreground" aria-label="Loading" />
+        )
+      ) : data.applications.length === 0 && data.earlier.length === 0 ? (
         <div className="mt-10 rounded-xl border p-10 text-center">
           <Inbox className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
           <p className="mt-3 font-medium">No applications for this email yet</p>
@@ -60,7 +49,7 @@ export function Applications({ user, onSignOut }) {
       ) : (
         <>
           <ul className="mt-8 space-y-4">
-            {state.applications.map((application) => (
+            {data.applications.map((application) => (
               <li key={application.id}>
                 <button
                   type="button"
@@ -91,12 +80,12 @@ export function Applications({ user, onSignOut }) {
               </li>
             ))}
           </ul>
-          {state.earlier.length ? (
+          {data.earlier.length ? (
             <section className="mt-10">
               <h2 className="text-base font-semibold">Earlier applications</h2>
               <p className="text-sm text-muted-foreground">Made before this page existed. Contact us for details.</p>
               <ul className="mt-3 divide-y rounded-xl border">
-                {state.earlier.map((application) => (
+                {data.earlier.map((application) => (
                   <li key={application.reference} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
                     <span>
                       {application.reference}, {application.amount ? formatKwacha(application.amount) : ''} {LOAN_TYPE_LABELS[application.loanType]?.toLowerCase()}
