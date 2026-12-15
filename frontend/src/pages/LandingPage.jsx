@@ -18,7 +18,7 @@ import { applyPath } from '@/domain/applicationSteps'
 import { useProductCatalog } from '@/shared/hooks/useProducts'
 import { MATCHING_PREFIX, isMatchingId, matchingProduct } from '@/domain/loanProducts'
 import { roleLabel } from '@/domain/roles'
-import { fetchReferrer } from '@/services/applicationsApi'
+import { fetchReferrer } from '@/features/apply'
 import { readReferral, rememberReferral } from '@/shared/lib/referral'
 
 // What the visitor typed into the loan finder, kept for this browser tab only (it is about their pay).

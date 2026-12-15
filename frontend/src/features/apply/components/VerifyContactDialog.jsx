@@ -6,7 +6,7 @@ import { Input } from '@/shared/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { cn } from '@/shared/lib/utils'
 import { NRC_INPUT_PROPS, formatNrc } from '@/domain/nrc'
-import { checkVerification, extractDraftErrorMessage, startVerification } from '@/services/draftApi'
+import { checkVerification, extractDraftErrorMessage, startVerification } from '../api/draftApi'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const phoneDigits = (phone) => String(phone || '').replace(/\D/g, '')

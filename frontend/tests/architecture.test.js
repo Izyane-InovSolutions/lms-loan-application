@@ -8,10 +8,10 @@ import { describe, expect, it } from 'vitest'
 
 // Files over 600 lines, with today's line count. A listed file may shrink, never grow.
 const OVERSIZE = {
-  'src/hooks/useApplicationDraft.js': 666,
-  'src/pages/DashboardPage.tailwind.jsx': 1917,
+  'src/features/apply/hooks/useApplicationDraft.js': 666,
+  'src/features/apply/pages/ApplyPage.jsx': 1917,
   'src/pages/MyApplicationsPage.jsx': 929,
-  'src/pages/apply/WizardSteps.jsx': 1623,
+  'src/features/apply/steps/WizardSteps.jsx': 1623,
 }
 
 // Files outside shared/api and features/*/api that may import the backend client (admin/api.js today,

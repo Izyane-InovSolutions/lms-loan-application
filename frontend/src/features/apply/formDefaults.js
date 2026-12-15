@@ -1,6 +1,6 @@
 /*
  * Choices and starting values for the application wizard, shared by the page
- * (DashboardPage.tailwind.jsx) and its step screens (WizardSteps.jsx).
+ * (pages/ApplyPage.jsx) and its step screens (steps/WizardSteps.jsx).
  */
 
 import { BUSINESS_STRUCTURES, GENDER_OPTIONS, MARITAL_STATUS_OPTIONS, NATIONALITY_OPTIONS, RELATIONSHIP_OPTIONS } from '@/domain/applicantRules'

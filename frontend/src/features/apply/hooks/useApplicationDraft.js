@@ -8,8 +8,8 @@ import {
   extractDraftErrorMessage,
   draftConflictCode,
   isVerificationRequired,
-} from '../services/draftApi'
-import { describeRequestError, isInvalidTokenError } from '../shared/lib/requestError'
+} from '../api/draftApi'
+import { describeRequestError, isInvalidTokenError } from '@/shared/lib/requestError'
 
 const LOCAL_SAVE_DEBOUNCE_MS = 800
 const REMOTE_SAVE_DEBOUNCE_MS = 5000

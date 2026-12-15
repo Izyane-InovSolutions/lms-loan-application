@@ -20,18 +20,18 @@ import SuccessModal from '../components/SuccessModal'
 // The face-detection model is large; it loads only when someone opens the camera.
 const FaceCaptureCamera = lazy(() => import('../components/FaceCaptureCamera').then((module) => ({ default: module.FaceCaptureCamera })))
 import dayjs from 'dayjs'
-import footerLogo from '../assets/izyane-black.svg'
-import { submitApplication, fetchSession, requestConsentCode, extractApiError, matchLoanProducts, fetchPrefill } from '../services/applicationsApi'
-import { extractFiles } from '@/features/apply'
-import { readReferral } from '../shared/lib/referral'
-import { isAssistedFlagSet, clearAssistedFlag } from '../shared/lib/assisted'
-import { useProductCatalog } from '../shared/hooks/useProducts'
-import { describeInterest, getProduct, matchingProduct, priceLoan } from '../domain/loanProducts'
-import { asksForCollateral, collateralErrors, collateralRequirement, MAX_COLLATERAL_ITEMS } from '../domain/collateral'
-import { affordabilityError, eligibilityFor } from '../domain/eligibility'
+import footerLogo from '@/assets/izyane-black.svg'
+import { submitApplication, fetchSession, requestConsentCode, extractApiError, matchLoanProducts, fetchPrefill } from '../api/applicationsApi'
+import { extractFiles } from '../lib/fileTree'
+import { readReferral } from '@/shared/lib/referral'
+import { isAssistedFlagSet, clearAssistedFlag } from '@/shared/lib/assisted'
+import { useProductCatalog } from '@/shared/hooks/useProducts'
+import { describeInterest, getProduct, matchingProduct, priceLoan } from '@/domain/loanProducts'
+import { asksForCollateral, collateralErrors, collateralRequirement, MAX_COLLATERAL_ITEMS } from '@/domain/collateral'
+import { affordabilityError, eligibilityFor } from '@/domain/eligibility'
 import { fromVerdict, usePolicyVerdicts } from '../hooks/usePolicyVerdicts'
-import { MAX_GUARANTORS, guarantorErrors } from '../domain/guarantors'
-import { EMPLOYMENT_OPTIONS, businessPeople, crbApplies, employerField, isValidPassportNumber, isZambian, positionsFor, presentDocuments } from '../domain/applicantRules'
+import { MAX_GUARANTORS, guarantorErrors } from '@/domain/guarantors'
+import { EMPLOYMENT_OPTIONS, businessPeople, crbApplies, employerField, isValidPassportNumber, isZambian, positionsFor, presentDocuments } from '@/domain/applicantRules'
 import { useApplicationDraft } from '../hooks/useApplicationDraft'
 import { useDocumentAnalysis } from '../hooks/useDocumentAnalysis'
 import {
@@ -40,18 +40,18 @@ import {
   aiFailureReason,
   aiFailureMessage,
   isRetryableAiFailure,
-} from '../services/aiApi'
-import { describeRequestError } from '../shared/lib/requestError'
-import { documentNotes, findFormMismatches } from '../domain/documentChecks'
-import { formatNrc } from '../domain/nrc'
-import { acceptsPhotos, collateralProofs, nextCollateralSlot, readDocument, removeCollateralProof, writeDocument } from '../domain/documentSlots'
+} from '../api/aiApi'
+import { describeRequestError } from '@/shared/lib/requestError'
+import { documentNotes, findFormMismatches } from '@/domain/documentChecks'
+import { formatNrc } from '@/domain/nrc'
+import { acceptsPhotos, collateralProofs, nextCollateralSlot, readDocument, removeCollateralProof, writeDocument } from '@/domain/documentSlots'
 
 import { Button } from '@/shared/ui/button'
 import { Badge } from '@/shared/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
-import { StepProgress } from '@/components/application/StepProgress'
-import { ErrorSummary } from '@/components/application/ErrorSummary'
-import { DocumentPreviewDialog } from '@/components/application/DocumentPreviewDialog'
+import { StepProgress } from '../components/StepProgress'
+import { ErrorSummary } from '../components/ErrorSummary'
+import { DocumentPreviewDialog } from '../components/DocumentPreviewDialog'
 import {
   STEP_TITLES,
   applyPath,
@@ -62,14 +62,14 @@ import {
   stepIndexOf,
   stepSlug,
 } from '@/domain/applicationSteps'
-import { WizardStep } from './apply/WizardSteps'
-import { DraftContactConsent } from '@/components/application/DraftContactConsent'
-import { ConfirmItsYou, VerifyContactDialog } from '@/components/application/VerifyContactDialog'
-import { isVerificationRequired } from '@/services/draftApi'
+import { WizardStep } from '../steps/WizardSteps'
+import { DraftContactConsent } from '../components/DraftContactConsent'
+import { ConfirmItsYou, VerifyContactDialog } from '../components/VerifyContactDialog'
+import { isVerificationRequired } from '../api/draftApi'
 import { fillEmptySections, fillForm } from '@/domain/kyc'
-import { AgentCustomerLookup } from '@/components/application/AgentCustomerLookup'
-import { useCustomerOptions } from '@/hooks/useCustomerOptions'
-import { CRB_ENABLED, businessInitial, personalInitial } from './apply/formDefaults'
+import { AgentCustomerLookup } from '../components/AgentCustomerLookup'
+import { useCustomerOptions } from '../hooks/useCustomerOptions'
+import { CRB_ENABLED, businessInitial, personalInitial } from '../formDefaults'
 
 /**
  * The device's position, which every submission records: { point } or { error } saying,

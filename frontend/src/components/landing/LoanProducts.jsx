@@ -10,7 +10,7 @@ import { useProductCatalog } from '@/shared/hooks/useProducts'
 import { cn } from '@/shared/lib/utils'
 import { INCOME_LABELS, eligibilityFor, readFigures } from '@/domain/eligibility'
 import { MATCHING_PREFIX, subcategoryOf } from '@/domain/loanProducts'
-import { fromVerdict, usePolicyVerdicts } from '@/hooks/usePolicyVerdicts'
+import { fromVerdict, usePolicyVerdicts } from '@/features/apply'
 
 // Each loan type is shown with the icon of the form its applicants fill in.
 const FORM_ICONS = { personal: User, business: Briefcase }

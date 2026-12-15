@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { analyzeDocument, isAiUnavailable, aiFailureReason, pausesAiChecks } from '../services/aiApi'
-import { describeRequestError } from '../shared/lib/requestError'
+import { analyzeDocument, isAiUnavailable, aiFailureReason, pausesAiChecks } from '../api/aiApi'
+import { describeRequestError } from '@/shared/lib/requestError'
 
 const fileSignature = (file) => `${file.name}:${file.size}:${file.lastModified}`
 

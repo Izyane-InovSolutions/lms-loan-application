@@ -25,7 +25,7 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
 import { DatePicker } from '@mui/x-date-pickers/DatePicker'
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import dayjs from 'dayjs'
-import { aiFailureMessage, isRetryableAiFailure } from '../../services/aiApi'
+import { aiFailureMessage, isRetryableAiFailure } from '../api/aiApi'
 import { COLLATERAL_REQUIREMENTS, MAX_COLLATERAL_ITEMS, acceptedItems, collateralLendingValue, collateralRequirement, collateralValue, describeTerms, itemLabel, lendingValue, pledgeTerms, typeLabel } from '@/domain/collateral'
 import { describeInterest, formatKwacha, subcategoryOf } from '@/domain/loanProducts'
 import { cn } from '@/shared/lib/utils'
@@ -47,9 +47,9 @@ import {
   SummaryHighlights,
   SummaryRow,
   SummarySection,
-} from '@/components/application/ApplicationSummary'
-import { PrescreenGuidance } from '@/components/application/PrescreenGuidance'
-import { SubmitConsents } from '@/components/application/SubmitConsents'
+} from '../components/ApplicationSummary'
+import { PrescreenGuidance } from '../components/PrescreenGuidance'
+import { SubmitConsents } from '../components/SubmitConsents'
 import { MouBadge, isMouProduct } from '@/shared/ui/MouBadge'
 
 import {
@@ -59,7 +59,7 @@ import {
   MARITAL_STATUS_OPTIONS,
   NATIONALITY_OPTIONS,
   RELATIONSHIP_OPTIONS,
-} from './formDefaults'
+} from '../formDefaults'
 
 const datePickerSlotProps = (id) => ({
   textField: {
@@ -85,7 +85,7 @@ const datePickerSlotProps = (id) => ({
 
 /**
  * The wizard's field renderers and the content of each step, for both products. Split
- * out of DashboardPage.tailwind.jsx, which keeps the state, validation and submission;
+ * out of pages/ApplyPage.jsx, which keeps the state, validation and submission;
  * everything here reads what it needs from the props it is given.
  */
 export function WizardStep(props) {

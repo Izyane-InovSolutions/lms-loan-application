@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { matchLoanProducts } from '@/services/applicationsApi'
+import { matchLoanProducts } from '../api/applicationsApi'
 
 /**
  * The server's verdict on these figures (POST /match, no documents): the policy rules — the net
