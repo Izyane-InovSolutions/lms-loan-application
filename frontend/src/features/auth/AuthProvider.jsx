@@ -1,8 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { demoLogin, fetchMe, fetchRoles, fetchStages, fetchWorkflow, login, logout, verifyLogin } from './api.js'
 import { isStaffRole, registerRoles } from '@/domain/roles'
 import { registerStatusLabels } from '@/domain/applications'
 import { DEFAULT_STAGES_CONFIG } from '@/domain/stages'
+import { forgetServerData, forgetServerDataIfUserChanged } from './identity.js'
 
 const AuthContext = createContext(null)
 
@@ -13,8 +15,12 @@ const AuthContext = createContext(null)
  *
  * For staff, the workspace's roles and processing stages load too, so custom role names
  * and renamed statuses show wherever roleLabel() and statusLabel() are used.
+ *
+ * The query cache is emptied whenever the signed-in person (or their role) changes, and on
+ * sign-out, so nobody sees what was read for the previous person (identity.js).
  */
 export function AuthProvider({ children }) {
+  const queryClient = useQueryClient()
   const [state, setState] = useState({ status: 'loading', user: null, demoEnabled: false, features: {}, roles: [], stages: DEFAULT_STAGES_CONFIG, requireAcceptance: true, workflow: null })
 
   const refresh = useCallback(async () => {
@@ -36,13 +42,15 @@ export function AuthProvider({ children }) {
         registerRoles(roles)
         registerStatusLabels(flow.stages.labels)
       }
+      forgetServerDataIfUserChanged(queryClient, user)
       setState({ status: user ? 'signed-in' : 'signed-out', user, demoEnabled, features, roles, stages: flow.stages, requireAcceptance: flow.requireAcceptance, workflow })
       return user
     } catch {
+      forgetServerDataIfUserChanged(queryClient, null)
       setState((prev) => ({ ...prev, status: 'signed-out', user: null }))
       return null
     }
-  }, [])
+  }, [queryClient])
 
   useEffect(() => {
     refresh()
@@ -72,8 +80,9 @@ export function AuthProvider({ children }) {
 
   const signOut = useCallback(async () => {
     await logout().catch(() => {})
+    forgetServerData(queryClient)
     setState((prev) => ({ ...prev, status: 'signed-out', user: null }))
-  }, [])
+  }, [queryClient])
 
   const value = useMemo(
     () => ({ ...state, refresh, signIn, verifyTwoFactor, signInAsDemo, acceptSession, signOut }),
