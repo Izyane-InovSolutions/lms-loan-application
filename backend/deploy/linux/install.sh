@@ -101,7 +101,12 @@ ufw allow OpenSSH && ufw allow 'Nginx Full' && ufw --force enable
 for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/healthz > /dev/null 2>&1 && break; sleep 1; done
 curl -fsS http://127.0.0.1:8000/healthz && echo   # set -e: a Django that does not answer fails the install
 
-if [ -n "${CERTBOT_EMAIL:-}" ] && getent ahosts "$DOMAIN" > /dev/null; then
+if [ -d "/etc/letsencrypt/live/$DOMAIN" ]; then
+  # A re-run: the nginx site above replaced the one certbot had changed; put its certificate back.
+  echo "== HTTPS (existing certificate)"
+  certbot --nginx -d "$DOMAIN" --reinstall --redirect --non-interactive \
+    || echo "certbot failed. Run it again: certbot --nginx -d $DOMAIN --reinstall --redirect"
+elif [ -n "${CERTBOT_EMAIL:-}" ] && getent ahosts "$DOMAIN" > /dev/null; then
   echo "== HTTPS"
   certbot --nginx -d "$DOMAIN" --redirect --agree-tos --non-interactive -m "$CERTBOT_EMAIL" \
     || echo "certbot failed (is DNS for $DOMAIN pointing here?). Run it again later: certbot --nginx -d $DOMAIN"
