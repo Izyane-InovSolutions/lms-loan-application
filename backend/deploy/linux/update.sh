@@ -23,4 +23,5 @@ cp "$LINUX/los-api.service" "$LINUX/los-worker.service" "$LINUX/los-beat.service
 systemctl daemon-reload
 systemctl restart los-api los-worker los-beat
 for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/healthz > /dev/null 2>&1 && break; sleep 1; done
-curl -fsS http://127.0.0.1:8000/healthz && echo
+curl -fsS http://127.0.0.1:8000/healthz || { echo "Django is not answering: journalctl -u los-api" >&2; exit 1; }
+echo

@@ -95,11 +95,14 @@ systemctl enable --now los-api los-worker los-beat
 sed "s#loans.example.com#$DOMAIN#" "$LINUX/nginx-django.conf" > /etc/nginx/sites-available/los
 ln -sf /etc/nginx/sites-available/los /etc/nginx/sites-enabled/los
 rm -f /etc/nginx/sites-enabled/default
-nginx -t && systemctl reload nginx
+nginx -t
+systemctl reload nginx
 ufw allow OpenSSH && ufw allow 'Nginx Full' && ufw --force enable
 
 for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/healthz > /dev/null 2>&1 && break; sleep 1; done
-curl -fsS http://127.0.0.1:8000/healthz && echo   # set -e: a Django that does not answer fails the install
+# set -e: a Django that does not answer fails the install.
+curl -fsS http://127.0.0.1:8000/healthz || { echo "Django is not answering: journalctl -u los-api" >&2; exit 1; }
+echo
 
 if [ -d "/etc/letsencrypt/live/$DOMAIN" ]; then
   # A re-run: the nginx site above replaced the one certbot had changed; put its certificate back.
