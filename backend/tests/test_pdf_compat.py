@@ -223,14 +223,6 @@ def damaged_png_samples():
 
 def test_damaged_png_pixels_match_pdf_lib():
     samples = damaged_png_samples()
-    script = """
-import {createRequire} from 'node:module';const require=createRequire(process.cwd()+'/');
-const UPNG=require('@pdf-lib/upng').default;
-let input='';for await(const c of process.stdin)input+=c;const samples=JSON.parse(input);const out={};
-for(const [name,data] of Object.entries(samples)){const img=UPNG.decode(Buffer.from(data,'base64'));
-out[name]={width:img.width,height:img.height,rgba:Buffer.from(UPNG.toRGBA8(img)[0]).toString('hex')};}
-console.log(JSON.stringify(out));
-"""
     payload = {name: base64.b64encode(data).decode() for name, data in samples.items()}
 
     def kept(entry):
@@ -238,7 +230,8 @@ console.log(JSON.stringify(out));
         return {**entry, "rgba": golden.digest(entry["rgba"])} if len(entry["rgba"]) > 4096 else entry
 
     # The input carries accounts/assets/Icon.png (108 KB), so the fixture keeps its digest.
-    found = golden.expectations(MODULE, "damaged-pngs", payload, lambda: run_node(script, payload), input_digest=True,
+    # Frozen: pdf-lib (its UPNG decoder) was the retired Node backend's PDF library.
+    found = golden.expectations(MODULE, "damaged-pngs", payload, None, input_digest=True,
                                 stored=lambda output: {name: kept(entry) for name, entry in output.items()})
     pixels = {}
     for name, data in samples.items():

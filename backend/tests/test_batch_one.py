@@ -187,7 +187,7 @@ def test_workflow_role_permission_gaps_match_node(monkeypatch):
         {"role": {"permissions": ["cases.decide", "offers.record"]}, "state": {"type": "offer", "actions": [{"kind": "approve"}]}},
         {"role": {"permissions": []}, "state": {"type": "final", "actions": [{"kind": "pay_out"}]}},
     ]
-    script = "import {missingForState} from './src/config/workflow.js'; let s=''; for await(const c of process.stdin)s+=c; console.log(JSON.stringify(JSON.parse(s).map(x=>missingForState(x.role,x.state))));"
+    script = "import {missingForState} from './frontend/src/config/workflow.js'; let s=''; for await(const c of process.stdin)s+=c; console.log(JSON.stringify(JSON.parse(s).map(x=>missingForState(x.role,x.state))));"
     found = golden.expectations(MODULE, "workflow-role-gaps", samples, lambda: run_node(script, samples))
     actual = [roles.missing_for_state(sample["role"], sample["state"]) for sample in samples]
     for source, _, expected in found:
@@ -227,8 +227,8 @@ def test_kyc_settings_validation_matches_node():
 def test_original_upload_names_match_formidable():
     from configuration.upload import original_filename
     headers = [f'form-data; name="file"; filename="{name}"' for name in ("logo.png", "dir/logo.png", r"C:\fakepath\logo.png", "a&amp;b.png", "a&#0034;b.png", "a%22b.png")]
-    script = "import formidable from 'formidable';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(h=>formidable()._getFileName(h))));"
-    found = golden.expectations(MODULE, "formidable-filenames", headers, lambda: run_node(script, headers))
+    # Frozen: formidable was the retired Node backend's upload parser.
+    found = golden.expectations(MODULE, "formidable-filenames", headers, None)
     actual = [original_filename(b"--x\r\nContent-Disposition: " + header.encode() + b"\r\n\r\nfile\r\n--x--\r\n", "multipart/form-data; boundary=x") for header in headers]
     for source, _, expected in found:
         assert actual == expected, source
@@ -276,16 +276,9 @@ def test_multipart_structure_is_judged_as_formidable_does():
     from configuration.upload import formidable_accepts
 
     samples = multipart_samples()
-    script = """
-import formidable from 'formidable';import {Readable} from 'node:stream';
-let input='';for await(const c of process.stdin)input+=c;const out={};
-for(const [name,body] of Object.entries(JSON.parse(input))){const data=Buffer.from(body,'base64');
-const req=Readable.from(data.length?[data]:[]);req.headers={'content-type':'multipart/form-data; boundary=x','content-length':String(data.length)};
-try{await formidable({maxFiles:1}).parse(req);out[name]=true}catch{out[name]=false}}
-console.log(JSON.stringify(out));
-"""
     payload = {name: base64.b64encode(body).decode() for name, body in samples.items()}
-    found = golden.expectations(MODULE, "formidable-multipart", payload, lambda: run_node(script, payload, timeout=60))
+    # Frozen: formidable was the retired Node backend's upload parser.
+    found = golden.expectations(MODULE, "formidable-multipart", payload, None)
     actual = {name: formidable_accepts(body, "x") for name, body in samples.items()}
     for source, _, expected in found:
         assert expected["unterminated"] is False and expected["terminated"] is True, source

@@ -1,9 +1,9 @@
 # Golden fixtures: Node's answers, recorded
 
 Twenty-seven test modules in `backend/tests/` compare a Django port with the Node code it replaced
-(`api/`, `server.js`, `src/config`, `src/utils`). The Node backend (`api/`, `server.js`) has been
+(`api/`, `server.js`, and the frontend's `src/config` and `src/utils`, now `frontend/src/`). The Node backend (`api/`, `server.js`) has been
 retired, so most comparisons are now **frozen**: Node's recorded output is the only reference.
-The frontend's shared code (`src/config`, `src/utils`) still exists, so the cases that run it stay
+The frontend's shared code (`frontend/src/config`, `frontend/src/utils`) still exists, so the cases that run it stay
 **live**. Each comparison has up to two halves:
 
 - **Fixture half (always runs).** Django's result must equal Node's output as recorded in
@@ -31,7 +31,7 @@ happens automatically. Frozen cases are unaffected either way.
 
 Frozen cases cannot be re-recorded: their Node code is gone, and recording one raises
 `RuntimeError("frozen case <module>/<case>: Node was retired")`. Re-record a module only when the
-frontend code a live case runs (`src/config`, `src/utils`) changes, and only a module whose cases
+frontend code a live case runs (`frontend/src/config`, `frontend/src/utils`) changes, and only a module whose cases
 are all live: the recorder writes nothing for a module that would lose a recorded case, which a
 frozen case would be. Run from the repository root, with Node on `PATH`. No `.env`
 file is read:
@@ -49,7 +49,7 @@ the diff before keeping a re-recording.
 
 Exporter checks (`golden.check_exporter`) compare checked-in JSON with what an exporter wrote.
 The exporters that read `api/` were retired with Node and their checks are frozen
-(`frozen=True`); the ones that read `src/` still run live, through the preload
+(`frozen=True`); the ones that read `frontend/src/` still run live, through the preload
 `capture-writes.mjs`, which intercepts `fs.writeFileSync` so nothing on disk changes.
 
 **Never regenerate a fixture from Django output,** and never edit expected values by hand. A
@@ -65,7 +65,9 @@ number, not re-recording.
 format, module, caseCount
 provenance:
   source                          always "node"
-  nodeReferenceCommit             git log -1 --format=%H -- api server.js src/config src/utils
+  nodeReferenceCommit             git log -1 --format=%H -- <nodeReferencePaths>
+  nodeReferencePaths              the Node code paths (api server.js src/config src/utils
+                                  in the frozen fixtures; frontend/src/config frontend/src/utils now)
   nodeReferenceUncommittedChanges true if those paths had local changes when recorded
   nodeVersion                     node --version
   recordedAt                      UTC time of recording

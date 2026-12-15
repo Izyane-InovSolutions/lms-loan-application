@@ -1,18 +1,26 @@
 node_modules/
-dist/
-build/
 __pycache__/
 *.py[cod]
 *.local
 .env
 .env.local
 .DS_Store
+
+# Frontend: dependencies, the build, browser-test output
+frontend/node_modules/
+frontend/dist/
+frontend/.e2e/
+frontend/test-results/
+frontend/playwright-report/
+
+# Leftovers of the old layout: the retired Node backend's local stores and the root-level build
+# and test output (until the local copies are removed)
 .local-blob/
 .local-kv.json
 .local-pg/
-.e2e/
-test-results/
-playwright-report/
+/dist/
+/.e2e/
+/test-results/
 
 # Django backend: virtualenv; parity test runs (server folders, baselines, logs)
 .venv/

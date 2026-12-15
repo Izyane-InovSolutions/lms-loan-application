@@ -4,7 +4,7 @@ Run from the repository root (Node on PATH, no .env files involved)::
 
     backend/.venv/bin/python backend/tests/golden/record.py test_policy_rules    # some modules
 
-Only modules whose cases all still run live Node code (``src/config``, ``src/utils``) can be
+Only modules whose cases all still run live Node code (``frontend/src/config``, ``frontend/src/utils``) can be
 re-recorded; a module that would lose a recorded case (a frozen one) is not written.
 
 It runs the golden test modules under pytest with ``LOS_GOLDEN_RECORD=1``. In that mode every
@@ -31,7 +31,7 @@ BACKEND = HERE.parents[1]
 ROOT = HERE.parents[2]
 FIXTURES = HERE / "fixtures"
 FORMAT = 1
-REFERENCE_PATHS = ["api", "server.js", "src/config", "src/utils"]
+REFERENCE_PATHS = ["frontend/src/config", "frontend/src/utils"]
 
 MODULES = [
     "test_ai_cloud_ocr", "test_ai_content", "test_ai_providers", "test_application_helpers",

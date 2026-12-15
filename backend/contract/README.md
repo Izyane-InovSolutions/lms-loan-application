@@ -1,17 +1,22 @@
 # API contract (Phase 0)
 
-This folder records what the current Node backend (`api/`) does. The Django backend in `backend/`
-must match it exactly, since the frontend can't tell the two apart. Nothing here is aspirational.
-Every statement is taken from the Node code and cites `file:line`.
+This folder records what the Node backend (`api/`, now retired) did. The Django backend in
+`backend/` matches it exactly, since the frontend can't tell the two apart. Nothing here is
+aspirational. Every statement was taken from the Node code and cites `file:line` in it (the
+`api/` paths are as they were before the Node backend was removed; see git history).
 
 | File | What it is |
 |---|---|
 | `openapi.base.yaml` | Shared parts: servers, security schemes, the `Error` schema, common responses. |
-| `fragments/<group>.openapi.yaml` | `paths` (and their `components.schemas`) for one group of handlers. |
-| `openapi.node.yaml` | The merged spec (base + every fragment). Generated; don't edit by hand. |
+| `openapi.node.yaml` | The full contract (the base plus one fragment per group of handlers, merged while Node existed). Frozen: Django's served schema is checked against it (`tests/test_schema_contract.py`, `manage.py contract_diff`). |
 | `../docs/coverage/*.md` | The coverage table: one row per endpoint, table, setting, job and integration. |
 
-## Conventions every fragment follows
+The per-group fragments and `merge.mjs`, which built `openapi.node.yaml` and checked it against
+the routes Node served, were removed with Node. A deliberate change to the API is made in Django
+and recorded in `openapi.node.yaml` directly, with an approved-fix annotation where it differs
+from Node.
+
+## Conventions the contract follows
 
 - **Paths are absolute** from the site root: `/api/v1/auth/login`, `/api/otp/request`. Path params use
   OpenAPI form: `/api/v1/applications/{id}`.

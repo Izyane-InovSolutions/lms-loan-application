@@ -71,7 +71,7 @@ FONT_EMAIL = {
 }
 _HEX_COLOUR = re.compile(r"#[0-9a-f]{6}\Z", re.I)
 PDF_IMAGE_TYPES = ("image/png", "image/jpeg")
-BUNDLED_LOGO = Path(settings.BASE_DIR).parent / "src" / "assets" / "Icon.png"
+BUNDLED_LOGO = Path(settings.BASE_DIR).parent / "frontend" / "src" / "assets" / "Icon.png"
 LOCAL_BLOB_URL_PREFIX = "/local-blob/"
 
 

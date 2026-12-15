@@ -4,7 +4,7 @@
 // backend/tests/golden/fixtures/test_template_helpers.json. The rest still comes from src/config.
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { TEMPLATE_KINDS, MERGE_FIELDS, SIGNATURE_FIELD } from '../../src/config/templates.js'
+import { TEMPLATE_KINDS, MERGE_FIELDS, SIGNATURE_FIELD } from '../../frontend/src/config/templates.js'
 const file = fileURLToPath(new URL('./template-vocabulary.json', import.meta.url))
 const { placeholders, earlierBodies } = JSON.parse(fs.readFileSync(file, 'utf8'))
 const value = { kinds: TEMPLATE_KINDS, fields: MERGE_FIELDS, signatureField: SIGNATURE_FIELD, placeholders, earlierBodies }

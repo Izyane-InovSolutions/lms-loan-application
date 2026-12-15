@@ -67,7 +67,7 @@ def test_sample_pdfs_are_nodes_byte_for_byte():
 
 def test_document_slots_and_consent_versions_are_nodes():
     script = (
-        "import { DOCUMENT_SLOTS } from './src/config/applications.js'; import { CONSENT_NOTICES } from './src/config/consent.js';"
+        "import { DOCUMENT_SLOTS } from './frontend/src/config/applications.js'; import { CONSENT_NOTICES } from './frontend/src/config/consent.js';"
         "console.log(JSON.stringify({ slots: Object.fromEntries(Object.entries(DOCUMENT_SLOTS).map(([k, v]) => [k, v.map(({ slot, label, docType }) => ({ slot, label, docType }))])),"
         " versions: Object.fromEntries(['data_processing', 'crb', 'location'].map((k) => [k, CONSENT_NOTICES[k].version])) }))"
     )
@@ -80,8 +80,8 @@ def test_document_slots_and_consent_versions_are_nodes():
 
 def test_state_for_status_is_nodes():
     script = r"""
-import { APPLICATION_STATUSES } from './src/config/applications.js'
-import { analyzeWorkflow, legacyToWorkflow, stateForStatus } from './src/config/workflow.js'
+import { APPLICATION_STATUSES } from './frontend/src/config/applications.js'
+import { analyzeWorkflow, legacyToWorkflow, stateForStatus } from './frontend/src/config/workflow.js'
 const legacy = legacyToWorkflow({})
 const modern = { ...structuredClone(legacy), legacy: false }
 const statuses = [...(Array.isArray(APPLICATION_STATUSES) ? APPLICATION_STATUSES : Object.keys(APPLICATION_STATUSES)), 'nonsense']

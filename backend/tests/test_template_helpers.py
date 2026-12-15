@@ -31,7 +31,7 @@ def test_template_vocabulary_and_placeholder_helpers_match_node():
                {"text": "{{\ufeffcustomer_name\ufeff}}", "values": {"customer_name": "Name"}}]
     kinds = [{"label": label, "requiresSignature": signed} for label in ("Welcome pack", "Café Terms") for signed in (False, True)]
     script = """
-import {starterTemplate,fillPlaceholders,unknownPlaceholders,fieldKeyFor} from './src/config/templates.js';
+import {starterTemplate,fillPlaceholders,unknownPlaceholders,fieldKeyFor} from './frontend/src/config/templates.js';
 let input='';for await(const c of process.stdin)input+=c;const {samples,kinds}=JSON.parse(input);
 console.log(JSON.stringify({samples:samples.map(s=>({filled:fillPlaceholders(s.text,s.values),unknown:unknownPlaceholders(s.text)})),starters:kinds.map(starterTemplate),keys:['{{ Customer Name }}','***',null,'CAFÉ Field'].map(fieldKeyFor)}));
 """

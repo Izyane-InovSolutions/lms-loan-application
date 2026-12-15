@@ -143,7 +143,7 @@ ZRA_NODE_ENV = env("NODE_ENV", default="")
 ZRA_VERCEL_ENV = env("VERCEL_ENV", default="")
 ZRA_VERCEL = env("VERCEL", default="")
 # The UAT Swagger UI's files, from the frontend's swagger-ui-dist package (Node read the same).
-ZRA_SWAGGER_UI_DIR = Path(env("ZRA_SWAGGER_UI_DIR", default=str(BASE_DIR.parent / "node_modules" / "swagger-ui-dist")))
+ZRA_SWAGGER_UI_DIR = Path(env("ZRA_SWAGGER_UI_DIR", default=str(BASE_DIR.parent / "frontend" / "node_modules" / "swagger-ui-dist")))
 SESSION_COOKIE_SECURE_SETTING = env("SESSION_COOKIE_SECURE", default="").strip().lower()
 LOCAL_BLOB_DIR = Path(env("LOS_LOCAL_BLOB_DIR", default=str(BASE_DIR.parent / ".local-blob")))
 LOS_BLOB_BACKEND = env("LOS_BLOB_BACKEND", default="local").strip().lower()

@@ -1,8 +1,8 @@
 // Immutable business-rule vocabulary only: no server imports, env files or database.
 import fs from 'node:fs'
-import { FACTS, OPERATORS, OUTCOMES, DEFAULT_POLICIES, DEFAULT_RULES } from '../../src/config/creditRules.js'
-import { DEFAULT_ELIGIBILITY_RULES, ELIGIBILITY_FACT_KEYS, DOCUMENT_RULE_FACTS } from '../../src/config/productEligibility.js'
-import { FORMER_STANDARD_MIN_INCOME } from '../../src/config/loanProducts.js'
+import { FACTS, OPERATORS, OUTCOMES, DEFAULT_POLICIES, DEFAULT_RULES } from '../../frontend/src/config/creditRules.js'
+import { DEFAULT_ELIGIBILITY_RULES, ELIGIBILITY_FACT_KEYS, DOCUMENT_RULE_FACTS } from '../../frontend/src/config/productEligibility.js'
+import { FORMER_STANDARD_MIN_INCOME } from '../../frontend/src/config/loanProducts.js'
 const target = new URL('./policy-vocabulary.json', import.meta.url)
 const value = JSON.stringify({facts: FACTS, operators: OPERATORS, outcomes: OUTCOMES, policies: DEFAULT_POLICIES,
   rules: DEFAULT_RULES, eligibility: DEFAULT_ELIGIBILITY_RULES, eligibilityFacts: ELIGIBILITY_FACT_KEYS,
