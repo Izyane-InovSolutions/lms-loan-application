@@ -8,9 +8,9 @@ import { Input } from '@/shared/ui/input'
 import { cn } from '@/shared/lib/utils'
 import { DEFAULT_PERIOD, periodDates, periodLabel as labelOf } from '@/domain/reportPeriods'
 import { api } from '@/shared/api/client'
-import { EmptyState, ErrorState, Field, FormError, Initials, PageHeader, Panel, SkeletonRows, money, roleTone, useToast } from '../../shared/ui/workspace'
+import { EmptyState, ErrorState, Field, FormError, Initials, PageHeader, Panel, SkeletonRows, money, roleTone, useToast } from '@/shared/ui/workspace'
 import { Toggle } from '@/features/settings'
-import { FigureTiles, PeriodPicker, usePeriod } from './BranchesPage'
+import { FigureTiles, PeriodPicker, usePeriod } from '../components/periods'
 
 /*
  * One branch (administrators only): its details, editable; its staff by role; its figures

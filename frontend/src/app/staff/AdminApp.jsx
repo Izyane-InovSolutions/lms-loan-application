@@ -25,8 +25,8 @@ const ProfilePage = lazy(() => import('../../admin/pages/ProfilePage').then((mod
 const WorkflowPage = lazy(() => import('../../admin/pages/WorkflowPage').then((module) => ({ default: module.WorkflowPage })))
 const AgentsPage = lazy(() => import('../../admin/pages/AgentsPage').then((module) => ({ default: module.AgentsPage })))
 const PartnerRequestsPage = lazy(() => import('@/features/partners').then((module) => ({ default: module.PartnerRequestsPage })))
-const BranchesPage = lazy(() => import('../../admin/pages/BranchesPage').then((module) => ({ default: module.BranchesPage })))
-const BranchDetailPage = lazy(() => import('../../admin/pages/BranchDetailPage').then((module) => ({ default: module.BranchDetailPage })))
+const BranchesPage = lazy(() => import('@/features/branches').then((module) => ({ default: module.BranchesPage })))
+const BranchDetailPage = lazy(() => import('@/features/branches').then((module) => ({ default: module.BranchDetailPage })))
 const AgentDetailPage = lazy(() => import('../../admin/pages/AgentDetailPage').then((module) => ({ default: module.AgentDetailPage })))
 
 /**

@@ -4,7 +4,7 @@ import { MapPin, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { cn } from "@/shared/lib/utils";
-import { EmptyState, Field, FormError, Panel } from "../../shared/ui/workspace";
+import { EmptyState, Field, FormError, Panel } from "@/shared/ui/workspace";
 import { SaveBar, Toggle, useSettingGroup } from '@/features/settings';
 
 const blankBranch = () => ({ id: "", name: "", town: "", phone: "", active: true, isNew: true });
