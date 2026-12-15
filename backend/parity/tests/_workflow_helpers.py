@@ -20,7 +20,7 @@ import base64
 import time
 import uuid
 
-from harness import mail, people
+from harness import db, mail, people
 
 CUSTOMER_EMAIL = people.email("customer")
 APPLICANT_NRC = "123456/10/1"
@@ -171,10 +171,41 @@ def settled_case(api, case_id: str, ready=lambda case: True, **kwargs) -> dict:
     return wait_until(api, case_path(case_id), lambda case: case.get("prescreen") is not None and ready(case), **kwargs)
 
 
+# The submit's "New application" bell rows, and those whose email is still to go out. Both
+# backends insert every row first, then email the people one at a time and stamp emailed_at
+# after each send; demo users and those who switched staff emails off are never emailed.
+_NEW_CASE_EMAILS = """
+    SELECT count(*),
+           count(*) FILTER (WHERE n.emailed_at IS NULL AND NOT u.is_demo
+                            AND coalesce(u.notification_prefs ->> 'email', 'true') <> 'false')
+    FROM notifications n JOIN users u ON u.id = n.user_id
+    WHERE n.application_id = %s AND n.type = 'new_application'"""
+
+
+def staff_emails_sent(admin, case_id: str, *, timeout: float = 20.0, interval: float = 0.1) -> None:
+    """Waits until the submit has emailed staff about the new case. Node sends these after its
+    response, and after the credit report, so a settled case doesn't mean they went out: a
+    mailbox cleared earlier receives them later (the officer's "New application" email in
+    test_assign). Django sends them before responding, so this returns at once there."""
+    settings = admin.get("/api/v1/settings", record=False, check_contract=False, expect=200).json()["settings"]
+    if not settings["notifications"]["staffEmail"]:
+        return
+    deadline = time.monotonic() + timeout
+    with db.connect() as conn:
+        while True:
+            rows, unsent = conn.execute(_NEW_CASE_EMAILS, (case_id,)).fetchone()
+            if rows and not unsent:
+                return
+            if time.monotonic() > deadline:
+                raise AssertionError(f"case {case_id}: {rows} new-application notifications, {unsent} not emailed within {timeout}s")
+            time.sleep(interval)
+
+
 def new_case(anon, admin, **kwargs) -> dict:
     """A submitted case whose submit background work (prescreen, credit report, emails) is done."""
     created = submit(anon, **kwargs)
     case = settled_case(admin, created["id"], lambda c: bool(c["crbReports"]))
+    staff_emails_sent(admin, created["id"])
     mail.clear()
     return case
 

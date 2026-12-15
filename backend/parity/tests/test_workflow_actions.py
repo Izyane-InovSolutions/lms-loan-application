@@ -205,6 +205,30 @@ def test_assign(recorder, staff):
     assert h.audit_actions(admin, cid)[-2:] == ["application.assign", "application.assign"]
 
 
+@pytest.mark.skipif(config.TARGET != "node", reason="Django emails staff before it answers the submit")
+def test_new_case_waits_for_the_staff_emails(anon, signed_in):
+    """Setup check for new_case (test_assign once found a stray "New application" email): Node
+    emails staff about a new case after its response and after the credit report, so a settled
+    case doesn't mean they went out. Holding the notifications table makes them late on purpose."""
+    admin = signed_in("admin")
+    blocker = db.connect()
+    blocker.execute("BEGIN")
+    blocker.execute("LOCK TABLE notifications IN SHARE MODE")
+    try:
+        created = h.submit(anon)
+        h.settled_case(admin, created["id"], lambda c: bool(c["crbReports"]))
+        assert mail.messages_to(OFFICER, wait=0) == []
+        # Settled, but the emails can't have gone out: new_case must not go on (and clear) yet.
+        with pytest.raises(AssertionError, match="not emailed"):
+            h.staff_emails_sent(admin, created["id"], timeout=1.0)
+    finally:
+        blocker.execute("COMMIT")
+        blocker.close()
+    h.staff_emails_sent(admin, created["id"])
+    # Already delivered, so the mail.clear() that follows in new_case can't miss it.
+    assert [m["Subject"] for m in mail.messages_to(OFFICER, wait=0)] == [f"New application {created['reference']}"]
+
+
 def test_assign_and_take_on_a_closed_case(staff):
     admin, officer, manager, case, cid = staff
     h.setup_act(admin, cid, "withdraw", reason="The customer asked us to stop.")
