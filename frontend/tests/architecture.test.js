@@ -31,7 +31,7 @@ const DIRECT_API = [
   'src/admin/pages/ProfilePage.jsx',
   'src/admin/pages/RolesPage.jsx',
   'src/admin/pages/UsersPage.jsx',
-  'src/admin/pages/WorkflowPage.jsx',
+  'src/features/workflow/pages/WorkflowPage.jsx',
   'src/pages/MyApplicationsPage.jsx',
 ]
 

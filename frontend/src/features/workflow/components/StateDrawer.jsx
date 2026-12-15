@@ -8,7 +8,7 @@ import { Select } from '@/shared/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { registeredRoles } from '@/domain/roles'
 import { ACTION_KINDS, STAGE_WORK, STATE_TYPES, SYSTEM_FINALS, isOfferDocument, missingForState, needsApproval, stateById, stateDocuments } from '@/domain/workflow'
-import { addAction, changeAction, changeState, removeAction, removeState, setStateEnabled } from './editing'
+import { addAction, changeAction, changeState, removeAction, removeState, setStateEnabled } from '../lib/editing'
 
 /*
  * Everything about one state, in a side panel: its name, type and roles, what it asks for,

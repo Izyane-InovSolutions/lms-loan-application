@@ -5,7 +5,7 @@ import { ArrowRight, ChevronDown, ChevronUp, GripVertical, PencilLine } from 'lu
 import { cn } from '@/shared/lib/utils'
 import { roleLabel } from '@/domain/roles'
 import { ACTION_KINDS, STATE_TYPES, stateById } from '@/domain/workflow'
-import { listSteps } from './editing'
+import { listSteps } from '../lib/editing'
 
 /*
  * The List view: the workflow's steps top to bottom, the way a case goes through them.
