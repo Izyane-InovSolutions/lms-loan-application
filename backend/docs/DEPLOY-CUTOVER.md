@@ -52,7 +52,7 @@ Before approving, the owner reviews this evidence:
 |---|---|---|
 | Parity suite, Node vs Django, run twice | `backend/parity` (`stack.sh test`) | 1,049 passed and 1 skipped each time: 965 on ordinary stacks, and on a `PARITY_ZRA_UAT=1` stack 20 marked `demo` and 64 ZRA UAT |
 | Django unit suite | `pytest` in `backend` | all passed |
-| API schema | `manage.py spectacular --validate --fail-on-warn` and `manage.py contract_diff` | no warnings; "The served schema matches the contract." (169 operations) |
+| API schema | `manage.py spectacular --validate --fail-on-warn` and `manage.py contract_diff` | no warnings; "The served schema matches the contract." (169 operations, and one only Django has, #20) |
 | Takeover rehearsal on a database filled by Node | `backend/deploy/rehearsal/takeover.sh` | passed: Django bookkeeping added only, 0 LOS rows changed, Drizzle unchanged |
 | Celery rehearsal | `backend/deploy/rehearsal/celery.sh` | all PASS: 13 follow-ups, unsafe payloads refused, one maintenance run across two workers, fallback without Redis |
 | Docker cut-over rehearsal | `backend/deploy/rehearsal/docker.sh` (disposable `los-rehearsal` project) | passed. Covers: Node stack, then the edge with all groups on Node, then all on Django (ETag/304, page `no-cache`), shared sessions, one maintenance run across Node and beat, a one-group rollback and a full rollback. Also, with `LOS_DEMO_ENABLED=true`: Django refuses Node's sample administrator, shows the API docs to administrators only, and won't start in an unnamed or contradictory environment. |

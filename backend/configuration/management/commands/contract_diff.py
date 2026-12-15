@@ -7,6 +7,7 @@ an approved annotation.
 
 Checked for every operation: that it exists on both sides (169), and its operationId, tags,
 parameters, request body, responses (status codes, headers, content schemas) and security.
+Operations Node never had are compared in the same way, with contract/openapi.django.yaml.
 Every component the operations reference must equal the contract's. The only differences
 allowed are text the Django port appends to a description to state an approved fix (#4, #13,
 #15, #16), which are listed as annotations.
@@ -16,7 +17,7 @@ import re
 
 from django.core.management.base import BaseCommand, CommandError
 
-from core.contract import contract
+from core.contract import additions, contract
 from core.schema import RouteSchemaGenerator
 
 METHODS = ("get", "put", "post", "delete", "patch", "head", "options", "trace")
@@ -137,9 +138,11 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         served = RouteSchemaGenerator().get_schema(request=None, public=True)
         reference = contract()
-        ours, theirs = operations(served), operations(reference)
-        served_components, contract_components = served.get("components") or {}, reference.get("components") or {}
-        report = {"operations": {"contract": len(theirs), "django": len(ours)}, "missing": sorted(f"{m} {p}" for m, p in set(theirs) - set(ours)),
+        added, ours = operations(additions()), operations(served)
+        theirs = {**operations(reference), **added}
+        served_components = served.get("components") or {}
+        contract_components = {**reference["components"], "schemas": {**reference["components"]["schemas"], **additions()["components"]["schemas"]}}
+        report = {"operations": {"contract": len(set(theirs) - set(added)), "django": len(set(ours) - set(added)), "djangoOnly": len(added)}, "missing": sorted(f"{m} {p}" for m, p in set(theirs) - set(ours)),
             "extra": sorted(f"{m} {p}" for m, p in set(ours) - set(theirs)), "different": [], "annotations": [], "components": []}
         for key in sorted(set(ours) & set(theirs)):
             mine, original = ours[key], theirs[key]
@@ -181,10 +184,9 @@ class Command(BaseCommand):
                 report["different"].append({"operation": label, "field": "description", "at": where})
             if normalise(mine.get("summary")) != normalise(original.get("summary")) and mine.get("summary") != original.get("summary"):
                 report["different"].append({"operation": label, "field": "summary"})
-        source = reference.get("components", {})
         for section, entries in (served.get("components") or {}).items():
             for name, definition in entries.items():
-                original = source.get(section, {}).get(name)
+                original = contract_components.get(section, {}).get(name)
                 if original is None:
                     report["components"].append(f"{section}/{name}: not in the contract")
                 elif normalise(definition) != normalise(original):
@@ -197,7 +199,9 @@ class Command(BaseCommand):
         if options["json"]:
             self.stdout.write(json.dumps(report, indent=2))
         else:
-            self.stdout.write(f"Operations: contract {len(theirs)}, Django {len(ours)}, matched {len(set(ours) & set(theirs))}")
+            counts = report["operations"]
+            self.stdout.write(f"Operations: contract {counts['contract']}, Django {counts['django']}, matched {len(set(ours) & set(theirs) - set(added))}")
+            self.stdout.write(f"Django only (contract/openapi.django.yaml): {', '.join(f'{m} {p}' for m, p in sorted(added))}")
             for heading in ("missing", "extra", "different", "components"):
                 for entry in report[heading]:
                     self.stdout.write(f"  {heading}: {entry}")

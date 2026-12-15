@@ -9,6 +9,7 @@ Every statement is taken from the Node code and cites `file:line`.
 | `openapi.base.yaml` | Shared parts: servers, security schemes, the `Error` schema, common responses. |
 | `fragments/<group>.openapi.yaml` | `paths` (and their `components.schemas`) for one group of handlers. |
 | `openapi.node.yaml` | The merged spec (base + every fragment). Generated; don't edit by hand. |
+| `openapi.django.yaml` | Operations Django serves and Node never had, each added at the owner's request. Written by hand. `manage.py contract_diff` checks Django against both files. |
 | `../docs/coverage/*.md` | The coverage table: one row per endpoint, table, setting, job and integration. |
 
 ## Conventions every fragment follows

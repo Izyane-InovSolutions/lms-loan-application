@@ -94,6 +94,7 @@ def test_schema_is_valid_and_describes_every_operation():
     schema = yaml.safe_load(r.content)
     validate_schema(schema)
     served = {(method, path) for path, item in schema["paths"].items() for method in item if method in METHODS}
-    contract = yaml.safe_load((BACKEND / "contract" / "openapi.node.yaml").read_text(encoding="utf-8"))
-    assert served == {(method, path) for path, item in contract["paths"].items() for method in item if method in METHODS}
-    assert len(served) == 169
+    node, django = [{(method, path) for path, item in yaml.safe_load((BACKEND / "contract" / name).read_text(encoding="utf-8"))["paths"].items() for method in item if method in METHODS}
+                    for name in ("openapi.node.yaml", "openapi.django.yaml")]
+    assert served == node | django
+    assert len(node) == 169 and django == {("get", "/api/v1/applications/{id}/crb")}

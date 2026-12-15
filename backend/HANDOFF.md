@@ -50,7 +50,7 @@ Still open for the owner:
 |---|---|
 | Parity, Django vs Node snapshots | **963 normal tests passed twice** (slot groups 138 + 340 + 264 + 221) and **64 ZRA UAT passed twice** |
 | Django unit and golden suite | **716 passed**, 0 failed, 0 skipped |
-| Schema | `spectacular --validate --fail-on-warn` clean; `manage.py contract_diff`: 169/169 operations match the contract (approved overlays #4, #14, #17) |
+| Schema | `spectacular --validate --fail-on-warn` clean; `manage.py contract_diff`: 169/169 operations match the contract (approved overlays #4, #14, #17), and the one only Django has (#20) |
 | Coverage tables | every row in `docs/coverage/endpoints-*.md` is Django-green x2 |
 | Takeover | `deploy/rehearsal/takeover.sh` passed: only Django bookkeeping added, 0 LOS rows changed, Drizzle 23 rows unchanged |
 | Production-copy rehearsal tooling | `deploy/rehearsal/sanitize.sql` and `production_copy.sh`, both tested on a disposable copy (both refuse non-rehearsal databases) |

@@ -18,6 +18,7 @@ from applications.appraisal import required_documents_for
 from applications.cases import load_case
 from applications.collateral import collateral_items, item_label
 from applications.credit_pull import CreditPullError, pull_credit_report
+from applications.credit_report import get_credit_report
 from applications.eligibility import amount_of, format_number
 from applications.fact_reasons import MANUAL_FIGURES
 from applications.facts import compute_facts
@@ -187,4 +188,4 @@ def list_assignees(request, id):
 
 ROUTES = [("POST", "/applications/:id/verifications", verify), ("POST", "/applications/:id/verifications/comments", comment),
     ("POST", "/applications/:id/figures", set_figures), ("POST", "/applications/:id/prescreen", rerun_prescreen), ("GET", "/applications/:id/facts", preview_facts),
-    ("POST", "/applications/:id/visits", log_visit), ("POST", "/applications/:id/crb", run_credit_check), ("GET", "/officers", list_officers), ("GET", "/applications/:id/assignees", list_assignees)]
+    ("POST", "/applications/:id/visits", log_visit), ("POST", "/applications/:id/crb", run_credit_check), ("GET", "/applications/:id/crb", get_credit_report), ("GET", "/officers", list_officers), ("GET", "/applications/:id/assignees", list_assignees)]

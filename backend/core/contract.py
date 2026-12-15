@@ -12,6 +12,8 @@ the Django schema says exactly what the contract says:
 `add_contract_components` (a drf-spectacular postprocessing hook, settings.SPECTACULAR_SETTINGS)
 then copies every component those operations reference (`#/components/...`) from the contract
 into the generated schema, transitively.
+
+An operation Node never had is documented the same way, from contract/openapi.django.yaml.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ import yaml
 from drf_spectacular.utils import extend_schema
 
 CONTRACT_PATH = Path(__file__).resolve().parent.parent / "contract" / "openapi.node.yaml"
+ADDITIONS_PATH = CONTRACT_PATH.with_name("openapi.django.yaml")
 _REF_PREFIX = "#/components/"
 
 
@@ -33,9 +36,18 @@ def contract() -> dict:
         return yaml.safe_load(handle)
 
 
+@functools.lru_cache(maxsize=1)
+def additions() -> dict:
+    """The operations only Django serves, each approved by the owner."""
+    with open(ADDITIONS_PATH, encoding="utf-8") as handle:
+        return yaml.safe_load(handle)
+
+
 def contract_operation(method: str, path: str) -> dict:
     """A deep copy of the contract's operation (path-level parameters folded in)."""
     item = contract()["paths"].get(path)
+    if not item or method.lower() not in item:
+        item = additions()["paths"].get(path)
     if not item or method.lower() not in item:
         raise KeyError(f"The contract has no {method.upper()} {path}.")
     operation = copy.deepcopy(item[method.lower()])
@@ -97,7 +109,7 @@ def add_contract_components(result, generator=None, request=None, public=None):
         section, _, name = ref[len(_REF_PREFIX):].partition("/")
         if name in components.get(section, {}):
             continue
-        definition = source.get(section, {}).get(name)
+        definition = source.get(section, {}).get(name) or additions()["components"].get(section, {}).get(name)
         if definition is None:
             continue
         components.setdefault(section, {})[name] = copy.deepcopy(definition)

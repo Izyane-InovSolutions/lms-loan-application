@@ -1,0 +1,251 @@
+# Operations Django serves and Node never had, each added at the owner's request. openapi.node.yaml
+# stays Node's: `manage.py contract_diff` checks Django against both, and refuses an operation that is
+# in neither. Written by hand, in the conventions README.md lists. A name here may not repeat one there.
+openapi: 3.0.3
+info:
+  title: Loan Origination System API, Django only
+  version: 1.0.0
+tags:
+  - name: Credit bureau
+    description: The stored credit bureau report of a case, in the printed report's layout.
+paths:
+  /api/v1/applications/{id}/crb:
+    get:
+      operationId: caseCreditReport
+      tags:
+        - Credit bureau
+      summary: Read the latest credit bureau report
+      description: >-
+        The latest stored report of the case, with the printed report's sections in their printed order. It asks the
+        bureau nothing and costs nothing: `POST /api/v1/applications/{id}/crb` pulls a new report. The tables are the
+        bureau's data as stored. A field the bureau didn't send is null, but for an account's amounts and days and an
+        address's duration, which are 0 as printed. Django only: Node answers 405.
+      security:
+        - sessionCookie: []
+      x-permission:
+        - cases.work
+      x-source: backend/applications/credit_report.py
+      x-side-effects:
+        - >-
+          Audit application.viewed {reference}, once per viewer and case in 30 minutes (KV
+          `los:viewed:<viewerId>:<applicationId>`), shared with GET /api/v1/applications/{id}.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F-]{36}$
+      responses:
+        '200':
+          description: The latest report.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreditReport'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: >-
+            `no_credit_report`: no report has been pulled for this case yet. `not_found`: no such case, or not one the
+            viewer may see.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ServerError'
+components:
+  schemas:
+    CreditReport:
+      type: object
+      additionalProperties: false
+      required: [id, applicationId, provider, pulledAt, sample, found, identity, header, personalProfile, physicalAddresses, phones, directorships, shareholdings, summary, performingAccounts, nonPerformingAccounts, creditScoreBands, bureauScore, reportSummary]
+      properties:
+        id: {type: string, format: uuid}
+        applicationId: {type: string, format: uuid}
+        provider: {type: string, example: product109}
+        pulledAt: {type: string, format: date-time, description: When this system pulled the report.}
+        sample: {type: boolean, description: True for the sample provider's made-up report. It has a score and no tables.}
+        found: {type: boolean, description: False when the bureau has no record of this person.}
+        identity: {$ref: '#/components/schemas/CreditReportIdentity'}
+        header: {$ref: '#/components/schemas/CreditReportHeader'}
+        personalProfile: {$ref: '#/components/schemas/CreditReportProfile'}
+        physicalAddresses:
+          type: array
+          items: {$ref: '#/components/schemas/CreditReportAddress'}
+        phones:
+          type: array
+          items: {$ref: '#/components/schemas/CreditReportPhone'}
+        directorships:
+          type: array
+          items: {$ref: '#/components/schemas/CreditReportDirectorship'}
+        shareholdings:
+          type: array
+          items: {$ref: '#/components/schemas/CreditReportShareholding'}
+        summary:
+          type: array
+          description: The Summary table, in alphabetical order as printed.
+          items: {$ref: '#/components/schemas/CreditReportSummaryRow'}
+        performingAccounts:
+          type: array
+          description: >-
+            Accounts whose status is current, active, performing, closed, settled, early settlement or paid up, in the
+            bureau's order. An account the bureau repeats exactly is listed once.
+          items: {$ref: '#/components/schemas/CreditReportAccount'}
+        nonPerformingAccounts:
+          type: array
+          description: Every other account, in the bureau's order.
+          items: {$ref: '#/components/schemas/CreditReportAccount'}
+        creditScoreBands:
+          type: array
+          description: The printed report's index of scores, best first.
+          items: {$ref: '#/components/schemas/CreditReportBand'}
+        bureauScore: {$ref: '#/components/schemas/CreditReportScore'}
+        reportSummary: {$ref: '#/components/schemas/CreditReportTotals'}
+    CreditReportIdentity:
+      type: object
+      additionalProperties: false
+      required: [requestedNrc, reportedNrc, mismatch, testIdentity]
+      properties:
+        requestedNrc: {type: string, nullable: true, description: The NRC the bureau was asked about.}
+        reportedNrc: {type: string, nullable: true, description: The NRC in its answer.}
+        mismatch: {type: boolean, description: The bureau answered about a different NRC.}
+        testIdentity: {type: string, nullable: true, description: 'The bureau''s test NRC, when the report is about that and not the applicant.'}
+    CreditReportHeader:
+      type: object
+      additionalProperties: false
+      required: [bureau, requester, product, reportDate, requestNo]
+      properties:
+        bureau: {type: string, nullable: true, example: Credit Reference Bureau (Africa) Limited, description: The bureau's own name for itself.}
+        requester: {type: string, nullable: true}
+        product: {type: string, nullable: true, example: 'Credit Risk [Bank Sector]'}
+        reportDate: {type: string, nullable: true, description: 'In UTC, as stored.'}
+        requestNo: {type: string, nullable: true}
+    CreditReportProfile:
+      type: object
+      additionalProperties: false
+      required: [crn, names, id, gender, bureauScore]
+      properties:
+        crn: {type: string, nullable: true, example: '390791'}
+        names: {type: string, nullable: true, example: Surname Othername}
+        id: {type: string, nullable: true, example: 390791/99/9}
+        gender: {type: string, nullable: true, example: M}
+        bureauScore: {type: string, nullable: true, description: Score and grade as printed., example: 549-HH}
+    CreditReportAddress:
+      type: object
+      additionalProperties: false
+      required: [address, city, durationMonths, durationYears]
+      properties:
+        address: {type: string}
+        city: {type: string, nullable: true}
+        durationMonths: {type: integer}
+        durationYears: {type: integer}
+    CreditReportPhone:
+      type: object
+      additionalProperties: false
+      required: [phoneNumber, phoneType]
+      properties:
+        phoneNumber: {type: string}
+        phoneType: {type: string, nullable: true}
+    CreditReportDirectorship:
+      type: object
+      additionalProperties: false
+      required: [companyCrn, companyName, title]
+      properties:
+        companyCrn: {type: string, nullable: true}
+        companyName: {type: string, nullable: true}
+        title: {type: string, nullable: true}
+    CreditReportShareholding:
+      type: object
+      additionalProperties: false
+      required: [companyCrn, companyName, numberOfShares, value]
+      properties:
+        companyCrn: {type: string, nullable: true}
+        companyName: {type: string, nullable: true}
+        numberOfShares: {type: number, nullable: true}
+        value: {type: number, nullable: true}
+    CreditReportSummaryRow:
+      type: object
+      additionalProperties: false
+      required: [name, yourSector, otherSectors, date, yourSectorDate, otherSectorsDate, currency]
+      properties:
+        name: {type: string, description: The bureau's own name for the figure., example: lastNPAListingDate}
+        yourSector: {type: number, nullable: true, description: 'Null when the line is a date, or the bureau sent no number. The printed report shows 0.00 there.'}
+        otherSectors: {type: number, nullable: true}
+        date: {type: string, format: date, nullable: true, description: 'The Date Value column: the day in Lusaka, your sector''s if it has one.'}
+        yourSectorDate: {type: string, format: date, nullable: true}
+        otherSectorsDate: {type: string, format: date, nullable: true, description: Not printed when your sector has a date too.}
+        currency: {type: string, nullable: true, description: 'Only on npaTotalValueList and paTotalValueList, which have a line for each currency. The printed report shows 0.00 for both.'}
+    CreditReportAccount:
+      type: object
+      additionalProperties: false
+      required: [number, tradeSector, currency, principalAmount, balanceAmount, accountType, lastPayment, disputed, repaymentTerms, listingDate, accountStatus, daysInArrears, scheduledPayments, arrearsAmount, listedAmount, worstArrear, ownership, accountRef]
+      properties:
+        number: {type: integer, minimum: 1, description: Its place in this table.}
+        tradeSector: {type: string, nullable: true}
+        currency: {type: string, example: ZMW}
+        principalAmount: {type: number}
+        balanceAmount: {type: number}
+        accountType: {type: string, nullable: true}
+        lastPayment: {type: string, nullable: true, description: 'In UTC, as stored. The printed report always shows a dash.'}
+        disputed: {type: boolean}
+        repaymentTerms: {type: string, nullable: true}
+        listingDate: {type: string, nullable: true, description: 'In UTC, as stored. The printed report shows it in Lusaka time.'}
+        accountStatus: {type: string, nullable: true, example: ACCOUNT CLOSED}
+        daysInArrears: {type: integer}
+        scheduledPayments: {type: number}
+        arrearsAmount: {type: number}
+        listedAmount: {type: number, nullable: true, description: 'Always null. The printed report has the label, and the bureau no such field.'}
+        worstArrear: {type: integer}
+        ownership: {type: string, nullable: true, description: 'The bureau''s own word. The printed report says owner for every account.'}
+        accountRef: {type: string, nullable: true, description: 'As the bureau sent it, usually masked.'}
+    CreditReportBand:
+      type: object
+      additionalProperties: false
+      required: [band, from, to, risk]
+      properties:
+        band: {type: string, example: HH}
+        from: {type: integer}
+        to: {type: integer, nullable: true, description: 'Null for the top band, which has no upper limit.'}
+        risk: {type: string, nullable: true, description: Only on the first and last bands., example: Lowest risk}
+    CreditReportScore:
+      type: object
+      additionalProperties: false
+      required: [score, grade, printed, probabilityOfDefault, adverseActionReasons]
+      properties:
+        score: {type: integer, nullable: true}
+        grade: {type: string, nullable: true}
+        printed: {type: string, nullable: true, example: 549-HH}
+        probabilityOfDefault: {type: number, nullable: true, description: 'As the bureau sent it, printed as a percentage.', example: 28.25}
+        adverseActionReasons:
+          type: array
+          description: The Adverse Action Resume. The reasons the bureau gave for this person, up to four.
+          items: {type: string}
+    CreditReportTotals:
+      type: object
+      additionalProperties: false
+      description: >-
+        The Credit Bureau Report Summary. As printed, its figures count open accounts only (current, active or
+        performing), so debts on non-performing accounts are not in them: `nonPerforming` has those.
+      required: [monthlyCommitments, outstandingBalance, totalArrears, maxDaysInArrears, creditScore, grade, nonPerforming]
+      properties:
+        monthlyCommitments: {type: number}
+        outstandingBalance: {type: number}
+        totalArrears: {type: number}
+        maxDaysInArrears: {type: integer}
+        creditScore: {type: integer, nullable: true}
+        grade: {type: string, nullable: true}
+        nonPerforming:
+          type: object
+          additionalProperties: false
+          required: [accounts, monthlyCommitments, outstandingBalance, totalArrears, maxDaysInArrears]
+          properties:
+            accounts: {type: integer, description: How many non-performing accounts there are.}
+            monthlyCommitments: {type: number}
+            outstandingBalance: {type: number}
+            totalArrears: {type: number}
+            maxDaysInArrears: {type: integer}
