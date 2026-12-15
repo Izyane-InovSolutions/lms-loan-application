@@ -10,7 +10,6 @@ import { describe, expect, it } from 'vitest'
 const OVERSIZE = {
   'src/features/apply/hooks/useApplicationDraft.js': 666,
   'src/pages/MyApplicationsPage.jsx': 929,
-  'src/features/apply/steps/WizardSteps.jsx': 1623,
 }
 
 // Files outside shared/api and features/*/api that may import the backend client (admin/api.js today,
