@@ -4,7 +4,7 @@ import { ArrowLeft, Check, CircleAlert, Eye, FileText, Inbox, Loader2, LogOut, M
 
 import { Logo } from '@/shared/brand/Logo'
 import { useBranding } from '@/shared/brand/BrandingProvider'
-import { SiteFooter } from '@/components/landing/SiteFooter'
+import { SiteFooter } from '@/shared/ui/site/SiteFooter'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'

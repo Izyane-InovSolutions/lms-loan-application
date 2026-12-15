@@ -1,12 +1,13 @@
 import React, { Suspense, lazy } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import LandingPage from '../pages/LandingPage'
+import { LandingPage } from '@/features/landing'
 import { DashboardPage } from '@/features/apply'
+import { MyApplicationsPage } from '@/features/my-applications'
 
 // Everything but the landing page loads on demand, so a first visit on a phone downloads
 // only what it shows. The wizard (date pickers, camera face checks) and the staff
 // workspace (charts, maps) are the heavy parts.
-const MyApplicationsPage = lazy(() => import('../pages/MyApplicationsPage'))
+
 const AdminApp = lazy(() => import('./staff/AdminApp.jsx'))
 
 function PageLoading() {

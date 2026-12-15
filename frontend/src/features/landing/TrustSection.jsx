@@ -1,7 +1,7 @@
 import React from 'react'
 import { ScanFace, MailCheck, Trash2, Smartphone } from 'lucide-react'
 
-import { SectionHeading } from '@/components/landing/SectionHeading'
+import { SectionHeading } from './SectionHeading'
 import { DRAFT_RETENTION_DAYS, OTP_EXPIRY_MINUTES } from '@/domain/loanProducts'
 
 const GUARANTEES = [

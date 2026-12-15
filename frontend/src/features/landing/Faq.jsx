@@ -1,7 +1,7 @@
 import React from 'react'
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/shared/ui/accordion'
-import { SectionHeading } from '@/components/landing/SectionHeading'
+import { SectionHeading } from './SectionHeading'
 import { DRAFT_RETENTION_DAYS, OTP_EXPIRY_MINUTES, describeFee, describeInterest, formatKwacha, priceLoan } from '@/domain/loanProducts'
 import { useProduct } from '@/shared/hooks/useProducts'
 

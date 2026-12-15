@@ -8,13 +8,13 @@ import { describe, expect, it } from 'vitest'
 
 // Files over 600 lines, with today's line count. A listed file may shrink, never grow.
 const OVERSIZE = {
-  'src/pages/MyApplicationsPage.jsx': 929,
+  'src/features/my-applications/pages/MyApplicationsPage.jsx': 929,
 }
 
 // Files outside shared/api, features/*/api.js and features/*/api/ that may import the backend client (admin/api.js today,
 // shared/api/client.js later) directly.
 const DIRECT_API = [
-  'src/pages/MyApplicationsPage.jsx',
+  'src/features/my-applications/pages/MyApplicationsPage.jsx',
 ]
 
 const MAX_LINES = 600
