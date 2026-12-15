@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ArrowDownToLine, ChevronDown, History, Loader2, Search, X } from 'lucide-react'
 
@@ -9,7 +9,7 @@ import { cn } from '@/shared/lib/utils'
 import { describeUserAgent } from '../lib/userAgent.js'
 import { CATEGORIES, actionLabel, describeAction } from '../lib/describeAction.js'
 import { EntryDetail } from '../components/EntryDetail'
-import { api, toQuery } from '@/shared/api/client'
+import { loadAuditPage, useAuditActions, useAuditLog } from '../api'
 import { EmptyState, ErrorState, PageHeader, SkeletonRows, dateTime, downloadCsv, useToast } from '@/shared/ui/workspace'
 
 const EXPORT_PAGE_LIMIT = 20 // 20 pages of 50 = 1,000 entries
@@ -22,10 +22,6 @@ const dayLabel = (value) => {
   if (key === dayKey(Date.now() - 86400000)) return 'Yesterday'
   return new Date(value).toLocaleDateString('en-ZM', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 }
-
-// Local midnight / end of day as ISO, so the range matches the dates the person picked.
-const startOfDay = (date) => (date ? new Date(`${date}T00:00:00`).toISOString() : '')
-const endOfDay = (date) => (date ? new Date(`${date}T23:59:59.999`).toISOString() : '')
 
 export function AuditPage() {
   const notify = useToast()
@@ -40,13 +36,10 @@ export function AuditPage() {
   }
   const [search, setSearch] = useState(filters.q)
   const [entityDraft, setEntityDraft] = useState(filters.entity)
-  const [state, setState] = useState({ status: 'loading', entries: [], nextCursor: null })
   const [loadingMore, setLoadingMore] = useState(false)
   const [moreError, setMoreError] = useState('')
   const [expanded, setExpanded] = useState(null)
-  const [actions, setActions] = useState([])
   const [exporting, setExporting] = useState(false)
-  const [reloadKey, setReloadKey] = useState(0)
 
   const setFilter = useCallback(
     (key, value) => {
@@ -68,51 +61,28 @@ export function AuditPage() {
   // Keep the entity box in step when the URL changes underneath it (a deep link, "clear").
   useEffect(() => setEntityDraft(filters.entity), [filters.entity])
 
-  useEffect(() => {
-    api('/audit/actions')
-      .then((data) => setActions(data.actions || []))
-      .catch(() => setActions([]))
-  }, [])
+  const actionsQuery = useAuditActions()
+  const actions = useMemo(() => actionsQuery.data?.actions || [], [actionsQuery.data])
 
-  const fetchPage = useCallback(
-    (before) =>
-      api(
-        `/audit${toQuery({
-          action: filters.action,
-          q: filters.q,
-          actor: filters.actor,
-          entity: filters.entity,
-          from: startOfDay(filters.from),
-          to: endOfDay(filters.to),
-          before,
-        })}`
-      ),
-    [filters.action, filters.q, filters.actor, filters.entity, filters.from, filters.to]
-  )
-
-  useEffect(() => {
-    let cancelled = false
-    setState({ status: 'loading', entries: [], nextCursor: null })
-    setMoreError('')
-    fetchPage()
-      .then((data) => !cancelled && setState({ status: 'ready', ...data }))
-      .catch((error) => !cancelled && setState({ status: 'error', entries: [], nextCursor: null, message: error.message }))
-    return () => {
-      cancelled = true
+  const log = useAuditLog(filters)
+  // Render on the data: a failed background refetch keeps the entries on screen.
+  const state = useMemo(() => {
+    if (log.data) {
+      const pages = log.data.pages
+      return { status: 'ready', entries: pages.flatMap((page) => page.entries), nextCursor: pages[pages.length - 1].nextCursor }
     }
-  }, [fetchPage, reloadKey])
+    return log.isError ? { status: 'error', entries: [], nextCursor: null, message: log.error.message } : { status: 'loading', entries: [], nextCursor: null }
+  }, [log.data, log.isError, log.error])
+
+  // A new set of filters starts without the last "older activity" failure.
+  useEffect(() => setMoreError(''), [filters.action, filters.q, filters.actor, filters.entity, filters.from, filters.to])
 
   const loadMore = async () => {
     setLoadingMore(true)
     setMoreError('')
-    try {
-      const data = await fetchPage(state.nextCursor)
-      setState((prev) => ({ ...prev, entries: [...prev.entries, ...data.entries], nextCursor: data.nextCursor }))
-    } catch (error) {
-      setMoreError(error.message || 'Couldn’t load older activity.')
-    } finally {
-      setLoadingMore(false)
-    }
+    const result = await log.fetchNextPage()
+    if (result.isError) setMoreError(result.error?.message || 'Couldn’t load older activity.')
+    setLoadingMore(false)
   }
 
   const exportCsv = async () => {
@@ -122,7 +92,7 @@ export function AuditPage() {
       let cursor
       let capped = false
       for (let page = 0; page < EXPORT_PAGE_LIMIT; page += 1) {
-        const data = await fetchPage(cursor)
+        const data = await loadAuditPage(filters, cursor)
         rows.push(...data.entries)
         cursor = data.nextCursor
         if (!cursor) break
@@ -254,7 +224,7 @@ export function AuditPage() {
         {state.status === 'loading' ? (
           <SkeletonRows rows={8} className="p-4" />
         ) : state.status === 'error' ? (
-          <ErrorState message={state.message} onRetry={() => setReloadKey((key) => key + 1)} />
+          <ErrorState message={state.message} onRetry={() => log.refetch()} />
         ) : state.entries.length === 0 ? (
           <EmptyState icon={History} title="No matching activity">
             Try another search or show all activity.

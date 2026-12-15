@@ -20,7 +20,6 @@ const OVERSIZE = {
 const DIRECT_API = [
   'src/admin/NotificationBell.jsx',
   'src/admin/auth.jsx',
-  'src/features/audit/pages/AuditPage.jsx',
   'src/admin/pages/AuthPages.jsx',
   'src/admin/pages/DataRequestsPage.jsx',
   'src/admin/pages/HealthPage.jsx',
