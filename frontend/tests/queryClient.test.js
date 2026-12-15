@@ -8,6 +8,10 @@ describe('query client', () => {
     expect(defaults().queries.refetchOnWindowFocus).toBe(false)
   })
 
+  it('does not refetch on reconnect (forms keep their edits)', () => {
+    expect(defaults().queries.refetchOnReconnect).toBe(false)
+  })
+
   it('retries a failed read at most once, and never a 4xx', () => {
     const { retry } = defaults().queries
     expect(retry(0, { status: 500 })).toBe(true)
