@@ -13,7 +13,7 @@ const OVERSIZE = {
   'src/pages/MyApplicationsPage.jsx': 929,
   'src/pages/apply/WizardSteps.jsx': 1623,
   'src/admin/pages/AuditPage.jsx': 699,
-  'src/admin/pages/PipelinePage.jsx': 621,
+  'src/features/pipeline/pages/PipelinePage.jsx': 621,
   'src/admin/pages/UsersPage.jsx': 701,
 }
 
@@ -27,7 +27,7 @@ const DIRECT_API = [
   'src/admin/pages/DataRequestsPage.jsx',
   'src/admin/pages/HealthPage.jsx',
   'src/admin/pages/HomePage.jsx',
-  'src/admin/pages/PipelinePage.jsx',
+  'src/features/pipeline/pages/PipelinePage.jsx',
   'src/admin/pages/ProfilePage.jsx',
   'src/admin/pages/RolesPage.jsx',
   'src/admin/pages/UsersPage.jsx',

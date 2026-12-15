@@ -9,8 +9,8 @@ import { cn } from '@/shared/lib/utils'
 import { APPLICATION_STATUSES, LOAN_TYPE_LABELS, statusLabel } from '@/domain/applications'
 import { hasPermission } from '@/domain/roles'
 import { api } from '@/shared/api/client'
-import { useAuth } from '../auth'
-import { EmptyState, ErrorState, OutcomeMark, PageHeader, SkeletonRows, daysSince, downloadCsv, money, timeAgo } from '../../shared/ui/workspace'
+import { useAuth } from '@/admin/auth'
+import { EmptyState, ErrorState, OutcomeMark, PageHeader, SkeletonRows, daysSince, downloadCsv, money, timeAgo } from '@/shared/ui/workspace'
 import { DraftDialog, DRAFT_STAGE, endStages, retiredStages, workStages } from '@/features/cases'
 
 // Unfinished applications come first: the stage before the workflow's first.
