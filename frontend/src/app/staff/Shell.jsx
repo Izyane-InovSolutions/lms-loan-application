@@ -6,11 +6,11 @@ import { Logo } from '@/shared/brand/Logo'
 import { useBranding } from '@/shared/brand/BrandingProvider'
 import { cn } from '@/shared/lib/utils'
 import { ROLES, roleLabel } from '@/domain/roles'
-import { useAuth } from '../../admin/auth'
+import { useAuth } from '@/features/auth'
 import { navFor } from './navigation'
 import { useWorkspaceTheme } from './theme'
 import { Initials, PageErrorBoundary, roleTone, useToast } from '../../shared/ui/workspace'
-import { NotificationBell } from '../../admin/NotificationBell'
+import { NotificationBell } from '@/features/notifications'
 
 /**
  * The staff workspace frame: a navy sidebar carrying the navigation and the signed-in

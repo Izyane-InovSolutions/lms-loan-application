@@ -3,25 +3,25 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 
 import { hasPermission, isStaffRole } from '@/domain/roles'
-import { AuthProvider, useAuth } from '../../admin/auth'
+import { AuthProvider, useAuth } from '@/features/auth'
 import { ToastProvider } from '../../shared/ui/workspace'
 import { Shell } from './Shell'
 import { isPartnerStaff } from './navigation'
-import { ForgotPasswordPage, LoginPage, SetPasswordPage } from '../../admin/pages/AuthPages'
+import { ForgotPasswordPage, LoginPage, SetPasswordPage } from '@/features/auth'
 
 // Each page is its own chunk: charts, maps and the QR library load only where used.
 const HomePage = lazy(() => import('@/features/home').then((module) => ({ default: module.HomePage })))
-const UsersPage = lazy(() => import('../../admin/pages/UsersPage').then((module) => ({ default: module.UsersPage })))
+const UsersPage = lazy(() => import('@/features/team').then((module) => ({ default: module.UsersPage })))
 const AuditPage = lazy(() => import('@/features/audit').then((module) => ({ default: module.AuditPage })))
 const ApplicationsPage = lazy(() => import('@/features/cases').then((module) => ({ default: module.ApplicationsPage })))
 const PipelinePage = lazy(() => import('@/features/pipeline').then((module) => ({ default: module.PipelinePage })))
 const RulesPage = lazy(() => import('@/features/rules').then((module) => ({ default: module.RulesPage })))
 const SettingsPage = lazy(() => import('@/features/settings').then((module) => ({ default: module.SettingsPage })))
 const CasePage = lazy(() => import('@/features/cases').then((module) => ({ default: module.CasePage })))
-const DataRequestsPage = lazy(() => import('../../admin/pages/DataRequestsPage').then((module) => ({ default: module.DataRequestsPage })))
-const HealthPage = lazy(() => import('../../admin/pages/HealthPage').then((module) => ({ default: module.HealthPage })))
-const RolesPage = lazy(() => import('../../admin/pages/RolesPage').then((module) => ({ default: module.RolesPage })))
-const ProfilePage = lazy(() => import('../../admin/pages/ProfilePage').then((module) => ({ default: module.ProfilePage })))
+const DataRequestsPage = lazy(() => import('@/features/data-requests').then((module) => ({ default: module.DataRequestsPage })))
+const HealthPage = lazy(() => import('@/features/health').then((module) => ({ default: module.HealthPage })))
+const RolesPage = lazy(() => import('@/features/team').then((module) => ({ default: module.RolesPage })))
+const ProfilePage = lazy(() => import('@/features/team').then((module) => ({ default: module.ProfilePage })))
 const WorkflowPage = lazy(() => import('@/features/workflow').then((module) => ({ default: module.WorkflowPage })))
 const AgentsPage = lazy(() => import('@/features/agents').then((module) => ({ default: module.AgentsPage })))
 const PartnerRequestsPage = lazy(() => import('@/features/partners').then((module) => ({ default: module.PartnerRequestsPage })))

@@ -4,7 +4,7 @@ import { Bell, CheckCheck } from 'lucide-react'
 
 import { cn } from '@/shared/lib/utils'
 import { api } from '@/shared/api/client'
-import { timeAgo } from '../shared/ui/workspace'
+import { timeAgo } from '@/shared/ui/workspace'
 
 const POLL_MS = 60 * 1000
 

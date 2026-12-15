@@ -9,8 +9,8 @@ import { useBranding } from '@/shared/brand/BrandingProvider'
 import { cn } from '@/shared/lib/utils'
 import { ROLES, roleLabel } from '@/domain/roles'
 import { api } from '@/shared/api/client'
-import { useAuth } from '../auth'
-import { Field, FormError, roleTone } from '../../shared/ui/workspace'
+import { useAuth } from '../AuthProvider.jsx'
+import { Field, FormError, roleTone } from '@/shared/ui/workspace'
 
 /** Two-panel frame for the signed-out pages: a navy brand panel and the form. */
 function AuthFrame({ title, description, children, footer }) {

@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from '@/shared/lib/utils'
 import { registeredRoles } from '@/domain/roles'
 import { validateWorkflow } from '@/domain/workflow'
-import { useAuth } from '@/admin/auth'
+import { useAuth } from '@/features/auth'
 import { FormError, PageHeader, Panel, dateTime, useToast } from '@/shared/ui/workspace'
 import { FlowBoard } from '../components/FlowBoard'
 import { TreePreview } from '../components/TreePreview'

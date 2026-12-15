@@ -8,8 +8,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from '@/shared/lib/utils'
 import { PERMISSION_GROUPS, SCOPES } from '@/domain/roles'
 import { api } from '@/shared/api/client'
-import { useAuth } from '../auth'
-import { Field, FormError, PageHeader, Panel, roleTone, useToast } from '../../shared/ui/workspace'
+import { useAuth } from '@/features/auth'
+import { Field, FormError, PageHeader, Panel, roleTone, useToast } from '@/shared/ui/workspace'
 
 /**
  * Team → Roles: what each role may do and which applications its members see. Built-in

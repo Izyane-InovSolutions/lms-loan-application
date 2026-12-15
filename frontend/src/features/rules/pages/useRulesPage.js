@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { factsForProduct, validatePolicies } from "@/domain/creditRules";
 import { validateEligibilityRules } from "@/domain/productEligibility";
 import { hasPermission } from "@/domain/roles";
-import { useAuth } from "@/admin/auth";
+import { useAuth } from '@/features/auth';
 import { useToast } from "@/shared/ui/workspace";
 import { policiesToCsv } from "../lib/rulesDiff";
 import { useDiscardDraft, useFetchVersions, usePublish, useRestoreVersion, useRulesQuery, useSaveDraft, useSimulate } from "../api";

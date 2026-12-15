@@ -4,7 +4,7 @@ import { Check, ChevronDown, Loader2, Play, X } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
 import { api } from '@/shared/api/client'
-import { EmptyState, FormError, PageHeader, Panel, dateTime, timeAgo, useToast } from '../../shared/ui/workspace'
+import { EmptyState, FormError, PageHeader, Panel, dateTime, timeAgo, useToast } from '@/shared/ui/workspace'
 
 const CHECKS = [
   ['database', 'Database', (check) => (check.kind === 'postgres' ? `Postgres${check.milliseconds !== undefined ? `, ${check.milliseconds} ms` : ''}` : 'Local database (development)')],

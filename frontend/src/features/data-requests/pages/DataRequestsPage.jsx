@@ -6,7 +6,7 @@ import { Input } from '@/shared/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { LOAN_TYPE_LABELS, statusLabel } from '@/domain/applications'
 import { api, toQuery } from '@/shared/api/client'
-import { EmptyState, ErrorState, Field, FormError, PageHeader, Panel, SkeletonRows, StatusBadge, dateTime, money, useToast } from '../../shared/ui/workspace'
+import { EmptyState, ErrorState, Field, FormError, PageHeader, Panel, SkeletonRows, StatusBadge, dateTime, money, useToast } from '@/shared/ui/workspace'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const STATUS_FILTERS = [

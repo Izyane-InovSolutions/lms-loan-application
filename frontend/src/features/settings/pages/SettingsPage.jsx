@@ -5,7 +5,7 @@ import { Select } from "@/shared/ui/select"
 import { TabsList, TabsTrigger } from "@/shared/ui/tabs"
 import { cn } from "@/shared/lib/utils"
 import { useRefreshSettings, useSettings } from "../api"
-import { useAuth } from "@/admin/auth"
+import { useAuth } from '@/features/auth'
 import { FormError, PageHeader, useToast } from "@/shared/ui/workspace"
 import { DocumentTemplatesTab } from "../tabs/DocumentTemplatesTab"
 import { BrandingTab } from "../tabs/BrandingTab"

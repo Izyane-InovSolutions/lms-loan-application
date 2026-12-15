@@ -6,8 +6,8 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { roleLabel } from '@/domain/roles'
 import { api } from '@/shared/api/client'
-import { useAuth } from '../auth'
-import { Field, FormError, PageHeader, Panel, timeAgo, useToast } from '../../shared/ui/workspace'
+import { useAuth } from '@/features/auth'
+import { Field, FormError, PageHeader, Panel, timeAgo, useToast } from '@/shared/ui/workspace'
 
 /** Your account: notification emails, two-step sign-in and the browsers you are signed in on. */
 export function ProfilePage() {
