@@ -124,6 +124,14 @@ def _reset(baseline):
     stubs.reset()
 
 
+def pytest_collection_modifyitems(items):
+    if not config.DEMO_ACCESS:
+        refused = pytest.mark.skip(reason="Django has no demo access in production (fix #19): run these on a stack started with PARITY_ZRA_UAT=1")
+        for item in items:
+            if item.get_closest_marker("demo"):
+                item.add_marker(refused)
+
+
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_makereport(item, call):
     outcome = yield

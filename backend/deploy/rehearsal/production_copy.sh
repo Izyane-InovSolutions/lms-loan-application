@@ -5,7 +5,7 @@
 #
 #   createdb los_rehearsal && pg_restore --no-owner -d los_rehearsal los-YYYYMMDD.dump
 #   psql -v ON_ERROR_STOP=1 -d los_rehearsal -f backend/deploy/rehearsal/sanitize.sql
-#   set -a; . ./rehearsal.env; set +a        # a NON-production env file (own secrets key etc.)
+#   set -a; . ./rehearsal.env; set +a        # NODE_ENV=production, own APP_URL and secrets key; no real credentials
 #   bash backend/deploy/rehearsal/production_copy.sh postgres://los:...@127.0.0.1:5432/los_rehearsal
 #
 # Optional:

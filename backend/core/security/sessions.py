@@ -231,8 +231,8 @@ def get_session_user(request: Any, *, using: str = "default") -> dict | None:
         now = now_ms()
         idle_ms = limits_for(record.get("role"))["idle_ms"]
         expired = expires_at <= now or last_seen + idle_ms <= now
-        # Fix #19: a sample user is never signed in on a live site, not even by a session Node made.
-        demo = settings.LIVE_SITE and record.get("is_demo")
+        # Fix #19: a sample user is never signed in in production, not even by a session Node made.
+        demo = settings.IS_PRODUCTION and record.get("is_demo")
         if expired or demo or record.get("status") != "active":
             cursor.execute("DELETE FROM sessions WHERE id = %s", [session_id])
             return None

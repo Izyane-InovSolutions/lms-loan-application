@@ -1052,7 +1052,9 @@ Uploads are capped at **4.5 MB** (`api/_lib/upload.js:7`, `api/draft/documents.j
 
 | Variable | Default | Meaning | Source | Without Vercel |
 |---|---|---|---|---|
-| `NODE_ENV` | — | `production` makes `isDeployed()` true, which turns off dev fallbacks (PGlite, file KV, DEV_KEY, demo, logged codes) and makes the cookie Secure by default | `api/_lib/runtime.js:7`; `sessions.js:28`; `http.js:61,78`; `auth.js:39`; `zra.js:31`; `zra/client.js:27`; `product109.js:230` | **Keep the semantics**. Map it to a Django `LOS_ENV`/`DEBUG=False`, but honour `NODE_ENV=production` during cut-over |
+| `NODE_ENV` | — | `production` makes `isDeployed()` true, which turns off dev fallbacks (PGlite, file KV, DEV_KEY, demo, logged codes) and makes the cookie Secure by default | `api/_lib/runtime.js:7`; `sessions.js:28`; `http.js:61,78`; `auth.js:39`; `zra.js:31`; `zra/client.js:27`; `product109.js:230` | Keep, but Django never guesses: it starts only when `NODE_ENV` (or `DJANGO_ENV`) is exactly `production`, `test` or `development` (`los/settings.py`, `tests/test_environment.py`). Node treats a missing or misspelt one as a developer's machine ([proposal](../proposals/NODE-FAIL-CLOSED.md)) |
+| `DJANGO_ENV` | `NODE_ENV` | Django only: names the environment instead of `NODE_ENV`. When both are set they must agree. | `backend/los/settings.py` | New; not needed where `NODE_ENV` is set |
+| `DJANGO_DEBUG` | `false` | Django only: its debug error pages. Django refuses to start with it on in production. | `backend/los/settings.py` | New |
 | `VERCEL`, `VERCEL_ENV`, `VERCEL_URL`, `VERCEL_PROJECT_PRODUCTION_URL` | — | set by Vercel: "deployed", the link origin fallback, blob mode | `runtime.js:7`; `http.js:47`; `blob.js:107…218`; `db/client.js:46` | Drop |
 | `APP_URL` | — | site origin for emailed links (trailing `/` stripped); needed by the scheduler; `https://` turns on HSTS | `http.js:46`; `lms/sync.js:204`; `server.js:76,130` | **Keep (required)** |
 | `HOST`, `PORT` | `127.0.0.1`, `3001` | listen address | `server.js:37-38` | Keep as gunicorn bind |
@@ -1073,8 +1075,8 @@ Uploads are capped at **4.5 MB** (`api/_lib/upload.js:7`, `api/draft/documents.j
 | `SESSION_COOKIE_SECURE` | auto | `true`/`false` | `sessions.js:24` | Keep (don't confuse with Django's `SESSION_COOKIE_SECURE` setting; read it explicitly) |
 | `CLIENT_IP_HEADER` | — | the one trusted client-IP header (`cf-connecting-ip`) | `http.js:40` | Keep |
 | `LOS_ADMIN_EMAIL`, `LOS_ADMIN_PASSWORD`, `LOS_ADMIN_NAME` | —, —, `Administrator` | first admin, made on the first sign-in attempt | `auth.js:60-61,82` | Keep |
-| `LOS_DEMO_ENABLED` | on locally, off deployed | demo sign-in | `auth.js:37-39` | Keep, but Django ignores it on a live site: demo sign-in is always off there (fix #19) |
-| `LOS_API_DOCS_ENABLED` | on in development and test, off elsewhere | Django only: `/api/docs` (Swagger UI), `/api/redoc` and `/api/schema`. Off means 404. On, a live site shows them only to signed-in administrators (`settings.manage`). | `backend/core/api_docs.py` | New |
+| `LOS_DEMO_ENABLED` | on locally, off deployed | demo sign-in | `auth.js:37-39` | Keep, but Django ignores it in production: demo sign-in is always off there (fix #19). In development and test it is on by default only at this machine's own address (`APP_URL` empty or localhost); elsewhere it needs `true` |
+| `LOS_API_DOCS_ENABLED` | on in development and test on this machine, off elsewhere | Django only: `/api/docs` (Swagger UI), `/api/redoc`, `/api/schema` and their scripts and styles. Off means 404. On, production shows them only to signed-in administrators (`settings.manage`). | `backend/core/api_docs.py` | New |
 | `LOS_DEV_LOG_CODES` | — | log OTP codes when email fails (never when deployed) | `otp/request.js:55`; `_handlers/verification.js:88` | Keep |
 | `LOS_DATA_WIPE_ENABLED`, `LOS_RETENTION_SETTINGS_ENABLED` | on locally, off deployed | feature flags | `api/_lib/features.js:15-20` | Keep |
 | `LOS_BUILD_ID` | `Date.now()` base36 | front-end build stamp | `vite.config.js:89` | Front-end build only |

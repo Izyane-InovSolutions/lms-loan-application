@@ -23,6 +23,18 @@ step="${1:?usage: install-django.sh prepare|switch|rollback [group...]}"; shift 
 [ "$(id -u)" = 0 ] || { echo "Run as root." >&2; exit 1; }
 [ -f /etc/los.env ] || { echo "/etc/los.env is missing: run deploy/setup.sh first." >&2; exit 1; }
 
+# Django starts only in a named environment (los/settings.py), and Node without one runs as on a
+# developer's machine, demo sign-in included. Checked before anything is changed, in the file alone:
+# what this shell has set doesn't reach the services.
+require_environment() {
+  named=$(unset NODE_ENV; . /etc/los.env; echo "${NODE_ENV:-}")
+  django=$(unset DJANGO_ENV; . /etc/los.env; echo "${DJANGO_ENV:-$named}")
+  if [ "$named" != production ] && [ "$named" != test ] || [ "$django" != "$named" ]; then
+    echo "Set NODE_ENV=production in /etc/los.env (a server only testers use: test), and DJANGO_ENV to the same or not at all." >&2
+    echo "Now: NODE_ENV=\"$named\" DJANGO_ENV=\"$django\". Nothing was changed." >&2
+    exit 1
+  fi
+}
 manage() { (set -a; . /etc/los.env; set +a; cd "$BACKEND" && sudo -u los --preserve-env "$BACKEND/.venv/bin/python" manage.py "$@"); }
 # Every name is checked before any line changes: a typo must not leave the routes file edited
 # but nginx not reloaded (the next reload, for any reason, would then move that group).
@@ -37,6 +49,7 @@ none_on() { ! grep -qE "^    [a-z]+ +$1;" "$ROUTES"; }  # none_on los_node: ever
 
 case "$step" in
   prepare)
+    require_environment
     apt-get update
     apt-get install -y redis-server python3 python3-venv python3-dev build-essential libpq-dev
     # Drafts are hours of an applicant's work: append to disk, never evict, local only, password.
@@ -55,6 +68,7 @@ case "$step" in
     [ -x "$BACKEND/.venv/bin/python" ] || sudo -u los python3 -m venv "$BACKEND/.venv"
     sudo -u los "$BACKEND/.venv/bin/pip" install --upgrade pip
     sudo -u los "$BACKEND/.venv/bin/pip" install -r "$BACKEND/requirements.txt"
+    manage check   # any other setting Django refuses to start with, while Node is still serving
     # Node prefers REDIS_URL to its file store: copy the file's live drafts and codes into Redis
     # while Node is stopped, then restart it on Redis (api/_lib/kv.js). A Node already stopped by
     # the cut-over (a re-run of prepare) stays stopped.
@@ -96,6 +110,7 @@ case "$step" in
     echo "  Django is up. Route groups:"; grep -E '^    [a-z]+ ' "$ROUTES"
     ;;
   switch)
+    require_environment
     targets="${*:-$GROUPS_ALL}"
     check_groups $targets
     for group in $targets; do set_group "$group" los_django; done

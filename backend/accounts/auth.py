@@ -58,22 +58,18 @@ CHALLENGE_EXPIRED = "That sign-in has expired. Enter your password again."
 # ---------------------------------------------------------------------------
 
 
-def _node_env() -> str:
-    return os.environ.get("NODE_ENV", getattr(settings, "ENVIRONMENT", "development"))
-
-
 def _is_deployed() -> bool:
-    """runtime.js isDeployed: Vercel or NODE_ENV=production."""
-    return bool(os.environ.get("VERCEL")) or _node_env() == "production" or bool(getattr(settings, "IS_PRODUCTION", False))
+    """runtime.js isDeployed (Vercel or production), or a test site at another address than this machine's."""
+    return bool(os.environ.get("VERCEL")) or not settings.IS_LOCAL
 
 
 def demo_enabled() -> bool:
-    # Fix #19: never on a live site. Node allows it there with LOS_DEMO_ENABLED=true, and it signs
+    # Fix #19: never in production. Node allows it there with LOS_DEMO_ENABLED=true, and it signs
     # anyone in as any role, administrator included.
-    if settings.LIVE_SITE:
+    if settings.IS_PRODUCTION:
         return False
     flag = os.environ.get("LOS_DEMO_ENABLED")
-    return flag == "true" or (not os.environ.get("VERCEL") and _node_env() != "production" and flag != "false")
+    return flag == "true" or (not _is_deployed() and flag != "false")
 
 
 def features() -> dict:
@@ -117,6 +113,9 @@ def _number(value) -> float:
 
 def _sign_in(request, user: dict) -> None:
     """createSession: the row, last_login_at, and the cookie (the only Set-Cookie sent)."""
+    # Fix #19: a sample user with a password (or code) is no way round demo_enabled() either.
+    if settings.IS_PRODUCTION and user["is_demo"]:
+        fail(403, "Demo access is turned off.", "demo_disabled")
     created = create_session(request, user)
     add_cookie(request, created.cookie)
     forget_session_user(request)
@@ -378,7 +377,7 @@ def secret_link_origin(request) -> str:
     configured = (getattr(settings, "APP_URL", "") or "").rstrip("/")
     if configured:
         return configured
-    if _node_env() == "production" or getattr(settings, "IS_PRODUCTION", False):
+    if settings.IS_PRODUCTION:
         fail(500, "Set APP_URL to this site’s address before it can email password links.", "app_url_missing")
     host = header(request, "x-forwarded-host") or header(request, "host")
     proto = header(request, "x-forwarded-proto") or "http"

@@ -16,10 +16,16 @@ SLOT = int(os.environ.get("PARITY_SLOT", "0"))
 _OFFSET = SLOT * 10
 RUN_DIR = PARITY_DIR / ".run" / f"slot-{SLOT}"
 
+NODE_URL = os.environ.get("PARITY_NODE_URL", f"http://127.0.0.1:{53001 + _OFFSET}").rstrip("/")
 BASE_URL = {
-    "node": os.environ.get("PARITY_NODE_URL", f"http://127.0.0.1:{53001 + _OFFSET}"),
-    "django": os.environ.get("PARITY_DJANGO_URL", f"http://127.0.0.1:{53002 + _OFFSET}"),
-}[TARGET].rstrip("/")
+    "node": NODE_URL,
+    "django": os.environ.get("PARITY_DJANGO_URL", f"http://127.0.0.1:{53002 + _OFFSET}").rstrip("/"),
+}[TARGET]
+
+# Whether the backend under test has demo access. Both run as production with LOS_DEMO_ENABLED=true
+# (node.env): Node then has it, Django never does (fix #19). A stack started with PARITY_ZRA_UAT=1
+# runs as a test environment, where Django has it too.
+DEMO_ACCESS = TARGET == "node" or os.environ.get("PARITY_ZRA_UAT") == "1"
 
 # "compare" checks every exchange against the recorded snapshot; "record" (re)writes the
 # snapshots and is only allowed against Node, the reference.

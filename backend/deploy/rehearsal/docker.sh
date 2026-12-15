@@ -12,7 +12,9 @@
 # Steps: Node stack as today -> Django override with every group on Node -> all groups on Django
 # -> one group rolled back to Node -> full rollback to the original Node app. At each step it
 # checks who answers, by the branding headers (Node: no-store, no ETag; Django #17: no-cache + ETag)
-# and /api/schema (Django only; off by default in production, so switched on here), and that a session made on one backend works on the other.
+# and /api/schema (Django only; off by default in production, so switched on here, for
+# administrators), and that a session made on one backend works on the other. The .env also has
+# LOS_DEMO_ENABLED=true, the worst case: Node obeys it, and Django must still refuse sample users.
 # Command output is captured before grepping: `cmd | grep -q` closes the pipe early, and with
 # pipefail a docker CLI that then fails to write ("The pipe is being closed") would fail the step.
 set -euo pipefail
@@ -27,6 +29,7 @@ cd "$repo/deploy/docker"
 B=(docker compose -p los-rehearsal -f compose.yaml)
 D=(docker compose -p los-rehearsal -f compose.yaml -f ../../backend/deploy/docker/compose.django.yaml)
 jar="$(mktemp)"
+demo_jar="$(mktemp)"
 cleanup() {
   status=$?
   if [ "$status" != 0 ]; then
@@ -34,7 +37,7 @@ cleanup() {
     "${D[@]}" --profile node-fallback logs --tail 40 api worker beat app node migrate django-migrate 2> /dev/null || true
   fi
   "${D[@]}" --profile node-fallback down -v --remove-orphans > /dev/null 2>&1 || true
-  rm -f .env "$jar"
+  rm -f .env "$jar" "$demo_jar"
   exit "$status"
 }
 trap cleanup EXIT
@@ -54,6 +57,7 @@ LOS_ADMIN_NAME=Rehearsal Admin
 LOS_MAINTENANCE_HOUR=0
 LOS_MAINTENANCE_CHECK_SECONDS=20
 LOS_API_DOCS_ENABLED=true
+LOS_DEMO_ENABLED=true
 VITE_CRB_ENABLED=false
 EOF
 
@@ -80,7 +84,13 @@ login() {
     -d "{\"email\":\"admin@rehearsal.invalid\",\"password\":\"$admin_password\"}" "$site/api/v1/auth/login" > /dev/null \
     || fail "sign-in failed"
 }
-signed_in_status() { curl -s -o /dev/null -w '%{http_code}' -b "$jar" "$site$1"; }
+signed_in_status() { curl -s -o /dev/null -w '%{http_code}' -b "${2:-$jar}" "$site$1"; }
+# /auth/me answers 200 to anyone; only a session Django or Node accepts has the user in it.
+signed_in_as() { grep -q "\"email\":\"$1\"" <<< "$(curl -fsS -b "${2:-$jar}" "$site/api/v1/auth/me" | tr -d ' ')"; }
+demo_login() {
+  curl -s -o /dev/null -w '%{http_code}' -c "$demo_jar" -H "Origin: $site" -H 'Content-Type: application/json' \
+    -d '{"role":"admin"}' "$site/api/v1/auth/demo"
+}
 set_routes() {  # set_routes <target> <GROUP>...: rewrites the LOS_ROUTE_* lines
   local target="$1"; shift
   sed -i '/^LOS_ROUTE_/d' .env
@@ -94,8 +104,11 @@ wait_for
 expect_branding node
 [ "$(schema_status)" != 200 ] || fail "/api/schema answered on Node"
 login
-[ "$(signed_in_status /api/v1/auth/me)" = 200 ] || fail "Node session not accepted"
+signed_in_as admin@rehearsal.invalid || fail "Node session not accepted"
 ok "Node sign-in works; session saved for the next steps"
+[ "$(demo_login)" = 200 ] || fail "Node did not sign in a sample administrator with LOS_DEMO_ENABLED=true"
+signed_in_as demo.admin@demo.los.local "$demo_jar" || fail "Node did not accept its sample administrator's session"
+ok "Node signs in a sample administrator (LOS_DEMO_ENABLED=true); session saved for step 3"
 users_before="$("${B[@]}" exec -T postgres psql -U los -d los -Atc 'select count(*) from users')"
 echo "waiting for Node's scheduler to claim today (first check 60 s after start, hour 0)…"
 for _ in $(seq 1 40); do
@@ -114,11 +127,16 @@ set_routes node:3001 AUTH CASES WORKFLOW SETTINGS PARTNERS CRON DEFAULT
 "${D[@]}" --profile node-fallback up -d > /dev/null 2>&1
 wait_for
 expect_branding node
-[ "$(signed_in_status /api/v1/auth/me)" = 200 ] || fail "the Node session did not survive the edge swap"
+signed_in_as admin@rehearsal.invalid || fail "the Node session did not survive the edge swap"
 ok "the session made on the old app still works through the edge"
 code="find accounts core los -name '*.py' | LC_ALL=C sort | xargs cat | sha256sum | cut -c1-64"
 [ "$("${D[@]}" exec -T api sh -c "$code")" = "$(cd "$repo/backend" && sh -c "$code")" ] || fail "the los-api image was not built from this checkout"
 ok "Django runs this checkout's code"
+for wrong in DJANGO_ENV=development DJANGO_ENV=Production "NODE_ENV= " DJANGO_DEBUG=true; do
+  refusal="$("${D[@]}" run --rm --no-deps -e "$wrong" api python manage.py check 2>&1)" && fail "Django started with $wrong"
+  grep -q ImproperlyConfigured <<< "$refusal" || fail "with $wrong Django stopped for another reason: $(tail -1 <<< "$refusal")"
+done
+ok "Django refuses to start in an unnamed, unknown or contradictory environment, or in debug mode"
 "${D[@]}" exec -T api python manage.py contract_diff | tail -1
 grep -q pong <<< "$("${D[@]}" exec -T worker celery -A los inspect ping --timeout 10 2>&1 || true)" || fail "worker did not answer ping"
 ok "worker answers ping"
@@ -131,11 +149,19 @@ expect_branding django
 etag="$(curl -fsS -D - -o /dev/null "$site/api/v1/branding" | tr -d '\r' | awk 'tolower($1)=="etag:"{print $2}')"
 [ "$(curl -s -o /dev/null -w '%{http_code}' -H "If-None-Match: $etag" "$site/api/v1/branding")" = 304 ] || fail "no 304 for a matching If-None-Match"
 ok "304 for If-None-Match $etag"
-[ "$(schema_status)" = 200 ] || fail "/api/schema not served (default group not on Django?)"
-ok "default group on Django (/api/schema 200)"
-[ "$(signed_in_status /api/v1/auth/me)" = 200 ] || fail "Django did not accept the session Node created"
+[ "$(signed_in_status /api/schema)" = 200 ] || fail "/api/schema not served (default group not on Django?)"
+ok "default group on Django (/api/schema 200 for the administrator)"
+for path in /api/schema /api/docs /api/redoc; do
+  [ "$(curl -s -o /dev/null -w '%{http_code}' "$site$path")" = 401 ] || fail "$path is open to visitors"
+done
+ok "the API docs refuse visitors"
+signed_in_as admin@rehearsal.invalid || fail "Django did not accept the session Node created"
 [ "$(signed_in_status /api/v1/applications)" = 200 ] || fail "Django cases list refused the Node session"
 ok "Django accepts the session Node created (auth and cases groups)"
+[ "$(signed_in_status /api/v1/applications "$demo_jar")" = 401 ] || fail "Django accepted Node's sample administrator"
+[ "$(signed_in_status /api/schema "$demo_jar")" = 401 ] || fail "Django showed the API docs to a sample administrator"
+[ "$(demo_login)" = 403 ] || fail "Django signed in a sample user in production"
+ok "Django refuses Node's sample administrator and signs in none itself, LOS_DEMO_ENABLED=true or not"
 page="$(curl -fsS -D - -o /dev/null "$site/" | tr -d '\r' | awk 'tolower($1)=="cache-control:"{$1=""; print}')"
 grep -q no-cache <<< "$page" || fail "index.html Cache-Control is '$page', expected no-cache"
 asset="$(curl -fsS "$site/" | grep -o '/assets/[^"]*\.js' | head -1)"
@@ -167,7 +193,7 @@ set_routes node:3001 SETTINGS
 "${D[@]}" --profile node-fallback up -d node app > /dev/null 2>&1
 wait_for
 expect_branding node
-[ "$(schema_status)" = 200 ] || fail "default group left Django"
+[ "$(signed_in_status /api/schema)" = 200 ] || fail "default group left Django"
 ok "other groups stay on Django"
 
 step "5. Full rollback to the original Node app"
@@ -175,7 +201,7 @@ step "5. Full rollback to the original Node app"
 "${B[@]}" up -d app > /dev/null 2>&1
 wait_for
 expect_branding node
-[ "$(signed_in_status /api/v1/auth/me)" = 200 ] || fail "Node lost the session after rollback"
+signed_in_as admin@rehearsal.invalid || fail "Node lost the session after rollback"
 ok "the original Node app serves everything; the session survived"
 users_after="$("${B[@]}" exec -T postgres psql -U los -d los -Atc 'select count(*) from users')"
 [ "$users_before" = "$users_after" ] || fail "users changed from $users_before to $users_after"

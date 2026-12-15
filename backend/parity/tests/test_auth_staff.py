@@ -180,6 +180,7 @@ def test_revoke_with_neither_id_nor_all_revokes_every_other(recorder, signed_in)
 # --- Demo sign-in ------------------------------------------------------------------------
 
 
+@pytest.mark.demo
 @pytest.mark.parametrize("role", ["admin", "loan_officer", "sales_manager", "dsa", "partner_staff", "customer"])
 def test_demo_sign_in(anon, role):
     r = anon.post("/api/v1/auth/demo", json={"role": role}, expect=200)
@@ -188,6 +189,7 @@ def test_demo_sign_in(anon, role):
     anon.get("/api/v1/auth/me", expect=200)
 
 
+@pytest.mark.demo
 def test_demo_sign_in_replaces_a_session(signed_in):
     officer = signed_in("loan_officer")
     r = officer.post("/api/v1/auth/demo", json={"role": "rm"}, expect=200)
@@ -197,6 +199,7 @@ def test_demo_sign_in_replaces_a_session(signed_in):
     assert len(entries) == 1
 
 
+@pytest.mark.demo
 @pytest.mark.parametrize("body", [{}, {"role": "wizard"}, {"role": ["admin"]}])
 def test_demo_sign_in_needs_a_known_role(anon, body):
     r = anon.post("/api/v1/auth/demo", json=body, expect=400)

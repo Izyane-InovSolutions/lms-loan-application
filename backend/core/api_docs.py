@@ -3,13 +3,15 @@
 Who may see it, the same for every address here (settings.py):
 
 - LOS_API_DOCS_ENABLED off: server.js's plain 404, as if the pages didn't exist. This is the
-  default everywhere but development and test;
-- on, on a live site (LIVE_SITE): signed-in administrators only (settings.manage);
-- on, in development, in test or on this machine: open.
+  default everywhere but in development and test on this machine (IS_LOCAL);
+- on, in production: signed-in administrators only (settings.manage);
+- on, in development or test: open.
 
 Nothing is loaded from another site. The scripts and styles are the files of the pinned
 drf-spectacular-sidecar package, served under the versioned addresses SPECTACULAR_SETTINGS gives
 them, and the pages' Content-Security-Policy refuses everything else, inline scripts included.
+One thing is taken out of them: the logo ReDoc's footer loads from Redocly's site (its text link
+stays).
 """
 
 import functools
@@ -42,6 +44,8 @@ ASSETS = {
     f"{_SWAGGER_UI}/favicon-32x32.png": ("swagger-ui-dist/favicon-32x32.png", "image/png"),
     f"{_REDOC}/bundles/redoc.standalone.js": ("redoc/bundles/redoc.standalone.js", _JS),
 }
+# ReDoc's own code draws nothing (null) when this image fails to load; here it never asks for it.
+REDOC_LOGO = b'e?n.createElement("img",{alt:"redocly logo",onError:()=>t(!1),src:"https://cdn.redoc.ly/redoc/logo-mini.svg"}):null'
 
 
 def _documentation(view, policy=None):
@@ -49,7 +53,7 @@ def _documentation(view, policy=None):
     def guarded(request, *args, **kwargs):
         if not settings.LOS_API_DOCS_ENABLED:
             return plain_not_found(request)
-        if settings.LIVE_SITE:
+        if settings.IS_PRODUCTION:
             require_user(request, permission="settings.manage")
         response = view(request, *args, **kwargs)
         response.setdefault("Cache-Control", "no-store")
@@ -64,7 +68,7 @@ def _asset(request, name):
     source, content_type = ASSETS.get(request.path, (None, None))
     if not source:
         return plain_not_found(request)
-    response = HttpResponse((_FILES / source).read_bytes(), content_type=content_type)
+    response = HttpResponse((_FILES / source).read_bytes().replace(REDOC_LOGO, b"null"), content_type=content_type)
     # The version is in the address, so a browser may keep the file; a shared cache may not.
     response["Cache-Control"] = "private, max-age=31536000, immutable"
     return response

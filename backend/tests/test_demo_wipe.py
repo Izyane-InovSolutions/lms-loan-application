@@ -17,7 +17,7 @@ from types import SimpleNamespace
 
 import pytest
 from django.db import connection
-from django.test import Client
+from django.test import Client, override_settings
 
 from core.security import sessions
 from core.security.passwords import hash_password
@@ -215,10 +215,12 @@ def test_wipe_is_not_found_when_switched_off(monkeypatch, admin_client, method):
 
 @pytest.mark.django_db
 def test_wipe_is_off_in_production_unless_switched_on(monkeypatch, admin_client):
-    client = admin_client(password=None)
+    client = admin_client()
     monkeypatch.delenv("LOS_DATA_WIPE_ENABLED", raising=False)
-    monkeypatch.setenv("NODE_ENV", "production")
-    assert client.get("/api/v1/admin/wipe").status_code == 404
+    with override_settings(IS_PRODUCTION=True, IS_LOCAL=False):
+        assert client.get("/api/v1/admin/wipe").status_code == 404
+        monkeypatch.setenv("LOS_DATA_WIPE_ENABLED", "true")
+        assert client.get("/api/v1/admin/wipe").status_code == 200
 
 
 # ---------------------------------------------------------------------------

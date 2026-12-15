@@ -13,21 +13,38 @@ from django.core.exceptions import ImproperlyConfigured
 BASE_DIR = Path(__file__).resolve().parent.parent
 env = environ.Env()
 
-# NODE_ENV is read too, so the existing deployment env files keep working unchanged.
-ENVIRONMENT = env("DJANGO_ENV", default=env("NODE_ENV", default="development"))
+ENVIRONMENTS = ("production", "test", "development")
+
+
+def _environment():
+    """DJANGO_ENV, or NODE_ENV so the existing deployment env files keep working unchanged.
+
+    Never guessed: a server whose environment is missing, misspelt or contradictory does not start,
+    rather than start with development's demo sign-in, fixed key and open documentation."""
+    named = {name: env(name, default="") for name in ("DJANGO_ENV", "NODE_ENV")}
+    named = {name: value for name, value in named.items() if value}
+    said = " and ".join(f'{name}="{value}"' for name, value in named.items()) or "neither DJANGO_ENV nor NODE_ENV is set"
+    if len(set(named.values())) != 1 or not set(named.values()) <= set(ENVIRONMENTS):
+        raise ImproperlyConfigured(
+            f"Name this server's environment: set NODE_ENV (or DJANGO_ENV; the same if both) to exactly production, test or development. Now: {said}.")
+    return next(iter(named.values()))
+
+
+ENVIRONMENT = _environment()
 IS_PRODUCTION = ENVIRONMENT == "production"
 DEBUG = env.bool("DJANGO_DEBUG", default=False)
+if IS_PRODUCTION and DEBUG:
+    raise ImproperlyConfigured("Remove DJANGO_DEBUG in production: its error pages show settings and code.")
 
 APP_URL = env("APP_URL", default="").rstrip("/")
 # Keep-or-fix #2: emailed links must never be built from the request's Host header in
 # production, so the backend refuses to start without APP_URL there.
 if IS_PRODUCTION and not APP_URL:
     raise ImproperlyConfigured("Set APP_URL to this site's address (it is used in emailed links).")
-# A site people outside this machine use: any environment but development and test, unless its own
-# address is this machine (the parity stacks, CI's browser job and the rehearsals run with production
-# settings on localhost). Demo sign-in never works on one, and the API documentation isn't open on one.
-IS_DEV_OR_TEST = ENVIRONMENT in ("development", "test")
-LIVE_SITE = not IS_DEV_OR_TEST and urlsplit(APP_URL).hostname not in ("localhost", "127.0.0.1", "::1")
+# Development or test on this machine: only there are demo sign-in, the API documentation and the
+# admin tools of accounts/auth.py features() on without being asked for. Production has no demo
+# sign-in and no open documentation at all, whatever its address or its other variables say.
+IS_LOCAL = not IS_PRODUCTION and (not APP_URL or urlsplit(APP_URL).hostname in ("localhost", "127.0.0.1", "::1"))
 
 # Django's own signing key (unused for sessions, which are random tokens; see core.security).
 SECRET_KEY = env("DJANGO_SECRET_KEY", default="") or env("LOS_SECRETS_KEY", default="") or "dev-only-not-secret"
@@ -199,9 +216,9 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 
-# /api/docs, /api/redoc and /api/schema (core/api_docs.py). Off (404) unless this is development or
-# test, or LOS_API_DOCS_ENABLED=true; a live site then shows them to signed-in administrators only.
-LOS_API_DOCS_ENABLED = env.bool("LOS_API_DOCS_ENABLED", default=IS_DEV_OR_TEST)
+# /api/docs, /api/redoc, /api/schema and their files (core/api_docs.py). Off (404) unless IS_LOCAL or
+# LOS_API_DOCS_ENABLED=true; production then shows them to signed-in administrators only.
+LOS_API_DOCS_ENABLED = env.bool("LOS_API_DOCS_ENABLED", default=IS_LOCAL)
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "Loan Origination System API",

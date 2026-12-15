@@ -53,6 +53,8 @@ jobs:
       DATABASE_URL: postgres://los:ci@127.0.0.1:5432/los_parity
       REDIS_URL: redis://127.0.0.1:6379/0
       TZ: Africa/Lusaka
+      # Django doesn't start unless its environment is named (backend/los/settings.py).
+      DJANGO_ENV: test
     defaults:
       run:
         working-directory: backend
@@ -182,6 +184,8 @@ jobs:
       - name: Start Django (gunicorn) with the test-only settings
         run: |
           set -a; source backend/parity/node.env; set +a
+          # The browser tests use demo sign-in, which Django never has in production (fix #19).
+          export NODE_ENV=test
           export DATABASE_URL="$CI_DATABASE_URL" REDIS_URL="$CI_REDIS_URL" LOS_COMPAT_REDIS_URL="$CI_REDIS_URL"
           export APP_URL=http://localhost:4317 EMAIL_HOST=127.0.0.1 EMAIL_PORT=1025
           export LOS_LOCAL_BLOB_DIR="$RUNNER_TEMP/blob" CELERY_TASK_ALWAYS_EAGER=true

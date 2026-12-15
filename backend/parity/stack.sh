@@ -13,8 +13,10 @@
 # the same node.env and the slot's Postgres/Redis/Mailpit, applies its migrations first, and runs
 # background tasks inline (CELERY_TASK_ALWAYS_EAGER), as there is no Celery worker in a slot.
 #
-# PARITY_ZRA_UAT=1 (with up / restart-node) opens Node's ZRA UAT gate, for tests/test_zra_uat.py.
-# It changes NODE_ENV, so record and compare the other tests on a stack started without it.
+# PARITY_ZRA_UAT=1 (with up / restart-node and up-django / restart-django) starts the backends as a
+# test environment (NODE_ENV=test) with the ZRA UAT gate open, for tests/test_zra_uat.py. Only there
+# does Django have demo access (fix #19), so on Django the tests marked `demo` run there too. Record
+# and compare every other test on a stack started without it, where both run as production.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"

@@ -47,12 +47,17 @@ Redis default is slot 3 (`LOS_COMPAT_REDIS_URL` overrides it); pair it with slot
 
 ## Swagger on a slot
 
-The stacks run with production settings, where the API documentation is off. To browse it and use
-"Try it out" on a slot (demo sign-in is on there: `POST /api/v1/auth/demo` with `{"role":"admin"}`):
+The stacks run as production, where Django has no API documentation and no demo sign-in. Start Django
+as a test environment instead to browse it and use "Try it out" (sign in with
+`POST /api/v1/auth/demo` and `{"role":"admin"}`):
 
 ```bash
-LOS_API_DOCS_ENABLED=true bash backend/parity/stack.sh up-django 0    # http://127.0.0.1:53002/api/docs
+PARITY_ZRA_UAT=1 bash backend/parity/stack.sh up-django 0    # http://127.0.0.1:53002/api/docs
 ```
+
+The tests marked `demo` need demo sign-in, so against Django they're skipped on an ordinary slot and
+run on one started this way: `PARITY_TARGET=django PARITY_ZRA_UAT=1 bash backend/parity/stack.sh test 0 -m demo`.
+`test_demo_production.py` is the reverse: it checks that production refuses sample users.
 
 ## How a test works
 

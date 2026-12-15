@@ -265,6 +265,7 @@ Set-Location backend
 $env:DATABASE_URL = 'postgres://los:parity@127.0.0.1:55482/los_parity'
 $env:REDIS_URL = 'redis://127.0.0.1:56429'
 $env:LOS_COMPAT_REDIS_URL = $env:REDIS_URL
+$env:DJANGO_ENV = 'test'   # manage.py needs a named environment; pytest sets its own
 & .venv/Scripts/python.exe -m pytest -q --maxfail=1
 & .venv/Scripts/python.exe manage.py spectacular --validate --fail-on-warn --file parity/.run/schema-django.yaml
 Set-Location ..

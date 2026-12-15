@@ -50,12 +50,12 @@ Before approving, the owner reviews this evidence:
 
 | Evidence | Where | Expected |
 |---|---|---|
-| Parity suite, Node vs Django, run twice | `backend/parity` (`stack.sh test`) | 1,027 passed twice: 963 normal and 64 ZRA UAT |
+| Parity suite, Node vs Django, run twice | `backend/parity` (`stack.sh test`) | 1,049 passed and 1 skipped each time: 965 on ordinary stacks, and on a `PARITY_ZRA_UAT=1` stack 20 marked `demo` and 64 ZRA UAT |
 | Django unit suite | `pytest` in `backend` | all passed |
 | API schema | `manage.py spectacular --validate --fail-on-warn` and `manage.py contract_diff` | no warnings; "The served schema matches the contract." (169 operations) |
 | Takeover rehearsal on a database filled by Node | `backend/deploy/rehearsal/takeover.sh` | passed: Django bookkeeping added only, 0 LOS rows changed, Drizzle unchanged |
 | Celery rehearsal | `backend/deploy/rehearsal/celery.sh` | all PASS: 13 follow-ups, unsafe payloads refused, one maintenance run across two workers, fallback without Redis |
-| Docker cut-over rehearsal | `backend/deploy/rehearsal/docker.sh` (disposable `los-rehearsal` project) | passed. Covers: Node stack, then the edge with all groups on Node, then all on Django (ETag/304, page `no-cache`), shared sessions, one maintenance run across Node and beat, a one-group rollback and a full rollback. |
+| Docker cut-over rehearsal | `backend/deploy/rehearsal/docker.sh` (disposable `los-rehearsal` project) | passed. Covers: Node stack, then the edge with all groups on Node, then all on Django (ETag/304, page `no-cache`), shared sessions, one maintenance run across Node and beat, a one-group rollback and a full rollback. Also, with `LOS_DEMO_ENABLED=true`: Django refuses Node's sample administrator, shows the API docs to administrators only, and won't start in an unnamed or contradictory environment. |
 | Production-copy rehearsal (step 2) | `backend/deploy/rehearsal/.run/<time>/` | passed, with every `REVIEW` line explained |
 | CI | the `django` job in `.github/workflows/ci.yml` | green |
 
@@ -67,7 +67,7 @@ The owner also confirms these behaviour decisions. Each is in [coverage/README.m
   - JSON errors carry a `code`;
   - branding carries a `version` and an ETag;
   - simultaneous draft writes keep every document, and one that waits too long answers 503 `busy` (#18);
-  - demo sign-in is refused on a live site even with `LOS_DEMO_ENABLED=true` (#19).
+  - demo sign-in is refused in production even with `LOS_DEMO_ENABLED=true` (#19).
 - **Privacy decision #5:** unchanged, exactly as previously agreed.
 - **Writes made by GET requests:** platform.md §8.1 lists them. Opening a privacy request's summary or export still marks it `in_progress`, as Node does. This item is flagged for the owner.
 
@@ -83,6 +83,7 @@ The owner also confirms these behaviour decisions. Each is in [coverage/README.m
    - It works unchanged against Node, which sends no version.
    - On Docker the site is built into `los-site`. On Linux it is the usual `npm run build`.
 4. **Plan the window:** about an hour, at a quiet time and not near `LOS_MAINTENANCE_HOUR`. Name who watches the logs.
+5. **Check that the server names its environment.** Django doesn't start without `NODE_ENV=production` (Linux: `/etc/los.env`; on Docker the compose file sets it). Then check whether demo sign-in is on in Node today: [proposals/NODE-FAIL-CLOSED.md](proposals/NODE-FAIL-CLOSED.md), "Checking a live server safely".
 
 ## 2. Rehearse on a copy of production (required)
 
@@ -119,7 +120,8 @@ docker rm -f los-sanitize                          # the unsanitized restore goe
 ```bash
 createdb los_rehearsal
 pg_restore --no-owner --no-privileges -d los_rehearsal los-rehearsal-sanitized-<stamp>.dump
-# An env file made for this machine (its own LOS_SECRETS_KEY, no production credentials).
+# An env file made for this machine: NODE_ENV=production, its own APP_URL and LOS_SECRETS_KEY, no
+# production credentials.
 set -a; . ./rehearsal.env; set +a
 bash backend/deploy/rehearsal/production_copy.sh postgres://<user>:<password>@127.0.0.1:5432/los_rehearsal
 ```
