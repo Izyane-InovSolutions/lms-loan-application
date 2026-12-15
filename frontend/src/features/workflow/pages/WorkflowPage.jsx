@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, GitBranch, History as HistoryIcon, LayoutGrid, List, ListChecks, Loader2, Plus, Rocket, Trash2, Undo2, X } from 'lucide-react'
 
 import { Button } from '@/shared/ui/button'
@@ -8,13 +8,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from '@/shared/lib/utils'
 import { registeredRoles } from '@/domain/roles'
 import { validateWorkflow } from '@/domain/workflow'
-import { api } from '@/shared/api/client'
 import { useAuth } from '@/admin/auth'
 import { FormError, PageHeader, Panel, dateTime, useToast } from '@/shared/ui/workspace'
 import { FlowBoard } from '../components/FlowBoard'
 import { TreePreview } from '../components/TreePreview'
 import { StateDrawer } from '../components/StateDrawer'
 import { StepList } from '../components/StepList'
+import { useDiscardWorkflowDraft, useMoveWorkflowCases, usePublishWorkflow, useRestoreWorkflowVersion, useSaveWorkflowDraft, useWorkflow } from '../api'
 import { addAction, addState, changeChecklist, connect, connectToNew, forEditing, moveStateBefore, moveStep, setStateEnabled } from '../lib/editing'
 
 /*
@@ -137,11 +137,31 @@ function History({ history, publishedVersion, onMove, moving, onRestore, restori
 }
 
 export function WorkflowPage() {
+  const { data, isError, error } = useWorkflow()
+  // Render on the data: a failed background refetch must not replace the editor with an error.
+  if (data) return <WorkflowEditor loaded={data} />
+  if (isError) return <FormError message={error.message} />
+  return (
+    <p className="flex items-center gap-2 text-sm text-muted-foreground">
+      <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+      Loading the workflow…
+    </p>
+  )
+}
+
+// Mounted once the workflow has loaded. The definition is copied into state here, once; only this
+// editor's own save, restore, publish or discard replaces it, so a refetch never overwrites edits.
+function WorkflowEditor({ loaded }) {
   const notify = useToast()
   const { refresh } = useAuth()
-  const [loaded, setLoaded] = useState({ status: 'loading' })
-  const [definition, setDefinition] = useState(null)
-  const [saved, setSaved] = useState(null)
+  const saveDraftMutation = useSaveWorkflowDraft()
+  const restoreMutation = useRestoreWorkflowVersion()
+  const publishMutation = usePublishWorkflow()
+  const discardMutation = useDiscardWorkflowDraft()
+  const moveMutation = useMoveWorkflowCases()
+  const [start] = useState(() => forEditing(loaded.draft?.definition || loaded.published.definition))
+  const [definition, setDefinition] = useState(start)
+  const [saved, setSaved] = useState(() => JSON.stringify(start))
   const [view, setViewState] = useState(readView)
   const [editing, setEditing] = useState(null)
   // The version waiting on "Restore version N?", or null.
@@ -151,21 +171,12 @@ export function WorkflowPage() {
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState('')
 
-  const load = useCallback(async () => {
-    try {
-      const data = await api('/admin/workflow')
-      const start = forEditing(data.draft?.definition || data.published.definition)
-      setLoaded({ status: 'ready', ...data })
-      setDefinition(start)
-      setSaved(JSON.stringify(start))
-    } catch (loadError) {
-      setLoaded({ status: 'error', message: loadError.message })
-    }
-  }, [])
-
-  useEffect(() => {
-    load()
-  }, [load])
+  // Takes a workflow the server just returned as the new starting point.
+  const reseed = (data) => {
+    const start = forEditing(data.draft?.definition || data.published.definition)
+    setDefinition(start)
+    setSaved(JSON.stringify(start))
+  }
 
   const roles = useMemo(() => registeredRoles(), [])
   const documentKinds = loaded.documentKinds
@@ -177,16 +188,6 @@ export function WorkflowPage() {
     })
     return counts
   }, [validation])
-
-  if (loaded.status === 'loading') {
-    return (
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-        Loading the workflow…
-      </p>
-    )
-  }
-  if (loaded.status === 'error') return <FormError message={loaded.message} />
 
   const dirty = JSON.stringify(definition) !== saved
   const hasDraft = Boolean(loaded.draft) || dirty
@@ -204,27 +205,25 @@ export function WorkflowPage() {
 
   const saveDraft = () =>
     run('save', async () => {
-      const result = await api('/admin/workflow/draft', { method: 'PUT', body: { definition } })
+      const result = await saveDraftMutation.mutateAsync(definition)
       const next = forEditing(result.draft.definition)
       setDefinition(next)
       setSaved(JSON.stringify(next))
-      setLoaded((prev) => ({ ...prev, draft: result.draft }))
       notify('Draft saved')
     })
 
   const publish = () =>
     run('publish', async () => {
-      if (dirty || !loaded.draft) await api('/admin/workflow/draft', { method: 'PUT', body: { definition } })
-      await api('/admin/workflow/publish', { method: 'POST', body: {} })
-      await load()
+      const fresh = await publishMutation.mutateAsync({ definition, save: dirty || !loaded.draft })
+      reseed(fresh)
       await refresh()
       notify('Workflow published. New applications follow it from now on.')
     })
 
   const discard = () =>
     run('discard', async () => {
-      if (loaded.draft) await api('/admin/workflow/draft', { method: 'DELETE' })
-      await load()
+      const fresh = await discardMutation.mutateAsync({ hasServerDraft: Boolean(loaded.draft) })
+      reseed(fresh)
       notify('Draft discarded')
     })
 
@@ -232,11 +231,10 @@ export function WorkflowPage() {
   const restore = (version) =>
     run(`restore-${version}`, async () => {
       setRestoreAsk(null)
-      const result = await api('/admin/workflow/restore', { method: 'POST', body: { version } })
+      const result = await restoreMutation.mutateAsync(version)
       const next = forEditing(result.draft.definition)
       setDefinition(next)
       setSaved(JSON.stringify(next))
-      setLoaded((prev) => ({ ...prev, draft: result.draft }))
       setEditing(null)
       window.scrollTo({ top: 0, behavior: 'smooth' })
       notify(`Version ${version} restored as a draft. Save the workflow to put it in force.`)
@@ -245,8 +243,8 @@ export function WorkflowPage() {
 
   const moveCases = () =>
     run('move', async () => {
-      const { moved, kept } = await api('/admin/workflow/move-cases', { method: 'POST', body: {} })
-      await load()
+      const { moved, kept, workflow } = await moveMutation.mutateAsync()
+      reseed(workflow)
       notify(`${moved} ${moved === 1 ? 'case' : 'cases'} moved${kept ? `; ${kept} stay on their version (their state isn’t in this one)` : ''}`)
     })
 
