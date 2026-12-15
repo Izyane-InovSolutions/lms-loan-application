@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowDown, ArrowDownToLine, ArrowUp, Banknote, CheckCircle2, FilePen, FileStack, Hourglass, Search, Users } from 'lucide-react'
 
@@ -8,7 +8,7 @@ import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { cn } from '@/shared/lib/utils'
 import { DEFAULT_PERIOD, QUICK_PERIODS, isPeriod, pastMonths, periodDates, periodLabel as labelOf } from '@/domain/reportPeriods'
-import { api } from '@/shared/api/client'
+import { useAgentReport } from '../api'
 import { EmptyState, ErrorState, Initials, PageHeader, SkeletonRows, downloadCsv, money, roleTone, timeAgo } from '@/shared/ui/workspace'
 
 /*
@@ -46,20 +46,10 @@ const COLUMNS = [
 export function AgentsPage() {
   const [params, setParams] = useSearchParams()
   const period = isPeriod(params.get('period')) ? params.get('period') : DEFAULT_PERIOD
-  const [state, setState] = useState({ status: 'loading' })
+  const report = useAgentReport(period)
+  const state = report.data
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState({ key: 'submitted', dir: 'desc' })
-
-  const load = useCallback(() => {
-    setState((prev) => (prev.status === 'ready' ? { ...prev, refreshing: true } : { status: 'loading' }))
-    api(`/reports/agents?period=${period}`)
-      .then((data) => setState({ status: 'ready', ...data }))
-      .catch((error) => setState({ status: 'error', message: error.message }))
-  }, [period])
-
-  useEffect(() => {
-    load()
-  }, [load])
 
   const setPeriod = (value) => {
     const next = new URLSearchParams(params)
@@ -69,7 +59,7 @@ export function AgentsPage() {
   }
 
   const rows = useMemo(() => {
-    if (state.status !== 'ready') return []
+    if (!state) return []
     const needle = search.trim().toLowerCase()
     const column = COLUMNS.find((entry) => entry.key === sort.key)
     const compare = column?.sort || ((a, b) => (a[sort.key] ?? -1) - (b[sort.key] ?? -1))
@@ -84,7 +74,7 @@ export function AgentsPage() {
   const dates = periodDates(period)
   const months = useMemo(() => pastMonths(24), [])
   const pickedMonth = period.startsWith('month:') ? period : ''
-  const showManager = state.scope === 'all'
+  const showManager = state?.scope === 'all'
 
   const exportCsv = () =>
     downloadCsv(`agents-${periodName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${new Date().toISOString().slice(0, 10)}.csv`, [
@@ -115,7 +105,7 @@ export function AgentsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Agents"
-        description={DESCRIPTIONS[state.scope] || DESCRIPTIONS.all}
+        description={DESCRIPTIONS[state?.scope] || DESCRIPTIONS.all}
         actions={
           <>
             <div role="radiogroup" aria-label="Period" className="inline-flex rounded-lg border bg-card p-0.5">
@@ -145,7 +135,7 @@ export function AgentsPage() {
                 ))}
               </Select>
             </div>
-            <Button variant="outline" onClick={exportCsv} disabled={state.status !== 'ready' || !rows.length}>
+            <Button variant="outline" onClick={exportCsv} disabled={!state || !rows.length}>
               <ArrowDownToLine />
               Export CSV
             </Button>
@@ -153,12 +143,14 @@ export function AgentsPage() {
         }
       />
 
-      {state.status === 'loading' ? (
-        <SkeletonRows rows={6} />
-      ) : state.status === 'error' ? (
-        <div className="rounded-xl border bg-card">
-          <ErrorState message={state.message} onRetry={load} />
-        </div>
+      {!state ? (
+        report.isError ? (
+          <div className="rounded-xl border bg-card">
+            <ErrorState message={report.error.message} onRetry={() => report.refetch()} />
+          </div>
+        ) : (
+          <SkeletonRows rows={6} />
+        )
       ) : !state.agents.length ? (
         <div className="rounded-xl border bg-card">
           <EmptyState icon={Users} title={state.scope === 'team' ? 'No agents report to you yet' : 'No agents yet'}>
@@ -182,7 +174,7 @@ export function AgentsPage() {
             </div>
             <p className="text-sm text-muted-foreground" aria-live="polite">
               {rows.length} of {state.agents.length} {state.agents.length === 1 ? 'agent' : 'agents'}
-              {state.refreshing ? ', refreshing…' : ''}
+              {report.isFetching ? ', refreshing…' : ''}
             </p>
           </div>
 

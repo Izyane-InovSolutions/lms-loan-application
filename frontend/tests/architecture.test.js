@@ -30,8 +30,6 @@ const DIRECT_API = [
   'src/admin/NotificationBell.jsx',
   'src/admin/auth.jsx',
   'src/admin/case/CasePage.jsx',
-  'src/features/agents/pages/AgentDetailPage.jsx',
-  'src/features/agents/pages/AgentsPage.jsx',
   'src/admin/pages/ApplicationsPage.jsx',
   'src/admin/pages/AuditPage.jsx',
   'src/admin/pages/AuthPages.jsx',

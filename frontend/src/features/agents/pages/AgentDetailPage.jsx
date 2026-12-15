@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import React, { useCallback, useEffect, useState } from 'react'
+import React from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowDownToLine, ArrowLeft, Clock, FilePen, FileStack, Hourglass, Mail, Phone, UserRound } from 'lucide-react'
 
@@ -7,7 +7,7 @@ import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
 import { LOAN_TYPE_LABELS, statusLabel } from '@/domain/applications'
 import { DEFAULT_PERIOD, isPeriod, periodDates } from '@/domain/reportPeriods'
-import { api } from '@/shared/api/client'
+import { useAgentDetail } from '../api'
 import { EmptyState, ErrorState, Initials, Panel, SkeletonRows, StatusBadge, dateTime, downloadCsv, money, roleTone, timeAgo } from '@/shared/ui/workspace'
 
 /*
@@ -43,18 +43,7 @@ export function AgentDetailPage() {
   const { id } = useParams()
   const [params] = useSearchParams()
   const highlighted = isPeriod(params.get('period')) ? params.get('period') : DEFAULT_PERIOD
-  const [state, setState] = useState({ status: 'loading' })
-
-  const load = useCallback(() => {
-    setState({ status: 'loading' })
-    api(`/reports/agents/${id}${highlighted === DEFAULT_PERIOD ? '' : `?period=${encodeURIComponent(highlighted)}`}`)
-      .then((data) => setState({ status: 'ready', ...data }))
-      .catch((error) => setState({ status: 'error', message: error.message, notFound: error.status === 404 }))
-  }, [id, highlighted])
-
-  useEffect(() => {
-    load()
-  }, [load])
+  const query = useAgentDetail(id, highlighted)
 
   const back = `/admin/agents${highlighted === DEFAULT_PERIOD ? '' : `?period=${highlighted}`}`
 
@@ -65,20 +54,20 @@ export function AgentDetailPage() {
         All agents
       </Link>
 
-      {state.status === 'loading' ? (
-        <SkeletonRows rows={6} />
-      ) : state.status === 'error' ? (
+      {query.data ? (
+        <AgentView {...query.data} highlighted={highlighted} />
+      ) : query.isError ? (
         <div className="rounded-xl border bg-card">
-          {state.notFound ? (
+          {query.error.status === 404 ? (
             <EmptyState icon={UserRound} title="Agent not found">
               They may have moved to another team, or their role no longer brings business in.
             </EmptyState>
           ) : (
-            <ErrorState message={state.message} onRetry={load} />
+            <ErrorState message={query.error.message} onRetry={() => query.refetch()} />
           )}
         </div>
       ) : (
-        <AgentView {...state} highlighted={highlighted} />
+        <SkeletonRows rows={6} />
       )}
     </div>
   )
