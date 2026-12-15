@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { validateStep, validatePassportFile, validatePdfFile } from '../src/features/apply/validation.js'
 import { businessInitial, personalInitial } from '../src/features/apply/formDefaults.js'
+import { DEFAULT_COLLATERAL_CATALOG } from '../src/domain/collateral.js'
 import { getProduct } from '../src/domain/loanProducts.js'
 
 // The wizard's step checks, pinned as they were when they lived in the page. Dates are fixed:
@@ -21,7 +22,7 @@ const stateFor = (form, overrides = {}) => ({
   match: { status: 'idle' },
   eligibility: { status: 'unknown' },
   missingDocuments: [],
-  collateralCatalog: [],
+  collateralCatalog: DEFAULT_COLLATERAL_CATALOG,
   ...overrides,
 })
 
@@ -173,7 +174,7 @@ describe('personal applicant, residence and employment', () => {
   it('asks for the employer of someone in employment', () => {
     const state = personal()
     state.personalData.employmentInfo.occupation = 'Employed'
-    expect(validateStep('residence-employment', state)['employmentInfo.employerName']).toMatch(/ is required\.$/)
+    expect(validateStep('residence-employment', state)['employmentInfo.employerName']).toBe('Employer name is required.')
   })
 })
 
@@ -272,13 +273,36 @@ describe('loan terms', () => {
 })
 
 describe('documents', () => {
-  it('asks for each required document', () => {
-    const errors = validateStep('documents', personal())
-    expect(Object.keys(errors).length).toBeGreaterThan(0)
-    for (const [key, message] of Object.entries(errors)) {
-      expect(key.startsWith('documents.')).toBe(true)
-      expect(message).toMatch(/ is required\.$/)
-    }
+  it('asks for each required document, by slot and label', () => {
+    expect(validateStep('documents', personal())).toEqual({
+      'documents.payslips': 'Latest three payslips is required.',
+      'documents.bankStatements': 'Bank statements (3 months) is required.',
+      'documents.nrcCopy': 'NRC copy is required.',
+      'documents.tpin': 'TPIN certificate is required.',
+      'documents.passportPhoto': 'Passport-sized photo is required.',
+    })
+  })
+
+  it('checks the type and size of a product document, by what the slot takes', () => {
+    const state = personal()
+    Object.assign(state.personalData.documents, {
+      payslips: file('p.png', 'image/png'),
+      bankStatements: pdf(5 * 1024 * 1024),
+      nrcCopy: pdf(10),
+      tpin: pdf(10),
+      passportPhoto: file('p.txt', 'text/plain'),
+    })
+    expect(validateStep('documents', state)).toEqual({
+      'documents.payslips': 'Not a valid format. PDF only.',
+      'documents.bankStatements': 'File must be 4 MB or smaller.',
+      'documents.passportPhoto': 'Not a valid format. PDF or image only.',
+    })
+    state.personalData.documents.passportPhoto = file('p.jpg', 'image/jpeg', 4 * 1024 * 1024)
+    expect(validateStep('documents', state)['documents.passportPhoto']).toBe('File must be 3 MB or smaller.')
+  })
+
+  it('checks documents only on the documents step', () => {
+    expect(validateStep('review', personal())).toEqual({})
   })
 
   it('asks a business for each director’s NRC and passport photo', () => {
@@ -318,5 +342,99 @@ describe('file checks', () => {
     expect(validatePassportFile(pdf(10))).toBe('')
     expect(validatePassportFile(file('p.txt', 'text/plain'))).toBe('Not a valid format. PDF or image only.')
     expect(validatePassportFile(file('p.jpg', 'image/jpeg', 3 * 1024 * 1024 + 1))).toBe('File must be 3 MB or smaller.')
+  })
+})
+
+describe('loan terms: affordability, guarantors and collateral', () => {
+  const withGuarantors = { ...getProduct('personal'), guarantors: { requirement: 'required' } }
+  const withCollateral = (rules) => ({ ...getProduct('personal'), collateral: { requirement: 'required', requiredFrom: null, types: [], mustCover: false, ...rules } })
+  const guarantor = { name: 'Joe Phiri', nrc: '123456/78/9', phone: '977123456', relationship: 'Friend', address: 'Lusaka' }
+
+  it('asks for the income when nothing is known of it, and gives the eligibility reason first', () => {
+    expect(validateStep('loan-terms', personal())['loanData.income']).toBe('Enter your net pay so we can check what you qualify for.')
+    const ineligible = personal({ eligibility: { status: 'ineligible', reason: 'Income too low.' } })
+    expect(validateStep('loan-terms', ineligible)['loanData.income']).toBe('Income too low.')
+  })
+
+  it('says when the instalment is beyond the budget', () => {
+    const state = personal({ loanData: { amount: 50000, tenure: 1, income: '1000', commitments: '' } })
+    expect(validateStep('loan-terms', state)['loanData.income']).toMatch(/^At K50,000 over 1 months the instalment is K.+, more than your budget of K400 a month\./)
+  })
+
+  it('does not check affordability on other steps', () => {
+    expect(validateStep('documents', personal())['loanData.income']).toBeUndefined()
+  })
+
+  it('asks for a guarantor when the product requires one, and checks each one named', () => {
+    expect(validateStep('loan-terms', personal({ product: withGuarantors }))['guarantors'])
+      .toBe('This loan needs a guarantor. Add someone who will repay if you can’t.')
+    const state = personal({ product: withGuarantors })
+    state.personalData.guarantors = [{ name: 'Jo', nrc: '1', phone: '1', relationship: 'Nobody', address: '' }]
+    const errors = validateStep('loan-terms', state)
+    expect(errors['guarantors.0.name']).toBe('Enter their full name.')
+    expect(errors['guarantors.0.nrc']).toBe('Enter their NRC as 123456/78/9.')
+    expect(errors['guarantors.0.phone']).toBe('Enter their 9-digit phone number.')
+    expect(errors['guarantors.0.relationship']).toBe('Choose how they know you.')
+    expect(errors['guarantors.0.address']).toBe('Enter where they live.')
+    state.personalData.guarantors = [guarantor]
+    expect(validateStep('loan-terms', state)).not.toHaveProperty('guarantors.0.name')
+  })
+
+  it('asks nothing of guarantors on other steps, or while a loan is still to be chosen', () => {
+    expect(validateStep('documents', personal({ product: withGuarantors }))).not.toHaveProperty('guarantors')
+    const matching = { ...withGuarantors, matching: true, loanType: 'personal' }
+    expect(validateStep('loan-terms', personal({ product: matching }))).not.toHaveProperty('guarantors')
+  })
+
+  it('asks for collateral when the product requires it, and checks each item pledged', () => {
+    const product = withCollateral()
+    expect(validateStep('loan-terms', personal({ product })).collateral)
+      .toBe('This loan needs collateral. Add at least one item you are pledging.')
+    const state = personal({ product })
+    state.personalData.collateral.items = [{ code: 'NOPE', description: 'x', value: 0 }]
+    const errors = validateStep('loan-terms', state)
+    expect(errors['collateral.items.0.code']).toBe('Choose what you are pledging.')
+    expect(errors['collateral.items.0.description']).toBe('Describe the item, e.g. make and registration, or plot number.')
+    expect(errors['collateral.items.0.value']).toBe('Enter its estimated value in kwacha.')
+  })
+
+  it('asks for collateral only from the amount the product says', () => {
+    const product = withCollateral({ requirement: 'amount', requiredFrom: 10000 })
+    expect(validateStep('loan-terms', personal({ product, loanData: { amount: 9999, tenure: 6 } }))).not.toHaveProperty('collateral')
+    expect(validateStep('loan-terms', personal({ product, loanData: { amount: 10000, tenure: 6 } }))).toHaveProperty('collateral')
+  })
+
+  it('asks the pledges to cover the loan when the product says so', () => {
+    const state = personal({ product: withCollateral({ mustCover: true }), loanData: { amount: 5000, tenure: 6 } })
+    state.personalData.collateral.items = [{ code: 'MV-CAR', description: 'Toyota Hilux', value: 1000 }]
+    expect(validateStep('loan-terms', state).collateral).toMatch(/^The collateral’s lending value must reach the loan amount, K5,000\. After haircuts and loan-to-value it comes to K.+\.$/)
+  })
+
+  it('checks each proof attached to a pledge', () => {
+    const state = personal({ product: withCollateral(), loanData: { amount: 1000, tenure: 6, income: '5000', commitments: '' } })
+    state.personalData.collateral.items = [{ code: 'MV-CAR', description: 'Toyota Hilux', value: 90000 }]
+    state.personalData.documents.collateral = [[pdf(10), file('proof.txt', 'text/plain')]]
+    expect(validateStep('loan-terms', state)).toEqual({ 'documents.collateral.0': 'Not a valid format. PDF or image only.' })
+    state.personalData.documents.collateral = [[pdf(10)]]
+    expect(validateStep('loan-terms', state)).toEqual({})
+  })
+
+  it('checks nothing of collateral when the product asks none', () => {
+    const state = personal()
+    state.personalData.collateral.items = [{ code: 'NOPE' }]
+    expect(validateStep('loan-terms', state)).not.toHaveProperty('collateral.items.0.code')
+  })
+})
+
+describe('business applicant: position', () => {
+  it('asks the applicant to say what "Other" is', () => {
+    const state = filledBusiness()
+    state.businessData.directorInfo.applicantPosition = 'Other'
+    expect(validateStep('directors-applicant', state)['directorInfo.applicantPositionOther']).toBe('Say what the applicant’s position is.')
+    state.businessData.directorInfo.applicantPositionOther = 'Treasurer'
+    expect(validateStep('directors-applicant', state)).not.toHaveProperty('directorInfo.applicantPositionOther')
+    state.businessData.directorInfo.applicantPosition = 'Director'
+    state.businessData.directorInfo.applicantPositionOther = ''
+    expect(validateStep('directors-applicant', state)).not.toHaveProperty('directorInfo.applicantPositionOther')
   })
 })
