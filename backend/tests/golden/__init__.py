@@ -14,7 +14,9 @@ and gets back what Django must equal:
   ``1``. Live output must also equal the fixture (``drift``), so a stale fixture is caught.
 
 Only ``record.py`` sets ``LOS_GOLDEN_RECORD=1``. Then ``run_node`` is called, its result (Node's
-output, never Django's) is captured for the fixture, and it is the only expectation returned.
+output, never Django's) is captured for the fixture, and it is the only expectation returned. A
+frozen case (``run_node=None``) captures only a marker, so the recorder carries its committed case
+forward unchanged, and is still checked against its fixture.
 """
 from __future__ import annotations
 
@@ -109,18 +111,20 @@ def _fixture(module: str) -> dict:
         f"{path.name}: fixture has no Node provenance; fixtures may only be recorded from Node"
     cases = {}
     for case in data["cases"]:
+        frozen_from = case.get("frozenFrom")
+        assert frozen_from is None or (frozen_from.get("source") == "node" and frozen_from.get("nodeReferenceCommit")), \
+            f"{path.name}: case {case['id']} has no Node provenance"
         assert case["id"] not in cases, f"{path.name}: duplicate case {case['id']}"
         cases[case["id"]] = case
     return cases
 
 
-def _capture(module: str, case: str, recorded_input: Any, output: Any, extra: dict) -> None:
+def _capture(module: str, line: dict) -> None:
     directory = os.environ.get(CAPTURE_DIR)
     if not directory:
         raise RuntimeError(f"{RECORD_FLAG}=1 needs {CAPTURE_DIR}; run backend/tests/golden/record.py")
-    line = json.dumps({"id": case, "input": recorded_input, "output": output, **extra})
     with open(Path(directory) / f"{module}.jsonl", "a", encoding="utf-8") as handle:
-        handle.write(line + "\n")
+        handle.write(json.dumps(line) + "\n")
 
 
 def expectations(module: str, case: str, payload: Any, run_node: Callable[[], Any] | None, *, drift: bool | Callable[[Any], Any] = True,
@@ -144,16 +148,18 @@ def expectations(module: str, case: str, payload: Any, run_node: Callable[[], An
     substitutions = substitutions or {}
     current = canonical(payload)
     stored_input = digest(current) if input_digest else current
-    if recording():
-        if run_node is None:
-            raise RuntimeError(f"frozen case {module}/{case}: Node was retired")
+    if recording() and run_node is None:
+        # Frozen: Node was retired, so nothing is captured. The marker tells record.py to carry the
+        # committed case forward unchanged, and the fixture half below still checks Django.
+        _capture(module, {"id": case, "frozen": True})
+    elif recording():
         output = canonical(run_node())
         reverse = {value: token for token, value in substitutions.items()}
         extra = {"inputDigest": True} if input_digest else {"generatedInput": True} if generated else {}
         if stored:
             extra["outputDigests"] = True
         kept = canonical(stored(output)) if stored else output
-        _capture(module, case, _substitute(stored_input, reverse), _substitute(kept, reverse), extra)
+        _capture(module, {"id": case, "input": _substitute(stored_input, reverse), "output": _substitute(kept, reverse), **extra})
         return [Expectation("node (recording)", current, output)]
     recorded = _fixture(module).get(case)
     if recorded is None:

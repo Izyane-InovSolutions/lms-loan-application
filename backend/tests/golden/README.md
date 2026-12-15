@@ -27,14 +27,15 @@ LOS_GOLDEN_OFFLINE=1 .venv/bin/python -m pytest tests/test_pdf_compat.py ...
 `LOS_GOLDEN_OFFLINE=1` skips every live-Node half. When `node` is not on `PATH`, the same thing
 happens automatically. Frozen cases are unaffected either way.
 
-## Re-recording (live cases only)
+## Re-recording (live cases)
 
-Frozen cases cannot be re-recorded: their Node code is gone, and recording one raises
-`RuntimeError("frozen case <module>/<case>: Node was retired")`. Re-record a module only when the
-frontend code a live case runs (`frontend/src/config`, `frontend/src/utils`) changes, and only a module whose cases
-are all live: the recorder writes nothing for a module that would lose a recorded case, which a
-frozen case would be. Run from the repository root, with Node on `PATH`. No `.env`
-file is read:
+Re-record a module when the frontend code its live cases run (`frontend/src/config`,
+`frontend/src/utils`) changes on purpose. Only the live cases are recorded afresh. Frozen cases
+cannot be re-recorded, since their Node code is gone: in record mode each one leaves a marker and is
+still checked against its fixture, and the recorder copies it from the committed fixture unchanged,
+with the provenance it was recorded with (`frozenFrom`). The recorder writes nothing for a module
+that would lose a recorded case (one removed from the tests). Run from the repository root, with
+Node on `PATH`. No `.env` file is read:
 
 ```bash
 backend/.venv/bin/python backend/tests/golden/record.py test_policy_rules    # some modules
@@ -73,7 +74,8 @@ provenance:
   recordedAt                      UTC time of recording
   recorder                        the command that wrote it
 parityExceptions                  adjustments the module's tests make, with ledger numbers
-cases: [{id, input, output}]      one line per case
+cases: [{id, input, output}]      one line per case; a frozen case carried over by a later
+                                  recording also has frozenFrom: the provenance it was recorded with
 ```
 
 Provenance names the Node code the fixture describes. `nodeReferenceCommit` is the last commit

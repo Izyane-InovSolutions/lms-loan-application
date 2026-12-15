@@ -4,8 +4,9 @@ Run from the repository root (Node on PATH, no .env files involved)::
 
     backend/.venv/bin/python backend/tests/golden/record.py test_policy_rules    # some modules
 
-Only modules whose cases all still run live Node code (``frontend/src/config``, ``frontend/src/utils``) can be
-re-recorded; a module that would lose a recorded case (a frozen one) is not written.
+Live cases run Node code that still exists (``frontend/src/config``, ``frontend/src/utils``) and are
+recorded afresh. Frozen cases (their Node code was retired) are carried forward unchanged from the
+committed fixture, with their original provenance. A module that would lose a recorded case is not written.
 
 It runs the golden test modules under pytest with ``LOS_GOLDEN_RECORD=1``. In that mode every
 ``golden.expectations`` call runs the test's own Node code path with the test's own input and
@@ -95,13 +96,33 @@ def write_fixture(module: str, cases: list[dict], meta: dict) -> None:
 
 
 def dropped_cases(module: str, cases: list[dict]) -> list[str]:
-    """Ids in the committed fixture that this recording did not capture: frozen cases (their Node
-    code was retired, so they capture nothing) or cases removed from the tests."""
+    """Ids in the committed fixture that this recording did not capture or carry forward: cases
+    removed from the tests."""
     path = FIXTURES / f"{module}.json"
     if not path.exists():
         return []
     captured = {case["id"] for case in cases}
     return [case["id"] for case in json.loads(path.read_text(encoding="utf-8"))["cases"] if case["id"] not in captured]
+
+
+def carry_frozen(module: str, captured: list[dict]) -> list[dict]:
+    """The recording's cases, with each frozen case's marker replaced by the committed case,
+    unchanged. A frozen case keeps the provenance it was recorded with (``frozenFrom``), since the
+    fixture's own provenance describes the new recording."""
+    path = FIXTURES / f"{module}.json"
+    committed = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"cases": [], "provenance": {}}
+    by_id = {case["id"]: case for case in committed["cases"]}
+    cases = []
+    for case in captured:
+        if not case.get("frozen"):
+            cases.append(case)
+            continue
+        if case["id"] not in by_id:
+            raise ValueError(f"frozen case {case['id']!r} is not in fixtures/{module}.json: it can only come from a Node recording")
+        kept = dict(by_id[case["id"]])
+        kept.setdefault("frozenFrom", committed["provenance"])
+        cases.append(kept)
+    return cases
 
 
 def main(argv: list[str]) -> int:
@@ -132,6 +153,12 @@ def main(argv: list[str]) -> int:
                 status = status or 1
                 continue
             cases = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+            try:
+                cases = carry_frozen(module, cases)
+            except ValueError as error:
+                print(f"{module}: {error}; nothing written", file=sys.stderr)
+                status = status or 1
+                continue
             ids = [case["id"] for case in cases]
             duplicates = sorted({case for case in ids if ids.count(case) > 1})
             if duplicates:
@@ -140,7 +167,7 @@ def main(argv: list[str]) -> int:
                 continue
             dropped = dropped_cases(module, cases)
             if dropped:
-                print(f"{module}: would drop recorded cases {dropped} (a frozen case cannot be re-recorded); nothing written", file=sys.stderr)
+                print(f"{module}: would drop recorded cases {dropped} (removed from the tests?); nothing written", file=sys.stderr)
                 status = status or 1
                 continue
             write_fixture(module, cases, meta)

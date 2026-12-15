@@ -33,10 +33,17 @@ def test_a_frozen_case_still_refuses_an_input_that_differs_from_the_recording(fi
         golden.expectations("frozen_demo", "sum", {"a": 2}, None)
 
 
-def test_recording_a_frozen_case_is_refused(fixtures, monkeypatch):
+def test_recording_marks_a_frozen_case_and_still_checks_its_fixture(fixtures, monkeypatch, tmp_path):
+    """Re-recording a module must not fail on its frozen cases: they are marked, never captured."""
+    fixtures([{"id": "sum", "input": {"a": 1}, "output": [2]}])
+    capture = tmp_path / "capture"
+    capture.mkdir()
     monkeypatch.setenv(golden.RECORD_FLAG, "1")
-    with pytest.raises(RuntimeError, match="frozen case frozen_demo/sum: Node was retired"):
-        golden.expectations("frozen_demo", "sum", {"a": 1}, None)
+    monkeypatch.setenv(golden.CAPTURE_DIR, str(capture))
+    found = golden.expectations("frozen_demo", "sum", {"a": 1}, None)
+    assert [(source, output) for source, _, output in found] == [("fixture frozen_demo:sum", [2])]
+    lines = (capture / "frozen_demo.jsonl").read_text(encoding="utf-8").splitlines()
+    assert [json.loads(line) for line in lines] == [{"id": "sum", "frozen": True}]
 
 
 def test_a_frozen_exporter_compares_the_recorded_files_without_running_the_script(fixtures):
@@ -59,3 +66,38 @@ def test_re_recording_refuses_to_drop_a_recorded_case(tmp_path, monkeypatch):
     assert record.dropped_cases("mixed_demo", [{"id": "live"}]) == ["frozen"]
     assert record.dropped_cases("mixed_demo", [{"id": "live"}, {"id": "frozen"}, {"id": "new"}]) == []
     assert record.dropped_cases("new_demo", [{"id": "live"}]) == []
+
+
+def _committed(tmp_path, cases, provenance=None):
+    data = {"format": 1, "module": "mixed_demo", "cases": cases,
+            "provenance": provenance or {"source": "node", "nodeReferenceCommit": "6bf11c9", "nodeVersion": "v24.14.1"}}
+    (tmp_path / "mixed_demo.json").write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_re_recording_a_mixed_module_carries_its_frozen_cases_forward_unchanged(tmp_path, monkeypatch):
+    from tests.golden import record
+    monkeypatch.setattr(record, "FIXTURES", tmp_path)
+    frozen = {"id": "frozen", "input": {"a": 1}, "output": ["from Node's api/"]}
+    _committed(tmp_path, [{"id": "live", "input": {}, "output": "old"}, frozen])
+    captured = [{"id": "live", "input": {}, "output": "new"}, {"id": "frozen", "frozen": True}]
+    cases = record.carry_frozen("mixed_demo", captured)
+    assert cases[0] == {"id": "live", "input": {}, "output": "new"}
+    assert cases[1] == {**frozen, "frozenFrom": {"source": "node", "nodeReferenceCommit": "6bf11c9", "nodeVersion": "v24.14.1"}}
+    assert record.dropped_cases("mixed_demo", cases) == []
+
+
+def test_a_case_frozen_twice_keeps_the_provenance_it_was_recorded_with(tmp_path, monkeypatch):
+    from tests.golden import record
+    monkeypatch.setattr(record, "FIXTURES", tmp_path)
+    original = {"source": "node", "nodeReferenceCommit": "6bf11c9", "nodeVersion": "v24.14.1"}
+    carried = {"id": "frozen", "input": {}, "output": 1, "frozenFrom": original}
+    _committed(tmp_path, [carried], {"source": "node", "nodeReferenceCommit": "later", "nodeVersion": "v26"})
+    assert record.carry_frozen("mixed_demo", [{"id": "frozen", "frozen": True}]) == [carried]
+
+
+def test_a_frozen_case_missing_from_the_committed_fixture_is_refused(tmp_path, monkeypatch):
+    from tests.golden import record
+    monkeypatch.setattr(record, "FIXTURES", tmp_path)
+    _committed(tmp_path, [{"id": "live", "input": {}, "output": 1}])
+    with pytest.raises(ValueError, match="frozen case 'gone' is not in fixtures/mixed_demo.json"):
+        record.carry_frozen("mixed_demo", [{"id": "gone", "frozen": True}])
