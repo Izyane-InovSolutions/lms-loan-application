@@ -13,7 +13,6 @@ const OVERSIZE = {
   'src/pages/MyApplicationsPage.jsx': 929,
   'src/pages/apply/WizardSteps.jsx': 1623,
   'src/admin/pages/AuditPage.jsx': 699,
-  'src/features/pipeline/pages/PipelinePage.jsx': 621,
   'src/admin/pages/UsersPage.jsx': 701,
 }
 
