@@ -1,18 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { factsForProduct, validatePolicies } from "@/domain/creditRules";
 import { validateEligibilityRules } from "@/domain/productEligibility";
-import { api } from "@/shared/api/client";
 import { hasPermission } from "@/domain/roles";
 import { useAuth } from "@/admin/auth";
 import { useToast } from "@/shared/ui/workspace";
 import { policiesToCsv } from "../lib/rulesDiff";
+import { useDiscardDraft, useFetchVersions, usePublish, useRestoreVersion, useRulesQuery, useSaveDraft, useSimulate } from "../api";
 import { blankPolicy, blankRule, cloneRule, clonePolicy, download } from "../lib/policy";
 
 export function useRulesPage() {
   const { user } = useAuth();
   const notify = useToast();
   const canEdit = hasPermission(user, "rules.manage");
-  const [state, setState] = useState({ status: "loading" });
+  const policyQuery = useRulesQuery();
+  // The policy as loaded: copied from the query once, when it first arrives, and read again only after
+  // this page's own save, discard, restore or publish. A background refetch never replaces it, so
+  // unsaved edits stay.
+  const [loaded, setLoaded] = useState(null);
   const [policies, setPolicies] = useState([]);
   // Product eligibility rules (EligibilityRules.jsx): saved and published with the policies.
   const [eligibility, setEligibility] = useState([]);
@@ -28,23 +32,39 @@ export function useRulesPage() {
   const [confirm, setConfirm] = useState(null);
   const [viewing, setViewing] = useState(null);
 
-  const load = async () => {
-    try {
-      const data = await api("/rules");
-      setState({ status: "ready", ...data });
-      setPolicies((data.draft || data.published).policies);
-      setEligibility((data.draft || data.published).eligibility || []);
-      setNote(data.draft?.note || "");
-      setDirty(false);
-      setSimulation(null);
-    } catch (loadError) {
-      setState({ status: "error", message: loadError.message });
-    }
+  const seed = (data) => {
+    setLoaded(data);
+    setPolicies((data.draft || data.published).policies);
+    setEligibility((data.draft || data.published).eligibility || []);
+    setNote(data.draft?.note || "");
+    setDirty(false);
+    setSimulation(null);
   };
 
-  useEffect(() => {
-    load();
-  }, []);
+  // The first read of this visit (a failed or stale cached one is not used): copy it in, once.
+  if (!loaded && policyQuery.data && !policyQuery.isFetching) seed(policyQuery.data);
+
+  const state = loaded
+    ? { status: "ready", ...loaded }
+    : policyQuery.isError && !policyQuery.isFetching
+      ? { status: "error", message: policyQuery.error.message }
+      : { status: "loading" };
+
+  const retry = () => {
+    policyQuery.refetch();
+  };
+
+  const load = async () => {
+    const { data } = await policyQuery.refetch({ throwOnError: true });
+    seed(data);
+  };
+
+  const saveDraftMutation = useSaveDraft();
+  const simulateMutation = useSimulate();
+  const discardMutation = useDiscardDraft();
+  const restoreMutation = useRestoreVersion();
+  const publishMutation = usePublish();
+  const fetchVersions = useFetchVersions();
 
   // Warn before the tab closes with unsaved edits.
   useEffect(() => {
@@ -185,47 +205,41 @@ export function useRulesPage() {
 
   const saveDraft = () =>
     run("save", async () => {
-      await api("/rules/draft", {
-        method: "PUT",
-        body: { policies, eligibility, note },
-      });
+      await saveDraftMutation.mutateAsync({ policies, eligibility, note });
       notify("Draft saved");
       await load();
     });
   const simulate = () =>
     run("simulate", async () => {
       setSimulation(
-        await api("/rules/simulate", { method: "POST", body: { policies } }),
+        await simulateMutation.mutateAsync({ policies }),
       );
     });
   const discard = () =>
     run("discard", async () => {
-      await api("/rules/draft", { method: "DELETE" });
+      await discardMutation.mutateAsync();
       notify("Draft discarded");
       await load();
     });
   const restore = (version) =>
     run("restore", async () => {
-      await api("/rules/restore", { method: "POST", body: { version } });
+      await restoreMutation.mutateAsync(version);
       notify(`Version ${version} restored as a draft`);
       await load();
     });
   const openVersion = (version) =>
     run("view", async () => {
-      const { versions } = await api("/rules/versions");
+      const { versions } = await fetchVersions();
       const found = versions.find((item) => item.version === version);
       if (found) setViewing(found);
     });
   const publish = () =>
     run("publish", async () => {
-      if (dirty)
-        await api("/rules/draft", {
-          method: "PUT",
-          body: { policies, eligibility, note },
-        });
-      const { published } = await api("/rules/publish", {
-        method: "POST",
-        body: { note },
+      const { published } = await publishMutation.mutateAsync({
+        save: dirty,
+        policies,
+        eligibility,
+        note,
       });
       setPublishOpen(false);
       notify(`Version ${published.version} is now in force`);
@@ -234,9 +248,9 @@ export function useRulesPage() {
 
 
   return {
-    canEdit, state, setState, policies, eligibility, note, setNote, dirty, busy, error, simulation,
+    canEdit, state, retry, policies, eligibility, note, setNote, dirty, busy, error, simulation,
     publishOpen, setPublishOpen, query, setQuery, outcome, setOutcome, collapsed, confirm, setConfirm,
-    viewing, setViewing, load, validation, changeEligibility, updatePolicy, updateRule, addRule,
+    viewing, setViewing, validation, changeEligibility, updatePolicy, updateRule, addRule,
     removeRule, duplicateRule, duplicatePolicy, toggleCollapsed, exportRules, addPolicy, removePolicy,
     changeProduct, saveDraft, simulate, discard, restore, openVersion, publish,
   };

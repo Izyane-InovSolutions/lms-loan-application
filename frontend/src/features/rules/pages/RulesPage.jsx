@@ -19,9 +19,9 @@ import { useRulesPage } from "./useRulesPage";
 
 export function RulesPage() {
   const {
-    canEdit, state, setState, policies, eligibility, note, setNote, dirty, busy, error, simulation,
+    canEdit, state, retry, policies, eligibility, note, setNote, dirty, busy, error, simulation,
     publishOpen, setPublishOpen, query, setQuery, outcome, setOutcome, collapsed, confirm, setConfirm,
-    viewing, setViewing, load, validation, changeEligibility, updatePolicy, updateRule, addRule,
+    viewing, setViewing, validation, changeEligibility, updatePolicy, updateRule, addRule,
     removeRule, duplicateRule, duplicatePolicy, toggleCollapsed, exportRules, addPolicy, removePolicy,
     changeProduct, saveDraft, simulate, discard, restore, openVersion, publish,
   } = useRulesPage();
@@ -33,10 +33,7 @@ export function RulesPage() {
     return (
       <ErrorState
         message={state.message}
-        onRetry={() => {
-          setState({ status: "loading" });
-          load();
-        }}
+        onRetry={retry}
       />
     );
   }
