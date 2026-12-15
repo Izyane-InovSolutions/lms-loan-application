@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Check, Copy, FilePlus2, History, Loader2, UserPlus, Users } from 'lucide-react'
 
@@ -8,11 +8,11 @@ import { applyPath } from '@/domain/applicationSteps'
 import { hasPermission, registeredRoles, roleDescription, roleLabel } from '@/domain/roles'
 import { LOAN_TYPE_LABELS, LMS_SYNC_LABELS, statusLabel } from '@/domain/applications'
 import { setAssistedFlag } from '@/shared/lib/assisted'
-import { api } from '@/shared/api/client'
 import { useAuth } from '@/admin/auth'
 import { EmptyState, FormError, Initials, Panel, roleTone, StatusBadge, StatusText, money, timeAgo } from '@/shared/ui/workspace'
 import { AssistedApplicationTypeDialog } from '@/features/cases'
 import { describeAction } from '@/features/audit'
+import { useDashboard } from '../api'
 import { KpiStrip, Leaderboard, ProductMix, QueueTiles, RuleOutcomes, StageBreakdown, SubmissionsTrend } from '../components/dashboardCharts'
 import { DashboardIllustration } from '../components/dashboardVisuals'
 
@@ -32,19 +32,9 @@ const PERIODS = [7, 30, 90]
 export function HomePage() {
   const { user } = useAuth()
   const [days, setDays] = useState(30)
-  const [data, setData] = useState({ status: 'loading' })
-
-  useEffect(() => {
-    let cancelled = false
-    setData((prev) => ({ ...prev, status: prev.dashboard ? 'refreshing' : 'loading' }))
-    const wantsOverview = hasPermission(user, 'audit.view') || hasPermission(user, 'team.lead')
-    Promise.all([api(`/dashboard?days=${days}`), wantsOverview ? api('/overview') : Promise.resolve(null)])
-      .then(([dashboard, overview]) => !cancelled && setData({ status: 'ready', dashboard, overview }))
-      .catch((error) => !cancelled && setData({ status: 'error', message: error.message }))
-    return () => {
-      cancelled = true
-    }
-  }, [user, days])
+  const wantsOverview = hasPermission(user, 'audit.view') || hasPermission(user, 'team.lead')
+  const query = useDashboard({ userId: user.id, role: user.role, days, wantsOverview })
+  const data = { dashboard: query.data?.dashboard, overview: query.data?.overview, refreshing: query.isFetching }
 
   // Straight after a demo role switch the previous role's data is still in state for one render.
   const ready = data.dashboard && data.dashboard.role === user.role
@@ -75,17 +65,17 @@ export function HomePage() {
           </div>
         }
       />
-      {data.status === 'error' ? (
-        <FormError message={data.message} />
-      ) : !ready ? (
+      {ready ? (
+        <div className={cn('space-y-6 transition-opacity', data.refreshing && 'opacity-60')}>
+          <RoleDashboard user={user} dashboard={data.dashboard} overview={data.overview} />
+        </div>
+      ) : query.isError ? (
+        <FormError message={query.error.message} />
+      ) : (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
           Loading your dashboard…
         </p>
-      ) : (
-        <div className={cn('space-y-6 transition-opacity', data.status === 'refreshing' && 'opacity-60')}>
-          <RoleDashboard user={user} dashboard={data.dashboard} overview={data.overview} />
-        </div>
       )}
     </div>
   )
