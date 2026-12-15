@@ -26,7 +26,8 @@ Measured on a local Node stack (Redis, local blob store), with N uploads release
 
 The repo's browser suite, run on the production bundle against Node, failed 1 of 2 runs on this:
 "These documents haven't finished uploading: Latest three payslips, NRC copy, Passport-sized photo".
-With the patch: 14/14. The Node unit suite (vitest) passes with the patch: 574/574.
+With the patch: 14/14. The Node unit suite (vitest) passes with the patch: 588/588 (the 574 existing tests and the 14
+in `tests/draftConcurrency.test.js`).
 
 Node's own e2e mode hides the defect: its file store (`memoryKv.js`) hands every caller the same
 object, so a mutation in one request is seen by the others.

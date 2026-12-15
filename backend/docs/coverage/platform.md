@@ -671,7 +671,7 @@ export const generateOtpCode = () => String(crypto.randomInt(100000, 1000000))  
 export const generateToken = () => crypto.randomBytes(24).toString('hex')        // :14  48 lowercase hex chars
 ```
 
-`generateToken` is used for draft tokens (`api/draft/index.js:155`), verification tickets
+`generateToken` is used for draft tokens (`api/draft/index.js:207`), verification tickets
 (`api/_lib/verification.js:54`) and KYC lookup references (`api/_lib/kyc/lookups.js:74`). Readers check them
 against `/^[0-9a-f]{48}$/` (`verification.js:61`, `kyc/lookups.js:79`). Referral codes are 8 characters from
 `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, using `crypto.randomInt` (`api/_lib/auth/tokens.js:9-11`).
@@ -816,7 +816,7 @@ Error messages are part of the contract: `otp.js:40`, `:66`, `:73`, `:78`.
 
 | Backend | Chosen when | Source |
 |---|---|---|
-| ioredis (`REDIS_URL`) | `REDIS_URL` set (first choice); `maxRetriesPerRequest: 3`, `connectTimeout: 5000` | `api/_lib/kv.js:22`, `:42-43`; `api/_lib/redisKv.js:52-69` |
+| ioredis (`REDIS_URL`) | `REDIS_URL` set (first choice); `maxRetriesPerRequest: 3`, `connectTimeout: 5000` | `api/_lib/kv.js:22`, `:42-43`; `api/_lib/redisKv.js:56-73` |
 | Upstash REST (`@vercel/kv`) | `KV_REST_API_URL`+`KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_*`) | `kv.js:23-24`, `:44-45` |
 | JSON file `.local-kv.json` (or `LOS_LOCAL_KV_FILE`) | not deployed, or deployed with `LOS_LOCAL_KV_FILE` set | `kv.js:46-48`; `api/_lib/memoryKv.js:14-38` |
 | throwing proxy | deployed with none of these | `kv.js:26-40` |
@@ -835,8 +835,8 @@ depends on multi-key `del`.
 
 | Key | Value | TTL | Written by | Read / deleted by |
 |---|---|---|---|---|
-| `draft:<email>` | whole wizard draft: `{ id, loanType, currentStep, personalData, businessData, loanData, documents: {<fieldKey>: {url, pathname, filename, contentType, size, uploadedAt}}, savedAt, attribution, contactConsent, verified, kyc, aliases[] }`. Written under **every alias** (max 5) | 7 d (`DRAFT_TTL_SECONDS`, `api/_lib/drafts.js:18`) | `api/draft/index.js:148-149` (NX on create), `:204`; `api/draft/documents.js:86`; `api/otp/verify.js:40` | `api/draft/index.js:125,130,170,193,212,220,228`; `api/draft/documents.js:54`; `api/otp/verify.js:25`; `api/_handlers/applications.js:100,182,934,978`; `api/_handlers/drafts.js:42`; `api/_handlers/dataWipe.js:56-59`; `api/_handlers/privacy.js:99,195`; `api/_lib/maintenance.js:111` (`exists`, with the path-safe folder name) |
-| `draftToken:<48 hex>` | email (JSON string) | 7 d | `api/draft/index.js:156,205`; `api/otp/verify.js:44`; `api/_handlers/drafts.js:96` | `api/draft/index.js:108,229`; `api/draft/documents.js:20`; `api/ai/analyze-document.js:19`; `api/ai/prescreen.js:10`; `api/_handlers/applications.js:76,101` |
+| `draft:<email>` | whole wizard draft: `{ id, loanType, currentStep, personalData, businessData, loanData, documents: {<fieldKey>: {url, pathname, filename, contentType, size, uploadedAt}}, savedAt, attribution, contactConsent, verified, kyc, aliases[] }`. Written under **every alias** (max 5) | 7 d (`DRAFT_TTL_SECONDS`, `api/_lib/drafts.js:18`) | `api/draft/index.js:200-201` (NX on create), `:254`; `api/draft/documents.js:101`; `api/otp/verify.js:46` | `api/draft/index.js:144,152,160,177,182,220,243`; `api/draft/documents.js:55,81,97`; `api/otp/verify.js:26,42`; `api/_handlers/applications.js:100,182,934,978`; `api/_handlers/drafts.js:42`; `api/_handlers/dataWipe.js:56-59`; `api/_handlers/privacy.js:99,195`; `api/_lib/maintenance.js:111` (`exists`, with the path-safe folder name) |
+| `draftToken:<48 hex>` | email (JSON string) | 7 d | `api/draft/index.js:208,255`; `api/otp/verify.js:56`; `api/_handlers/drafts.js:96` | `api/draft/index.js:109,161`; `api/draft/documents.js:21`; `api/ai/analyze-document.js:19`; `api/ai/prescreen.js:10`; `api/_handlers/applications.js:76,101` |
 | `aiAnalysis:<email>:<fieldKey>` | `{ analysis, docType, filename, size, at }` | 7 d (`api/ai/analyze-document.js:13`) | `api/ai/analyze-document.js:111-115` | `api/_handlers/applications.js:233,284`; `api/_lib/matching.js:27` |
 | `aiQuota:<email>`, `aiQuota:global`, `los:ai-ip:<sha>` | counters | 24 h | `api/_lib/aiQuota.js:18-26` (limits 60 / 300 / 5000 from env) | same |
 | `otp:<purpose>:<email\|subject>` | `{ id, code, createdAt }` | 600 s | `api/_lib/otp.js:49` | `otp.js:64,72,84`; `api/otp/request.js:32,59`; `api/_handlers/verification.js:72` |
@@ -1016,7 +1016,7 @@ bounded**. The exceptions are flagged.
 **Blob pathname scheme** (put through `sanitizePathname`: each segment `[^A-Za-z0-9._@-]+` becomes `-`, `..+` becomes
 `.`, `--+` becomes `-`, leading and trailing `-`/`.` are stripped, empty becomes `file`, segments are capped at 120
 characters keeping an extension of up to 12; `api/_lib/blob.js:35-59`):
-`drafts/<email>/<fieldKey>-<filename>` (`api/draft/documents.js:73`); `applications/<id>/<slot>-<filename>`
+`drafts/<email>/<fieldKey>-<filename>` (`api/draft/documents.js:74`); `applications/<id>/<slot>-<filename>`
 (copied out of the draft on submit, `api/_handlers/applications.js:283`);
 `applications/<id>/<slot>-<Date.now()>-<filename>` (`_handlers/stageDocuments.js:76`);
 `applications/<id>/valuation-<n>-…`, `legal-<n>-<key>-…`, `extra-…`, `response-…` (`_handlers/workflow.js:446,570,638,780`);
@@ -1028,7 +1028,7 @@ characters keeping an extension of up to 12; `api/_lib/blob.js:35-59`):
 (`blob.js:112-139`). In dev, files are served at `/local-blob/*` by the Vite plugin only (`vite.config.js:66-85`).
 In production they are **never** served directly (`deploy/nginx.conf:18`). Documents stream through the API with
 `Cache-Control: private, no-store` and `Content-Disposition` (`api/_handlers/applications.js:695-707`).
-Uploads are capped at **4.5 MB** (`api/_lib/upload.js:7`, `api/draft/documents.js:14`,
+Uploads are capped at **4.5 MB** (`api/_lib/upload.js:7`, `api/draft/documents.js:15`,
 `api/ai/analyze-document.js:12`).
 
 **Other in-process state that matters for multi-process Django:**
@@ -1160,7 +1160,7 @@ comparing canonical JSON (`workflowVersions.js:23-32` keeps a sorted-key canonic
   Content-Type**. An empty body becomes `{}`. Over 6 MB gives `413 {"message":"The request is too large."}`.
   Bad JSON gives `400 {"message":"Invalid JSON body."}` (`:39-40`, `:101-117`). Multipart is left to the handler
   (formidable, 4.5 MB per file, `413` with "That file is too large. Upload a file of 4 MB or less.",
-  `api/draft/documents.js:40-46`).
+  `api/draft/documents.js:41-47`).
 - **Unhandled error:** `500 {"message":"Something went wrong on our side."}` (`:120-123`). The v1 router's own is
   `500 {"code":"server_error","message":"Something went wrong on our side. Please try again."}` and records an
   `error_reports` row (`api/_lib/http.js:146-158`).
