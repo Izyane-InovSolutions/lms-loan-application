@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ArrowDownToLine, Clock, FileStack, FilePen, Info, MessageCircleQuestion, Search, Wallet } from 'lucide-react'
 
 import { Button } from '@/shared/ui/button'
@@ -6,12 +6,12 @@ import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { APPLICATION_STATUSES, LOAN_TYPE_LABELS, statusLabel } from '@/domain/applications'
 import { hasPermission } from '@/domain/roles'
-import { api } from '@/shared/api/client'
 import { useAuth } from '@/admin/auth'
 import { EmptyState, ErrorState, PageHeader, SkeletonRows, daysSince, downloadCsv, money } from '@/shared/ui/workspace'
 import { BoardColumn, EndedSummary, SummaryTile } from '../components/BoardParts'
 import { SORTS, ageing } from '../lib/board'
-import { DraftDialog, DRAFT_STAGE, endStages, retiredStages, workStages } from '@/features/cases'
+import { usePipelineApplications } from '../api'
+import { DraftDialog, DRAFT_STAGE, useDrafts, endStages, retiredStages, workStages } from '@/features/cases'
 
 // Unfinished applications come first: the stage before the workflow's first.
 const DRAFT_COLUMN = { ...DRAFT_STAGE, accent: 'bg-muted-foreground/30' }
@@ -89,23 +89,28 @@ const readPrefs = (userId) => {
  */
 export function PipelinePage() {
   const { user, workflow } = useAuth()
-  const [state, setState] = useState({ status: 'loading' })
   const [openDraft, setOpenDraft] = useState(null)
   const [filters, setFilters] = useState(NO_FILTERS)
   const [prefs, setPrefs] = useState(() => readPrefs(user.id))
   const showDrafts = hasPermission(user, 'drafts.view')
+  const applicationsQuery = usePipelineApplications(PAGE_SIZE)
+  const draftsQuery = useDrafts(showDrafts)
+  const applicationsData = applicationsQuery.data
+  const draftsData = draftsQuery.data
+  const failure = applicationsQuery.error || draftsQuery.error
+  const refreshing = applicationsQuery.isFetching || draftsQuery.isFetching
+  // Render on the data: a failed background refetch keeps the board that is on screen.
+  const state = useMemo(() => {
+    if (applicationsData && (!showDrafts || draftsData)) {
+      return { status: 'ready', ...applicationsData, drafts: draftsData?.drafts || [], privateDrafts: draftsData?.privateCount || 0, refreshing }
+    }
+    return failure ? { status: 'error', message: failure.message } : { status: 'loading' }
+  }, [applicationsData, draftsData, showDrafts, failure, refreshing])
   const slaDays = Number(state.slaDays) || DEFAULT_SLA_DAYS
-
-  const load = useCallback(() => {
-    setState((prev) => (prev.status === 'ready' ? { ...prev, refreshing: true } : { status: 'loading' }))
-    Promise.all([api(`/applications?status=&pageSize=${PAGE_SIZE}&sort=updated`), showDrafts ? api('/drafts') : Promise.resolve({ drafts: [] })])
-      .then(([data, { drafts, privateCount = 0 }]) => setState({ status: 'ready', ...data, drafts, privateDrafts: privateCount }))
-      .catch((error) => setState({ status: 'error', message: error.message }))
-  }, [showDrafts])
-
-  useEffect(() => {
-    load()
-  }, [load])
+  const load = () => {
+    applicationsQuery.refetch()
+    if (showDrafts) draftsQuery.refetch()
+  }
 
   useEffect(() => {
     try {
