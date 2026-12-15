@@ -12,7 +12,6 @@ const OVERSIZE = {
   'src/pages/DashboardPage.tailwind.jsx': 1917,
   'src/pages/MyApplicationsPage.jsx': 929,
   'src/pages/apply/WizardSteps.jsx': 1623,
-  'src/features/team/pages/UsersPage.jsx': 701,
 }
 
 // Files outside shared/api and features/*/api that may import the backend client (admin/api.js today,
@@ -25,7 +24,7 @@ const DIRECT_API = [
   'src/features/health/pages/HealthPage.jsx',
   'src/features/team/pages/ProfilePage.jsx',
   'src/features/team/pages/RolesPage.jsx',
-  'src/features/team/pages/UsersPage.jsx',
+  'src/features/team/components/EditDialog.jsx',  'src/features/team/components/InviteDialog.jsx',  'src/features/team/pages/UsersPage.jsx',
   'src/pages/MyApplicationsPage.jsx',
 ]
 
