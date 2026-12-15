@@ -102,5 +102,11 @@ export const businessInitial = {
   guarantors: [],
 }
 
+// The loan terms a new application starts with.
+export const initialLoanState = {
+  amount: 4000,
+  tenure: 6,
+}
+
 // Ask for credit bureau consent only where a bureau is connected.
 export const CRB_ENABLED = import.meta.env.VITE_CRB_ENABLED === 'true'
