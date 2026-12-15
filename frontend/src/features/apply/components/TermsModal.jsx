@@ -3,7 +3,7 @@ import { Loader2, X } from 'lucide-react'
 
 import { Button } from '@/shared/ui/button'
 import { SimpleText } from '@/shared/lib/simpleText'
-import { useLegalDocuments } from '../api/queries'
+import { legalDocumentsState, useLegalDocuments } from '../api/queries'
 
 /*
  * The terms and privacy notice the applicant accepts on submit. The text is what
@@ -13,9 +13,7 @@ import { useLegalDocuments } from '../api/queries'
 
 function TermsModal({ open, onClose, onAccept }) {
   const [accepted, setAccepted] = useState(false)
-  const legal = useLegalDocuments(open)
-  // Reopened after a failure, it says "Loading…" again while it asks again.
-  const documents = legal.data ? { status: 'ready', ...legal.data } : legal.isError && !legal.isFetching ? { status: 'error' } : { status: 'loading' }
+  const documents = legalDocumentsState(useLegalDocuments(open))
   const [tab, setTab] = useState('terms')
 
   useEffect(() => {

@@ -16,16 +16,34 @@ export function useCustomerOptionsQuery() {
   })
 }
 
+/**
+ * The query behind useLegalDocuments, for the dialog `open` or closed. Never kept: TermsModal stays
+ * mounted while closed, and nothing else may show these terms later.
+ */
+export const legalDocumentsQuery = (open) => ({
+  queryKey: keys.legal,
+  queryFn: ({ signal }) =>
+    Promise.all([api('/legal/terms', { signal }), api('/legal/privacy', { signal })]).then(([terms, privacy]) => ({ terms, privacy })),
+  enabled: Boolean(open),
+  staleTime: 0,
+  gcTime: 0,
+  retry: false,
+})
+
 /** The terms and privacy notice in force ({ terms, privacy }), read each time the dialog opens. */
 export function useLegalDocuments(open) {
-  return useQuery({
-    queryKey: keys.legal,
-    queryFn: ({ signal }) =>
-      Promise.all([api('/legal/terms', { signal }), api('/legal/privacy', { signal })]).then(([terms, privacy]) => ({ terms, privacy })),
-    enabled: Boolean(open),
-    staleTime: 0,
-    retry: false,
-  })
+  return useQuery(legalDocumentsQuery(open))
+}
+
+/**
+ * What the dialog shows for useLegalDocuments' result: { status: 'ready', terms, privacy },
+ * { status: 'error' } or { status: 'loading' }. It is a consent screen, so unlike other pages it
+ * never shows an earlier copy while it reads again: each time it opens, and after a failure, it
+ * says "Loading…" (Accept disabled) until the terms in force arrive.
+ */
+export function legalDocumentsState(legal) {
+  if (legal.isFetching) return { status: 'loading' }
+  return legal.data ? { status: 'ready', ...legal.data } : legal.isError ? { status: 'error' } : { status: 'loading' }
 }
 
 /**
