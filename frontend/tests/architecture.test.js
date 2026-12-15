@@ -35,8 +35,6 @@ const DIRECT_API = [
   'src/admin/pages/ApplicationsPage.jsx',
   'src/admin/pages/AuditPage.jsx',
   'src/admin/pages/AuthPages.jsx',
-  'src/features/branches/pages/BranchDetailPage.jsx',
-  'src/features/branches/pages/BranchesPage.jsx',
   'src/admin/pages/DataRequestsPage.jsx',
   'src/admin/pages/HealthPage.jsx',
   'src/admin/pages/HomePage.jsx',

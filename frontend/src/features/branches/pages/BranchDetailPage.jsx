@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Users } from 'lucide-react'
 
@@ -7,9 +7,9 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { cn } from '@/shared/lib/utils'
 import { DEFAULT_PERIOD, periodDates, periodLabel as labelOf } from '@/domain/reportPeriods'
-import { api } from '@/shared/api/client'
 import { EmptyState, ErrorState, Field, FormError, Initials, PageHeader, Panel, SkeletonRows, money, roleTone, useToast } from '@/shared/ui/workspace'
 import { Toggle } from '@/features/settings'
+import { useBranchDetail, useSaveBranchDetails } from '../api'
 import { FigureTiles, PeriodPicker, usePeriod } from '../components/periods'
 
 /*
@@ -22,18 +22,8 @@ const STATUS_NOTE = { invited: 'Invited', disabled: 'Switched off' }
 export function BranchDetailPage() {
   const { id } = useParams()
   const [period, setPeriod] = usePeriod()
-  const [state, setState] = useState({ status: 'loading' })
-
-  const load = useCallback(() => {
-    setState((prev) => (prev.status === 'ready' ? { ...prev, refreshing: true } : { status: 'loading' }))
-    api(`/reports/branches/${encodeURIComponent(id)}?period=${period}`)
-      .then((data) => setState({ status: 'ready', ...data }))
-      .catch((error) => setState({ status: 'error', message: error.message }))
-  }, [id, period])
-
-  useEffect(() => {
-    load()
-  }, [load])
+  const query = useBranchDetail(id, period)
+  const state = query.data
 
   const back = `/admin/branches${period === DEFAULT_PERIOD ? '' : `?period=${period}`}`
   const periodName = labelOf(period)
@@ -45,12 +35,14 @@ export function BranchDetailPage() {
         <ArrowLeft className="size-4" aria-hidden="true" />
         All branches
       </Link>
-      {state.status === 'loading' ? (
-        <SkeletonRows rows={5} />
-      ) : state.status === 'error' ? (
-        <div className="rounded-xl border bg-card">
-          <ErrorState message={state.message} onRetry={load} />
-        </div>
+      {!state ? (
+        query.isError ? (
+          <div className="rounded-xl border bg-card">
+            <ErrorState message={query.error.message} onRetry={() => query.refetch()} />
+          </div>
+        ) : (
+          <SkeletonRows rows={5} />
+        )
       ) : (
         <>
           <PageHeader
@@ -64,7 +56,7 @@ export function BranchDetailPage() {
           />
           <p className="-mb-2 text-sm text-muted-foreground">
             <span className="font-medium text-foreground">{periodName}</span>
-            {dates ? ` · ${dates}` : ''} · Lusaka time{state.refreshing ? ' · refreshing…' : ''}
+            {dates ? ` · ${dates}` : ''} · Lusaka time{query.isFetching ? ' · refreshing…' : ''}
           </p>
           <FigureTiles figures={state.figures} label={`${state.branch.name}, ${periodName}`} />
 
@@ -73,7 +65,7 @@ export function BranchDetailPage() {
             <Staff staff={state.staff} none={state.branch.id === 'none'} />
           </div>
 
-          {state.branch.id === 'none' ? null : <BranchDetails branch={state.branch} onSaved={load} />}
+          {state.branch.id === 'none' ? null : <BranchDetails branch={state.branch} />}
         </>
       )}
     </div>
@@ -156,8 +148,9 @@ function Staff({ staff, none }) {
 }
 
 /** Name, town, phone and open/retired, saved into the branch list without touching the others. */
-function BranchDetails({ branch, onSaved }) {
+function BranchDetails({ branch }) {
   const notify = useToast()
+  const saveBranch = useSaveBranchDetails()
   const [value, setValue] = useState(branch)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -168,13 +161,8 @@ function BranchDetails({ branch, onSaved }) {
     setSaving(true)
     setError('')
     try {
-      const { settings } = await api('/settings')
-      const list = settings.branches?.list || []
-      if (!list.some((entry) => entry.id === branch.id)) throw new Error('This branch has been removed. Go back to all branches.')
-      const { id, name, town, phone, active } = value
-      await api('/settings/branches', { method: 'PUT', body: { list: list.map((entry) => (entry.id === id ? { ...entry, name, town, phone, active } : entry)) } })
+      await saveBranch.mutateAsync(value)
       notify('Branch saved')
-      onSaved()
     } catch (saveError) {
       setError(saveError.message)
     } finally {

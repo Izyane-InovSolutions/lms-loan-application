@@ -1,12 +1,13 @@
 /* eslint-disable react/prop-types */
-import React, { useCallback, useEffect, useState } from 'react'
+import React from 'react'
 import { Link } from 'react-router-dom'
 import { MapPin } from 'lucide-react'
 
 import { cn } from '@/shared/lib/utils'
 import { DEFAULT_PERIOD, periodDates, periodLabel as labelOf } from '@/domain/reportPeriods'
-import { api } from '@/shared/api/client'
 import { EmptyState, ErrorState, PageHeader, SkeletonRows, money, useToast } from '@/shared/ui/workspace'
+import { useSettings } from '@/features/settings'
+import { useBranchReport } from '../api'
 import { BranchesTab } from '../BranchesTab'
 import { FigureTiles, PeriodPicker, percent, usePeriod } from '../components/periods'
 
@@ -32,27 +33,9 @@ const HEADERS = [
 export function BranchesPage() {
   const notify = useToast()
   const [period, setPeriod] = usePeriod()
-  const [state, setState] = useState({ status: 'loading' })
-  const [settings, setSettings] = useState(null)
-
-  const load = useCallback(() => {
-    setState((prev) => (prev.status === 'ready' ? { ...prev, refreshing: true } : { status: 'loading' }))
-    api(`/reports/branches?period=${period}`)
-      .then((data) => setState({ status: 'ready', ...data }))
-      .catch((error) => setState({ status: 'error', message: error.message }))
-  }, [period])
-  const loadSettings = useCallback(() => {
-    api('/settings')
-      .then((data) => setSettings(data.settings))
-      .catch(() => setSettings(null))
-  }, [])
-
-  useEffect(() => {
-    load()
-  }, [load])
-  useEffect(() => {
-    loadSettings()
-  }, [loadSettings])
+  const report = useBranchReport(period)
+  const state = report.data
+  const settings = useSettings().data?.settings
 
   const periodName = labelOf(period)
   const dates = periodDates(period)
@@ -62,12 +45,14 @@ export function BranchesPage() {
     <div className="space-y-6">
       <PageHeader title="Branches" description="How each branch is doing, who works there, and the branches themselves. Every case at a branch counts, whoever brought it in." actions={<PeriodPicker period={period} onChange={setPeriod} />} />
 
-      {state.status === 'loading' ? (
-        <SkeletonRows rows={5} />
-      ) : state.status === 'error' ? (
-        <div className="rounded-xl border bg-card">
-          <ErrorState message={state.message} onRetry={load} />
-        </div>
+      {!state ? (
+        report.isError ? (
+          <div className="rounded-xl border bg-card">
+            <ErrorState message={report.error.message} onRetry={() => report.refetch()} />
+          </div>
+        ) : (
+          <SkeletonRows rows={5} />
+        )
       ) : !state.branches.length ? (
         <div className="rounded-xl border bg-card">
           <EmptyState icon={MapPin} title="No branches yet">
@@ -78,7 +63,7 @@ export function BranchesPage() {
         <>
           <p className="-mb-2 text-sm text-muted-foreground">
             <span className="font-medium text-foreground">{periodName}</span>
-            {dates ? ` · ${dates}` : ''} · Lusaka time{state.refreshing ? ' · refreshing…' : ''}
+            {dates ? ` · ${dates}` : ''} · Lusaka time{report.isFetching ? ' · refreshing…' : ''}
           </p>
           <FigureTiles figures={state.totals} label={`All branches, ${periodName}`} staff={state.totals.staff} />
           <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
@@ -145,10 +130,7 @@ export function BranchesPage() {
         <BranchesTab
           settings={settings}
           notify={notify}
-          onSaved={() => {
-            loadSettings()
-            load()
-          }}
+          onSaved={() => report.refetch()}
         />
       ) : null}
     </div>
