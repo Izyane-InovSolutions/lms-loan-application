@@ -11,7 +11,7 @@ import { DocumentTemplatesTab } from "../tabs/DocumentTemplatesTab"
 import { BrandingTab } from "../tabs/BrandingTab"
 import { CrbTab } from "../tabs/CrbTab"
 import { KycTab } from "../tabs/KycTab"
-import { ProductsTab } from "@/admin/pages/ProductsTab"
+import { ProductsTab } from "@/features/products"
 import { PartnersTab } from "@/admin/pages/PartnersTab"
 import { DangerZoneTab } from "../tabs/DangerZoneTab"
 import { WorkflowTab } from "../tabs/WorkflowTab";
