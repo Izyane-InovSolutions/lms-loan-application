@@ -722,8 +722,10 @@ docs/                      # System walkthrough, business case, sample files
 
 Code outside a feature enters it only through its `index.js`, and `shared/` and `domain/` import
 no feature. `domain/` is plain JavaScript with relative imports only (no JSX, no `@/` alias),
-because the backend's tests run it under Node. `npm test` enforces these rules and the
-600-line limit.
+because the backend's tests run it under Node. Backend calls go only through `shared/api` or a
+feature's api module (`api.js` or `api/`); the few raw `fetch` calls elsewhere are listed, with
+their reason, in `tests/architecture.test.js`.
+`npm test` enforces these rules and the 600-line limit.
 
 Everything in `frontend/src/domain/` (roles, pricing, credit rules, wording) was shared with the
 old Node API. Django keeps its own copies, and the backend's golden tests run the frontend's
