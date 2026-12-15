@@ -340,14 +340,14 @@ A **daily maintenance** job (also *System health → Run now*) does the followin
 
 | Need | How |
 | --- | --- |
-| Start the app | `npm install && npm run dev`, then open <http://localhost:3000> |
-| Read emailed codes without a mail server | Set `LOS_DEV_LOG_CODES=true`. Codes print in the terminal. |
+| Start the app | Start Django (`backend/`), then `cd frontend && npm install && npm run dev`, and open <http://localhost:3000>. See the README's [Quick start](../README.md#quick-start). |
+| Read emailed codes without a mail server | Set `LOS_DEV_LOG_CODES=true` in Django's environment. Codes print in Django's terminal. |
 | Sign in as any staff role | `/admin/login` → *Or try a role with sample data*. Switch with *Viewing as* in the sidebar. |
 | Sample cases on the dashboards | Settings → Sample data |
 | Credit bureau without a contract | Settings → Credit bureau → *Sample data* (or `CRB_PROVIDER=demo`). Scores are marked as sample data. |
-| Customer page | `/my-applications`, enter the email used to apply, and use the code from the terminal |
-| Reset everything | Stop the server, then `rm -rf .local-pg .local-kv.json .local-blob` |
-| Automated tests | `npm test` (API and rules), `npm run test:e2e` (browser) |
+| Customer page | `/my-applications`, enter the email used to apply, and use the code from Django's terminal |
+| Reset everything | Stop Django, recreate its database and run `manage.py migrate`, clear its Redis database, and remove `.local-blob/` |
+| Automated tests | In `backend/`, `.venv/bin/python -m pytest` (API and rules); in `frontend/`, `npm test` (frontend modules) and `npm run test:e2e` (browser, against Django) |
 
 Test data that helps: NRCs in the `123456/78/9` format, payslips that show a clear net
 pay, and a product with collateral set to *Required* to exercise valuation and legal review.

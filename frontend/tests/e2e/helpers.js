@@ -24,7 +24,7 @@ const storedCode = async (key) => {
 
 /**
  * The latest code emailed to an address for `purpose` (resume, login, consent, offer,
- * sign — api/_lib/otp.js), read from the test run's store.
+ * sign — backend/core/security/otp.py), read from the backend's Redis.
  */
 export const emailedCode = async (email, purpose) => {
   let code = null
@@ -88,7 +88,7 @@ export const startFromFinder = async (page, { category, subcategory, income, pro
 }
 
 /**
- * "First, confirm it’s you" at the start of the form (api/_lib/verification.js): the email,
+ * "First, confirm it’s you" at the start of the form (backend/accounts/verification.py): the email,
  * the code it is sent (read from the backend's Redis, purpose "start"), then on to the form.
  */
 export const confirmStart = async (page, email) => {

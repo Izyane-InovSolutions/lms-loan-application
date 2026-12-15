@@ -1,5 +1,10 @@
 # Phase 0 coverage: what Django must reproduce
 
+> **Read as history.** These notes were written against the Node backend, which has since been
+> removed (branch `chore/remove-node`). Every `api/…`, `server.js`, `src/…` path and line number in
+> them refers to commit `6bf11c9`, the last commit with Node; the frontend's files are now under
+> `frontend/src/`.
+
 **Status (8 December 2026):** all 169 operations are ported. On the final code, every endpoint row
 below is Django-green twice, and the full parity suite passed twice: 963 normal and 64 ZRA UAT tests.
 The served schema matches the contract (`manage.py contract_diff`). Production cut-over has not

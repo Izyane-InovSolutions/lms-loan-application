@@ -1,8 +1,8 @@
 import axios from 'axios'
 import { injectFiles } from '../utils/fileTree'
 
-// The draft mini-backend is this project's own api/* functions, served at /api in dev
-// (localApiDevPlugin in vite.config.js) and on Vercel alike.
+// The draft endpoints are the Django backend's, at /api: proxied to it by Vite in dev and by
+// nginx or Caddy when deployed.
 const draftApiBaseUrl = import.meta.env.VITE_DRAFT_API_URL || '/api'
 // Without a timeout a request the server never answers hangs forever, and Submit and
 // "Save & exit" both wait on a draft save. Uploads get longer: a 4 MB statement over a

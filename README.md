@@ -6,7 +6,9 @@ application. Loan officers appraise and decide, and the customer accepts the off
 in one workspace. Approved loans can be handed to the Frappe LMS, but everything also
 works without an LMS.
 
-It has three parts, all served from one Vite app and its API (`api/`):
+The repository has two parts: a React app built with Vite (`frontend/`) and a Django REST
+API (`backend/`). In production, nginx or Caddy serves the built site and sends `/api` to
+Django. The site itself has three parts:
 
 | Part | URL | Who uses it |
 | --- | --- | --- |
@@ -25,122 +27,134 @@ It has three parts, all served from one Vite app and its API (`api/`):
 - [The workflow](#the-workflow)
 - [Roles and what they see](#roles-and-what-they-see)
 - [Project structure](#project-structure)
-- [Deploying with Docker](#deploying-with-docker)
-- [Deploying to Vercel](#deploying-to-vercel)
-- [Deploying to Linux](#deploying-to-linux)
+- [Deploying](#deploying)
 - [Limits worth knowing](#limits-worth-knowing)
 - [Troubleshooting](#troubleshooting)
 
 ## Quick start
 
-You need **Node.js 20.19+ or 22.12+** (Vite 7's minimum) and npm.
+You need **Python 3.12+**, **Postgres** and **Redis** for the backend, and **Node.js
+20.19+ or 22.12+** (Vite 7's minimum) with npm for the frontend.
+
+Start the backend in its own terminal. The database name is your choice; `migrate` gives an
+empty database the full schema.
 
 ```bash
+cd backend
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+createdb los_django
+cp .env.example .env                       # set DATABASE_URL to the database above
+set -a && . ./.env && set +a
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py runserver 127.0.0.1:8000
+```
+
+Then the frontend, in another terminal:
+
+```bash
+cd frontend
 npm install
 npm run dev
 ```
 
-Open **<http://localhost:3000>**.
+Open **<http://localhost:3000>**. Vite sends every `/api` request to Django on
+`127.0.0.1:8000`, as nginx and Caddy do in production (set `LOS_API_URL` to use another
+address).
 
 - **Applicant side:** click *Apply*, enter an email, and go through the wizard.
 - **Staff side:** open **<http://localhost:3000/admin/login>** and pick a role under
   *Or try a role with sample data*. Then go to **Settings → Sample data** to fill the
   dashboards. The *Viewing as* switcher in the sidebar changes role without signing out.
 
-You don't need a database, Redis, Blob store or mail server to start. The next section
-covers what stands in for each, and how to use your own Postgres instead.
-
 ## Local development
 
-### What runs locally, and what stands in for it
+### What runs locally
 
-`npm run dev` serves the React app and the `api/` functions together. `vite.config.js`
-mounts the handlers as dev middleware, so you don't need `vercel dev`. When a service
-isn't configured, the app falls back to a local stand-in:
+Django needs a real Postgres and Redis. Everything else is optional:
 
-| Service | Configured with | Local fallback when unset |
+| Service | Configured with | Locally, when unset |
 | --- | --- | --- |
-| Postgres (users, applications, rules, settings, audit log) | `DATABASE_URL` | In-process **PGlite** in `.local-pg/`, migrated automatically on startup |
-| Redis (drafts, email codes, rate limits) | `REDIS_URL` (any Redis), or `KV_REST_API_URL` + `KV_REST_API_TOKEN` (Upstash) | JSON file `.local-kv.json` |
-| Blob storage (documents) | `BLOB_READ_WRITE_TOKEN` | Files in `.local-blob/` |
-| Email (codes, invitations, notifications) | `EMAIL_*` | None. Sending fails unless you set `LOS_DEV_LOG_CODES=true`, which prints codes to the terminal. |
-| AI document checks and reviews | *Settings → AI document checks* (Gemini, Mistral, Claude, OpenAI, Azure OpenAI, Vertex AI, Bedrock or self-hosted, plus an optional OCR step), or the variables in `.env.example` | Off. The AI notes are hidden. |
+| Postgres (users, applications, rules, settings, audit log) | `DATABASE_URL` | Required |
+| Redis (drafts, email codes, locks, rate limits, the Celery queue) | `REDIS_URL` | Required |
+| Background jobs (emails, AI checks, the LMS hand-off) | A Celery worker | `CELERY_TASK_ALWAYS_EAGER=1` runs them inside the request, so no worker is needed |
+| Daily maintenance | Celery beat | Not run; use *Admin → System health → Run now* |
+| Documents | `LOS_LOCAL_BLOB_DIR`, or `LOS_BLOB_BACKEND=s3` with the `LOS_S3_*` variables | Files in `.local-blob/` at the repository root |
+| Email (codes, invitations, notifications) | `EMAIL_*` | None. Sending fails unless you set `LOS_DEV_LOG_CODES=true`, which prints codes in Django's terminal. |
+| AI document checks and reviews | *Settings → AI document checks* (Gemini, Mistral, Claude, OpenAI, Azure OpenAI, Vertex AI, Bedrock or self-hosted, plus an optional OCR step), or the variables in `backend/.env.example` | Off. The AI notes are hidden. |
 | Frappe LMS | *Settings → LMS connection*, or `LMS_*` variables | Off. The workspace runs on its own. |
 | SMS to customers | *Settings → Notifications and SMS* | Off |
-| Credit bureau | `CRB_PROVIDER` (`product109` plus the `CRB_*` variables in `.env.example`) | Off. `demo` gives sample scores marked as sample data. |
+| Credit bureau | `CRB_PROVIDER` (`product109` plus the `CRB_*` variables in `backend/.env.example`) | Off. `demo` gives sample scores marked as sample data. |
 | Virus scanning | `CLAMAV_HOST` | Off |
 
-All local stores are gitignored. On a deployment (`NODE_ENV=production`, as in the
-Docker image, or Vercel) the database, Redis and secrets-key fallbacks are refused, so a
-missing setting fails with a message naming the variable to set. Documents are the
-exception: on your own servers a folder (a Docker volume) is where they are stored.
-
-### Using your own Postgres
-
-Put the connection string in `.env.local`, then create the tables:
-
-```bash
-# .env.local
-DATABASE_URL=postgres://you@localhost:5432/los_db
-```
-
-```bash
-createdb los_db                                     # if it doesn't exist yet
-npm run db:migrate                                  # reads DATABASE_URL from .env.local or .env
-npm run create-admin -- you@example.com "Your Name" # asks for a password (12+ characters)
-```
-
-Then sign in at `/admin/login` and invite everyone else from **Team**. To hide the demo
-sign-ins while working with real accounts, set `LOS_DEMO_ENABLED=false`.
+On a deployment (`NODE_ENV=production` or `DJANGO_ENV=production`) the development
+switches are off: demo sign-in is off unless set, codes are never logged, and a missing
+`APP_URL` or secret key (`LOS_SECRETS_KEY`, or `DJANGO_SECRET_KEY`) stops the backend with a
+message naming the variable to set.
 
 ### Environment files
 
-Vite loads `.env`, then `.env.local`, then `.env.[mode]` and `.env.[mode].local`. Later
-files override earlier ones. `vite.config.js` copies every value into `process.env`, so
-the API handlers read them as they would on Vercel. Keep your own values in `.env.local`;
-`.env.example` lists and explains every variable.
+**Backend.** Django reads only environment variables, never a file.
+`backend/.env.example` lists the ones it reads; copy it to `backend/.env` (gitignored) and
+load it into the shell that runs Django with `set -a && . ./.env && set +a`.
+`backend/docs/coverage/platform.md` §6 explains each one.
 
-Variables the browser can read must start with `VITE_`. Never give a secret that prefix.
+**Frontend.** Vite loads `.env`, then `.env.local`, then `.env.[mode]` and
+`.env.[mode].local` from `frontend/`; later files override earlier ones. Keep your own
+values in `frontend/.env.local`; `frontend/.env.example` lists them. Variables the browser
+can read start with `VITE_` and are fixed at build time. Never give a secret that prefix.
 
-Useful ones for development:
+Useful ones for development, in the backend's environment:
 
 ```bash
-LOS_DEV_LOG_CODES=true          # print email codes in the terminal when they can't be sent
+LOS_DEV_LOG_CODES=true          # print email codes in Django's terminal
 LOS_ADMIN_EMAIL=you@example.com # the first admin, created on first sign-in while no staff exist
 LOS_ADMIN_PASSWORD=a-long-passphrase
 CRB_PROVIDER=demo               # try the credit bureau panel with sample scores
-VITE_CRB_ENABLED=true           # credit bureau section on the form until the server's setting loads
 ```
+
+and in `frontend/.env.local`, `VITE_CRB_ENABLED=true` to show the credit bureau section on
+the form before the server's setting loads.
+
+### Staff accounts
+
+Create the first admin from `backend/` with
+`.venv/bin/python manage.py create_admin you@example.com "Your Name"` (it asks for a
+password of 12+ characters), then sign in at `/admin/login` and invite everyone else from
+**Team**. To hide the demo sign-ins while working with real accounts, set
+`LOS_DEMO_ENABLED=false`.
 
 ### Everyday tasks
 
 | Task | How |
 | --- | --- |
-| Change the database schema | Edit `api/_lib/db/schema.js`, run `npm run db:generate`, and commit the new file in `api/_lib/db/migrations/`. PGlite migrates on the next start; run `npm run db:migrate` for Postgres. |
-| Reset local data | Stop the dev server, then `rm -rf .local-pg .local-kv.json .local-blob` (or `dropdb los_db && createdb los_db && npm run db:migrate`) |
-| Sign in as a customer | Open `/my-applications`, enter the email you applied with, and read the code from the terminal (needs `LOS_DEV_LOG_CODES=true`) |
-| Try an agent-assisted application | Sign in as a **DSA**, then *Applications → New application*. The customer's consent code appears in the terminal. |
+| Change the database schema | Edit the models in `backend/db/models.py`, run `.venv/bin/python manage.py makemigrations db`, and commit the new migration. `manage.py migrate` applies it. |
+| Reset local data | Stop Django, then `dropdb los_django && createdb los_django && .venv/bin/python manage.py migrate`; clear Redis with `redis-cli -n 0 flushdb` and documents with `rm -rf .local-blob` |
+| Sign in as a customer | Open `/my-applications`, enter the email you applied with, and read the code from Django's terminal (needs `LOS_DEV_LOG_CODES=true`) |
+| Try an agent-assisted application | Sign in as a **DSA**, then *Applications → New application*. The customer's consent code appears in Django's terminal. |
 | Try a referral link | Open `/?ref=DEMODSA` (or an agent's own code). The landing page names the agent and the application is credited to them. |
-| Run the daily maintenance | *Admin → System health → Run now*. On a deployment it runs every morning. |
-| Production build | `npm run build`, then `npm run preview` |
+| Run the daily maintenance | *Admin → System health → Run now*. On a deployment, Celery beat runs it every morning. |
+| Production build | `npm run build`, then `npm run preview` (from `frontend/`; it also sends `/api` to Django) |
 
-Only one dev server can use `.local-pg/` at a time. PGlite holds the directory open.
+`runserver` reloads on Python changes. The API contract Django serves is checked against
+`backend/contract/openapi.node.yaml` with `.venv/bin/python manage.py contract_diff`.
 
 ## Testing
 
 For a walkthrough of the whole loan journey and a full list of test scenarios, see
 [docs/SYSTEM-WALKTHROUGH.md](docs/SYSTEM-WALKTHROUGH.md).
 
+| Command | Where | What it runs |
+| --- | --- | --- |
+| `npm test` | `frontend/` | Vitest: unit tests of the frontend's own modules (products, workflow, NRC checks, case ownership, rule diffs, the draft client). |
+| `npm run lint` | `frontend/` | ESLint over `src/` and `tests/` |
+| `npm run test:e2e` | `frontend/` | Playwright: the real app in a browser against Django, covering a referred personal loan from application to payout, a business loan, an agent-assisted application, pricing and terms changes, and every page for every role. It needs `E2E_BACKEND_URL` (a running Django) and `E2E_REDIS_URL` (its Redis, where the tests read one-time codes); see `frontend/playwright.config.js`. Locally it drives your installed Google Chrome. |
+| `.venv/bin/python -m pytest` | `backend/` | The backend suite: unit and integration tests, plus golden fixtures recorded from the retired Node backend that Django must still match. Needs `DATABASE_URL` and `REDIS_URL`. |
+| `bash parity/stack.sh up 0`, then `test 0`, then `down 0` | `backend/` | The parity suite: the whole API driven over HTTP against a dedicated Django (in Docker), compared with recorded snapshots. See `backend/parity/README.md`. |
 
-| Command | What it runs |
-| --- | --- |
-| `npm test` | Vitest: the API and permission rules against an in-memory database, including a stand-in Frappe server for the LMS hand-off. Never reaches a real service, whatever `.env` says (`vitest.config.js`). |
-| `npm run test:e2e` | Playwright: the real app in a browser, covering a referred personal loan from application to payout, a business loan, an agent-assisted application, pricing and terms changes, and every page for every role. It uses `.env.e2e`: an in-memory database, no email, no AI. Locally it drives your installed Google Chrome. |
-| `npm run lint` | ESLint over `src/` |
-
-GitHub Actions (`.github/workflows/ci.yml`) runs lint, unit tests and a build on every
-push and pull request, then the browser tests. When something fails, the Playwright
-report is kept as a downloadable artifact.
+GitHub Actions (`.github/workflows/ci.yml`) runs the frontend's lint, unit tests and build,
+the backend's schema checks and suite, and the browser tests against Django on every push
+and pull request. When the browser tests fail, the Playwright report is kept as a
+downloadable artifact.
 
 ## What administrators configure
 
@@ -429,8 +443,8 @@ under the Electronic Communications and Transactions Act.
 ### Credit bureau checks
 
 With `CRB_PROVIDER=product109`, **Run credit check** on the case page makes one
-Product 109 enquiry over the bureau's SOAP service (`api/_lib/crb/product109.js`),
-with the same operation and arguments as the existing Django adapter. The request goes
+Product 109 enquiry over the bureau's SOAP service (`backend/applications/crb_provider.py`).
+The request goes
 only for the person the application is about (the applicant, or the applying director
 on a business loan), only if the application allows it (by default the check is part of
 every application and the applicant is told so; *Ask applicants for consent first* in
@@ -457,7 +471,7 @@ sequenceDiagram
    participant UI as Application UI
    participant API as LOS API
    participant C as ZRA client
-   participant S as Token store and shared KV
+   participant S as Token store and Redis
    participant Z as ZRA Web Services
    A->>UI: Select identifier, enter value, give consent
    UI->>API: POST /api/v1/zra/application-lookup
@@ -483,17 +497,14 @@ once after an HTTP 401.
 
 | File | Responsibility |
 | --- | --- |
-| `src/pages/DashboardPage.tailwind.jsx` | Lookup controls, applicant consent, status feedback, and form autofill. |
-| `src/services/applicationsApi.js` | Sends the request to the same-origin LOS API. |
-| `api/v1/[...path].js` | Routes `/api/v1/zra/*` requests to the ZRA handler. |
-| `api/_handlers/zra.js` | Validates consent/input, applies lookup limits, and handles application and UAT routes. |
-| `api/_lib/zra/config.js` | Selects enabled Admin Settings credentials or server environment configuration. |
-| `api/_lib/zra/client.js` | HTTPS checks, API-key and bearer headers, upstream pacing, token lifecycle, and response parsing. |
-| `api/_lib/zra/tokenStore.js`, `api/_lib/secrets.js` | Persist encrypted tokens; encryption requires `LOS_SECRETS_KEY`. |
-| `api/_lib/rateLimit.js`, `api/_lib/kv.js` | Applicant IP limits and shared storage for request pacing/token locks. |
-| `api/_handlers/settings.js`, `src/admin/pages/SettingsPage.jsx` | Manage and test the ZRA connection. |
-| `vite.config.js` | Mounts the same API handlers in local development. |
-| `tests/zra.test.js`, `tests/zraRoutes.test.js`, `tests/zraTokenStore.test.js` | Test client, routes, rate gate, token lifecycle/storage, and documented lookup results with test doubles. |
+| `frontend/src/pages/DashboardPage.tailwind.jsx` | Lookup controls, applicant consent, status feedback, and form autofill. |
+| `frontend/src/services/applicationsApi.js` | Sends the request to the same-origin LOS API. |
+| `backend/applications/zra_routes.py` | Validates consent/input, applies lookup limits, and handles the application and UAT routes. |
+| `backend/applications/zra.py` | Chooses Admin Settings credentials or server environment configuration; HTTPS checks, API-key and bearer headers, upstream pacing, token lifecycle, and response parsing. |
+| `backend/core/security/secrets.py` | Encrypts stored tokens and credentials; requires `LOS_SECRETS_KEY`. |
+| `backend/core/security/ratelimit.py`, `backend/core/kv.py` | Applicant IP limits, and the shared Redis store for request pacing and token locks. |
+| `backend/configuration/connection_routes.py`, `frontend/src/admin/pages/SettingsPage.jsx` | Manage and test the ZRA connection. |
+| `backend/tests/test_zra_client.py`, `test_zra_routes.py`, `test_integration_zra.py` | Client, routes, the upstream gate and the applicant limit, token lifecycle and storage, and documented lookup results, with test doubles. |
 
 #### ZRA criteria and implementation
 
@@ -503,7 +514,7 @@ once after an HTTP 401.
 | Access token on protected resources | Lookup uses `Authorization: Bearer <access token>`. Login and refresh occur server-side. |
 | Short access-token and longer refresh-token lifetimes | Expiries are read from ZRA's response. Tokens are reused; refresh is attempted within 60 seconds of access expiry; expired refresh tokens cause a new login. |
 | Avoid repeated logins | Tokens are encrypted and persisted for reuse; a shared lock coordinates renewal between server instances. A 401 triggers one fresh-login retry. |
-| One upstream request every two seconds | A shared KV request gate paces login, refresh, and lookup calls, matching ZRA's default of about 30 requests per minute. Production instances must use shared Redis/KV, not process-local storage. |
+| One upstream request every two seconds | A shared Redis request gate paces login, refresh, and lookup calls, matching ZRA's default of about 30 requests per minute. Every instance must use the same Redis. |
 | Taxpayer-lookup request and response | The client posts `lookupType` and `lookupValue` to `/zws/v1/taxpayer-lookup`, accepts only the documented identifier types, validates successful TPIN/name data, and maps HTTP 404 or error code `5000` to not found. |
 | HTTPS transition | HTTPS is required except for explicitly enabled local UAT. Use ZRA's approved HTTPS hostname and complete VPN/DNS mapping on the backend host; the code does not enforce one exact hostname. |
 | Applicant consent | The application endpoint rejects the request unless `consent: true` is present. |
@@ -513,8 +524,8 @@ The applicant endpoint has an additional LOS limit of **5 lookups per source IP 
 minutes**. This is stricter than ZRA's published limit and is not a ZRA requirement.
 Applicants behind a shared office or mobile-network IP can share this allowance. Behind
 Cloudflare, set `CLIENT_IP_HEADER=cf-connecting-ip` so limits use the address supplied by
-the trusted proxy. The current test suite exercises the two-second upstream gate but
-does not have a dedicated test for this applicant-level 5-per-15-minute limit.
+the trusted proxy. The backend tests cover both the two-second upstream gate and this
+applicant limit.
 
 #### UAT and development
 
@@ -535,8 +546,9 @@ These are server-only settings. Never use a `VITE_` prefix or commit real creden
 `LOS_SECRETS_KEY` is required to encrypt token storage and must remain stable while
 encrypted settings/tokens need to be read. The local Swagger endpoints at
 `/api/v1/zra/docs` require loopback access, `ZRA_UAT_MODE=true`,
-`ZRA_UAT_SMOKE_ENABLED=true`, and a development/test runtime. Use only ZRA-approved UAT
-identifiers. `node scripts/zra-smoke-test.js` also refuses to run in production.
+`ZRA_UAT_SMOKE_ENABLED=true`, and a development/test runtime. The page's assets come from
+`frontend/node_modules/swagger-ui-dist`, so run `npm install` in `frontend/` first (or point
+`ZRA_SWAGGER_UI_DIR` at a copy). Use only ZRA-approved UAT identifiers.
 
 The April 2025 transition guide directs systems to `https://zws.zra.org.zm/` over the
 VPN and says the legacy IP-based HTTP endpoint will be decommissioned. Prefer HTTPS in
@@ -550,7 +562,7 @@ test setup.
 2. Configure the approved HTTPS origin. Ensure the application host/container has the
   approved VPN route, DNS/hosts mapping, outbound HTTPS access, and a trusted certificate
   chain. Applicants' browsers do not need direct ZRA/VPN access.
-3. Configure Postgres, shared Redis/KV, and a strong, stable `LOS_SECRETS_KEY` on every
+3. Configure Postgres, shared Redis, and a strong, stable `LOS_SECRETS_KEY` on every
   instance. Back up the database and key securely; losing the key makes encrypted values
   unreadable.
 4. Set `ZRA_APPLICATION_LOOKUP_ENABLED=true` only after connection testing succeeds.
@@ -572,9 +584,10 @@ A role is a name, a **scope** (which applications its members see) and a set of
 defaults. Administrators change them, and add their own, under **People → Roles**. A
 change applies straight away to everyone with that role, without signing anyone out.
 
-The permissions and defaults are in `src/config/roles.js`; the workspace's changes are
-in the `roles` table (`api/_lib/roles.js`). Which applications a scope covers is defined
-in one place, `scopeApplications` in `api/_lib/applications.js`. The server checks the
+The permissions and defaults are in `frontend/src/config/roles.js` and, for the server,
+`backend/core/roles.py` (keep the two in step); the workspace's changes are in the `roles`
+table (`backend/staff/roles.py`). Which applications a scope covers is defined in one
+place, `scope_applications` in `backend/applications/visibility.py`. The server checks the
 permission behind every action, whatever the role is called.
 
 ### How the roles fit together
@@ -674,103 +687,81 @@ and immediately when an account is disabled or its role changes.
 ## Project structure
 
 ```text
-api/
-├── v1/[...path].js        # Every /api/v1 route: workspace, customer page, submit, settings
-├── _handlers/             # Route handlers: auth, users, applications, workflow, settings,
-│                          #   privacy, notifications, health, dashboard, audit, demo
-├── _lib/
-│   ├── db/                # Drizzle schema, client (Postgres or PGlite), migrations
-│   ├── auth/              # Passwords, sessions, two-step sign-in (TOTP)
-│   ├── applications.js    # scopeApplications: who may see which application
-│   ├── workflow.js        # Appraisal and offer state machine: four-eyes, limits, versions
-│   ├── prescreen/         # Facts, rulesets, prescreen runner
-│   ├── lms/               # Frappe adapter (configured in Settings) and retry-safe sync
-│   ├── settings.js        # Admin settings with defaults; secrets.js encrypts credentials
-│   ├── products.js, legal.js, notify.js, sms.js, retention.js, maintenance.js,
-│   ├── fileChecks.js, errors.js, crb/, ai/, blob.js, kv.js, email.js, …
-├── draft/, otp/, ai/      # Draft save and resume, email codes, AI checks
-└── cron/                  # Vercel's daily cron → _lib/maintenance.js
-src/
-├── pages/                 # LandingPage, MyApplicationsPage, DashboardPage.tailwind.jsx
-│   └── apply/             #   the wizard's step screens and form defaults
-├── admin/                 # Staff workspace: shell, pages, case/ (the case page)
-├── config/                # Shared with the API: roles, products and pricing, statuses,
-│                          #   credit rules, consent wording
-├── components/            # Landing sections, form fields, wizard parts, ui/ primitives
-├── hooks/                 # useApplicationDraft, useDocumentAnalysis, useProducts
-├── services/              # API clients used by the public site
-└── lib/, utils/           # Helpers: referral, assisted mode, error reporting, text rendering
-scripts/                   # db-migrate.js, create-admin.js
-tests/                     # Vitest suites; tests/e2e/ Playwright specs
+backend/                   # Django REST API (Python)
+├── los/                   # Settings, URLs, WSGI, Celery app
+├── core/                  # HTTP layer, routing, sessions and security, Redis store,
+│                          #   roles and permissions, email, audit log, storage
+├── accounts/              # Sign-in, two-step sign-in, email codes, KYC
+├── applications/          # Drafts, submission, prescreen and credit rules, documents,
+│                          #   offer documents and signing, LMS hand-off, CRB, ZRA
+├── workflow/              # Appraisal and offer state machine: four-eyes, limits, versions
+├── staff/                 # Team, roles, notifications, health, daily maintenance
+├── configuration/         # Admin settings; management commands (create_admin, contract_diff, …)
+├── ai/, privacy/, reports/
+├── db/                    # Models and migrations (0001 reads the original schema from db/sql/)
+├── contract/              # The API contract (openapi.node.yaml), frozen
+├── tests/                 # pytest suite; tests/golden/ fixtures recorded from the Node backend
+├── parity/                # HTTP parity suite (Docker) with recorded snapshots
+├── deploy/docker/         # Compose stack, Dockerfile, Caddy, backups
+├── deploy/linux/          # systemd + nginx installer and updater
+└── docs/                  # Deployment guides, coverage notes, decisions
+frontend/                  # React app (Vite)
+├── src/
+│   ├── pages/             # LandingPage, MyApplicationsPage, DashboardPage.tailwind.jsx
+│   │   └── apply/         #   the wizard's step screens and form defaults
+│   ├── admin/             # Staff workspace: shell, pages, case/ (the case page)
+│   ├── config/            # Roles, products and pricing, statuses, credit rules, consent wording
+│   ├── components/        # Landing sections, form fields, wizard parts, ui/ primitives
+│   ├── hooks/             # useApplicationDraft, useDocumentAnalysis, useProducts
+│   ├── services/          # API clients
+│   └── lib/, utils/       # Helpers: referral, assisted mode, error reporting, text rendering
+└── tests/                 # Vitest suites; tests/e2e/ Playwright specs
+docs/                      # System walkthrough, business case, sample files
 ```
 
-Files in `src/config/` are imported by both the browser and the API, so one definition
-serves both.
+Some modules in `frontend/src/config/` and `frontend/src/utils/` (roles, pricing, credit
+rules, wording) were shared with the old Node API. Django keeps its own copies, and the
+backend's golden tests run the frontend's versions to check that the two still agree:
+change both.
 
-## Deploying with Docker
+## Deploying
 
-The workspace runs on our own servers as a `docker compose` stack: the app, Postgres,
-Redis, a Cloudflare Tunnel (or Caddy) for HTTPS, nightly backups and optional virus scanning. The daily jobs
-run inside the app, so there is no cron to install. See [DEPLOY-DOCKER.md](DEPLOY-DOCKER.md).
+The site and API run on our own servers, in one of two ways. Both serve the built frontend
+and send `/api` to Django (gunicorn), with a Celery worker for background jobs and Celery
+beat for the daily maintenance.
 
-```bash
-cd deploy/docker && cp .env.example .env    # fill it in
-docker compose up -d --build                 # first install
-./update.sh --pull                           # every update after that
-```
+- **Docker** (preferred): a `docker compose` stack with Postgres, Redis, Django, the
+  worker and beat, Caddy or a Cloudflare Tunnel for HTTPS, nightly backups and optional
+  virus scanning. See
+  [backend/docs/DEPLOY-DOCKER-DJANGO.md](backend/docs/DEPLOY-DOCKER-DJANGO.md).
 
-## Deploying to Vercel
+  ```bash
+  cd backend/deploy/docker && cp .env.example .env    # fill it in
+  docker compose up -d --build                         # first install
+  ./update.sh --pull                                   # every update after that
+  ```
 
-No longer the plan (we deploy with Docker), but the code still supports it.
+- **Linux** without Docker: one server with nginx, Postgres, Redis and systemd, set up by
+  `backend/deploy/linux/install.sh`. See
+  [backend/docs/DEPLOY-LINUX-DJANGO.md](backend/docs/DEPLOY-LINUX-DJANGO.md).
 
-Import the repository with the **Vite** preset (build `npm run build`, output `dist`).
-The functions in `api/` deploy automatically. Set every variable for both **Production
-and Preview**, since Vercel scopes variables per environment.
+After the first install, in the workspace: publish your real terms and privacy notice
+(Settings → Terms and privacy), set the loan products, replace the placeholder credit rule
+thresholds, and turn on two-step sign-in for admins and officers. Enter the LMS connection
+when the LMS team provides it.
 
-1. **Postgres.** Add a database (**Storage → Marketplace → Neon**, or any Postgres) and
-   set `DATABASE_URL` (with Neon, the pooled `-pooler` host). Then run
-   `DATABASE_URL=… npm run db:migrate` and `DATABASE_URL=… npm run create-admin -- you@example.com "Your Name"`.
-   Run `db:migrate` again before deploying any change that adds a migration.
-2. **Redis.** Add **Storage → Marketplace → Upstash Redis** and link it. It sets
-   `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
-3. **Blob storage.** Add **Storage → Blob** as a **private** store and set
-   `BLOB_ACCESS=private`. Documents are NRCs and bank statements; with a private store a
-   file opens only through the signed-in routes.
-4. **Secrets key.** Set `LOS_SECRETS_KEY` (for example `openssl rand -base64 32`).
-   Credentials can't be saved in Settings without it, and signed offers are only sealed
-   against later tampering when it is set.
-5. **Email and links.** Set `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL`,
-   `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` and `DEFAULT_FROM_EMAIL`. Also set `APP_URL`
-   (the base of emailed links; password links are refused in production without it) and
-   `CRON_SECRET` (the daily job refuses to run without it).
-6. **Then, in the workspace:** publish your real terms and privacy notice (Settings →
-   Terms and privacy), set the loan products, replace the placeholder credit rule
-   thresholds, and turn on two-step sign-in for admins and officers. Enter the LMS
-   connection when the LMS team provides it.
-
-Optional: an AI key, entered in Settings → AI document checks or set as `GEMINI_API_KEY`
-(from a *billed* Google Cloud project; on the free tier Google may use the content) or
-`MISTRAL_API_KEY` (or any other provider in that tab), `CRB_PROVIDER` once a bureau contract exists, `CLAMAV_HOST` for
-virus scanning, `GEOCODER=nominatim` for the address-distance check, and
-`VITE_MAP_TILE_URL` for a map tile server. `VITE_*` variables are read at build time, so
-changing one needs a redeploy.
+Set `LOS_SECRETS_KEY` (for example `openssl rand -base64 32`) and keep it: credentials
+can't be saved in Settings without it, and signed offers are only sealed against later
+tampering when it is set. `VITE_*` variables are read when the frontend is built, so
+changing one needs a rebuild.
 
 **Never set `LOS_DEMO_ENABLED=true` on a deployment with real customer data.** It lets
 anyone sign in as any role.
 
-## Deploying to Linux
-
-Without Docker, on one Linux server (nginx, local Postgres, systemd), see
-[DEPLOY-LINUX.md](DEPLOY-LINUX.md). It includes a one-command setup script. Prefer
-[Docker](#deploying-with-docker): it adds Redis, backups and safer updates.
-
 ## Limits worth knowing
 
-- Vercel caps function request bodies at 4.5 MB, so uploads are limited to 4 MB per file
-  (3 MB for photos). Every upload's contents are checked: only real PDFs and photos are
-  accepted, whatever the file is named.
-- On the Hobby plan, crons run once a day at an approximate time. The job in
-  `vercel.json` is daily.
+- Uploads are limited to 4 MB per file. Every upload's contents are checked: only real
+  PDFs and photos are accepted, whatever the file is named.
 - The default credit rule thresholds, such as debt-to-income above 0.4, are placeholders.
   Replace them with your policy in `/admin/rules`.
 
@@ -778,16 +769,16 @@ Without Docker, on one Linux server (nginx, local Postgres, systemd), see
 
 | Symptom | Likely cause and fix |
 | --- | --- |
-| The app isn't at `localhost:5173` | This project uses port **3000** (`vite.config.js`). |
+| The app isn't at `localhost:5173` | This project uses port **3000** (`frontend/vite.config.js`). |
+| Every `/api` request fails in the dev server | Django isn't running on `127.0.0.1:8000`, or `LOS_API_URL` points elsewhere. |
 | "Could not send the verification email" | No working SMTP settings. Set `EMAIL_*`, or `LOS_DEV_LOG_CODES=true` locally. |
-| Every sign-in fails right after setup | Check the terminal: an `LOS_ADMIN_PASSWORD` shorter than 12 characters is ignored, with a warning. |
+| Every sign-in fails right after setup | Check Django's terminal: an `LOS_ADMIN_PASSWORD` shorter than 12 characters is ignored, with a warning. |
 | "Set up two-step sign-in to continue" | Your role requires it (Settings → Security). Set it up from your profile; an admin can reset it from Team if you lose your phone. |
 | AI notes say "unavailable right now" | The model provider is out of credit or overloaded. Checks pause until *Try again*; the application can still be submitted. |
-| Uploads or checks get 401 after the dev server restarts | The draft token was lost. The wizard gets a new one and re-uploads by itself. If it keeps happening, check free disk space. |
-| The dev server won't start: database in use | Another dev server has `.local-pg/` open. Stop it, or reset local data. |
-| A deployed function errors "No database/Redis/Blob store is configured" | Add that store and its variables for this environment, then redeploy. |
-| "Set LOS_SECRETS_KEY…" when saving the LMS connection | Add `LOS_SECRETS_KEY` to the deployment's environment variables and redeploy. |
+| Emails, AI checks or the LMS hand-off never happen | No Celery worker is running. Start one, or set `CELERY_TASK_ALWAYS_EAGER=1` locally. |
+| Django refuses to start: "Set APP_URL…" or "Set DJANGO_SECRET_KEY…" | Production mode needs them. Add them to the environment and restart. |
+| "Set LOS_SECRETS_KEY…" when saving the LMS connection | Add `LOS_SECRETS_KEY` to the backend's environment and restart it. |
 | ZRA taxpayer lookup returns 502 | Inspect the LOS API response `code`/`message` and server logs. Check ZRA credentials/API key, token response, HTTPS origin, VPN/DNS mapping, outbound access, and lookup permission. The LOS handler received the request but the upstream ZRA operation failed. |
-| ZRA lookup returns 429 or applicants cannot retry | The upstream gate spaces ZRA requests by two seconds; the applicant route also allows 5 lookups per source IP per 15 minutes. Check shared Redis/KV and trusted proxy IP configuration before changing either policy. |
+| ZRA lookup returns 429 or applicants cannot retry | The upstream gate spaces ZRA requests by two seconds; the applicant route also allows 5 lookups per source IP per 15 minutes. Check Redis and trusted proxy IP configuration before changing either policy. |
 | A case shows "LMS receipt unconfirmed" | The LMS didn't reply. Check the LMS, then use *I've checked the LMS* on the case to record its reference or allow a resend. |
-| Tests fail after a schema change | Run `npm run db:generate` and commit the migration. |
+| `makemigrations --check` fails after a model change | Run `.venv/bin/python manage.py makemigrations db` and commit the migration. |

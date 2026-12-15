@@ -1,7 +1,7 @@
 # The whole workspace on one server: the Django backend and the site. From this folder
 # (backend/deploy/docker):
 #
-#   cp .env.example .env     fill it in (see backend/docs/DEPLOY-DOCKER.md)
+#   cp .env.example .env     fill it in (see backend/docs/DEPLOY-DOCKER-DJANGO.md)
 #   docker compose up -d --build                  first install
 #   ./update.sh --pull                            every update after that
 #

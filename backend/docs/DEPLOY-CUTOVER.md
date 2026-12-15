@@ -1,5 +1,10 @@
 # Cutting production over from Node to Django
 
+> **Note (15 December 2026).** This runbook describes the cut-over from Node to Django on a live
+> site, with both backends running side by side. It must be done before branch
+> `chore/remove-node` lands, because that branch removes Node and the side-by-side setup. Follow
+> it from commit `6bf11c9`, where its commands and the guides it links still describe that setup.
+
 This is the runbook for moving a live LOS site from the Node backend to the Django backend.
 It is for the owner, who approves the cut-over, and for the operator, who carries it out.
 

@@ -1,5 +1,16 @@
 # Retiring the Node backend: inventory
 
+> **Done (15 December 2026), on branch `chore/remove-node`** (from `6bf11c9`, the last commit
+> with Node). Removed: the Node API (`api/`, `server.js`, `scripts/`, `drizzle.config.js`,
+> `vercel.json`, the root `package.json` and Node's tests), the Node side of the parity harness,
+> and the Node Docker and Linux deployments (`deploy/`, the root `Dockerfile`). The frontend moved
+> to `frontend/` with its own `package.json`; the Django deployments in `backend/deploy/` stand
+> alone; CI runs the frontend, Django and browser tests against Django only. The backend tests
+> that compared Django with Node live now compare it with Node's recorded answers
+> (`backend/tests/golden/`). The branch merges only after the production cut-over
+> ([DEPLOY-CUTOVER.md](DEPLOY-CUTOVER.md)). The inventory below is kept as it was, for the record;
+> its paths refer to `6bf11c9`.
+
 This lists everything that exists only to run the Node backend, and what still depends on it.
 **Nothing here has been removed.** Removing it is a separate change, made only with the owner's explicit approval, after the conditions below are met.
 

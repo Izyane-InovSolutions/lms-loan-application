@@ -1,5 +1,12 @@
 # Handoff: finish the Django REST backend for the Loan Origination System
 
+> **15 December 2026: the Node backend is removed on branch `chore/remove-node`** (see
+> [docs/NODE-RETIREMENT.md](docs/NODE-RETIREMENT.md)). The frontend is now in `frontend/`, the
+> Docker and Linux deployments are in `backend/deploy/` alone, and the parity harness runs
+> against Django only (`backend/parity/stack.env`). Everything below is history from before that
+> branch: its paths to `api/`, `server.js`, `deploy/`, `node.env` or the root `src/` refer to
+> commit `6bf11c9`.
+
 **Updated 14 December 2026, Africa/Lusaka.**
 
 - **Status:** phases 2–5 are complete and verified on disposable databases. The work is committed (signed) on `feat/django-backend`, and a Draft PR is open; neither is merged.

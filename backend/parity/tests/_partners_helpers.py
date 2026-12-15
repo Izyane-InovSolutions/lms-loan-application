@@ -50,16 +50,16 @@ STAFF_CSV = (
 )
 
 
-SAMPLES = Path(__file__).resolve().parents[3] / "samples"
+SAMPLES = Path(__file__).resolve().parents[3] / "docs" / "samples"
 
 
 def sample_csv() -> str:
-    """samples/staff-list-sample.csv as the browser reads it (File.text(): the bytes as UTF-8)."""
+    """docs/samples/staff-list-sample.csv as the browser reads it (File.text(): the bytes as UTF-8)."""
     return (SAMPLES / "staff-list-sample.csv").read_bytes().decode("utf-8")
 
 
 def sample_xlsx_as_csv() -> str:
-    """samples/staff-list-sample.xlsx turned into CSV text as the browser does it before uploading
+    """docs/samples/staff-list-sample.xlsx turned into CSV text as the browser does it before uploading
     (src/admin/staffListFile.js staffCsvFromWorkbook): the "Staff list" sheet, each non-empty row's
     cells trimmed, at least 3 columns wide, quoted when they hold `",;` or a newline, joined by \\n."""
     ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
