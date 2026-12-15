@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeUserAgent } from '../src/features/audit/index.js'
+import { describeUserAgent } from '../src/features/audit/lib/userAgent.js'
 
 describe('reading a User-Agent', () => {
   it.each([

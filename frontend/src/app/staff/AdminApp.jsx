@@ -10,9 +10,9 @@ import { isPartnerStaff } from './navigation'
 import { ForgotPasswordPage, LoginPage, SetPasswordPage } from '../../admin/pages/AuthPages'
 
 // Each page is its own chunk: charts, maps and the QR library load only where used.
-const HomePage = lazy(() => import('../../admin/pages/HomePage').then((module) => ({ default: module.HomePage })))
+const HomePage = lazy(() => import('@/features/home').then((module) => ({ default: module.HomePage })))
 const UsersPage = lazy(() => import('../../admin/pages/UsersPage').then((module) => ({ default: module.UsersPage })))
-const AuditPage = lazy(() => import('../../admin/pages/AuditPage').then((module) => ({ default: module.AuditPage })))
+const AuditPage = lazy(() => import('@/features/audit').then((module) => ({ default: module.AuditPage })))
 const ApplicationsPage = lazy(() => import('@/features/cases').then((module) => ({ default: module.ApplicationsPage })))
 const PipelinePage = lazy(() => import('@/features/pipeline').then((module) => ({ default: module.PipelinePage })))
 const RulesPage = lazy(() => import('@/features/rules').then((module) => ({ default: module.RulesPage })))

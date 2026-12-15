@@ -9,12 +9,12 @@ import { hasPermission, registeredRoles, roleDescription, roleLabel } from '@/do
 import { LOAN_TYPE_LABELS, LMS_SYNC_LABELS, statusLabel } from '@/domain/applications'
 import { setAssistedFlag } from '@/shared/lib/assisted'
 import { api } from '@/shared/api/client'
-import { useAuth } from '../auth'
-import { EmptyState, FormError, Initials, Panel, roleTone, StatusBadge, StatusText, money, timeAgo } from '../../shared/ui/workspace'
+import { useAuth } from '@/admin/auth'
+import { EmptyState, FormError, Initials, Panel, roleTone, StatusBadge, StatusText, money, timeAgo } from '@/shared/ui/workspace'
 import { AssistedApplicationTypeDialog } from '@/features/cases'
-import { describeAction } from './AuditPage'
-import { KpiStrip, Leaderboard, ProductMix, QueueTiles, RuleOutcomes, StageBreakdown, SubmissionsTrend } from './dashboardCharts'
-import { DashboardIllustration } from './dashboardVisuals'
+import { describeAction } from '@/features/audit'
+import { KpiStrip, Leaderboard, ProductMix, QueueTiles, RuleOutcomes, StageBreakdown, SubmissionsTrend } from '../components/dashboardCharts'
+import { DashboardIllustration } from '../components/dashboardVisuals'
 
 const greeting = () => {
   const hour = new Date().getHours()

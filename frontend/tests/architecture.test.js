@@ -12,7 +12,7 @@ const OVERSIZE = {
   'src/pages/DashboardPage.tailwind.jsx': 1917,
   'src/pages/MyApplicationsPage.jsx': 929,
   'src/pages/apply/WizardSteps.jsx': 1623,
-  'src/admin/pages/AuditPage.jsx': 699,
+  'src/features/audit/pages/AuditPage.jsx': 699,
   'src/admin/pages/UsersPage.jsx': 701,
 }
 
@@ -21,11 +21,11 @@ const OVERSIZE = {
 const DIRECT_API = [
   'src/admin/NotificationBell.jsx',
   'src/admin/auth.jsx',
-  'src/admin/pages/AuditPage.jsx',
+  'src/features/audit/pages/AuditPage.jsx',
   'src/admin/pages/AuthPages.jsx',
   'src/admin/pages/DataRequestsPage.jsx',
   'src/admin/pages/HealthPage.jsx',
-  'src/admin/pages/HomePage.jsx',
+  'src/features/home/pages/HomePage.jsx',
   'src/admin/pages/ProfilePage.jsx',
   'src/admin/pages/RolesPage.jsx',
   'src/admin/pages/UsersPage.jsx',

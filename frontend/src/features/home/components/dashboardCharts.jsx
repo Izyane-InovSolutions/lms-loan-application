@@ -6,7 +6,7 @@ import { AlarmClock, ArrowDownRight, ArrowUpRight, Banknote, Briefcase, CheckCir
 import { cn } from '@/shared/lib/utils'
 import { CHANNELS, LOAN_TYPE_LABELS, statusLabel } from '@/domain/applications'
 import { roleLabel } from '@/domain/roles'
-import { money } from '../../shared/ui/workspace'
+import { money } from '@/shared/ui/workspace'
 import { Donut, ShareMeter, Sparkline, periodDays } from './dashboardVisuals'
 
 // Series follow the channel, never its rank: a filter that hides one never repaints the others.
