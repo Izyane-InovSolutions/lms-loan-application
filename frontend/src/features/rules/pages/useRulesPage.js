@@ -41,8 +41,9 @@ export function useRulesPage() {
     setSimulation(null);
   };
 
-  // The first read of this visit (a failed or stale cached one is not used): copy it in, once.
-  if (!loaded && policyQuery.data && !policyQuery.isFetching) seed(policyQuery.data);
+  // The first read made since this page mounted and not failed: copy it in, once. A copy cached from an
+  // earlier visit is never used, so a failed reopen shows the error rather than an older policy.
+  if (!loaded && policyQuery.data && policyQuery.isFetchedAfterMount && !policyQuery.isError && !policyQuery.isFetching) seed(policyQuery.data);
 
   const state = loaded
     ? { status: "ready", ...loaded }

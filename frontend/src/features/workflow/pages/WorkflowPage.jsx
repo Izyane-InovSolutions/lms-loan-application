@@ -172,7 +172,13 @@ function WorkflowEditor({ loaded }) {
   const [error, setError] = useState('')
 
   // Takes a workflow the server just returned as the new starting point.
-  const reseed = (data) => {
+  // When the re-read after a write that went through fails, the page shows that error, as it always has.
+  const [reloadError, setReloadError] = useState(null)
+  const reseed = ({ workflow: data, reloadError: failure }) => {
+    if (failure) {
+      setReloadError(failure)
+      return
+    }
     const start = forEditing(data.draft?.definition || data.published.definition)
     setDefinition(start)
     setSaved(JSON.stringify(start))
@@ -243,8 +249,8 @@ function WorkflowEditor({ loaded }) {
 
   const moveCases = () =>
     run('move', async () => {
-      const { moved, kept, workflow } = await moveMutation.mutateAsync()
-      reseed(workflow)
+      const { moved, kept, ...reloaded } = await moveMutation.mutateAsync()
+      reseed(reloaded)
       notify(`${moved} ${moved === 1 ? 'case' : 'cases'} moved${kept ? `; ${kept} stay on their version (their state isn’t in this one)` : ''}`)
     })
 
@@ -262,6 +268,8 @@ function WorkflowEditor({ loaded }) {
     setDefinition(next)
     edit(id)
   }
+
+  if (reloadError) return <FormError message={reloadError.message} />
 
   return (
     <div className="space-y-6">

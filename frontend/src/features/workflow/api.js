@@ -24,11 +24,18 @@ function useWorkflowCache() {
   return {
     /** Puts the draft the server returned into the cached workflow, leaving the rest as it is. */
     setDraft: (draft) => queryClient.setQueryData(keys.workflow, (previous) => (previous ? { ...previous, draft } : previous)),
-    /** Reads the whole workflow again and stores it; resolves to what the server now has. */
+    /**
+     * Reads the whole workflow again and stores it, after a write that went through. Resolves to
+     * { workflow } or, when the read failed, { reloadError }: the write still counts as done.
+     */
     reload: async () => {
-      const fresh = await api('/admin/workflow')
-      queryClient.setQueryData(keys.workflow, fresh)
-      return fresh
+      try {
+        const fresh = await api('/admin/workflow')
+        queryClient.setQueryData(keys.workflow, fresh)
+        return { workflow: fresh }
+      } catch (reloadError) {
+        return { reloadError }
+      }
     },
   }
 }
@@ -53,7 +60,7 @@ export function useRestoreWorkflowVersion() {
 
 /**
  * Publishes the draft, saving the definition first when it has unsaved edits or there is no draft yet;
- * mutateAsync({ definition, save }) resolves to the workflow as the server now has it.
+ * mutateAsync({ definition, save }) resolves to { workflow } or { reloadError }.
  */
 export function usePublishWorkflow() {
   const cache = useWorkflowCache()
@@ -66,7 +73,7 @@ export function usePublishWorkflow() {
   })
 }
 
-/** Throws the draft away; mutateAsync({ hasServerDraft }) resolves to the workflow as the server now has it. */
+/** Throws the draft away; mutateAsync({ hasServerDraft }) resolves to { workflow } or { reloadError }. */
 export function useDiscardWorkflowDraft() {
   const cache = useWorkflowCache()
   return useMutation({
@@ -77,13 +84,13 @@ export function useDiscardWorkflowDraft() {
   })
 }
 
-/** Moves open cases to the published version; mutateAsync() resolves to { moved, kept, workflow }. */
+/** Moves open cases to the published version; mutateAsync() resolves to { moved, kept, workflow } or { moved, kept, reloadError }. */
 export function useMoveWorkflowCases() {
   const cache = useWorkflowCache()
   return useMutation({
     mutationFn: async () => {
       const { moved, kept } = await api('/admin/workflow/move-cases', { method: 'POST', body: {} })
-      return { moved, kept, workflow: await cache.reload() }
+      return { moved, kept, ...(await cache.reload()) }
     },
   })
 }
