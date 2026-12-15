@@ -1,4 +1,5 @@
-"""The defaults the Django port takes from Node, exported by `export.mjs` in this folder.
+"""The defaults the Django port takes from Node, exported by Node's `export.mjs` in this folder
+(retired with Node; the files are frozen, checked against tests/golden/fixtures/test_batch_one.json).
 
 - `setting_defaults.json`: SETTING_DEFAULTS and SECRET_FIELDS (read by core.settings_store).
 - `default_rows.json`: the rows Node inserts lazily on its first read of each (keep-or-fix #3).

@@ -7,7 +7,18 @@ import subprocess
 import pytest
 
 from configuration import templates
+from tests import golden
 from tests.node_env import offline_env
+
+MODULE = "test_template_helpers"
+
+def test_server_template_wording_matches_node():
+    """The starting wording Node's server kept (api/_lib/templates.js, retired with Node; frozen),
+    as template-vocabulary.json holds it."""
+    vocabulary = templates.vocabulary()
+    actual = {"placeholders": vocabulary["placeholders"], "earlierBodies": vocabulary["earlierBodies"]}
+    for source, _, expected in golden.expectations(MODULE, "server-wording", {"source": "api/_lib/templates.js"}, None):
+        assert actual == expected, source
 
 
 def test_template_vocabulary_and_placeholder_helpers_match_node():

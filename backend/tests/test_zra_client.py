@@ -6,7 +6,6 @@ import pytest
 
 from applications import zra
 from tests import golden
-from .test_application_helpers import node
 
 MODULE = "test_zra_client"
 
@@ -14,16 +13,6 @@ CONFIG = {"baseUrl": "https://zra.parity.test", "apiKey": "fixture-key", "userna
 TOKEN = {"header": {"status": "SUCCESS"}, "data": {"accessToken": "access", "refreshToken": "refresh", "tokenType": "Bearer", "expiresIn": 120, "refreshExpiresIn": 3600}}
 
 
-SCRIPT = r"""
-import {createZraClient} from './api/_lib/zra/client.js';let s='';for await(const c of process.stdin)s+=c;const x=JSON.parse(s);process.env.LOS_SECRETS_KEY='fixture-only';let clock=1000000;const calls=[],store=new Map(),locks=new Map();
-const tokenStore={get:async k=>store.get(k),set:async(k,v)=>{store.set(k,v);return 'OK'}};
-const kvStore={set:async(k,v)=>{if(x.mode==='busy')return null;locks.set(k,v);return 'OK'},get:async k=>locks.get(k),del:async k=>locks.delete(k)};
-const fetchImpl=async(url,o)=>{calls.push({url:String(url),method:o.method,headers:o.headers,...(o.body?{body:JSON.parse(o.body)}:{})});const auth=String(url).includes('/auth/');return new Response(JSON.stringify(auth?x.token:x.answer),{status:auth?x.status:200,headers:{'content-type':'application/json'}})};
-const create=()=>createZraClient({config:x.config,fetchImpl,now:()=>clock,kvStore,tokenStore,encrypt:v=>'encrypted:'+v,decrypt:v=>v.slice(10),requestGate:async()=>{}});
-const realSetTimeout=globalThis.setTimeout;globalThis.setTimeout=(cb)=>{clock+=100;queueMicrotask(cb);return 1};
-let result;try{let client=create();await client.authenticate();if(x.mode==='reuse'){await create().authenticate();clock+=61000;await create().authenticate();result=await create().lookup('NRC',' 123456/10/1 ')}else if(x.mode==='lookup')result=await client.lookup('NRC','123456/10/1');else result={authenticated:true}}catch(e){result={message:e.message,code:e.code}}finally{globalThis.setTimeout=realSetTimeout}
-console.log(JSON.stringify({result,calls,stored:[...store.entries()].map(([key,value])=>({key,value:JSON.parse(value.slice(10))}))}));
-"""
 
 
 @pytest.mark.parametrize("mode,status,token,answer", [
@@ -40,7 +29,7 @@ console.log(JSON.stringify({result,calls,stored:[...store.entries()].map(([key,v
 def test_client_messages_requests_and_shared_tokens_match_node(request, monkeypatch, mode, status, token, answer):
     payload = {"mode": mode, "status": status, "token": token, "answer": answer, "config": CONFIG}
     # The case is the parametrize id; the recorded input is checked against the payload too.
-    found = golden.expectations(MODULE, request.node.callspec.id, payload, lambda: node(SCRIPT, payload))
+    found = golden.expectations(MODULE, request.node.callspec.id, payload, None)
     monkeypatch.setenv("LOS_SECRETS_KEY", "fixture-only")
     clock, calls, stored, locks = [1000000], [], {}, {}
     class Store:

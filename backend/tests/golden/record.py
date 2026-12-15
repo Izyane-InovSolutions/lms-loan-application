@@ -2,8 +2,10 @@
 
 Run from the repository root (Node on PATH, no .env files involved)::
 
-    backend/.venv/Scripts/python.exe backend/tests/golden/record.py                 # all modules
-    backend/.venv/Scripts/python.exe backend/tests/golden/record.py test_pdf_compat # some
+    backend/.venv/bin/python backend/tests/golden/record.py test_policy_rules    # some modules
+
+Only modules whose cases all still run live Node code (``src/config``, ``src/utils``) can be
+re-recorded; a module that would lose a recorded case (a frozen one) is not written.
 
 It runs the golden test modules under pytest with ``LOS_GOLDEN_RECORD=1``. In that mode every
 ``golden.expectations`` call runs the test's own Node code path with the test's own input and
@@ -34,10 +36,10 @@ REFERENCE_PATHS = ["api", "server.js", "src/config", "src/utils"]
 MODULES = [
     "test_ai_cloud_ocr", "test_ai_content", "test_ai_providers", "test_application_helpers",
     "test_batch_one", "test_blob_storage", "test_case_visibility", "test_catalogue_validators",
-    "test_connection_validators", "test_crb_compat", "test_crb_soap", "test_demo_wipe",
-    "test_draft_helpers", "test_fact_context", "test_legacy_workflow", "test_lms_payload",
+    "test_connection_validators", "test_crb_compat", "test_crb_soap", "test_db_schema", "test_demo_wipe",
+    "test_draft_helpers", "test_fact_context", "test_generated_documents", "test_legacy_workflow", "test_lms_payload",
     "test_lms_read_transport", "test_pdf_compat", "test_policy_rules", "test_privacy_partners",
-    "test_report_periods", "test_security_compat", "test_submission_services",
+    "test_report_periods", "test_security_compat", "test_submission_services", "test_template_helpers",
     "test_workflow_definition", "test_zra_client",
 ]
 
@@ -92,6 +94,16 @@ def write_fixture(module: str, cases: list[dict], meta: dict) -> None:
     (FIXTURES / f"{module}.json").write_text(text, encoding="utf-8", newline="\n")
 
 
+def dropped_cases(module: str, cases: list[dict]) -> list[str]:
+    """Ids in the committed fixture that this recording did not capture: frozen cases (their Node
+    code was retired, so they capture nothing) or cases removed from the tests."""
+    path = FIXTURES / f"{module}.json"
+    if not path.exists():
+        return []
+    captured = {case["id"] for case in cases}
+    return [case["id"] for case in json.loads(path.read_text(encoding="utf-8"))["cases"] if case["id"] not in captured]
+
+
 def main(argv: list[str]) -> int:
     if os.environ.get("LOS_GOLDEN_OFFLINE") == "1":
         print("LOS_GOLDEN_OFFLINE=1: fixtures can only be recorded from Node", file=sys.stderr)
@@ -124,6 +136,11 @@ def main(argv: list[str]) -> int:
             duplicates = sorted({case for case in ids if ids.count(case) > 1})
             if duplicates:
                 print(f"{module}: duplicate case ids {duplicates}; nothing written", file=sys.stderr)
+                status = status or 1
+                continue
+            dropped = dropped_cases(module, cases)
+            if dropped:
+                print(f"{module}: would drop recorded cases {dropped} (a frozen case cannot be re-recorded); nothing written", file=sys.stderr)
                 status = status or 1
                 continue
             write_fixture(module, cases, meta)

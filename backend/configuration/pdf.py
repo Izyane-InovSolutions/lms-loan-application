@@ -84,6 +84,7 @@ def png_image(data):
 
 @functools.lru_cache(maxsize=1)
 def metrics():
+    # pdf-lib's standard-font widths and kerning, exported once from @pdf-lib/standard-fonts (WinAnsi).
     return json.loads(Path(__file__).with_name("pdf-fonts.json").read_text(encoding="utf-8"))
 
 

@@ -13,7 +13,6 @@ from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
 from ai import cloud, errors, ocr, quota
 from tests import golden
-from .test_application_helpers import node
 
 MODULE = "test_ai_cloud_ocr"
 
@@ -31,14 +30,8 @@ def test_google_jwt_bearer_and_expiry_match_node(monkeypatch, expiry):
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     private = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
     account = json.dumps({"type": "service_account", "client_email": "fixture@parity.test", "private_key": private, "project_id": "project", "token_uri": "http://127.0.0.1:1/token"})
-    script = """
-import {googleAccessToken} from './api/_lib/ai/cloud/google.js';let s='';for await(const c of process.stdin)s+=c;const account=JSON.parse(s),sent=[];let now=1765102333000;Date.now=()=>now;
-globalThis.fetch=async(url,o)=>{sent.push({url,headers:o.headers,body:String(o.body)});return new Response(JSON.stringify({access_token:'fixture-token',expires_in:3600}),{status:200,headers:{'content-type':'application/json'}})};
-const results=[await googleAccessToken(account),await googleAccessToken(account)];now+=3541000;results.push(await googleAccessToken(account));console.log(JSON.stringify({sent,results}));
-"""
-    script = script.replace("expires_in:3600", "expires_in:" + json.dumps(expiry))
     # The private key never reaches the fixture: it is recorded as a placeholder.
-    found = golden.expectations(MODULE, f"google-jwt-expiry-{type(expiry).__name__}", account, lambda: node(script, account),
+    found = golden.expectations(MODULE, f"google-jwt-expiry-{type(expiry).__name__}", account, None,
                                 substitutions={"<private-key>": json.dumps(private)[1:-1]}, stored=without_signatures)
     for source, _, expected in found:
         class Cache:
@@ -95,18 +88,8 @@ def test_ocr_requests_and_extracted_text_match_node(name, monkeypatch):
     params = {"apiKey": "parity-key", "model": "fixture", "endpoint": "http://127.0.0.1:1/azure", "serviceAccount": "fixture-account", "project": "project", "location": "us", "processorId": "processor", "accessKeyId": "PARITYACCESS", "secretAccessKey": "parity-secret", "region": "us-east-1"}
     values = {"mistralApiKey": "parity-key", "mistralOcrModel": "fixture", "azureDocumentIntelligenceEndpoint": params["endpoint"], "azureDocumentIntelligenceApiKey": "parity-key", "azureDocumentIntelligenceModel": "fixture", "googleServiceAccount": "fixture-account", "googleProject": "project", "documentAiLocation": "us", "documentAiProcessorId": "processor", "awsAccessKeyId": "PARITYACCESS", "awsSecretAccessKey": "parity-secret", "awsRegion": "us-east-1"}
     response = {"pages": [{"markdown": "First page"}, {"markdown": "Second page"}]} if name == "mistral-ocr" else {"status": "succeeded", "analyzeResult": {"content": "Read 42"}} if name == "azure-document-intelligence" else {"document": {"text": "Read 42"}} if name == "google-document-ai" else {"Blocks": [{"BlockType": "LINE", "Text": "Line 42"}, {"BlockType": "WORD", "Text": "ignored"}]}
-    script = r"""
-import fs from 'node:fs';import {AiProviderError,isRetryableStatus} from './api/_lib/ai/errors.js';let s='';for await(const c of process.stdin)s+=c;const x=JSON.parse(s),sent=[];
-const source=fs.readFileSync('api/_lib/ai/ocr.js','utf8').replace(/^import .*$/gm,'').replace(/export const /g,'const ');
-globalThis.setTimeout=(callback)=>{queueMicrotask(callback);return 1};
-const answer=()=>new Response(JSON.stringify(x.response),{status:200,headers:{'content-type':'application/json','operation-location':'http://127.0.0.1:1/operation'}});
-globalThis.fetch=async(url,o={})=>{sent.push({url,method:o.method||'GET',headers:o.headers,...(o.body?{body:String(o.body)}:{})});return answer()};
-const aws=async o=>{sent.push(o);return answer()};
-const factory=new Function('AiProviderError','isRetryableStatus','awsPost','googleAccessToken','parseServiceAccount',source+`;return ${x.factory};`)(AiProviderError,isRetryableStatus,aws,async()=>'fixture-token',()=>({project_id:'project'}));
-const result=await factory(x.params).extractText({mimeType:'application/pdf',data:Buffer.from('PDF')},{timeoutMs:30000});console.log(JSON.stringify({sent,result}));
-"""
     payload = {"factory": factories[name], "params": params, "response": response}
-    found = golden.expectations(MODULE, f"ocr-{name}", payload, lambda: node(script, payload))
+    found = golden.expectations(MODULE, f"ocr-{name}", payload, None)
     sent = []
     def fetch(url, **kwargs):
         sent.append({"url": url, "method": kwargs.get("method", "GET"), "headers": kwargs["headers"], **({"body": kwargs["data"].decode()} if kwargs.get("data") else {})})

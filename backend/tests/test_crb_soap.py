@@ -9,7 +9,6 @@ import pytest
 
 from applications import crb_provider as p
 from tests import golden
-from .test_application_helpers import node
 
 MODULE = "test_crb_soap"
 
@@ -85,8 +84,6 @@ def bureau(*, names=ARGUMENTS, wsdl_status=200, soap_status=200, mode="ok"):
         thread.join(timeout=5)
 
 
-SCRIPT = "import {createProduct109Provider} from './api/_lib/crb/product109.js';let s='';for await(const c of process.stdin)s+=c;const x=JSON.parse(s);try{const result=await createProduct109Provider(x.config).fetchReport(x.identity);console.log(JSON.stringify({value:result}))}catch(e){console.log(JSON.stringify({error:e.message,code:e.code,uncertain:e.uncertain}))}"
-
 
 def soap_values(raw):
     """The operation's arguments as sent, in order: [[name, value], ...]."""
@@ -94,17 +91,11 @@ def soap_values(raw):
     return [[element.tag.split('}')[-1], element.text] for element in operation]
 
 
-def node_expectations(case, config, calls):
-    """Node's answer, and the SOAP requests and Authorization headers the stand-in saw Node send."""
-    def run_node():
-        result = node(SCRIPT, {"config": config, "identity": IDENTITY})
-        output = {"result": result, "soap": [soap_values(call["raw"]) for call in calls if call["method"] == "POST"],
-                  "authorization": sorted({call["authorization"] for call in calls})}
-        calls.clear()
-        return output
+def node_expectations(case, config):
+    """Node's recorded answer, and the SOAP requests and Authorization headers the stand-in saw Node send."""
     port = config["wsdlUrl"].split(":")[2].split("/")[0]
     # The stand-in's port changes per run; fixtures hold it as a placeholder.
-    return golden.expectations(MODULE, case, {"config": config, "identity": IDENTITY}, run_node, substitutions={"127.0.0.1:<port>": f"127.0.0.1:{port}"})
+    return golden.expectations(MODULE, case, {"config": config, "identity": IDENTITY}, None, substitutions={"127.0.0.1:<port>": f"127.0.0.1:{port}"})
 
 
 def result_of(provider):
@@ -116,7 +107,7 @@ def result_of(provider):
 
 def test_soap_report_and_exact_argument_order_match_node():
     with bureau(names=tuple(reversed(ARGUMENTS))) as (config, calls):
-        for source, _, expected in node_expectations("report-argument-order", config, calls):
+        for source, _, expected in node_expectations("report-argument-order", config):
             calls.clear()
             p.kv.values.clear()
             assert result_of(p.Product109Provider(config)) == expected["result"], source
@@ -133,7 +124,7 @@ def test_soap_report_and_exact_argument_order_match_node():
 def test_soap_refusals_match_node(options):
     case = "refusal-" + "-".join(f"{key}={len(value) if key == 'names' else value}" for key, value in sorted(options.items()))
     with bureau(**options) as (config, calls):
-        for source, _, expected in node_expectations(case, config, calls):
+        for source, _, expected in node_expectations(case, config):
             p.kv.values.clear()
             assert result_of(p.Product109Provider(config)) == expected["result"], source
             assert "private details" not in expected["result"]["error"]

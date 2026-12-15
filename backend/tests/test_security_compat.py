@@ -1,23 +1,19 @@
 """core.security and core.kv against values produced by the Node backend itself.
 
-Two kinds of test:
+Three kinds of test:
 
-* **vectors**: ``tests/vectors/vectors.json`` was written by ``tests/vectors/make_vectors.mjs``
-  from the real ``api/_lib`` code with fixed inputs, fixed randomness and
+* **vectors**: ``tests/vectors/vectors.json`` was written by Node's ``make_vectors.mjs``
+  (now retired) from the real Node backend code with fixed inputs, fixed randomness and
   ``LOS_SECRETS_KEY=compat-vectors-key``. Python must produce the same bytes or accept the
-  same values. Regenerate (repo root, explicit env only)::
+  same values.
+* **Node's verdicts on Python-made values**: ``test_python_values_accepted_by_node`` checks the
+  verdicts Node gave on values Python made with fixed salts and IVs, as recorded in
+  ``tests/golden/fixtures/test_security_compat.json``.
+* **services**: sessions, two-factor caching and KV values against a real Postgres and Redis
+  (``DATABASE_URL``; Redis from ``LOS_COMPAT_REDIS_URL``). Skipped when either is unreachable.
 
-      env -i PATH="$PATH" SYSTEMROOT="$SYSTEMROOT" LOS_SECRETS_KEY=compat-vectors-key \\
-          node backend/tests/vectors/make_vectors.mjs
-
-* **live round trips**: Python-made values are checked by Node (``tests/vectors/node_check.mjs``,
-  run with ``node``), and sessions / KV values are exchanged through a parity stack's Postgres
-  and Redis (``bash backend/parity/stack.sh up 3``, then run pytest with
-  ``DATABASE_URL=postgres://los:parity@127.0.0.1:55462/los_parity``: the session tests use
-  pytest-django's test database, which Node is pointed at too). Redis defaults to slot 3's
-  (override with ``LOS_COMPAT_REDIS_URL``). Skipped when node or the stack is unavailable.
-  ``test_python_values_accepted_by_node`` also checks Node's recorded verdicts
-  (``tests/golden/fixtures/test_security_compat.json``), so it runs without Node too.
+The Node backend has been retired, so ``vectors.json`` and the fixture are frozen: they are the
+recorded evidence of what Node produced, and are never regenerated.
 """
 
 from __future__ import annotations
@@ -26,7 +22,6 @@ import datetime as dt
 import json
 import os
 import socket
-import subprocess
 import uuid
 from pathlib import Path
 from types import SimpleNamespace
@@ -577,7 +572,7 @@ def test_otp_lockouts():
 
 
 # ==============================================================================================
-# Live round trips with Node, Postgres and Redis (parity stack)
+# Node's recorded verdicts, and sessions / KV against Postgres and Redis
 # ==============================================================================================
 
 
@@ -588,9 +583,6 @@ def _reachable(url):
             return True
     except OSError:
         return False
-
-
-NODE = golden.node_executable()
 
 
 def _database_reachable():
@@ -606,38 +598,10 @@ needs_services = pytest.mark.skipif(
     not _SERVICES,
     reason="parity stack not running (bash backend/parity/stack.sh up 3; DATABASE_URL at its Postgres)",
 )
-# Live interop with a running Node process sharing that Postgres and Redis: no fixture can stand in.
-needs_stack = pytest.mark.skipif(
-    NODE is None or not _SERVICES,
-    reason="Node unavailable (or LOS_GOLDEN_OFFLINE=1), or parity stack not running (bash backend/parity/stack.sh up 3; DATABASE_URL at its Postgres)",
-)
-
-
-def run_node(ops, tmp_path, *, live=False, db_url=None, raw=False):
-    ops_file, results_file = tmp_path / "ops.json", tmp_path / "results.json"
-    ops_file.write_text(json.dumps(ops), encoding="utf-8")
-    env = {"PATH": os.environ.get("PATH", ""), "LOS_SECRETS_KEY": KEY}
-    if os.environ.get("SYSTEMROOT"):
-        env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
-    if db_url:
-        env["DATABASE_URL"] = db_url
-    if live:
-        env["REDIS_URL"] = REDIS_URL
-    completed = subprocess.run(
-        [NODE, str(HERE / "vectors" / "node_check.mjs"), str(ops_file), str(results_file)],
-        cwd=REPO,
-        env=env,
-        capture_output=True,
-        text=True,
-        timeout=120,
-    )
-    assert completed.returncode == 0, completed.stderr
-    results = json.loads(results_file.read_text(encoding="utf-8"))
-    return results if raw else [node_result(r) for r in results]
 
 
 # Fixed salts and IVs make the Python-made values the same on every run, so Node's recorded
-# verdicts on them apply. Live Node also checks values made with fresh randomness.
+# verdicts on them apply.
 FIXED_SALTS = ["0123456789abcdef0123456789abcdef", "fedcba9876543210fedcba9876543210"]
 FIXED_IVS = [bytes(range(12)), bytes(range(12, 24)), bytes(range(24, 36))]
 
@@ -673,23 +637,18 @@ def check_node_verdicts(results, plains, sealed, now, source):
     assert results[-1] == ("ok", now // 30000 + 1), source
 
 
-def test_python_values_accepted_by_node(tmp_path):
+def test_python_values_accepted_by_node():
     ops, plains, sealed, now = python_made_values(fixed=True)
-    for source, _, raw in golden.expectations(MODULE, "python-values", ops, lambda: run_node(ops, tmp_path, raw=True)):
+    for source, _, raw in golden.expectations(MODULE, "python-values", ops, None):
         check_node_verdicts([node_result(result) for result in raw], plains, sealed, now, source)
-    if NODE:
-        ops, plains, sealed, now = python_made_values(fixed=False)
-        check_node_verdicts(run_node(ops, tmp_path), plains, sealed, now, "live node, random salts and IVs")
 
 
 @pytest.fixture
 def live_db(transactional_db):
     """The pytest-django test database (schema from db/migrations, identical to Node's), with
-    writes committed so the Node process sees them. ``node_db_url`` points Node at it."""
+    writes committed."""
     from django.db import connection
 
-    config = connection.settings_dict
-    node_db_url = f"postgres://{config['USER']}:{config['PASSWORD']}@{config['HOST']}:{config['PORT']}/{config['NAME']}"
 
     def make_user(role="admin", status="active"):
         with connection.cursor() as cursor:
@@ -701,42 +660,7 @@ def live_db(transactional_db):
             user_id = str(cursor.fetchone()[0])
         return {"id": user_id, "email": email, "role": role, "status": status}
 
-    return SimpleNamespace(alias="default", node_db_url=node_db_url, make_user=make_user, cursor=connection.cursor)
-
-
-def _cookie_request(set_cookie):
-    token = set_cookie.split(";")[0]
-    return fake_request({"cookie": f"other=1; {token}", "user-agent": "compat-test", "x-forwarded-for": "198.51.100.9"})
-
-
-@needs_stack
-def test_node_session_accepted_by_python(live_db, tmp_path):
-    user = live_db.make_user()
-    [(status, cookie)] = run_node([{"op": "createSession", "user": user, "headers": {"user-agent": "node"}}], tmp_path, live=True, db_url=live_db.node_db_url)
-    assert status == "ok" and cookie.endswith("Max-Age=43200")
-    found = sessions.get_session_user(_cookie_request(cookie), using=live_db.alias)
-    assert found is not None and found["id"] == user["id"] and found["email"] == user["email"]
-    assert "password_hash" in found and "__session_expires_at" not in found
-    # Signing out in Python ends it for Node too.
-    assert sessions.destroy_session(_cookie_request(cookie), using=live_db.alias) == sessions.clear_cookie()
-    assert run_node([{"op": "getSessionUser", "cookie": cookie.split(";")[0]}], tmp_path, live=True, db_url=live_db.node_db_url) == [("ok", None)]
-
-
-@needs_stack
-def test_python_session_accepted_by_node(live_db, tmp_path):
-    user = live_db.make_user(role="customer")
-    request = fake_request({"user-agent": "py", "x-forwarded-for": "203.0.113.77, 10.0.0.1"})
-    made = sessions.create_session(request, user, using=live_db.alias)
-    assert made.cookie == sessions.session_cookie(made.token, 43200) and made.max_age == 43200
-    with live_db.cursor() as cursor:
-        cursor.execute("SELECT ip, user_agent, expires_at - created_at FROM sessions WHERE id = %s", [tokens.hash_token(made.token)])
-        ip, agent, lifetime = cursor.fetchone()
-        cursor.execute("SELECT last_login_at FROM users WHERE id = %s", [user["id"]])
-        assert cursor.fetchone()[0] is not None
-    assert (ip, agent) == ("203.0.113.77", "py")
-    assert abs(lifetime.total_seconds() - 43200) < 5
-    [(status, seen)] = run_node([{"op": "getSessionUser", "cookie": f"los_session={made.token}"}], tmp_path, live=True, db_url=live_db.node_db_url)
-    assert status == "ok" and seen == {"id": user["id"], "email": user["email"], "status": "active"}
+    return SimpleNamespace(alias="default", make_user=make_user, cursor=connection.cursor)
 
 
 @needs_services
@@ -794,104 +718,6 @@ def test_session_expiry_idle_touch_and_inactive_users(live_db):
     user, made, _ = start()
     sessions.create_session(fake_request(), user, using=live_db.alias)
     assert sessions.destroy_user_sessions(user["id"], using=live_db.alias) == 2
-
-
-@needs_stack
-def test_kv_values_cross_backends(tmp_path):
-    import redis
-
-    client = redis.Redis.from_url(REDIS_URL)
-    store = KV(client)
-    values = [
-        "jane@example.com",
-        "123",
-        1,
-        1.5,
-        True,
-        None,
-        ["a", 1, None],
-        {"id": "x", "code": "123456", "createdAt": 1764763200123, "name": "Ñoño 日本 😀", "ctl": "\u0000\n"},
-    ]
-    try:
-        ops = [{"op": "kvSet", "key": f"compat-test:node:{i}", "value": v, "options": {"ex": 60}} for i, v in enumerate(values)]
-        ops += [{"op": "kvGet", "key": f"compat-test:py:{i}"} for i in range(len(values))]
-        for i, value in enumerate(values):
-            assert store.set(f"compat-test:py:{i}", value, ex=60) == "OK"
-        results = run_node(ops, tmp_path, live=True)
-        assert results[: len(values)] == [("ok", "OK")] * len(values)
-        assert results[len(values) :] == [("ok", v) for v in values]
-        for i, value in enumerate(values):
-            assert store.get(f"compat-test:node:{i}") == value
-            assert client.get(f"compat-test:node:{i}") == client.get(f"compat-test:py:{i}")
-            assert 0 < client.ttl(f"compat-test:py:{i}") <= 60
-        # NX semantics and counters shared with Node.
-        assert store.set("compat-test:lock", "me", ex=60, nx=True) == "OK"
-        assert store.set("compat-test:lock", "you", ex=60, nx=True) is None
-        assert run_node([{"op": "countAttempt", "key": "compat-test:count", "window": 90}], tmp_path, live=True) == [("ok", 1)]
-        assert ratelimit.count_attempt("compat-test:count", 90, store=store) == 2
-        assert 0 < client.ttl("compat-test:count") <= 90
-        assert store.exists("compat-test:count", "compat-test:missing") == 1
-        assert store.expire("compat-test:missing", 5) == 0
-        assert store.incr("compat-test:count") == 3
-    finally:
-        keys = list(client.scan_iter("compat-test:*"))
-        if keys:
-            client.delete(*keys)
-
-
-@needs_stack
-def test_otp_codes_cross_backends(tmp_path):
-    import redis
-
-    client = redis.Redis.from_url(REDIS_URL)
-    store = KV(client)
-    email = f"compat-{uuid.uuid4().hex[:8]}@example.com"
-    headers = {"x-forwarded-for": "192.0.2.44"}
-    try:
-        otp.store_otp("login", email, "654321", store=store)
-        # Node sees Python's code: a wrong guess is counted, then the right one passes.
-        results = run_node(
-            [
-                {"op": "checkOtp", "email": email, "code": "111111", "purpose": "login", "headers": headers},
-                {"op": "checkOtp", "email": email, "code": "654321", "purpose": "resume", "headers": headers},
-            ],
-            tmp_path,
-            live=True,
-        )
-        assert results == [("ok", otp.INCORRECT), ("ok", otp.EXPIRED)]
-        record = store.get(otp.otp_key("login", email))
-        assert store.get(otp.attempts_key("login", email, record)) == 1
-        assert store.get(ratelimit.rate_key("otp-fail-email", email)) == 1
-        assert store.get(ratelimit.rate_key("otp-fail-ip", "192.0.2.44")) == 1
-        assert otp.check_otp(email=email, code="654321", purpose="login", request=fake_request(headers), store=store) is None
-        assert store.get(otp.attempts_key("login", email, record)) == 2
-    finally:
-        keys = list(client.scan_iter(f"*{email}*")) + [
-            ratelimit.rate_key("otp-fail-email", email),
-            ratelimit.rate_key("otp-fail-ip", "192.0.2.44"),
-        ]
-        client.delete(*keys)
-
-
-@needs_stack
-def test_node_session_through_drf_authentication(live_db, tmp_path):
-    """End to end: Node signs in, Django's DRF authentication class accepts the cookie."""
-    from django.test import RequestFactory
-    from rest_framework.request import Request
-
-    from core.auth import SessionCookieAuthentication
-
-    user = live_db.make_user()
-    [(status, cookie)] = run_node([{"op": "createSession", "user": user, "headers": {}}], tmp_path, live=True, db_url=live_db.node_db_url)
-    assert status == "ok"
-    raw = RequestFactory().get("/api/v1/auth/me", HTTP_COOKIE=cookie.split(";")[0], HTTP_X_FORWARDED_FOR="198.51.100.1")
-    authenticated = SessionCookieAuthentication().authenticate(Request(raw))
-    assert authenticated is not None
-    signed_in, _ = authenticated
-    assert signed_in["id"] == user["id"] and signed_in["role"] == "admin"
-    assert "permissions" in signed_in and "roleLabel" in signed_in
-    anonymous = RequestFactory().get("/api/v1/auth/me", HTTP_COOKIE="los_session=not-a-session")
-    assert SessionCookieAuthentication().authenticate(Request(anonymous)) is None
 
 
 @needs_services

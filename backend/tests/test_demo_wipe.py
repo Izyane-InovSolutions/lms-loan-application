@@ -44,25 +44,12 @@ def node(script, *args, payload=None, extra_env=None):
     return json.loads(result.stdout)
 
 
-# demo.js keeps rng and samplePdf private: evaluate their source text, as written there.
-EXTRACT = r"""
-import fs from 'node:fs'
-const source = fs.readFileSync('api/_handlers/demo.js', 'utf8').split(String.fromCharCode(13)).join('')
-const grab = (name) => {
-  const head = `const ${name} = `
-  const start = source.indexOf(head) + head.length
-  return new Function('Buffer', 'return ' + source.slice(start, source.indexOf(String.fromCharCode(10, 125, 10), start) + 2))(Buffer)
-}
-const rng = grab('rng')
-const samplePdf = grab('samplePdf')
-"""
 
 
 def test_rng_sequence_is_nodes_bit_for_bit():
-    script = EXTRACT + "let s='';for await(const c of process.stdin)s+=c;const {seed,draws}=JSON.parse(s);const r = rng(seed); console.log(JSON.stringify(Array.from({ length: draws }, () => r())))"
     payload = {"seed": RNG_SEED, "draws": RNG_DRAWS}
     assert demo.SEED == RNG_SEED
-    found = golden.expectations(MODULE, "rng-sequence", payload, lambda: node(script, payload=payload))
+    found = golden.expectations(MODULE, "rng-sequence", payload, None)
     random = demo.rng(demo.SEED)
     actual = [random() for _ in range(RNG_DRAWS)]
     for source, _, expected in found:
@@ -72,8 +59,7 @@ def test_rng_sequence_is_nodes_bit_for_bit():
 def test_sample_pdfs_are_nodes_byte_for_byte():
     kinds = demo.sample_doc_types(demo.document_slots())
     assert kinds[-2:] == ["directorNrc", "directorPassportPhoto"] and len(kinds) == len(set(kinds))
-    script = EXTRACT + "let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map((k) => samplePdf(k).toString('base64'))))"
-    found = golden.expectations(MODULE, "sample-pdfs", kinds, lambda: node(script, payload=kinds))
+    found = golden.expectations(MODULE, "sample-pdfs", kinds, None)
     actual = [base64.b64encode(demo.sample_pdf(kind)).decode() for kind in kinds]
     for source, _, expected in found:
         assert actual == expected, source
@@ -116,45 +102,11 @@ console.log(JSON.stringify(out))
 
 # Node's own seed handler on in-memory PGlite; only what touches the network or the session
 # (requireUser, recordAudit, putBlob) is stubbed, and only for demo.js. Date.now is frozen.
-SEED_SCRIPT = r"""
-import { register } from 'node:module'
-import { pathToFileURL } from 'node:url'
-const stub = (code) => 'data:text/javascript,' + encodeURIComponent(code)
-const STUBS = {
-  '/_lib/rbac.js': stub("export const requireUser = async () => ({ id: null, role: 'admin', permissions: ['settings.manage'] })"),
-  '/_lib/audit.js': stub('export const recordAudit = async () => {}'),
-  '/_lib/blob.js': stub("export const putBlob = async (pathname) => ({ url: 'blob:' + pathname, pathname })"),
-}
-const hook = `const STUBS = ${JSON.stringify(STUBS)};
-export async function resolve(specifier, context, next) {
-  const resolved = await next(specifier, context)
-  for (const [suffix, url] of Object.entries(STUBS)) if (resolved.url.endsWith(suffix) && String(context.parentURL).endsWith('/_handlers/demo.js')) return { url, shortCircuit: true }
-  return resolved
-}`
-register('data:text/javascript,' + encodeURIComponent(hook), import.meta.url)
-const [NOW, COUNT] = process.argv.slice(-2).map(Number)
-Date.now = () => NOW
-const { demoRoutes } = await import(pathToFileURL('api/_handlers/demo.js').href)
-const { getDb } = await import(pathToFileURL('api/_lib/db/client.js').href)
-await demoRoutes[0][2]({ body: { count: COUNT }, headers: {} })
-const db = await getDb()
-const q = async (text) => (await db.execute(text)).rows
-const apps = await q("select a.id, a.loan_type, a.status, a.amount::float8 as amount, a.tenure, a.applicant_name, a.applicant_email, a.data, a.channel, (extract(epoch from a.submitted_at)*1000)::bigint::text as submitted, (extract(epoch from a.decided_at)*1000)::bigint::text as decided, s.email as sourced from applications a left join users s on s.id = a.sourced_by order by a.reference")
-for (const app of apps) {
-  app.documents = await q(`select slot, doc_type, ai_analysis from application_documents where application_id = '${app.id}'`)
-  app.consents = await q(`select type, granted from consents where application_id = '${app.id}' order by type`)
-  app.locations = await q(`select latitude::float8 as latitude, longitude::float8 as longitude, accuracy_meters from locations where application_id = '${app.id}'`)
-  delete app.id
-}
-// Exit only once the write has drained: on Linux a pipe write is asynchronous, and exiting at
-// once cuts the output at the 64 KB pipe buffer (the database pool keeps Node alive otherwise).
-process.stdout.write(JSON.stringify(apps), () => process.exit(0))
-"""
 
 
 def test_seeded_cases_are_nodes():
     payload = {"now": SEED_NOW, "count": SEED_COUNT}
-    for source, _, expected in golden.expectations(MODULE, "seeded-cases", payload, lambda: node(SEED_SCRIPT, SEED_NOW, SEED_COUNT, extra_env={"LOS_DEMO_ENABLED": "true"})):
+    for source, _, expected in golden.expectations(MODULE, "seeded-cases", payload, None):
         check_seeded_cases(expected, source)
 
 

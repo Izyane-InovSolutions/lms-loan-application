@@ -1,13 +1,10 @@
 """Golden draft summaries plus ticket/KYC lifetime tests against the shared Redis protocol."""
 import datetime as dt
 import json
-from pathlib import Path
-import subprocess
 
 from applications import draft_store
 from core.json import dumps
 from tests import golden
-from tests.node_env import offline_env
 
 MODULE = "test_draft_helpers"
 
@@ -21,17 +18,7 @@ def test_draft_summary_matches_node(monkeypatch):
                 "attribution": {"startedByStaff": True, "channel": "dsa", "sourcedBy": "00000000-0000-4000-8000-000000000002"},
                 "contactConsent": {"at": 1796083200000, "version": "draft-2026-10"}}
                for form in ("personal", "business", "unknown") for amount, tenure, step in ((5000, 6, 2), ("5000", "6", 3), (-5, 1.5, -2), (None, None, None), (True, True, .5))]
-    script = """
-import {summarizeDraft} from './api/_lib/drafts.js';
-let input='';for await(const c of process.stdin)input+=c;
-console.log(JSON.stringify(JSON.parse(input).map(d=>summarizeDraft(d,'customer@example.test'))));
-"""
-    def run_node():
-        result = subprocess.run([golden.node_executable(), "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], input=json.dumps(samples),
-                                env=offline_env(), capture_output=True, text=True, encoding="utf-8", timeout=30)
-        assert result.returncode == 0, result.stderr
-        return json.loads(result.stdout)
-    found = golden.expectations(MODULE, "draft-summary", samples, run_node)
+    found = golden.expectations(MODULE, "draft-summary", samples, None)
     actual = json.loads(dumps([draft_store.summarize(draft, "customer@example.test") for draft in samples]))
     for source, _, expected in found:
         assert actual == expected, source

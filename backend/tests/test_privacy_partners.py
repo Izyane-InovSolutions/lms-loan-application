@@ -57,8 +57,7 @@ def test_js_date_matches_node_for_the_iso_forms():
 def test_hash_subject_matches_node_with_the_development_key(settings):
     settings.LOS_SECRETS_KEY = ""
     emails = ["someone@parity.test", "  Someone@Parity.Test ", "a.b+c@x.zm"]
-    script = "import {hashSubject} from './api/_handlers/privacy.js';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(JSON.parse(s).map(hashSubject)));"
-    found = golden.expectations(MODULE, "hash-subject", emails, lambda: node(script, emails))
+    found = golden.expectations(MODULE, "hash-subject", emails, None)
     actual = [views.hash_subject(email) for email in emails]
     for source, _, expected in found:
         assert actual == expected, source

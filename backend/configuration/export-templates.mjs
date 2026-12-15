@@ -1,12 +1,13 @@
 // Read immutable template vocabulary/starting wording, without importing any server module.
+// The server's starting wording (placeholders, earlierBodies) came from Node's api/_lib/templates.js,
+// retired with Node: it is carried over from the committed file, frozen against
+// backend/tests/golden/fixtures/test_template_helpers.json. The rest still comes from src/config.
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { TEMPLATE_KINDS, MERGE_FIELDS, SIGNATURE_FIELD, starterTemplate } from '../../src/config/templates.js'
-const source = fs.readFileSync(fileURLToPath(new URL('../../api/_lib/templates.js', import.meta.url)), 'utf8')
-const snippet = source.slice(source.indexOf('const PLACEHOLDERS ='), source.indexOf('/** The published template of a kind')).replace(/^export /gm, '')
-const wording = new Function('starterTemplate', snippet + ';return {placeholders:PLACEHOLDERS,earlierBodies:EARLIER_BODIES};')(starterTemplate)
-const value = { kinds: TEMPLATE_KINDS, fields: MERGE_FIELDS, signatureField: SIGNATURE_FIELD, ...wording }
+import { TEMPLATE_KINDS, MERGE_FIELDS, SIGNATURE_FIELD } from '../../src/config/templates.js'
 const file = fileURLToPath(new URL('./template-vocabulary.json', import.meta.url))
+const { placeholders, earlierBodies } = JSON.parse(fs.readFileSync(file, 'utf8'))
+const value = { kinds: TEMPLATE_KINDS, fields: MERGE_FIELDS, signatureField: SIGNATURE_FIELD, placeholders, earlierBodies }
 const text = JSON.stringify(value, null, 2) + '\n'
 if (process.argv.includes('--check')) {
   if (fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') !== text) throw new Error('Template vocabulary differs from Node; regenerate it.')

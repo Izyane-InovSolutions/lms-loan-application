@@ -31,16 +31,6 @@ def test_offline_node_environment_excludes_service_credentials(monkeypatch):
     assert not any(key in environment for key in ("REDIS_URL", "APP_URL", "BLOB_READ_WRITE_TOKEN", "KV_REST_API_TOKEN", "LOS_SECRETS_KEY"))
 
 
-def test_reference_migrator_refuses_non_test_databases_before_connecting():
-    # Guards a Node tool (parity/migrate-node.mjs); there is nothing to check once Node is gone.
-    node = golden.require_node("Node is needed for the isolated migration runner")
-    repo = Path(__file__).resolve().parents[2]
-    environment = {**offline_env(), "DATABASE_URL": "postgres://test:test@127.0.0.1:1/not_a_parity_database"}
-    result = subprocess.run([node, str(repo / "backend/parity/migrate-node.mjs")], cwd=repo, env=environment, capture_output=True, text=True, timeout=30)
-    assert result.returncode != 0
-    assert "requires an explicitly configured local test database" in result.stderr
-
-
 def test_directory_search_escapes_postgres_wildcards():
     assert ilike_pattern(r"50%_\done") == r"%50\%\_\\done%"
 
@@ -110,7 +100,7 @@ def test_standalone_documentation_adds_only_approved_origin_refusal():
 
 def test_configuration_defaults_match_node():
     # The exporter explicitly uses an in-memory PGlite database, never the deployment DB.
-    golden.check_exporter(MODULE, "configuration-defaults", "backend/configuration/defaults/export.mjs", timeout=60)
+    golden.check_exporter(MODULE, "configuration-defaults", "backend/configuration/defaults/export.mjs", frozen=True)
 
 
 @pytest.mark.django_db
@@ -223,18 +213,7 @@ def test_kyc_settings_validation_matches_node():
         {"headers": [{"name": "X-Test", "value": " value "}, {"name": "Bad Header", "value": "bad"}], "mappings": {"personal": [{"field": "personalInfo.firstName", "path": "name", "tidy": "upper"}]}},
         {"limits": {"perIpPerHour": 1001}},
     ]
-    script = """
-import fs from 'node:fs';
-import * as config from './src/config/kyc.js';
-import {requestUrl, KycConfigError} from './api/_lib/kyc/client.js';
-const source = fs.readFileSync('api/_handlers/settings.js', 'utf8');
-const snippet = source.slice(source.indexOf('const lookupLimit ='), source.indexOf('const VALIDATORS ='));
-const names = ['AUTH_TYPES','KYC_ID_TYPES','FORM_TARGETS','CONTACT_TARGETS','TIDY_UPS','OTHER_CONTACT_POLICIES','KYC_PRESETS','LOOKUP_LIMIT_RANGE'];
-const validate = new Function(...names, 'requestUrl', 'KycConfigError', snippet + ';return validateKyc;')(...names.map(n=>config[n]), requestUrl, KycConfigError);
-let input='';for await(const chunk of process.stdin)input+=chunk;
-console.log(JSON.stringify(JSON.parse(input).map(x=>{try{return {value:validate(x)}}catch(e){return {error:e.message}}})));
-"""
-    found = golden.expectations(MODULE, "kyc-settings", samples, lambda: run_node(script, samples))
+    found = golden.expectations(MODULE, "kyc-settings", samples, None)
     actual = []
     for sample in samples:
         try:

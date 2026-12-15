@@ -123,13 +123,14 @@ def _capture(module: str, case: str, recorded_input: Any, output: Any, extra: di
         handle.write(line + "\n")
 
 
-def expectations(module: str, case: str, payload: Any, run_node: Callable[[], Any], *, drift: bool | Callable[[Any], Any] = True,
+def expectations(module: str, case: str, payload: Any, run_node: Callable[[], Any] | None, *, drift: bool | Callable[[Any], Any] = True,
                  input_digest: bool = False, generated: bool = False, substitutions: dict[str, str] | None = None,
                  stored: Callable[[Any], Any] | None = None) -> list[Expectation]:
     """What Django's result for this case must equal: the recorded fixture, then live Node.
 
     payload       the exact input given to Node (recorded, and checked against the fixture).
     run_node      runs the Node code path and returns its JSON output; only called with live Node.
+                  None: the case is frozen (its Node code was retired), so only the fixture counts.
     drift         True: live Node must equal the fixture exactly; a function: equal after it (for
                   outputs Node itself varies, such as PDF timestamps); False: no direct check.
     input_digest  record a SHA-256 of the input instead of the input (bulky inputs the test
@@ -144,6 +145,8 @@ def expectations(module: str, case: str, payload: Any, run_node: Callable[[], An
     current = canonical(payload)
     stored_input = digest(current) if input_digest else current
     if recording():
+        if run_node is None:
+            raise RuntimeError(f"frozen case {module}/{case}: Node was retired")
         output = canonical(run_node())
         reverse = {value: token for token, value in substitutions.items()}
         extra = {"inputDigest": True} if input_digest else {"generatedInput": True} if generated else {}
@@ -163,7 +166,7 @@ def expectations(module: str, case: str, payload: Any, run_node: Callable[[], An
         assert recorded_input == stored_input, f"{module}:{case}: the test input differs from the recorded one; re-record from Node"
         fixture_input = current
     found = [Expectation(f"fixture {module}:{case}", fixture_input, recorded_output)]
-    if live():
+    if run_node is not None and live():
         output = canonical(run_node())
         kept = canonical(stored(output)) if stored else output
         if drift is True:
@@ -197,16 +200,19 @@ def committed(relative: str) -> str:
     return (ROOT / relative).read_text(encoding="utf-8").replace("\r\n", "\n")
 
 
-def check_exporter(module: str, case: str, script: str, timeout: int = 120) -> None:
+def check_exporter(module: str, case: str, script: str, timeout: int = 120, *, frozen: bool = False) -> None:
     """The checked-in files an exporter generates equal what Node's exporter writes.
 
     Fixture half: the files equal the recorded exporter output. Live half (Node available): the
-    exporter's own ``--check`` still passes.
+    exporter's own ``--check`` still passes. ``frozen``: the exporter was retired with Node, so
+    only the fixture half runs.
     """
-    for source, _, files in expectations(module, case, {"script": script}, lambda: exporter_outputs(script, timeout)):
+    run_node = None if frozen else lambda: exporter_outputs(script, timeout)
+    for source, _, files in expectations(module, case, {"script": script}, run_node):
         for name, text in files.items():
-            assert committed(name) == text, f"{name} differs from {source}; regenerate it with node {script}"
-    executable = node_executable()
+            hint = "the exporter was retired with Node" if frozen else f"regenerate it with node {script}"
+            assert committed(name) == text, f"{name} differs from {source}; {hint}"
+    executable = None if frozen else node_executable()
     if executable:
         from tests.node_env import offline_env
         result = subprocess.run([executable, script, "--check"], cwd=ROOT, env=offline_env(), capture_output=True, text=True, timeout=timeout)

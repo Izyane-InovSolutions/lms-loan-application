@@ -81,18 +81,7 @@ def test_customer_summary_matches_node():
                      "totalRepayable": 6500, "monthlyInstalment": 1083.33, "status": status, "submittedAt": "2026-12-01T00:00:00.000Z", "decidedAt": None,
                      "infoRequest": {"message": "Send a document"}, "approvedAmount": 5000, "approvedTenure": 6, "offerExpiresAt": "2026-12-20T00:00:00.000Z", "terms": terms}
                     for status in [*vocabulary()["statuses"], "unknown"]]
-    script = """
-import fs from 'node:fs';
-import {APPLICATION_STATUSES,WITHDRAWABLE_STATUSES} from './src/config/applications.js';
-import {productFor,buildProducts} from './src/config/loanProducts.js';
-import {summarizeTerms} from './src/config/loanTerms.js';
-const source=fs.readFileSync('api/_handlers/applications.js','utf8');
-const snippet=source.slice(source.indexOf('const customerSummary ='),source.indexOf('/** Applications the LMS holds'));
-const summarize=new Function('APPLICATION_STATUSES','productFor','summarizeTerms','WITHDRAWABLE_STATUSES',snippet+';return customerSummary;')(APPLICATION_STATUSES,productFor,summarizeTerms,WITHDRAWABLE_STATUSES);
-let s='';for await(const c of process.stdin)s+=c;
-console.log(JSON.stringify(JSON.parse(s).map(a=>summarize(a,buildProducts()))));
-"""
-    found = golden.expectations(MODULE, "customer-summary", applications, lambda: node(script, applications))
+    found = golden.expectations(MODULE, "customer-summary", applications, None)
     actual = [summary(application, product_names({})) for application in applications]
     for source, _, expected in found:
         assert actual == expected, source

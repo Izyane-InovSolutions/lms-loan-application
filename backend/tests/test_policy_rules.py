@@ -95,9 +95,8 @@ def test_product_matching_and_eligibility_validation_match_node():
 def test_document_mismatches_notes_and_server_facts_match_node():
     expected = {"name": "Ada Chanda Banda", "nrc": "123456/78/9", "passport": "AB 123456", "companyName": "Acme Mining Limited", "holderIsCompany": True, "tpin": "2001234567"}
     analyses = [None, {"extracted": {}, "issues": [], "matchesExpectedType": True}, {"extracted": {"nrcNumber": "111111/78/9", "holderName": "Someone Else", "passportNumber": "XY123456", "companyName": "Other Co", "tpinNumber": "2009999999"}, "issues": [{"code": "expired", "message": "Expired."}], "matchesExpectedType": False, "detectedType": "invoice", "legibility": "illegible", "authenticityConcerns": ["Different font"]}, {"extracted": {"holderName": "Banda Ada", "companyName": "Acme Mining Ltd", "netPay": "K6,000.55", "nrcNumber": "123456789"}, "issues": [], "matchesExpectedType": True}]
-    script = "import {findFormMismatches,documentNotes} from './src/utils/documentChecks.js';let s='';for await(const c of process.stdin)s+=c;const x=JSON.parse(s);console.log(JSON.stringify(x.analyses.map(a=>({mismatches:findFormMismatches(a,x.expected),notes:documentNotes(a,x.expected)}))));"
     payload = {"analyses": analyses, "expected": expected}
-    found = golden.expectations(MODULE, "document-mismatches", payload, lambda: node(script, payload))
+    found = golden.expectations(MODULE, "document-mismatches", payload, None)
     actual = [{"mismatches": d.find_form_mismatches(analysis, expected), "notes": d.document_notes(analysis, expected)} for analysis in analyses]
     for source, _, want in found:
         assert actual == want, source
@@ -106,12 +105,8 @@ def test_document_mismatches_notes_and_server_facts_match_node():
     terms = {"amount": 5000, "tenure": 6, "frequency": "weekly", "annualRate": 60, "calculation": "flat", "effectiveDate": "2026-12-01", "charges": []}
     for form, manual, birthday in itertools.product(("personal", "business"), (None, 0, 9000), ("1990-12-06", "1990-12-08", "invalid")):
         applications.append({"loanType": form, "amount": 5000, "tenure": 6, "monthlyInstalment": 900, "terms": terms if manual == 9000 else None, "checks": {"figures": {"netPay": {"value": manual}}}, "data": {"personalInfo": {"firstName": "Ada", "surname": "Banda", "nrc": "123456/78/9", "birthDate": birthday}, "directorInfo": {"applicantBirthDate": birthday, "directors": [{"name": "Someone", "nrc": "123"}]}, "businessInfo": {"establishedDate": "2020-01-31", "companyName": "Acme Mining Ltd"}, "eligibility": {"income": 7000}, "collateral": {"items": [{"code": "MV-CAR", "value": 20000}]}}, "valuations": {"0": {"marketValue": 15000}}, "identityFlags": [], "kyc": {"found": True, "contact": "record"}})
-    script = """
-import {computeFacts} from './api/_lib/prescreen/facts.js';const RealDate=Date;globalThis.Date=class extends RealDate{constructor(...a){super(...(a.length?a:['2026-12-07T10:00:00Z']))}};
-let s='';for await(const c of process.stdin)s+=c;const x=JSON.parse(s);console.log(JSON.stringify(x.applications.map(a=>computeFacts(a,x.documents,{locations:[{}],crbScore:650,addressFound:true,locationDistanceKm:2.5}))));
-"""
     payload = {"applications": applications, "documents": documents}
-    found = golden.expectations(MODULE, "compute-facts", payload, lambda: node(script, payload))
+    found = golden.expectations(MODULE, "compute-facts", payload, None)
     actual = [f.compute_facts(application, documents, {"locations": [{}], "crbScore": 650, "addressFound": True, "locationDistanceKm": 2.5}, now=dt.datetime(2026, 12, 7, 10, tzinfo=dt.timezone.utc)) for application in applications]
     for source, _, want in found:
         assert actual == want, source

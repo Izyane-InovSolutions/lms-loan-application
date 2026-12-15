@@ -39,15 +39,8 @@ def test_legacy_graph_mapping_and_stage_upgrades_match_node():
         {"id": "accepted", "label": "Offer accepted: confirm", "actions": []},
     ]}]
     upgrades.append({"start": "custom", "states": [{"id": "custom", "label": "Our name", "actions": []}]})
-    script = """
-import {legacyToWorkflow,legacyStateOf} from './src/config/workflow.js';
-import {withCurrentStageNames} from './api/_lib/workflowVersions.js';
-let input='';for await(const c of process.stdin)input+=c;
-const {configurations,cases,upgrades}=JSON.parse(input);
-console.log(JSON.stringify({graphs:configurations.map(s=>{const d=legacyToWorkflow(s);return {definition:d,states:cases.map(c=>legacyStateOf(d,c)),waiting:cases.map(c=>legacyStateOf(d,c,{fromStatus:'pending_approval'}))}}),upgrades:upgrades.map(withCurrentStageNames)}));
-"""
     samples = {"configurations": configurations, "cases": cases, "upgrades": upgrades}
-    found = golden.expectations(MODULE, "legacy-graphs", samples, lambda: run_node(script, samples))
+    found = golden.expectations(MODULE, "legacy-graphs", samples, None)
     graphs = [{"definition": (definition := legacy_to_workflow(config)), "states": [legacy_state_of(definition, case) for case in cases],
                "waiting": [legacy_state_of(definition, case, "pending_approval") for case in cases]} for config in configurations]
     upgraded = [with_current_stage_names(definition) for definition in upgrades]
@@ -107,16 +100,8 @@ def test_legacy_stage_validation_matches_node(monkeypatch):
              {"checklist": [{"key": "Identity", "label": "Identity"}, {"key": "Identity", "label": "Identity again"}],
               "approval": [{"id": "credit", "label": "Credit review", "checks": ["identity", "none"], "roles": ["admin", "admin", "none"], "products": ["personal", "personal"]}]},
              {"closing": [{"label": "Next", "differentPerson": True}]}, {"review": [{"label": str(i)} for i in range(12)]}]
-    script = """
-import fs from 'node:fs';import {text} from './api/_lib/http.js';
-import {PHASE_KEYS,RENAMABLE_STATUSES} from './src/config/stages.js';
-let input='';for await(const c of process.stdin)input+=c;const {cases,keys}=JSON.parse(input);
-const source=fs.readFileSync('api/_lib/stages.js','utf8').slice(fs.readFileSync('api/_lib/stages.js','utf8').indexOf('const MAX_STAGES_PER_PHASE')).replace('export const validateStagesConfig','const validateStagesConfig');
-const validate=new Function('text','PHASE_KEYS','RENAMABLE_STATUSES','listRoles',source+';return validateStagesConfig;')(text,PHASE_KEYS,RENAMABLE_STATUSES,async()=>keys.map(key=>({key})));
-console.log(JSON.stringify(await Promise.all(cases.map(async value=>{try{return {value:await validate(value)}}catch(e){return {error:e.message}}}))));
-"""
     payload = {"cases": cases, "keys": list(BUILT_IN_ROLES)}
-    found = golden.expectations(MODULE, "stage-validation", payload, lambda: run_node(script, payload))
+    found = golden.expectations(MODULE, "stage-validation", payload, None)
     actual = []
     for case in cases:
         try:

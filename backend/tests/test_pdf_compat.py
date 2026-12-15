@@ -40,16 +40,7 @@ def pdf_view(value):
 
 def test_pdf_standard_font_metrics_match_node():
     samples = ["AV To Wa", "a café — € 20", "Unknown 中文 😀", "NRC\t100/2\nsecond line", "x" * 150]
-    script = """
-import fs from 'node:fs';import {PDFDocument,StandardFonts} from 'pdf-lib';
-const source=fs.readFileSync('api/_lib/pdf.js','utf8');
-const snippet=source.slice(source.indexOf('const SUBSTITUTES ='),source.indexOf('// Room kept'));
-const safeFor=new Function(snippet+';return safeFor;')();
-let input='';for await(const c of process.stdin)input+=c;const texts=JSON.parse(input);
-const doc=await PDFDocument.create();const font=await doc.embedFont(StandardFonts.Helvetica);
-console.log(JSON.stringify(texts.map(t=>{const s=safeFor(font)(t);return {safe:s,width:s.split('\\n').map(l=>font.widthOfTextAtSize(l,10.5))}})));
-"""
-    for source, _, expected in golden.expectations(MODULE, "font-metrics", samples, lambda: run_node(script, samples)):
+    for source, _, expected in golden.expectations(MODULE, "font-metrics", samples, None):
         for value, answer in zip(samples, expected, strict=True):
             assert safe(value) == answer["safe"], source
             assert [width(line, "Helvetica", 10.5) for line in safe(value).split("\n")] == pytest.approx(answer["width"]), source
@@ -69,13 +60,8 @@ def rendering_samples():
 
 
 def test_text_pdf_layout_and_signature_spots_match_node(tmp_path):
-    script = """
-import {renderTextTemplate} from './api/_lib/pdf.js';
-let input='';for await(const c of process.stdin)input+=c;
-console.log(JSON.stringify(await Promise.all(JSON.parse(input).map(async s=>{const r=await renderTextTemplate(s);return {data:Buffer.from(r.bytes).toString('base64'),spots:r.signatureSpots}}))));
-"""
     samples = rendering_samples()
-    found = golden.expectations(MODULE, "text-layout", samples, lambda: run_node(script, samples), drift=pdf_view)
+    found = golden.expectations(MODULE, "text-layout", samples, None, drift=pdf_view)
     rendered = [render_text_template(**sample) for sample in samples]
     for number, (source, _, answers) in enumerate(found):
         for index, (actual, expected) in enumerate(zip(rendered, answers, strict=True)):
@@ -91,17 +77,8 @@ console.log(JSON.stringify(await Promise.all(JSON.parse(input).map(async s=>{con
 
 
 def test_uploaded_pdf_fields_flattening_and_inspection_match_node(tmp_path):
-    script = """
-import {PDFDocument} from 'pdf-lib';import {fillUploadedPdf,inspectPdf} from './api/_lib/pdf.js';
-const doc=await PDFDocument.create(), page=doc.addPage([595.28,841.89]), form=doc.getForm();
-for(const [name,text,y] of [['Customer Name','Old name',650],['staff_note','Keep this note',600],['customer_signature','',500]]){
- const f=form.createTextField(name);f.setText(text);f.addToPage(page,{x:60,y,width:230,height:30});}
-const bytes=await doc.save();const values={customer_name:'Ada Banda'};
-const result=await fillUploadedPdf(bytes,{values});
-console.log(JSON.stringify({original:Buffer.from(bytes).toString('base64'),data:Buffer.from(result.bytes).toString('base64'),spots:result.signatureSpots,filled:result.filled,inspection:await inspectPdf(bytes)}));
-"""
     # Node makes the input form as well as the answer: both are recorded.
-    for number, (source, _, expected) in enumerate(golden.expectations(MODULE, "uploaded-fields", {}, lambda: run_node(script, {}), drift=pdf_view)):
+    for number, (source, _, expected) in enumerate(golden.expectations(MODULE, "uploaded-fields", {}, None, drift=pdf_view)):
         original = base64.b64decode(expected["original"])
         actual = fill_uploaded_pdf(original, values={"customer_name": "Ada Banda"})
         node_bytes = base64.b64decode(expected["data"])
@@ -118,12 +95,8 @@ console.log(JSON.stringify({original:Buffer.from(bytes).toString('base64'),data:
 
 def test_unreadable_pdf_messages_match_node():
     samples = [b"not a PDF", b"%PDF-1.4\nthis is not really a pdf at all", b"%PDF-1.7\n%%EOF", b"%PDF-x.y\ninvalid"]
-    script = """
-import {inspectPdf} from './api/_lib/pdf.js';let input='';for await(const c of process.stdin)input+=c;
-console.log(JSON.stringify(await Promise.all(JSON.parse(input).map(async s=>{try{return {value:await inspectPdf(Buffer.from(s,'base64'))}}catch(e){return {error:e.message}}}))));
-"""
     payload = [base64.b64encode(data).decode() for data in samples]
-    found = golden.expectations(MODULE, "unreadable-pdfs", payload, lambda: run_node(script, payload))
+    found = golden.expectations(MODULE, "unreadable-pdfs", payload, None)
     actual = []
     for data in samples:
         try:
@@ -136,21 +109,8 @@ console.log(JSON.stringify(await Promise.all(JSON.parse(input).map(async s=>{try
 
 @pytest.mark.parametrize("mode", ["auto", "multiline", "combed", "too-long", "rotated", "inherited"])
 def test_form_field_styles_and_limits_match_node(mode, tmp_path):
-    script = """
-import {PDFDocument,degrees,PDFName,PDFString} from 'pdf-lib';import {fillUploadedPdf} from './api/_lib/pdf.js';
-let input='';for await(const c of process.stdin)input+=c;const mode=JSON.parse(input);
-const doc=await PDFDocument.create(), page=doc.addPage([595.28,841.89]), field=doc.getForm().createTextField('customer_name');
-field.setText('Old');field.addToPage(page,{x:60,y:500,width:220,height:80,rotate:degrees(mode==='rotated'?90:0)});
-if(mode==='multiline')field.enableMultiline();if(mode==='combed'){field.setMaxLength(12);field.enableCombing();}if(mode==='too-long')field.setMaxLength(4);
-field.acroField.setDefaultAppearance('0.2 0.3 0.4 rg\\n/OldFont 0 Tf');
-if(mode==='inherited')field.acroField.getWidgets()[0].dict.set(PDFName.of('DA'),PDFString.of('/OldFont 12 Tf'));
-const original=await doc.save({updateFieldAppearances:false});
-const values={customer_name:mode==='multiline'?'First line of the customer\\nSecond line here':'Ada Banda'};
-try{const result=await fillUploadedPdf(original,{values});console.log(JSON.stringify({original:Buffer.from(original).toString('base64'),data:Buffer.from(result.bytes).toString('base64'),values,filled:result.filled}));}
-catch(e){console.log(JSON.stringify({original:Buffer.from(original).toString('base64'),values,error:e.message}));}
-"""
     # Node makes the input form as well as the answer: both are recorded.
-    for number, (source, _, expected) in enumerate(golden.expectations(MODULE, f"form-field:{mode}", mode, lambda: run_node(script, mode), drift=pdf_view)):
+    for number, (source, _, expected) in enumerate(golden.expectations(MODULE, f"form-field:{mode}", mode, None, drift=pdf_view)):
         original = base64.b64decode(expected["original"])
         if "error" in expected:
             with pytest.raises(ValueError) as caught:
@@ -201,16 +161,9 @@ catch(e){console.log(JSON.stringify({original:Buffer.from(original).toString('ba
 def test_signature_placement_and_record_page_match_node(placed, tmp_path):
     png = (Path(__file__).resolve().parents[1] / "accounts/assets/Icon.png").read_bytes()
     record = {"statement": "The customer confirmed this document.", "signerName": "Ada Banda", "rows": [["Email", "ada@example.test"], ["Confirmed", "7 December 2026"]]}
-    script = """
-import {renderTextTemplate,signPdf} from './api/_lib/pdf.js';
-let input='';for await(const c of process.stdin)input+=c;const {signature,record,placed}=JSON.parse(input);
-const document=await renderTextTemplate({title:'Test offer',body:'The loan terms shown to the borrower.',values:{customer_name:'Ada Banda'},signature:placed});
-const result=await signPdf(document.bytes,{signature:Buffer.from(signature,'base64'),record,signatureSpots:placed?document.signatureSpots:[],signedOn:'7 December 2026'});
-console.log(JSON.stringify({original:Buffer.from(document.bytes).toString('base64'),data:Buffer.from(result).toString('base64'),spots:document.signatureSpots}));
-"""
     payload = {"signature": base64.b64encode(png).decode(), "record": record, "placed": placed}
     # The input carries accounts/assets/Icon.png (108 KB), so the fixture keeps its digest.
-    found = golden.expectations(MODULE, f"signature-placement:{placed}", payload, lambda: run_node(script, payload), drift=pdf_view, input_digest=True)
+    found = golden.expectations(MODULE, f"signature-placement:{placed}", payload, None, drift=pdf_view, input_digest=True)
     for number, (source, _, expected) in enumerate(found):
         actual = sign_pdf(base64.b64decode(expected["original"]), signature=png, record=record, signature_spots=expected["spots"] if placed else [], signed_on="7 December 2026")
         node_bytes = base64.b64decode(expected["data"])
@@ -227,13 +180,9 @@ def test_password_protected_pdf_is_refused_like_node():
     output = io.BytesIO()
     writer.write(output)
     data = output.getvalue()
-    script = """
-import {inspectPdf} from './api/_lib/pdf.js';let input='';for await(const c of process.stdin)input+=c;
-try{await inspectPdf(Buffer.from(JSON.parse(input),'base64'));console.log(JSON.stringify({ok:true}));}catch(e){console.log(JSON.stringify({error:e.message}));}
-"""
     # pypdf encrypts with a fresh random file ID each run: the fixture half uses the recorded file.
     payload = base64.b64encode(data).decode()
-    for source, sent, expected in golden.expectations(MODULE, "password-protected", payload, lambda: run_node(script, payload), generated=True):
+    for source, sent, expected in golden.expectations(MODULE, "password-protected", payload, None, generated=True):
         with pytest.raises(ValueError) as caught:
             inspect_pdf(base64.b64decode(sent))
         assert str(caught.value) == expected["error"], source
@@ -312,15 +261,8 @@ def test_unreadable_png_still_fails():
 @pytest.mark.parametrize("placed", [True, False])
 def test_signing_with_the_parity_signature_matches_node(placed):
     record = {"statement": "The customer confirmed this document.", "signerName": "Chipo Customer", "rows": [["Confirmed", "8 December 2026"]]}
-    script = """
-import {renderTextTemplate,signPdf} from './api/_lib/pdf.js';
-let input='';for await(const c of process.stdin)input+=c;const {signature,record,placed}=JSON.parse(input);
-const document=await renderTextTemplate({title:'Test offer',body:'The loan terms shown to the borrower.',values:{customer_name:'Chipo Customer'},signature:placed});
-const result=await signPdf(document.bytes,{signature:Buffer.from(signature,'base64'),record,signatureSpots:placed?document.signatureSpots:[],signedOn:'8 December 2026'});
-console.log(JSON.stringify({original:Buffer.from(document.bytes).toString('base64'),data:Buffer.from(result).toString('base64'),spots:document.signatureSpots}));
-"""
     payload = {"signature": base64.b64encode(PARITY_SIGNATURE_PNG).decode(), "record": record, "placed": placed}
-    for source, _, expected in golden.expectations(MODULE, f"parity-signature:{placed}", payload, lambda: run_node(script, payload), drift=pdf_view):
+    for source, _, expected in golden.expectations(MODULE, f"parity-signature:{placed}", payload, None, drift=pdf_view):
         actual = sign_pdf(base64.b64decode(expected["original"]), signature=PARITY_SIGNATURE_PNG, record=record,
                           signature_spots=expected["spots"] if placed else [], signed_on="8 December 2026")
         node_bytes = base64.b64decode(expected["data"])

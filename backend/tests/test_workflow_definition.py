@@ -1,10 +1,7 @@
 """Run the JS and Python graph rules on identical editor inputs."""
 import copy
-import json
 import os
 import re
-from pathlib import Path
-import subprocess
 
 import pytest
 
@@ -12,7 +9,6 @@ from configuration.defaults import default_rows
 from core.roles import BUILT_IN_ROLES
 from workflow.definition import sanitize, validate
 from tests import golden
-from .node_env import offline_env
 
 MODULE = "test_workflow_definition"
 
@@ -90,20 +86,9 @@ def test_editor_sanitization_and_validation_match_node():
         samples.append(item)
     role_list = [{"key": key, "label": role["label"], "permissions": role["permissions"]} for key, role in BUILT_IN_ROLES.items()]
     kinds = [{"key": "offer_letter", "label": "Offer letter", "retired": False}, {"key": "loan_agreement", "label": "Facility letter", "retired": False}]
-    script = """
-import {sanitizeWorkflow} from './api/_handlers/workflowConfig.js';
-import {validateWorkflow} from './src/config/workflow.js';
-let input='';for await(const c of process.stdin)input+=c;
-const {samples,roles,kinds}=JSON.parse(input);
-console.log(JSON.stringify(samples.map(s=>{const d=sanitizeWorkflow(s);return {definition:d,validation:validateWorkflow(d,{roles,documentKinds:kinds})}})));
-"""
     payload = {"samples": samples, "roles": role_list, "kinds": kinds}
 
-    def run_node():
-        result = subprocess.run([golden.node_executable(), "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], input=json.dumps(payload), capture_output=True, text=True, encoding="utf-8", timeout=60, env=offline_env())
-        assert result.returncode == 0, result.stderr
-        return json.loads(result.stdout)
-    found = golden.expectations(MODULE, "editor-sanitization", payload, run_node)
+    found = golden.expectations(MODULE, "editor-sanitization", payload, None)
     actual = []
     for sample in samples:
         definition = sanitize(sample)

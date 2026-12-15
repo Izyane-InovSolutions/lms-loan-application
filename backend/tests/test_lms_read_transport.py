@@ -1,8 +1,6 @@
 """Compare the actual Node and Python LMS readers against a local HTTP stand-in."""
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
-import subprocess
 import threading
 from urllib.parse import parse_qs, urlsplit
 
@@ -10,7 +8,6 @@ import pytest
 
 from applications.lms import Frappe
 from tests import golden
-from .node_env import offline_env
 
 MODULE = "test_lms_read_transport"
 
@@ -66,24 +63,11 @@ def test_lms_read_transport_matches_node(auth, path):
     config = {"baseUrl": f"http://127.0.0.1:{server.server_port}", "authMethod": auth, "apiKey": "test-key", "apiSecret": "test-secret",
               "username": "test-user", "password": "test-password", "timeoutSeconds": 5,
               "methods": {"login": "/login", "byEmail": f"//localhost:{server.server_port}/lookup" if path == "escape" else path}}
-    script = """
-import {createFrappeLms} from './api/_lib/lms/frappe.js';
-let s='';for await(const c of process.stdin)s+=c;
-try { console.log(JSON.stringify({value:await createFrappeLms(JSON.parse(s)).listByEmail('earlier+test@parity.test')})); }
-catch(e) { console.log(JSON.stringify({error:e.message,status:e.status??null,uncertain:Boolean(e.uncertain)})); }
-"""
-    def run_node():
-        # Node's answer plus every request the stand-in saw Node send.
-        result = subprocess.run([golden.node_executable(), "--input-type=module", "-e", script], cwd=Path(__file__).resolve().parents[2], input=json.dumps(config), capture_output=True, text=True, encoding="utf-8", timeout=30, env=offline_env())
-        assert result.returncode == 0, result.stderr
-        output = {"result": json.loads(result.stdout), "calls": state["calls"][:]}
-        state.update(calls=[], logins=0, busy=0)
-        return output
 
     try:
         # The stand-in's port changes per run; fixtures hold it as a placeholder.
         port = server.server_port
-        found = golden.expectations(MODULE, f"{auth}:{path}", config, run_node,
+        found = golden.expectations(MODULE, f"{auth}:{path}", config, None,
                                     substitutions={"127.0.0.1:<port>": f"127.0.0.1:{port}", "localhost:<port>": f"localhost:{port}"})
         try:
             actual = {"value": Frappe(config).list_by_email("earlier+test@parity.test")}

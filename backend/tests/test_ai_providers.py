@@ -8,7 +8,6 @@ import pytest
 
 from ai import providers, errors, engine
 from tests import golden
-from .test_application_helpers import node
 
 MODULE = "test_ai_providers"
 
@@ -21,12 +20,6 @@ def response_for(name, output='{"answer":42}'):
     return {"candidates": [{"content": {"parts": [{"thought": True, "text": "ignore reasoning"}, {"text": output}]}}]} if name == "gemini" else {"stop_reason": "end_turn", "content": [{"type": "text", "text": output}]} if name == "anthropic" else {"choices": [{"finish_reason": "stop", "message": {"content": output}}]}
 
 
-SCRIPT = """
-import * as google from './api/_lib/ai/providers/gemini.js';import * as mistral from './api/_lib/ai/providers/mistral.js';import * as anthropic from './api/_lib/ai/providers/anthropic.js';import * as openai from './api/_lib/ai/providers/openaiCompatible.js';
-let s='';for await(const c of process.stdin)s+=c;const samples=JSON.parse(s),output=[];
-for(const x of samples){const sent=[];globalThis.fetch=async(url,init)=>{const request=new Request(url,init);sent.push({url:request.url,headers:Object.fromEntries(request.headers.entries()),body:await request.json()});return new Response(JSON.stringify(x.response),{status:x.status||200,headers:{'content-type':'application/json'}})};
-const provider=({...google,...mistral,...anthropic,...openai})[x.factory](x.params);try{const result=await provider.generateJson({...x.request,files:x.request.files.map(f=>({...f,data:Buffer.from(f.data,'base64')}))});output.push({sent,result});}catch(e){output.push({sent,error:e.message,status:e.status??null,retryable:e.retryable??false});}}console.log(JSON.stringify(output));
-"""
 
 
 @pytest.mark.parametrize("name", FACTORIES)
@@ -36,7 +29,7 @@ def test_model_provider_requests_and_responses_match_node(name, monkeypatch):
         files.append({"mimeType": "application/pdf", "data": base64.b64encode(b"PDF").decode()})
     request = {"system": "Check this document", "text": "Read the fields.", "files": files, "schema": {"type": "object", "properties": {"answer": {"type": "integer"}}, "required": ["answer"], "additionalProperties": False}, "schemaName": "fixture", "timeoutMs": 30000}
     sample = {"factory": FACTORIES[name], "params": PARAMETERS[name], "request": request, "response": response_for(name)}
-    found = golden.expectations(MODULE, f"request-{name}", [sample], lambda: node(SCRIPT, [sample]))
+    found = golden.expectations(MODULE, f"request-{name}", [sample], None)
     sent = []
     def fetch(url, **kwargs):
         sent.append({"url": url, "headers": {key.lower(): value for key, value in kwargs["headers"].items()}, "body": json.loads(kwargs["data"])})
@@ -58,7 +51,7 @@ def test_model_provider_failures_match_node(name, status, monkeypatch):
     request = {"system": "Check", "text": "Test", "files": [], "schema": {"type": "object"}, "schemaName": "fixture", "timeoutMs": 30000}
     response = {"error": {"type": "test_failure", "message": "Fixture provider failed."}}
     samples = [{"factory": FACTORIES[name], "params": PARAMETERS[name], "request": request, "response": response, "status": status}]
-    found = golden.expectations(MODULE, f"failure-{name}-{status}", samples, lambda: node(SCRIPT, samples))
+    found = golden.expectations(MODULE, f"failure-{name}-{status}", samples, None)
     monkeypatch.setattr(providers, "fetch", lambda *args, **kwargs: httpx.Response(status, content=json.dumps(response, separators=(",", ":")).encode(), headers={"content-type": "application/json"}))
     provider = providers.Provider(name, PARAMETERS[name].get("model") or PARAMETERS[name].get("deployment"), VALUES)
     with pytest.raises(errors.AiProviderError) as caught:
@@ -103,16 +96,8 @@ def test_cloud_provider_wire_shapes_match_node(name, monkeypatch):
     params = {"serviceAccount": "fixture-account", "project": "project", "location": "global", "model": "gemini-3-fixture"} if name == "vertex" else {"accessKeyId": "PARITYACCESS", "secretAccessKey": "parity-secret", "region": "us-east-1", "model": "vendor.model:1"}
     request = {"system": "Check document", "text": "Read fields", "files": [{"mimeType": "application/pdf", "data": "UERG"}], "schema": {"type": "object", "properties": {"answer": {"type": "integer"}}}, "schemaName": "fixture", "timeoutMs": 30000}
     response = response_for("gemini") if name == "vertex" else {"output": {"message": {"content": [{"toolUse": {"name": "record_result", "input": {"answer": 42}}}]}}, "stopReason": "tool_use"}
-    script = r"""
-import fs from 'node:fs';import {AiProviderError,isRetryableStatus} from './api/_lib/ai/errors.js';let s='';for await(const c of process.stdin)s+=c;const x=JSON.parse(s),sent=[];
-const source=fs.readFileSync(`api/_lib/ai/providers/${x.name==='vertex'?'gemini':'bedrock'}.js`,'utf8').replace(/^import .*$/gm,'').replace(/export const /g,'const ');
-const answer=()=>new Response(JSON.stringify(x.response),{status:200,headers:{'content-type':'application/json'}});
-globalThis.fetch=async(url,options)=>{sent.push({url,headers:options.headers,body:options.body});return answer()};
-const aws=async options=>{sent.push(options);return answer()};
-const factory=new Function('AiProviderError','isRetryableStatus','googleAccessToken','parseServiceAccount','awsPost',source+`;return ${x.name==='vertex'?'createVertexProvider':'createBedrockProvider'};`)(AiProviderError,isRetryableStatus,async()=>'fixture-token',()=>({project_id:'project'}),aws);
-const result=await factory(x.params).generateJson({...x.request,files:x.request.files.map(f=>({...f,data:Buffer.from(f.data,'base64')}))});console.log(JSON.stringify({sent,result}));
-"""
-    expected = node(script, {"name": name, "params": params, "request": request, "response": response})
+    payload = {"name": name, "params": params, "request": request, "response": response}
+    found = golden.expectations(MODULE, f"cloud-{name}", payload, None)
     sent = []
     def fetch(url, **kwargs):
         sent.append({"url": url, "headers": kwargs["headers"], "body": kwargs["data"].decode()})
@@ -126,4 +111,5 @@ const result=await factory(x.params).generateJson({...x.request,files:x.request.
     monkeypatch.setattr(providers, "google_access_token", lambda *args, **kwargs: "fixture-token")
     provider = providers.Provider(name, params["model"], values)
     result = provider.generate_json(system=request["system"], text=request["text"], files=[{"mimeType": "application/pdf", "data": b"PDF"}], schema=request["schema"], schema_name="fixture", timeout_ms=30000)
-    assert {"sent": sent, "result": result} == expected
+    for source, _, expected in found:
+        assert {"sent": sent, "result": result} == expected, source

@@ -1,10 +1,8 @@
 """Run the original Node settings validators on the same inputs as their Python ports."""
 import json
 from pathlib import Path
-import subprocess
 
 from tests import golden
-from tests.node_env import offline_env
 from configuration.connection_validators import VALIDATORS
 
 REPO = Path(__file__).resolve().parents[2]
@@ -45,27 +43,7 @@ def test_connection_validators_match_node():
         "prescreen": [{"autoDecline": raw} for raw in ([], {}, 0, "false", None)],
         "notifications": [{"staffEmail": [], "customerSms": "false"}],
     }.items() for change in changes]
-    script = r"""
-import fs from 'node:fs';
-import {text} from './api/_lib/http.js';
-import {parseServiceAccount} from './api/_lib/ai/cloud/google.js';
-import {AI_CONNECTIONS, AI_FIELDS, AI_MODEL_PROVIDERS, OCR_ENGINES} from './src/config/aiProviders.js';
-const source=fs.readFileSync('api/_handlers/settings.js','utf8');
-const numeric=source.slice(source.indexOf('const number ='),source.indexOf('const validatePricing ='));
-const helpers=source.slice(source.indexOf('const path ='),source.indexOf('const lookupLimit ='));
-const validators=source.slice(source.indexOf('const VALIDATORS ='),source.indexOf('const getSettings ='));
-const names=['validateKyc','validateProducts','validatePartners','validateBranches','validateCollateral','validateLoanTypes','validateStagesConfig','validateDocumentKinds'];
-const fn=new Function('text','parseServiceAccount','AI_CONNECTIONS','AI_FIELDS','AI_MODEL_PROVIDERS','OCR_ENGINES',...names,numeric+helpers+"const CRB_PROVIDERS=['environment','none','demo','product109'];"+validators+'return VALIDATORS;');
-const all=fn(text,parseServiceAccount,AI_CONNECTIONS,AI_FIELDS,AI_MODEL_PROVIDERS,OCR_ENGINES,...names.map(()=>()=>{}));
-let input='';for await(const chunk of process.stdin)input+=chunk;
-console.log(JSON.stringify(JSON.parse(input).map(({key,value})=>{try{return {value:all[key](value)}}catch(e){return {error:e.message}}})));
-"""
-    def run_node():
-        result = subprocess.run([golden.node_executable(), "--input-type=module", "-e", script], cwd=REPO, input=json.dumps(cases),
-                                env=offline_env(), capture_output=True, text=True, encoding="utf-8", timeout=30)
-        assert result.returncode == 0, result.stderr
-        return json.loads(result.stdout)
-    found = golden.expectations(MODULE, "connection-validators", cases, run_node)
+    found = golden.expectations(MODULE, "connection-validators", cases, None)
     actual = []
     for sample in cases:
         try:
