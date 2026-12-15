@@ -13,17 +13,10 @@ frontend/.e2e/
 frontend/test-results/
 frontend/playwright-report/
 
-# Leftovers of the old layout: the retired Node backend's local stores and the root-level build
-# and test output (until the local copies are removed)
-.local-blob/
-.local-kv.json
-.local-pg/
-/dist/
-/.e2e/
-/test-results/
-
-# Django backend: virtualenv; parity test runs (server folders, baselines, logs)
+# Django backend: virtualenv; documents stored by a local server (LOS_LOCAL_BLOB_DIR's default);
+# parity test runs (server folders, baselines, logs)
 .venv/
+.local-blob/
 backend/parity/.run/
 backend/deploy/rehearsal/.run/
 .pytest_cache/
