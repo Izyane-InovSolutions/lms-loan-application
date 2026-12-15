@@ -42,10 +42,10 @@ export const SAMPLE_PDF = path.resolve('tests/e2e/fixtures/sample.pdf')
 export const fill = (page, key, value) => page.locator(fieldId(key)).fill(value)
 export const choose = (page, key) => page.locator(fieldId(key)).selectOption({ index: 1 })
 
-/** Types a date into the MUI picker whose month box is the nth on the page. */
+/** Fills the nth date input on the page from an MMDDYYYY string (sent to the input as YYYY-MM-DD). */
 export const typeDate = async (page, mmddyyyy, nth = 0) => {
-  await page.getByRole('spinbutton', { name: 'Month' }).nth(nth).click()
-  await page.keyboard.type(mmddyyyy)
+  const [, month, day, year] = /^(\d{2})(\d{2})(\d{4})$/.exec(mmddyyyy)
+  await page.locator('input[type=date]').nth(nth).fill(`${year}-${month}-${day}`)
 }
 
 /** Continues to the next step and waits until the step counter has moved on. */

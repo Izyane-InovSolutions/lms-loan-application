@@ -1,34 +1,9 @@
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
-import { DatePicker } from '@mui/x-date-pickers/DatePicker'
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import dayjs from 'dayjs'
 import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { FormField } from '@/shared/form/FormField'
 import { FileUploadField } from '@/shared/form/FileUploadField'
 import { SummaryRow, SummarySection } from '../components/ApplicationSummary'
-
-const datePickerSlotProps = (id) => ({
-  textField: {
-    id,
-    fullWidth: true,
-    size: 'small',
-    sx: {
-      '& .MuiOutlinedInput-root': {
-        height: '2.75rem',
-        borderRadius: 'calc(var(--radius) - 2px)',
-        backgroundColor: 'hsl(var(--background))',
-        fontFamily: 'inherit',
-        fontSize: '1rem',
-        color: 'hsl(var(--foreground))',
-        '& fieldset': { borderColor: 'hsl(var(--input))' },
-        '&:hover fieldset': { borderColor: 'hsl(var(--input))' },
-        '&.Mui-focused fieldset': { borderColor: 'hsl(var(--ring))', borderWidth: '2px' },
-      },
-      '& .MuiInputBase-input': { padding: '0.5rem 0.875rem' },
-    },
-  },
-})
 
 /**
  * The field renderers: text, select, branch, date, birth date and upload fields, and summary rows.
@@ -130,14 +105,8 @@ export function makeFields(ctx) {
     const name = errorKey || label
     return (
       <FormField key={label} name={name} label={label} required={required} error={validationErrors[errorKey]}>
-        {({ id }) => (
-          <LocalizationProvider dateAdapter={AdapterDayjs}>
-            <DatePicker
-              value={value ? dayjs(value) : null}
-              onChange={(selected) => onChange(selected ? selected.format('YYYY-MM-DD') : '')}
-              slotProps={datePickerSlotProps(id)}
-            />
-          </LocalizationProvider>
+        {(field) => (
+          <Input {...field} type="date" value={value || ''} onChange={(event) => onChange(event.target.value)} />
         )}
       </FormField>
     )
@@ -154,16 +123,15 @@ export function makeFields(ctx) {
         error={validationErrors[errorKey]}
         hint="You must be between 18 and 65."
       >
-        {({ id }) => (
-          <LocalizationProvider dateAdapter={AdapterDayjs}>
-            <DatePicker
-              value={value ? dayjs(value) : null}
-              onChange={(selected) => onChange(selected ? selected.format('YYYY-MM-DD') : '')}
-              minDate={dayjs().subtract(65, 'year')}
-              maxDate={dayjs().subtract(18, 'year')}
-              slotProps={datePickerSlotProps(id)}
-            />
-          </LocalizationProvider>
+        {(field) => (
+          <Input
+            {...field}
+            type="date"
+            value={value || ''}
+            onChange={(event) => onChange(event.target.value)}
+            min={dayjs().subtract(65, 'year').format('YYYY-MM-DD')}
+            max={dayjs().subtract(18, 'year').format('YYYY-MM-DD')}
+          />
         )}
       </FormField>
     )

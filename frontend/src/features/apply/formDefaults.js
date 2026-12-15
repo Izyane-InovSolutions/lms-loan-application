@@ -10,8 +10,6 @@ export { GENDER_OPTIONS, MARITAL_STATUS_OPTIONS, NATIONALITY_OPTIONS, RELATIONSH
 // The legal forms, from applicantRules.js, which says what each one is asked for.
 export const BUSINESS_TYPE_OPTIONS = BUSINESS_STRUCTURES.map((entry) => entry.value)
 
-/** Shared MUI DatePicker styling, mapped onto our design tokens. */
-
 export const personalInitial = {
   personalInfo: {
     firstName: '',
