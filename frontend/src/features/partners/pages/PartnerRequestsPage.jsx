@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { AlertTriangle, Check, CheckCircle2, CircleSlash, Eye, FileText, Handshake, Loader2, X } from 'lucide-react'
 
 import { Button } from '@/shared/ui/button'
@@ -6,7 +6,7 @@ import { Input } from '@/shared/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { cn } from '@/shared/lib/utils'
 import { OverLimitNotice } from '@/shared/ui/OverLimitNotice'
-import { api } from '@/shared/api/client'
+import { useAnswerRequest, usePartnerRequest, usePartnerRequests } from '../api'
 import { EmptyState, ErrorState, Field, FormError, PageHeader, SkeletonRows, dateTime, money, useToast } from '@/shared/ui/workspace'
 
 const VIEWS = [
@@ -23,20 +23,10 @@ const VIEWS = [
 export function PartnerRequestsPage() {
   const notify = useToast()
   const [view, setView] = useState('pending')
-  const [state, setState] = useState({ status: 'loading', requests: [] })
+  const query = usePartnerRequests(view)
+  const requests = query.data?.requests
   const [answering, setAnswering] = useState(null)
   const [reviewing, setReviewing] = useState(null)
-
-  const load = useCallback(() => {
-    setState((prev) => ({ ...prev, status: 'loading' }))
-    api(`/partner/requests?view=${view}`)
-      .then((data) => setState({ status: 'ready', requests: data.requests }))
-      .catch((error) => setState({ status: 'error', message: error.message, requests: [] }))
-  }, [view])
-
-  useEffect(() => {
-    load()
-  }, [load])
 
   return (
     <div className="space-y-6">
@@ -58,17 +48,15 @@ export function PartnerRequestsPage() {
         ))}
       </nav>
 
-      {state.status === 'loading' ? (
-        <SkeletonRows rows={4} />
-      ) : state.status === 'error' ? (
-        <ErrorState message={state.message} onRetry={load} />
-      ) : !state.requests.length ? (
+      {!requests ? (
+        query.isError ? <ErrorState message={query.error.message} onRetry={() => query.refetch()} /> : <SkeletonRows rows={4} />
+      ) : !requests.length ? (
         <EmptyState icon={Handshake} title={view === 'pending' ? 'Nothing waiting' : 'Nothing answered yet'}>
           {view === 'pending' ? 'New requests appear here as your staff apply.' : 'Requests you confirm or refuse are listed here.'}
         </EmptyState>
       ) : (
         <ul className="divide-y rounded-lg border bg-card">
-          {state.requests.map((request) => (
+          {requests.map((request) => (
             <li key={request.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-1 text-sm">
                 <p className="font-medium text-foreground">
@@ -109,7 +97,7 @@ export function PartnerRequestsPage() {
         }}
         onGone={() => {
           setReviewing(null)
-          load()
+          query.refetch()
         }}
       />
 
@@ -119,7 +107,6 @@ export function PartnerRequestsPage() {
         onAnswered={(request) => {
           notify(request.partnerDecision?.confirmed ? `Confirmed ${request.applicantName}` : `Refused ${request.applicantName}`)
           setAnswering(null)
-          load()
         }}
       />
     </div>
@@ -131,22 +118,10 @@ const sameName = (a, b) => String(a || '').toLowerCase().replace(/\s+/g, ' ').tr
 
 /** A request in full: the person's details and documents to check against the partner's own records. */
 function ReviewDialog({ requestId, onClose, onAnswer, onGone }) {
-  const [state, setState] = useState({ status: 'loading' })
-
-  useEffect(() => {
-    if (!requestId) return undefined
-    let live = true
-    setState({ status: 'loading' })
-    api(`/partner/requests/${requestId}`)
-      .then((data) => live && setState({ status: 'ready', request: data.request }))
-      .catch((error) => live && setState({ status: 'error', message: error.message, code: error.code }))
-    return () => {
-      live = false
-    }
-  }, [requestId])
+  const query = usePartnerRequest(requestId)
+  const request = query.data?.request
 
   if (!requestId) return null
-  const request = state.request
   const applicant = request?.applicant
   const listName = request?.staffMatch?.name
   const nameDiffers = applicant && listName && !sameName(listName, fullName(applicant)) && !sameName(listName, `${applicant.firstName} ${applicant.surname}`)
@@ -159,17 +134,19 @@ function ReviewDialog({ requestId, onClose, onAnswer, onGone }) {
           <DialogDescription>Check this person against your records: that they work for you, and that the details and documents below are theirs.</DialogDescription>
         </DialogHeader>
 
-        {state.status === 'loading' ? (
-          <SkeletonRows rows={4} />
-        ) : state.status === 'error' ? (
+        {!request ? (
+          query.isError ? (
           <div className="space-y-3">
-            <FormError message={state.message} />
-            {state.code === 'not_found' ? (
+            <FormError message={query.error.message} />
+            {query.error.code === 'not_found' ? (
               <Button variant="outline" size="sm" onClick={onGone}>
                 Back to the list
               </Button>
             ) : null}
           </div>
+          ) : (
+            <SkeletonRows rows={4} />
+          )
         ) : (
           <div className="space-y-5 text-sm">
             <section aria-labelledby="review-details" className="space-y-2">
@@ -245,7 +222,7 @@ function ReviewDialog({ requestId, onClose, onAnswer, onGone }) {
           </div>
         )}
 
-        {state.status === 'ready' ? (
+        {request ? (
           <DialogFooter>
             <Button variant="outline" onClick={() => onAnswer(request, 'refuse')}>
               <X />
@@ -281,6 +258,7 @@ function StaffMatch({ match }) {
 }
 
 function AnswerDialog({ answering, onClose, onAnswered }) {
+  const answer = useAnswerRequest()
   const [note, setNote] = useState('')
   const [employeeNumber, setEmployeeNumber] = useState('')
   const [error, setError] = useState('')
@@ -301,7 +279,7 @@ function AnswerDialog({ answering, onClose, onAnswered }) {
     setSaving(true)
     setError('')
     try {
-      const response = await api(`/partner/requests/${request.id}`, { method: 'POST', body: { decision, note, employeeNumber, version: request.version } })
+      const response = await answer.mutateAsync({ id: request.id, decision, note, employeeNumber, version: request.version })
       onAnswered(response.request)
     } catch (answerError) {
       setError(answerError.message)

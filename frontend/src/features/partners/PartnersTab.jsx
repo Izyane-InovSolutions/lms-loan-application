@@ -78,7 +78,6 @@ export function PartnersTab({ settings, notify, onSaved }) {
         onChange={(changes) => update(index, changes)}
         onRemove={() => remove(index)}
         onSave={save}
-        onUploaded={onSaved}
       />
     )
   }
@@ -205,7 +204,7 @@ function PartnersTable({ list, products, group, onOpen, onAdd, onSave }) {
 }
 
 /** One partner: its details to edit, the loan products pre-approved for it, and its staff list. */
-function PartnerDetail({ partner, index, products, group, notify, onBack, onChange, onRemove, onSave, onUploaded }) {
+function PartnerDetail({ partner, index, products, group, notify, onBack, onChange, onRemove, onSave }) {
   const saved = Boolean(partner.id) && !partner.isNew
   return (
     <div className="space-y-6">
@@ -262,7 +261,7 @@ function PartnerDetail({ partner, index, products, group, notify, onBack, onChan
       </Panel>
 
       {saved ? (
-        <StaffList partner={partner} notify={notify} onUploaded={onUploaded} />
+        <StaffList partner={partner} notify={notify} />
       ) : (
         <Panel title="Staff list" description="Save the partner first, then upload their staff list.">
           <Button variant="outline" size="sm" onClick={() => downloadTemplate(partner, notify)}>

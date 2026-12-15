@@ -7,16 +7,14 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from '@/shared/lib/utils'
 import { formatNrc } from '@/domain/nrc'
 import { downloadStaffTemplate, readStaffFile } from './lib/staffListFile'
-import { api } from '@/shared/api/client'
+import { STAFF_PAGE_SIZE, useRemovePerson, useSavePerson, useStaffPeople, useUploadStaffList } from './api'
 import { Field, FormError, Panel, dateTime } from '@/shared/ui/workspace'
-
-const STAFF_PAGE_SIZE = 25
 
 /** Downloads the Excel template, saying so if it can't be made. */
 export const downloadTemplate = (partner, notify) => downloadStaffTemplate(partner).catch(() => notify('The template couldn’t be made. Try again.'))
 
 /** A partner's staff list: who uploaded it and when, an upload (Excel or CSV) that replaces it, and the people on it, searchable, a page at a time. */
-export function StaffList({ partner, notify, onUploaded }) {
+export function StaffList({ partner, notify }) {
   const input = useRef(null)
   const [uploading, setUploading] = useState(false)
   const [result, setResult] = useState(null)
@@ -24,18 +22,13 @@ export function StaffList({ partner, notify, onUploaded }) {
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
   const [page, setPage] = useState(1)
-  const [people, setPeople] = useState({ status: 'loading' })
   // The person being added ({}) or edited, and the one waiting on "Remove?".
   const [editing, setEditing] = useState(null)
   const [removing, setRemoving] = useState(null)
-  const [reload, setReload] = useState(0)
   const list = partner.staffList
-  // After a change by hand: this page again, and the partner's count.
-  const changed = (message) => {
-    notify(message)
-    setReload((count) => count + 1)
-    onUploaded()
-  }
+  const uploadList = useUploadStaffList(partner.id)
+  // After a change by hand the mutation refetches this page and the partner's count; here, only the message.
+  const changed = (message) => notify(message)
 
   // The search waits for a pause in typing, and starts again from the first page.
   useEffect(() => {
@@ -46,21 +39,8 @@ export function StaffList({ partner, notify, onUploaded }) {
     return () => clearTimeout(timer)
   }, [search])
 
-  useEffect(() => {
-    if (!list?.count) {
-      setPeople({ status: 'ready', people: [], total: 0 })
-      return undefined
-    }
-    let cancelled = false
-    setPeople((prev) => ({ ...prev, status: prev.people ? 'refreshing' : 'loading' }))
-    const query = new URLSearchParams({ page: String(page), pageSize: String(STAFF_PAGE_SIZE), ...(q ? { q } : {}) })
-    api(`/admin/partners/${partner.id}/staff/people?${query}`)
-      .then((data) => !cancelled && setPeople({ status: 'ready', ...data }))
-      .catch((loadError) => !cancelled && setPeople({ status: 'error', message: loadError.message }))
-    return () => {
-      cancelled = true
-    }
-  }, [partner.id, list?.version, list?.count, page, q, reload])
+  const peopleQuery = useStaffPeople(partner.id, { page, q, enabled: Boolean(list?.count) })
+  const people = peopleQuery.data
 
   const upload = async (file) => {
     if (!file) return
@@ -71,11 +51,10 @@ export function StaffList({ partner, notify, onUploaded }) {
       // An Excel sheet is read here into the same CSV text a CSV upload sends.
       const csv = await readStaffFile(file)
       if (!csv.trim()) throw new Error('That file has no rows to read.')
-      const response = await api(`/admin/partners/${partner.id}/staff`, { method: 'POST', body: { csv } })
+      const response = await uploadList.mutateAsync(csv)
       setResult(response)
       setPage(1)
       notify(`Staff list uploaded: ${response.count.toLocaleString()} people`)
-      onUploaded()
     } catch (uploadError) {
       setError(uploadError.message)
     } finally {
@@ -84,7 +63,7 @@ export function StaffList({ partner, notify, onUploaded }) {
     }
   }
 
-  const total = people.total || 0
+  const total = people?.total || 0
   const pages = Math.max(1, Math.ceil(total / STAFF_PAGE_SIZE))
   const from = total ? (page - 1) * STAFF_PAGE_SIZE + 1 : 0
   const to = Math.min(total, page * STAFF_PAGE_SIZE)
@@ -140,16 +119,18 @@ export function StaffList({ partner, notify, onUploaded }) {
 
       {list?.count ? (
         <div className="mt-4">
-          {people.status === 'error' ? (
-            <FormError message={people.message} />
-          ) : people.status === 'loading' ? (
-            <p className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              Loading the staff list…
-            </p>
+          {!people ? (
+            peopleQuery.isError ? (
+              <FormError message={peopleQuery.error.message} />
+            ) : (
+              <p className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                Loading the staff list…
+              </p>
+            )
           ) : (
             <>
-              <div className={cn('overflow-x-auto rounded-lg border transition-opacity', people.status === 'refreshing' && 'opacity-60')}>
+              <div className={cn('overflow-x-auto rounded-lg border transition-opacity', peopleQuery.isFetching && 'opacity-60')}>
                 <table className="w-full min-w-[600px] text-sm">
                   <caption className="sr-only">Staff list of {partner.name}</caption>
                   <thead>
@@ -249,6 +230,7 @@ export function StaffList({ partner, notify, onUploaded }) {
 
 /** Adding someone to the staff list (`person` is {}), or editing them: NRC, employee number and name. */
 function PersonDialog({ partner, person, onClose, onSaved }) {
+  const savePerson = useSavePerson(partner.id)
   const adding = !person?.id
   const [values, setValues] = useState({ nrc: '', employeeNumber: '', name: '' })
   const [error, setError] = useState('')
@@ -266,8 +248,7 @@ function PersonDialog({ partner, person, onClose, onSaved }) {
     setSaving(true)
     setError('')
     try {
-      const path = `/admin/partners/${partner.id}/staff/people${adding ? '' : `/${person.id}`}`
-      await api(path, { method: adding ? 'POST' : 'PATCH', body: values })
+      await savePerson.mutateAsync({ id: person.id, values })
       onSaved(adding)
     } catch (saveError) {
       setError(saveError.message)
@@ -312,6 +293,7 @@ function PersonDialog({ partner, person, onClose, onSaved }) {
 
 /** "Remove … from the staff list?" */
 function RemovePersonDialog({ partner, person, onClose, onRemoved }) {
+  const removePerson = useRemovePerson(partner.id)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   useEffect(() => {
@@ -321,7 +303,7 @@ function RemovePersonDialog({ partner, person, onClose, onRemoved }) {
   const remove = async () => {
     setBusy(true)
     try {
-      await api(`/admin/partners/${partner.id}/staff/people/${person.id}`, { method: 'DELETE' })
+      await removePerson.mutateAsync(person.id)
       onRemoved()
     } catch (removeError) {
       setError(removeError.message)
