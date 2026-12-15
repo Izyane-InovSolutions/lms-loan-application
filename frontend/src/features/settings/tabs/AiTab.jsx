@@ -5,7 +5,7 @@ import { Input } from "@/shared/ui/input"
 import { Select } from "@/shared/ui/select"
 import { cn } from "@/shared/lib/utils"
 import { AI_CONNECTIONS, AI_FIELDS, AI_MODEL_PROVIDERS, OCR_ENGINES, isServiceReady } from "@/domain/aiProviders"
-import { api } from '@/shared/api/client'
+import { useTestConnection } from "../api";
 import { Toggle, SaveBar, useSettingGroup, SecretField } from "../components/settingsKit"
 import { Field, FormError, Panel } from "@/shared/ui/workspace"
 
@@ -107,6 +107,7 @@ function AiFieldInput({ field, value, fromEnv, onChange }) {
 
 export function AiTab({ settings, integrations, notify, onSaved }) {
   const ai = useSettingGroup("ai", settings.ai, notify);
+  const testConnection = useTestConnection("ai");
   const [tests, setTests] = useState({});
   const { active, fallbacks, ocr, environment } = integrations.ai;
   const value = ai.value;
@@ -153,10 +154,7 @@ export function AiTab({ settings, integrations, notify, onSaved }) {
     );
     let result;
     try {
-      result = await api("/settings/ai/test", {
-        method: "POST",
-        body: { service: service.id, values },
-      });
+      result = await testConnection.mutateAsync({ service: service.id, values });
     } catch (error) {
       result = { ok: false, message: error.message };
     }

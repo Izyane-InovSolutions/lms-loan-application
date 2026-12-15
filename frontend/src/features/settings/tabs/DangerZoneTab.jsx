@@ -6,7 +6,7 @@ import { Input } from '@/shared/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { cn } from '@/shared/lib/utils'
 import { WIPE_CATEGORIES, WIPE_PHRASE } from '@/domain/dataWipe'
-import { api } from '@/shared/api/client'
+import { useWipe, useWipeInfo } from '../api'
 import { Field, FormError } from '@/shared/ui/workspace'
 
 /*
@@ -50,7 +50,6 @@ export function DangerZoneTab({ notify }) {
 
 function WipeDialog({ open, onOpenChange, notify }) {
   const [step, setStep] = useState('choose')
-  const [info, setInfo] = useState(null)
   const [chosen, setChosen] = useState([])
   const [phrase, setPhrase] = useState('')
   const [password, setPassword] = useState('')
@@ -58,13 +57,11 @@ function WipeDialog({ open, onOpenChange, notify }) {
   const [error, setError] = useState('')
   const [removed, setRemoved] = useState(null)
 
-  const load = () => {
-    setInfo(null)
-    setError('')
-    api('/admin/wipe')
-      .then(setInfo)
-      .catch((loadError) => setError(loadError.message))
-  }
+  // Counted afresh each time the dialog opens: the old counts are hidden while it refetches.
+  const wipeInfo = useWipeInfo(open)
+  const info = wipeInfo.isFetching ? null : wipeInfo.data ?? null
+  const loadError = wipeInfo.isFetching ? '' : wipeInfo.error?.message || ''
+  const wipeRecords = useWipe()
 
   useEffect(() => {
     if (!open) return
@@ -74,7 +71,7 @@ function WipeDialog({ open, onOpenChange, notify }) {
     setPassword('')
     setBusy(false)
     setRemoved(null)
-    load()
+    setError('')
   }, [open])
 
   const counts = info?.counts || {}
@@ -87,7 +84,7 @@ function WipeDialog({ open, onOpenChange, notify }) {
     setBusy(true)
     setError('')
     try {
-      const result = await api('/admin/wipe', { method: 'POST', body: { categories: chosen, confirm: phrase, password } })
+      const result = await wipeRecords.mutateAsync({ categories: chosen, confirm: phrase, password })
       setRemoved(result.removed)
       setStep('done')
       notify('Data wiped')
@@ -110,7 +107,7 @@ function WipeDialog({ open, onOpenChange, notify }) {
 
         {step === 'choose' ? (
           <div className="space-y-3">
-            {!info && !error ? (
+            {!info && !error && !loadError ? (
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                 Counting records…
@@ -196,7 +193,7 @@ function WipeDialog({ open, onOpenChange, notify }) {
           </div>
         ) : null}
 
-        <FormError message={error} />
+        <FormError message={error || loadError} />
 
         <DialogFooter>
           {step === 'choose' ? (

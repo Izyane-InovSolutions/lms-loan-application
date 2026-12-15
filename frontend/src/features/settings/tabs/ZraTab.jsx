@@ -3,12 +3,13 @@ import { AlertTriangle, Check, Loader2, PlugZap } from "lucide-react"
 import { Button } from "@/shared/ui/button"
 import { Input } from "@/shared/ui/input"
 import { cn } from "@/shared/lib/utils"
-import { api } from '@/shared/api/client'
+import { useTestConnection } from "../api";
 import { Toggle, SaveBar, useSettingGroup, SecretField } from "../components/settingsKit"
 import { Field, FormError, Panel } from "@/shared/ui/workspace"
 
 export function ZraTab({ settings, integrations, notify, onSaved }) {
   const connection = useSettingGroup("zra", settings.zra, notify);
+  const testConnection = useTestConnection("zra");
   const [test, setTest] = useState(null);
   const [testing, setTesting] = useState(false);
   const value = connection.value;
@@ -24,7 +25,7 @@ export function ZraTab({ settings, integrations, notify, onSaved }) {
     setTest(null);
     try {
       const body = value.enabled || value.baseUrl ? value : {};
-      setTest(await api("/settings/zra/test", { method: "POST", body }));
+      setTest(await testConnection.mutateAsync(body));
     } catch (error) {
       setTest({ ok: false, message: error.message });
     } finally {

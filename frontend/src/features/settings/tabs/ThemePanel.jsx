@@ -7,7 +7,7 @@ import { Input } from '@/shared/ui/input'
 import { cn } from '@/shared/lib/utils'
 import { useBranding } from '@/shared/brand/BrandingProvider'
 import { DEFAULT_THEME, FONT_OPTIONS, PRESET_COLOURS, RADIUS_OPTIONS, SIDEBAR_STYLES, isHexColour, normaliseTheme, takesWhiteText, themeTokens } from '@/domain/theme'
-import { api } from '@/shared/api/client'
+import { useSaveBranding } from '../api'
 import { FormError, Panel } from '@/shared/ui/workspace'
 
 const same = (a, b) => JSON.stringify(normaliseTheme(a)) === JSON.stringify(normaliseTheme(b))
@@ -20,6 +20,7 @@ const same = (a, b) => JSON.stringify(normaliseTheme(a)) === JSON.stringify(norm
  */
 export function ThemePanel({ initial, notify }) {
   const branding = useBranding()
+  const saveBranding = useSaveBranding()
   const [theme, setTheme] = useState(() => normaliseTheme(initial))
   const [saved, setSaved] = useState(() => normaliseTheme(initial))
   // The hex field as typed, which may be half-finished.
@@ -56,7 +57,7 @@ export function ThemePanel({ initial, notify }) {
     setBusy(true)
     setError('')
     try {
-      const response = await api('/settings/branding', { method: 'PUT', body: theme })
+      const response = await saveBranding.mutateAsync(theme)
       const next = normaliseTheme(response.branding)
       setSaved(next)
       setTheme(next)

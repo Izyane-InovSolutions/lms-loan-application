@@ -6,8 +6,8 @@ import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { cn } from '@/shared/lib/utils'
 import { AUTH_TYPES, CONTACT_TARGETS, FORM_TARGETS, KYC_ID_TYPES, KYC_PRESETS, LOOKUP_LIMIT_RANGE, OTHER_CONTACT_POLICIES, TIDY_UPS } from '@/domain/kyc'
-import { api } from '@/shared/api/client'
 import { Field, FormError, Panel } from '@/shared/ui/workspace'
+import { useTestConnection } from '../api'
 import { SaveBar, SecretField, Toggle, useSettingGroup } from '../components/settingsKit'
 
 const FORMS = { personal: 'Personal records (NRC, passport)', business: 'Business records (TPIN)' }
@@ -288,6 +288,7 @@ export function KycTab({ settings, notify }) {
 
 /** One ID against the settings on screen (saved or not): the raw answer, and what it would fill. */
 function TestLookup({ form }) {
+  const testKyc = useTestConnection('kyc')
   const [idType, setIdType] = useState('nrc')
   const [id, setId] = useState('')
   const [busy, setBusy] = useState(false)
@@ -298,7 +299,7 @@ function TestLookup({ form }) {
     setBusy(true)
     setResult(null)
     try {
-      setResult(await api('/settings/kyc/test', { method: 'POST', body: { idType, id, form } }))
+      setResult(await testKyc.mutateAsync({ idType, id, form }))
     } catch (error) {
       setResult({ status: 'error', error: error.message })
     } finally {

@@ -3,7 +3,7 @@ import { AlertTriangle, Check, Loader2, PlugZap } from "lucide-react"
 import { Button } from "@/shared/ui/button"
 import { Input } from "@/shared/ui/input"
 import { cn } from "@/shared/lib/utils"
-import { api } from '@/shared/api/client'
+import { useTestConnection } from "../api";
 import { Toggle, SaveBar, useSettingGroup, SecretField } from "../components/settingsKit"
 import { WorkflowPointer } from "./WorkflowTab"
 import { Field, FormError, Panel } from "@/shared/ui/workspace"
@@ -15,6 +15,7 @@ export function LmsTab({ settings, integrations, notify, onSaved }) {
     notify,
   );
   const timing = useSettingGroup("lms", settings.lms, notify);
+  const testConnection = useTestConnection("lms");
   const [test, setTest] = useState(null);
   const [testing, setTesting] = useState(false);
   const value = connection.value;
@@ -26,10 +27,7 @@ export function LmsTab({ settings, integrations, notify, onSaved }) {
     setTest(null);
     try {
       setTest(
-        await api("/settings/lms/test", {
-          method: "POST",
-          body: { ...value, disbursedStatuses: value.disbursedStatuses },
-        }),
+        await testConnection.mutateAsync({ ...value, disbursedStatuses: value.disbursedStatuses }),
       );
     } catch (error) {
       setTest({ ok: false, message: error.message });

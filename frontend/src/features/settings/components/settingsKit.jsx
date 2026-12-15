@@ -4,8 +4,8 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { cn } from "@/shared/lib/utils";
-import { api } from '@/shared/api/client';
 import { Field } from "@/shared/ui/workspace";
+import { useSaveSettingGroup } from "../api";
 
 export function Toggle({ id, label, description, checked, onChange, disabled }) {
   return (
@@ -59,20 +59,16 @@ export function SaveBar({ dirty, saving, onSave, children }) {
 export function useSettingGroup(key, initial, notify) {
   const [value, setValue] = useState(initial);
   const [saved, setSaved] = useState(initial);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const mutation = useSaveSettingGroup(key);
   useEffect(() => {
     setValue(initial);
     setSaved(initial);
   }, [initial]);
   const save = async (override) => {
-    setSaving(true);
     setError("");
     try {
-      const response = await api(`/settings/${key}`, {
-        method: "PUT",
-        body: override || value,
-      });
+      const response = await mutation.mutateAsync(override || value);
       setSaved(response[key]);
       setValue(response[key]);
       notify("Settings saved");
@@ -80,15 +76,13 @@ export function useSettingGroup(key, initial, notify) {
     } catch (saveError) {
       setError(saveError.message);
       return null;
-    } finally {
-      setSaving(false);
     }
   };
   return {
     value,
     set: (changes) => setValue((prev) => ({ ...prev, ...changes })),
     dirty: JSON.stringify(value) !== JSON.stringify(saved),
-    saving,
+    saving: mutation.isPending,
     error,
     save,
   };

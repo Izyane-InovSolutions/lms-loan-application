@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useState } from "react"
+import React from "react"
 import { useSearchParams } from "react-router-dom"
 import { AlertTriangle, Archive, Database, FileText, Gauge, Handshake, IdCard, Landmark, Loader2, MessageSquare, Package, Palette, PlugZap, Scale, ScanText, ShieldCheck, Workflow } from "lucide-react"
 import { Select } from "@/shared/ui/select"
 import { TabsList, TabsTrigger } from "@/shared/ui/tabs"
 import { cn } from "@/shared/lib/utils"
-import { api } from '@/shared/api/client'
+import { useRefreshSettings, useSettings } from "../api"
 import { useAuth } from "@/admin/auth"
 import { FormError, PageHeader, useToast } from "@/shared/ui/workspace"
 import { DocumentTemplatesTab } from "../tabs/DocumentTemplatesTab"
@@ -79,18 +79,10 @@ export function SettingsPage() {
   const notify = useToast();
   const { demoEnabled, user, features } = useAuth();
   const [params, setParams] = useSearchParams();
-  const [state, setState] = useState({ status: "loading" });
+  const settingsQuery = useSettings();
+  const load = useRefreshSettings();
+  const state = settingsQuery.data || {};
   const tab = params.get("tab") || "workflow";
-
-  const load = useCallback(() => {
-    api("/settings")
-      .then((data) => setState({ status: "ready", ...data }))
-      .catch((error) => setState({ status: "error", message: error.message }));
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   const allowed = (entry) =>
     (!entry.demoOnly || demoEnabled) &&
@@ -179,13 +171,13 @@ export function SettingsPage() {
         </div>
       ) : null}
 
-      {state.status === "loading" ? (
+      {settingsQuery.isPending ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
           Loading settings…
         </p>
-      ) : state.status === "error" ? (
-        <FormError message={state.message} />
+      ) : settingsQuery.isError ? (
+        <FormError message={settingsQuery.error.message} />
       ) : (
         <>
           {tab === "workflow" ? (

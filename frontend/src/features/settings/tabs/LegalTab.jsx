@@ -1,11 +1,11 @@
-import React, { useCallback, useEffect, useState } from "react"
+import React, { useEffect, useState } from "react"
 import { AlertTriangle, Loader2, Rocket, Undo2 } from "lucide-react"
 import { Button } from "@/shared/ui/button"
 import { Input } from "@/shared/ui/input"
 import { cn } from "@/shared/lib/utils"
 import { SimpleText } from "@/shared/lib/simpleText"
-import { api } from '@/shared/api/client'
 import { Field, FormError, Panel, dateTime } from "@/shared/ui/workspace"
+import { useLegalAction, useLegalDocument, useRefreshLegal } from "../api"
 
 const LEGAL_LABELS = {
   terms: "Terms and conditions",
@@ -14,26 +14,20 @@ const LEGAL_LABELS = {
 
 export function LegalTab({ notify, onPublished }) {
   const [kind, setKind] = useState("terms");
-  const [state, setState] = useState({ status: "loading" });
+  const query = useLegalDocument(kind);
+  const legalAction = useLegalAction(kind);
+  const load = useRefreshLegal(kind);
+  const state = query.data;
   const [form, setForm] = useState({ title: "", body: "" });
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState("");
 
-  const load = useCallback(async () => {
-    setState({ status: "loading" });
-    try {
-      const data = await api(`/admin/legal/${kind}`);
-      setState({ status: "ready", ...data });
-      const source = data.draft || data.published;
-      setForm({ title: source.title, body: source.body });
-    } catch (loadError) {
-      setState({ status: "error", message: loadError.message });
-    }
-  }, [kind]);
-
+  // The form copies the document once when it arrives, and again after the tab's own save.
   useEffect(() => {
-    load();
-  }, [load]);
+    if (!state) return;
+    const source = state.draft || state.published;
+    setForm({ title: source.title, body: source.body });
+  }, [state]);
 
   const run = async (key, fn) => {
     setBusy(key);
@@ -47,9 +41,9 @@ export function LegalTab({ notify, onPublished }) {
     }
   };
 
-  if (state.status !== "ready") {
-    return state.status === "error" ? (
-      <FormError message={state.message} />
+  if (!state) {
+    return query.isError ? (
+      <FormError message={query.error.message} />
     ) : (
       <Loader2
         className="size-5 animate-spin text-muted-foreground"
@@ -131,9 +125,7 @@ export function LegalTab({ notify, onPublished }) {
                 size="sm"
                 onClick={() =>
                   run("discard", async () => {
-                    await api(`/admin/legal/${kind}/draft`, {
-                      method: "DELETE",
-                    });
+                    await legalAction.mutateAsync({ action: "discard" });
                     notify("Draft discarded");
                     await load();
                   })
@@ -150,10 +142,7 @@ export function LegalTab({ notify, onPublished }) {
               disabled={!dirty || Boolean(busy)}
               onClick={() =>
                 run("save", async () => {
-                  await api(`/admin/legal/${kind}/draft`, {
-                    method: "PUT",
-                    body: form,
-                  });
+                  await legalAction.mutateAsync({ action: "save", body: form });
                   notify("Draft saved");
                   await load();
                 })
@@ -168,14 +157,8 @@ export function LegalTab({ notify, onPublished }) {
               onClick={() =>
                 run("publish", async () => {
                   if (dirty)
-                    await api(`/admin/legal/${kind}/draft`, {
-                      method: "PUT",
-                      body: form,
-                    });
-                  const { published } = await api(
-                    `/admin/legal/${kind}/publish`,
-                    { method: "POST" },
-                  );
+                    await legalAction.mutateAsync({ action: "save", body: form });
+                  const { published } = await legalAction.mutateAsync({ action: "publish" });
                   notify(
                     `Version ${published.version} is now what applicants see`,
                   );

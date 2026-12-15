@@ -1,15 +1,16 @@
 import React, { useState } from "react"
 import { Database, Loader2, Trash2 } from "lucide-react"
 import { Button } from "@/shared/ui/button"
-import { api } from '@/shared/api/client'
+import { useDemoData } from "../api";
 import { Panel } from "@/shared/ui/workspace"
 
 export function SampleData({ notify }) {
   const [busy, setBusy] = useState(null);
-  const run = async (key, path, message) => {
+  const demo = { seed: useDemoData("seed"), clear: useDemoData("clear") };
+  const run = async (key, action, message) => {
     setBusy(key);
     try {
-      const result = await api(path, { method: "POST", body: { count: 60 } });
+      const result = await demo[action].mutateAsync();
       notify(message(result));
     } catch (error) {
       notify(error.message, { tone: "error" });
@@ -28,7 +29,7 @@ export function SampleData({ notify }) {
           onClick={() =>
             run(
               "seed",
-              "/demo/seed",
+              "seed",
               (result) => `Added ${result.created} sample applications`,
             )
           }
@@ -46,7 +47,7 @@ export function SampleData({ notify }) {
           onClick={() =>
             run(
               "clear",
-              "/demo/clear",
+              "clear",
               (result) => `Removed ${result.removed} sample applications`,
             )
           }

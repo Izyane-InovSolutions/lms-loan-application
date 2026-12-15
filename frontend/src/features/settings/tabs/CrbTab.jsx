@@ -5,8 +5,8 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { cn } from '@/shared/lib/utils'
-import { api } from '@/shared/api/client'
 import { Field, FormError, Panel } from '@/shared/ui/workspace'
+import { useTestConnection } from '../api'
 import { SaveBar, SecretField, Toggle, useSettingGroup } from '../components/settingsKit'
 
 const PROVIDERS = [
@@ -36,6 +36,7 @@ const statusNote = (crb) => {
  */
 export function CrbTab({ settings, integrations, notify, onSaved }) {
   const connection = useSettingGroup('crb', settings.crb, notify)
+  const testConnection = useTestConnection('crb')
   const [test, setTest] = useState(null)
   const [testing, setTesting] = useState(false)
   const value = connection.value
@@ -45,7 +46,7 @@ export function CrbTab({ settings, integrations, notify, onSaved }) {
     setTesting(true)
     setTest(null)
     try {
-      setTest(await api('/settings/crb/test', { method: 'POST', body: value }))
+      setTest(await testConnection.mutateAsync(value))
     } catch (error) {
       setTest({ ok: false, message: error.message })
     } finally {

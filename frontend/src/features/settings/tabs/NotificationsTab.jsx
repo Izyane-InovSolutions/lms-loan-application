@@ -4,7 +4,7 @@ import { Button } from "@/shared/ui/button"
 import { Input } from "@/shared/ui/input"
 import { Select } from "@/shared/ui/select"
 import { cn } from "@/shared/lib/utils"
-import { api } from '@/shared/api/client'
+import { useTestConnection } from "../api";
 import { Toggle, SaveBar, useSettingGroup, SecretField } from "../components/settingsKit"
 import { Field, FormError, Panel } from "@/shared/ui/workspace"
 
@@ -15,6 +15,7 @@ export function NotificationsTab({ settings, integrations, notify }) {
     notify,
   );
   const sms = useSettingGroup("sms", settings.sms, notify);
+  const testSms = useTestConnection("sms");
   const [phone, setPhone] = useState("");
   const [test, setTest] = useState(null);
 
@@ -22,7 +23,7 @@ export function NotificationsTab({ settings, integrations, notify }) {
     setTest(null);
     try {
       setTest(
-        await api("/settings/sms/test", { method: "POST", body: { phone } }),
+        await testSms.mutateAsync({ phone }),
       );
     } catch (error) {
       setTest({ ok: false, message: error.message });

@@ -1,12 +1,12 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Archive, AlertTriangle, ArchiveRestore, Check, ExternalLink, FileUp, Loader2, Plus, Rocket, Save, Undo2 } from 'lucide-react'
 
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { cn } from '@/shared/lib/utils'
 import { documentKindKey } from '@/domain/templates'
-import { api } from '@/shared/api/client'
 import { Field, FormError, Panel, dateTime } from '@/shared/ui/workspace'
+import { useMoveCases, useRefreshTemplates, useSaveDocumentKinds, useSaveTemplateStages, useTemplateAction, useTemplateStages, useTemplates } from '../api'
 
 /**
  * Settings → Documents: the offer letter and facility letter every approved loan gets, and
@@ -16,19 +16,11 @@ import { Field, FormError, Panel, dateTime } from '@/shared/ui/workspace'
  * customers only ever get a published one.
  */
 export function DocumentTemplatesTab({ notify }) {
-  const [state, setState] = useState({ status: 'loading' })
+  const query = useTemplates()
+  const load = useRefreshTemplates()
+  const state = query.data
 
-  const load = useCallback(() => {
-    api('/admin/templates')
-      .then((data) => setState({ status: 'ready', ...data }))
-      .catch((error) => setState({ status: 'error', message: error.message }))
-  }, [])
-
-  useEffect(() => {
-    load()
-  }, [load])
-
-  if (state.status === 'loading') {
+  if (query.isPending) {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -36,7 +28,7 @@ export function DocumentTemplatesTab({ notify }) {
       </p>
     )
   }
-  if (state.status === 'error') return <FormError message={state.message} />
+  if (query.isError) return <FormError message={query.error.message} />
 
   const describeKind = (kind) =>
     kind.builtIn
@@ -70,12 +62,13 @@ function DocumentKinds({ custom, notify, onChanged }) {
   const [requiresSignature, setRequiresSignature] = useState(true)
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState('')
+  const saveKinds = useSaveDocumentKinds()
 
   const save = async (key, kinds, message) => {
     setBusy(key)
     setError('')
     try {
-      await api('/settings/documents', { method: 'PUT', body: { kinds } })
+      await saveKinds.mutateAsync(kinds)
       notify(message)
       onChanged()
       return true
@@ -179,6 +172,7 @@ function TemplateEditor({ kind, meta, entry, fields, signatureField, notify, onC
   const [error, setError] = useState('')
   const bodyRef = useRef(null)
   const fileRef = useRef(null)
+  const templateAction = useTemplateAction(kind)
 
   useEffect(() => {
     const next = entry.draft || entry.published
@@ -207,9 +201,9 @@ function TemplateEditor({ kind, meta, entry, fields, signatureField, notify, onC
     }
   }
 
-  const saveText = () => run('save', () => api(`/admin/templates/${kind}/draft`, { method: 'PUT', body: { title, body } }), 'Draft saved')
-  const publish = () => run('publish', () => api(`/admin/templates/${kind}/publish`, { method: 'POST' }), `${meta.label} published`)
-  const discard = () => run('discard', () => api(`/admin/templates/${kind}/draft`, { method: 'DELETE' }), 'Draft discarded')
+  const saveText = () => run('save', () => templateAction.mutateAsync({ action: 'save', body: { title, body } }), 'Draft saved')
+  const publish = () => run('publish', () => templateAction.mutateAsync({ action: 'publish' }), `${meta.label} published`)
+  const discard = () => run('discard', () => templateAction.mutateAsync({ action: 'discard' }), 'Draft discarded')
 
   const upload = async (event) => {
     const file = event.target.files?.[0]
@@ -431,25 +425,16 @@ function UploadedFields({ draft, signatureField }) {
  * open cases stay on theirs until moved onto it.
  */
 function DocumentStages({ kinds, notify }) {
-  const [data, setData] = useState(null)
+  const stagesQuery = useTemplateStages()
+  const saveStages = useSaveTemplateStages()
+  const moveCasesMutation = useMoveCases()
+  const data = stagesQuery.data
   const [edits, setEdits] = useState({})
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState('')
   const [olderOpen, setOlderOpen] = useState(0)
 
-  const load = useCallback(() => {
-    api('/admin/workflow/documents')
-      .then((result) => {
-        setData(result)
-        setEdits({})
-      })
-      .catch((loadError) => setError(loadError.message))
-  }, [])
-  useEffect(() => {
-    load()
-  }, [load])
-
-  if (!data) return error ? <FormError message={error} /> : null
+  if (!data) return stagesQuery.isError ? <FormError message={stagesQuery.error.message} /> : null
 
   const chosen = (kind) => edits[kind] || data.sending[kind] || []
   const toggle = (kind, stateId, on) =>
@@ -460,8 +445,7 @@ function DocumentStages({ kinds, notify }) {
     setBusy(kind.key)
     setError('')
     try {
-      const result = await api(`/admin/workflow/documents/${kind.key}`, { method: 'PUT', body: { stages: chosen(kind.key) } })
-      setData(result)
+      const result = await saveStages.mutateAsync({ kind: kind.key, stages: chosen(kind.key) })
       setEdits((prev) => {
         const next = { ...prev }
         delete next[kind.key]
@@ -479,7 +463,7 @@ function DocumentStages({ kinds, notify }) {
   const moveCases = async () => {
     setBusy('move')
     try {
-      const result = await api('/admin/workflow/move-cases', { method: 'POST', body: {} })
+      const result = await moveCasesMutation.mutateAsync()
       setOlderOpen(0)
       notify(`${result.moved} open ${result.moved === 1 ? 'case' : 'cases'} now follow it${result.kept ? `; ${result.kept} stay where they are` : ''}`)
     } catch (moveError) {

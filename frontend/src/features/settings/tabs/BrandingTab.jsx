@@ -6,8 +6,8 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { useBranding } from '@/shared/brand/BrandingProvider'
 import { BRAND_NAME_MAX, DEFAULT_BRAND_NAME, LOGO_TYPES } from '@/domain/branding'
-import { api } from '@/shared/api/client'
 import { Field, FormError, Panel } from '@/shared/ui/workspace'
+import { useResetLogo, useSaveBranding } from '../api'
 import { ThemePanel } from './ThemePanel'
 
 /**
@@ -17,6 +17,8 @@ import { ThemePanel } from './ThemePanel'
  */
 export function BrandingTab({ initial, notify }) {
   const branding = useBranding()
+  const saveBranding = useSaveBranding()
+  const resetLogo = useResetLogo()
   const [name, setName] = useState(initial?.name || DEFAULT_BRAND_NAME)
   const [savedName, setSavedName] = useState(initial?.name || DEFAULT_BRAND_NAME)
   const [busy, setBusy] = useState(null)
@@ -52,7 +54,7 @@ export function BrandingTab({ initial, notify }) {
     run(
       'name',
       async () => {
-        const response = await api('/settings/branding', { method: 'PUT', body: { name } })
+        const response = await saveBranding.mutateAsync({ name })
         setName(response.branding.name)
         setSavedName(response.branding.name)
       },
@@ -63,7 +65,7 @@ export function BrandingTab({ initial, notify }) {
     run(
       'letterhead',
       async () => {
-        const response = await api('/settings/branding', { method: 'PUT', body: letterhead })
+        const response = await saveBranding.mutateAsync(letterhead)
         setLetterhead(letterheadOf(response.branding))
         setSavedLetterhead(letterheadOf(response.branding))
       },
@@ -89,7 +91,7 @@ export function BrandingTab({ initial, notify }) {
     )
   }
 
-  const useDefaultLogo = () => run('reset', () => api('/admin/branding/logo', { method: 'DELETE' }), 'Back to the default logo')
+  const useDefaultLogo = () => run('reset', () => resetLogo.mutateAsync(), 'Back to the default logo')
 
   const trimmed = name.trim()
 
