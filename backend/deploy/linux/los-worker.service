@@ -1,5 +1,5 @@
-# Celery worker: the background follow-ups (13 call sites) and the maintenance queue.
-# Install as /etc/systemd/system/los-worker.service (install-django.sh).
+# Celery worker: the background follow-ups and the maintenance queue.
+# Installed as /etc/systemd/system/los-worker.service by install.sh (and refreshed by update.sh).
 [Unit]
 Description=Loan Origination background worker (Celery)
 After=network.target postgresql.service redis-server.service
