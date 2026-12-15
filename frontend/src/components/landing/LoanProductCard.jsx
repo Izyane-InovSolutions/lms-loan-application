@@ -1,14 +1,14 @@
 import React from 'react'
 import { ArrowRight, CheckCircle2, Info } from 'lucide-react'
 
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { cn } from '@/lib/utils'
+import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/shared/ui/card'
+import { cn } from '@/shared/lib/utils'
 import { describeFee, describeInterest, formatKwacha, purposeOf } from '@/config/loanProducts'
 import { productTags } from '@/config/eligibility'
 import { asksForCollateral, describeRequirement } from '@/config/collateral'
-import { MouBadge, isMouProduct } from '@/components/MouBadge'
+import { MouBadge, isMouProduct } from '@/shared/ui/MouBadge'
 
 function Fact({ label, value, hint }) {
   return (

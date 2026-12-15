@@ -3,12 +3,12 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowDownToLine, ArrowLeft, Clock, FilePen, FileStack, Hourglass, Mail, Phone, UserRound } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { cn } from '@/shared/lib/utils'
 import { LOAN_TYPE_LABELS, statusLabel } from '@/config/applications'
 import { DEFAULT_PERIOD, isPeriod, periodDates } from '@/config/reportPeriods'
 import { api } from '@/shared/api/client'
-import { EmptyState, ErrorState, Initials, Panel, SkeletonRows, StatusBadge, dateTime, downloadCsv, money, roleTone, timeAgo } from '../components'
+import { EmptyState, ErrorState, Initials, Panel, SkeletonRows, StatusBadge, dateTime, downloadCsv, money, roleTone, timeAgo } from '../../shared/ui/workspace'
 
 /*
  * One agent, inside Agents: every figure for this month, last month, the last 30, 60 and

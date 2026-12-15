@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, CircleDot, FileText, Loader2, Plus, Save, Shield, Trash2, Undo2 } from 'lucide-react'
-import { MouBadge, isMouProduct } from '@/components/MouBadge'
+import { MouBadge, isMouProduct } from '@/shared/ui/MouBadge'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { cn } from '@/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { Select } from '@/shared/ui/select'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import { cn } from '@/shared/lib/utils'
 import {
   APPLICANT_FORMS,
   DOCUMENT_CATALOGUE,
@@ -31,7 +31,7 @@ import { INCOME_LABELS, eligibilityFor, productTags } from '@/config/eligibility
 import { GUARANTOR_REQUIREMENTS } from '@/config/guarantors'
 import { COLLATERAL_CODE_PATTERN, COLLATERAL_REQUIREMENTS, buildCollateralCatalog, describeRequirement } from '@/config/collateral'
 import { api } from '@/shared/api/client'
-import { Field, FormError, Panel } from '../components'
+import { Field, FormError, Panel } from '../../shared/ui/workspace'
 import { Toggle as SettingToggle } from './SettingsPage'
 
 /*

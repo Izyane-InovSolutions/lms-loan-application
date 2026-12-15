@@ -1,10 +1,10 @@
 import React from 'react'
 import { Handshake, Loader2, MapPin, ShieldCheck, UserCheck } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
 import { consentText } from '@/config/consent'
-import { useBranding } from '@/components/brand/BrandingProvider'
+import { useBranding } from '@/shared/brand/BrandingProvider'
 
 /**
  * The choices made at submission, on the Overview step: optional location sharing,

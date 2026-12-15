@@ -34,7 +34,7 @@
           localStorage.setItem('los:build', build)
         }
       } catch (error) {}
-      // The workspace theme saved by the last visit (src/lib/applyTheme.js), applied before
+      // The workspace theme saved by the last visit (src/shared/lib/applyTheme.js), applied before
       // anything is drawn so the default colours never flash up first.
       try {
         var css = localStorage.getItem('los:theme-css')
@@ -57,6 +57,6 @@
 </head>
 <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <script type="module" src="/src/app/main.jsx"></script>
 </body>
 </html>

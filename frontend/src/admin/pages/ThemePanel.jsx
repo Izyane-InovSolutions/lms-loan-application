@@ -2,13 +2,13 @@
 import React, { useEffect, useState } from 'react'
 import { Check, Loader2, Mail, RotateCcw } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { cn } from '@/lib/utils'
-import { useBranding } from '@/components/brand/BrandingProvider'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { cn } from '@/shared/lib/utils'
+import { useBranding } from '@/shared/brand/BrandingProvider'
 import { DEFAULT_THEME, FONT_OPTIONS, PRESET_COLOURS, RADIUS_OPTIONS, SIDEBAR_STYLES, isHexColour, normaliseTheme, takesWhiteText, themeTokens } from '@/config/theme'
 import { api } from '@/shared/api/client'
-import { FormError, Panel } from '../components'
+import { FormError, Panel } from '../../shared/ui/workspace'
 
 const same = (a, b) => JSON.stringify(normaliseTheme(a)) === JSON.stringify(normaliseTheme(b))
 

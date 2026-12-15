@@ -1,7 +1,7 @@
 import React from 'react'
 import { Area, AreaChart, Bar, BarChart, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 
-import { cn } from '@/lib/utils'
+import { cn } from '@/shared/lib/utils'
 
 /*
  * The dashboard's small graphics: donuts for a split of a whole, sparklines and mini bars

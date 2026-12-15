@@ -2217,7 +2217,7 @@ export interface paths {
          *     CACHING TODAY: no handler header, so the router default `Cache-Control: no-store` applies.
          *     No ETag, no Last-Modified, no version field for the theme or name. The only versioning is
          *     inside `logoUrl` (`/api/v1/branding/logo?v=<logo.version>`, version = base-36 upload time).
-         *     The SPA (src/components/brand/BrandingProvider.jsx) fetches this once per page load and keeps
+         *     The SPA (src/shared/brand/BrandingProvider.jsx) fetches this once per page load and keeps
          *     the last answer in localStorage `los:branding` (plus `los:theme-css`/`los:theme-font` from
          *     applyTheme); index.html clears those keys only when the build id changes. So a brand change
          *     reaches other open tabs/browsers only on their next full page load.

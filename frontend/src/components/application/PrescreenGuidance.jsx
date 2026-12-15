@@ -1,7 +1,7 @@
 import React from 'react'
 import { AlertCircle, Lightbulb, Loader2, RotateCw } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
+import { Button } from '@/shared/ui/button'
 
 /**
  * Applicant-facing half of the AI prescreen, shown on the Overview step.

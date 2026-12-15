@@ -1,9 +1,9 @@
 import React, { useState } from 'react'
 import { Check, Loader2, Search } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { Select } from '@/shared/ui/select'
 import { KYC_ID_TYPES } from '@/config/kyc'
 import { NRC_INPUT_PROPS, formatNrc } from '@/utils/nrc'
 

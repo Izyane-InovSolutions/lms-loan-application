@@ -2,12 +2,12 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { ImageUp, Loader2, Undo2 } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { useBranding } from '@/components/brand/BrandingProvider'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { useBranding } from '@/shared/brand/BrandingProvider'
 import { BRAND_NAME_MAX, DEFAULT_BRAND_NAME, LOGO_TYPES } from '@/config/branding'
 import { api } from '@/shared/api/client'
-import { Field, FormError, Panel } from '../components'
+import { Field, FormError, Panel } from '../../shared/ui/workspace'
 import { ThemePanel } from './ThemePanel'
 
 /**

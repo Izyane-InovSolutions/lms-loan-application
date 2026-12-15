@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { CalendarClock, Loader2, Plus, Save, X } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { Select } from '@/shared/ui/select'
+import { cn } from '@/shared/lib/utils'
 import { CALCULATIONS, CHARGE_NAMES, FREQUENCIES, INTEREST_TYPES, chargeAmount, checkTerms, defaultTerms, scheduleFor, summarizeTerms } from '@/config/loanTerms'
-import { Field, FormError, Panel, dateTime, money } from '../components'
+import { Field, FormError, Panel, dateTime, money } from '../../shared/ui/workspace'
 
 /*
  * The case's Loan terms tab (src/config/loanTerms.js): what the appraiser structures at the

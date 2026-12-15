@@ -2,10 +2,10 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Check, Copy, Loader2, Mail, Search, Trash2, UserPlus, Users } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { Select } from '@/shared/ui/select'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { branchLabel } from '@/config/branches'
 import { USER_STATUSES, hasPermission, registeredRoles, roleDescription, roleHas, roleLabel } from '@/config/roles'
 
@@ -63,7 +63,7 @@ function BranchField({ id, value, branches, onChange, disabled = false }) {
 const hasApprovalBand = (role) => roleHas(role, 'cases.work') || roleHas(role, 'cases.decide')
 import { api, toQuery } from '@/shared/api/client'
 import { useAuth } from '../auth'
-import { EmptyState, Field, FormError, Initials, PageHeader, RoleBadge, StatusText, timeAgo, useToast } from '../components'
+import { EmptyState, Field, FormError, Initials, PageHeader, RoleBadge, StatusText, timeAgo, useToast } from '../../shared/ui/workspace'
 
 export function UsersPage() {
   const { user: viewer } = useAuth()

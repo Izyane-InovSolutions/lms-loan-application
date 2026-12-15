@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 /*
  * Controlled tab strip in the style of shadcn/ui Tabs (variants "default" and "line").

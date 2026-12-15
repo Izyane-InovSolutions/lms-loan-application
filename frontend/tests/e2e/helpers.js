@@ -3,7 +3,7 @@ import { expect } from '@playwright/test'
 
 /*
  * Shared steps for the browser tests. Fields are found by the ids the wizard derives
- * from its validation keys (src/lib/fieldId.js), so tests fill exactly what validation
+ * from its validation keys (src/shared/lib/fieldId.js), so tests fill exactly what validation
  * checks.
  */
 

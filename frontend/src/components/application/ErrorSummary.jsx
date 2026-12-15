@@ -1,7 +1,7 @@
 import React from 'react'
 import { AlertTriangle } from 'lucide-react'
 
-import { focusField } from '@/lib/fieldId'
+import { focusField } from '@/shared/lib/fieldId'
 
 /**
  * Lists the current step's validation failures and jumps to the offending field.

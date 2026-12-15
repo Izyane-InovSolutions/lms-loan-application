@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react'
 import { AlertTriangle, Check, CircleDashed, Loader2, MapPin, Send, ShieldAlert, ShieldCheck } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { cn } from '@/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { cn } from '@/shared/lib/utils'
 import { LMS_SYNC_LABELS } from '@/config/applications'
 import { checklistOf } from '@/config/stages'
 import { PHASES } from '@/config/workflow'
@@ -12,8 +12,8 @@ import { FACTS, formatFact } from '@/config/creditRules'
 import { compareIncome } from '@/config/eligibility'
 import { consentText } from '@/config/consent'
 import { CRB_NOT_APPLICABLE } from '@/config/applicantRules'
-import { useBranding } from '@/components/brand/BrandingProvider'
-import { Panel, dateTime, money, timeAgo } from '../components'
+import { useBranding } from '@/shared/brand/BrandingProvider'
+import { Panel, dateTime, money, timeAgo } from '../../shared/ui/workspace'
 import { LocationMap } from './LocationMap'
 
 const FACT_SNAPSHOT = {

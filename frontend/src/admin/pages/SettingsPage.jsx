@@ -25,12 +25,12 @@ import {
   Workflow,
 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "@/lib/utils";
-import { SimpleText } from "@/lib/simpleText";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Select } from "@/shared/ui/select";
+import { TabsList, TabsTrigger } from "@/shared/ui/tabs";
+import { cn } from "@/shared/lib/utils";
+import { SimpleText } from "@/shared/lib/simpleText";
 import { registeredRoles, roleLabel } from "@/config/roles";
 import {
   AI_CONNECTIONS,
@@ -48,7 +48,7 @@ import {
   Panel,
   dateTime,
   useToast,
-} from "../components";
+} from "../../shared/ui/workspace";
 import { DocumentTemplatesTab } from "./DocumentTemplatesTab";
 import { BrandingTab } from "./BrandingTab";
 import { CrbTab } from "./CrbTab";

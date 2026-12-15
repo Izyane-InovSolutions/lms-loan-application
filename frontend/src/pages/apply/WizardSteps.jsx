@@ -28,19 +28,19 @@ import dayjs from 'dayjs'
 import { aiFailureMessage, isRetryableAiFailure } from '../../services/aiApi'
 import { COLLATERAL_REQUIREMENTS, MAX_COLLATERAL_ITEMS, acceptedItems, collateralLendingValue, collateralRequirement, collateralValue, describeTerms, itemLabel, lendingValue, pledgeTerms, typeLabel } from '@/config/collateral'
 import { describeInterest, formatKwacha, subcategoryOf } from '@/config/loanProducts'
-import { cn } from '@/lib/utils'
+import { cn } from '@/shared/lib/utils'
 import { INCOME_LABELS, compareIncome } from '@/config/eligibility'
 import { GUARANTOR_REQUIREMENTS, MAX_GUARANTORS, RELATIONSHIPS, asksForGuarantors, guarantorsOf } from '@/config/guarantors'
 import { acceptsPhotos, collateralProofs, readDocument } from '@/utils/documentSlots'
 import { EMPLOYMENT_OPTIONS, businessPeople, employerField, idField, positionLabel, positionsFor, presentDocuments } from '@/config/applicantRules'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
-import { Badge } from '@/components/ui/badge'
-import { FormField } from '@/components/form/FormField'
-import { FieldGroup } from '@/components/form/FieldGroup'
-import { FileUploadField } from '@/components/form/FileUploadField'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { Select } from '@/shared/ui/select'
+import { Badge } from '@/shared/ui/badge'
+import { FormField } from '@/shared/form/FormField'
+import { FieldGroup } from '@/shared/form/FieldGroup'
+import { FileUploadField } from '@/shared/form/FileUploadField'
 import {
   ApplicationSummary,
   AttachmentList,
@@ -50,7 +50,7 @@ import {
 } from '@/components/application/ApplicationSummary'
 import { PrescreenGuidance } from '@/components/application/PrescreenGuidance'
 import { SubmitConsents } from '@/components/application/SubmitConsents'
-import { MouBadge, isMouProduct } from '@/components/MouBadge'
+import { MouBadge, isMouProduct } from '@/shared/ui/MouBadge'
 
 import {
   BUSINESS_TYPE_OPTIONS,

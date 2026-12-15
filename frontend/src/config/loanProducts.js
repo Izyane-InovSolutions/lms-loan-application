@@ -4,7 +4,7 @@
  *
  * Everything here is the *default*. Administrators change it, and add products, in
  * Settings → Loan products; the stored values are merged over these (api/_lib/products.js on the server,
- * src/hooks/useProducts.js in the browser), so every screen and the server price a
+ * src/shared/hooks/useProducts.js in the browser), so every screen and the server price a
  * loan with the same numbers through priceLoan().
  */
 

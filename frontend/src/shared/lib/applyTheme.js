@@ -2,7 +2,7 @@ import { fontStylesheet, normaliseTheme, themeCss } from '@/config/theme'
 
 /*
  * Puts a theme (src/config/theme.js) on the page: its colour tokens as a stylesheet that
- * overrides src/index.css, its font from Google Fonts, and the browser's tab colour.
+ * overrides src/app/index.css, its font from Google Fonts, and the browser's tab colour.
  *
  * The stylesheet and font address are also kept in this browser, and index.html applies
  * them before the app loads, so a returning visitor never sees the default colours flash

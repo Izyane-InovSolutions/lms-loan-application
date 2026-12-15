@@ -2,12 +2,12 @@ import React, { useCallback, useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { Check, Copy, KeyRound, Loader2, LogOut, Monitor, ShieldCheck } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
 import { roleLabel } from '@/config/roles'
 import { api } from '@/shared/api/client'
 import { useAuth } from '../auth'
-import { Field, FormError, PageHeader, Panel, timeAgo, useToast } from '../components'
+import { Field, FormError, PageHeader, Panel, timeAgo, useToast } from '../../shared/ui/workspace'
 
 /** Your account: notification emails, two-step sign-in and the browsers you are signed in on. */
 export function ProfilePage() {

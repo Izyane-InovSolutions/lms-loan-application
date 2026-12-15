@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Loader2, Trash2 } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { cn } from '@/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import { cn } from '@/shared/lib/utils'
 import { WIPE_CATEGORIES, WIPE_PHRASE } from '@/config/dataWipe'
 import { api } from '@/shared/api/client'
-import { Field, FormError } from '../components'
+import { Field, FormError } from '../../shared/ui/workspace'
 
 /*
  * Settings → Danger zone, for administrators only. Wipe data runs in three steps:

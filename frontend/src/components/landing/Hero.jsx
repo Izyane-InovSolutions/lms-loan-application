@@ -1,10 +1,10 @@
 import React, { useState } from 'react'
 import { ArrowRight, ScanFace, ShieldCheck, Save } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+import { Button } from '@/shared/ui/button'
+import { Badge } from '@/shared/ui/badge'
 import { DRAFT_RETENTION_DAYS, formatKwacha, priceLoan } from '@/config/loanProducts'
-import { useProduct, useProductCatalog } from '@/hooks/useProducts'
+import { useProduct, useProductCatalog } from '@/shared/hooks/useProducts'
 import { offeredLoanTypes } from '@/components/landing/LoanProducts'
 import heroImage from '@/assets/hero1.png'
 

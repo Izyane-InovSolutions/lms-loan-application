@@ -1,12 +1,12 @@
 /**
  * The workspace's look (Settings → Branding → Theme), shared by the browser, which turns it
- * into the colour tokens in src/index.css, and the API, which uses it for emails and
+ * into the colour tokens in src/app/index.css, and the API, which uses it for emails and
  * generated documents. One accent colour drives everything; the rest are a few choices
  * with safe defaults, so no combination can make the system unreadable.
  */
 
 export const DEFAULT_THEME = {
-  // The iZyane globe blue the system shipped with (src/index.css).
+  // The iZyane globe blue the system shipped with (src/app/index.css).
   colour: '#1b4f72',
   sidebar: 'brand',
   radius: 'rounded',
@@ -130,7 +130,7 @@ const sidebarLightness = (h, s, l) =>
 const textOn = (h, hex) => (contrast(hex, '#ffffff') >= contrast(hex, hslToHex(h, 45, 8)) ? '0 0% 100%' : `${h} 45% 8%`)
 
 /**
- * The colour tokens of src/index.css for a theme, light and dark, as "H S% L%" channels.
+ * The colour tokens of src/app/index.css for a theme, light and dark, as "H S% L%" channels.
  * Only tokens that follow the accent are set; status colours (success, warning, danger)
  * keep their meaning whatever the brand.
  *
@@ -211,7 +211,7 @@ export const themeTokens = (input) => {
 
 /**
  * The tokens as a stylesheet, to put in the page (and cache for the next first paint). The
- * selectors outrank src/index.css's `:root` and `.dark`, so the theme wins wherever its
+ * selectors outrank src/app/index.css's `:root` and `.dark`, so the theme wins wherever its
  * stylesheet lands — the app's own CSS can load after it, with code split by page. The
  * dark block sets every token the light one does that dark mode needs its own value for.
  */

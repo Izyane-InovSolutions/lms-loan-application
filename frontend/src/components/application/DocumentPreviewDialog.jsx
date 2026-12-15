@@ -1,7 +1,7 @@
 import React from 'react'
 import { Download, ExternalLink, FileQuestion } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
+import { Button } from '@/shared/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -9,8 +9,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
-import { useObjectUrl, isPreviewableImage, isPreviewablePdf, formatBytes } from '@/hooks/useObjectUrl'
+} from '@/shared/ui/dialog'
+import { useObjectUrl, isPreviewableImage, isPreviewablePdf, formatBytes } from '@/shared/hooks/useObjectUrl'
 
 /**
  * Renders an attached document in place.

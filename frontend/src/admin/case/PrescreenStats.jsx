@@ -1,10 +1,10 @@
 import React, { useState } from 'react'
 import { AlertTriangle, ChevronDown, Gauge, HandCoins, Percent, Scale, Wallet } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
+import { cn } from '@/shared/lib/utils'
 import { eligibilityFor } from '@/config/eligibility'
 import { monthlyEquivalent } from '@/config/loanTerms'
-import { money } from '../components'
+import { money } from '../../shared/ui/workspace'
 
 /**
  * Pre-screening at a glance: the figures an officer screens a new application on, in one row

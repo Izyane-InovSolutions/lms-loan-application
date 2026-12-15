@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react'
 import { Loader2, Mail, MessageSquare, ShieldCheck } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { cn } from '@/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import { cn } from '@/shared/lib/utils'
 import { NRC_INPUT_PROPS, formatNrc } from '@/utils/nrc'
 import { checkVerification, extractDraftErrorMessage, startVerification } from '@/services/draftApi'
 

@@ -1,12 +1,12 @@
 import React from 'react'
 import { Plus, Trash2, X } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { Select } from '@/shared/ui/select'
+import { cn } from '@/shared/lib/utils'
 import { ELIGIBILITY_FACTS, ELIGIBILITY_OPERATORS, describeEligibilityRule } from '@/config/productEligibility'
-import { Panel } from '../components'
+import { Panel } from '../../shared/ui/workspace'
 
 /*
  * Policy rules → Product eligibility: the requirements an applicant must meet, from their

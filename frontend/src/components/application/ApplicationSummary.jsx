@@ -1,10 +1,10 @@
 import React from 'react'
 import { Eye, FileText, Pencil } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
-import { useObjectUrl, isPreviewableImage, canPreview, formatBytes } from '@/hooks/useObjectUrl'
-import { useBranding } from '@/components/brand/BrandingProvider'
+import { Button } from '@/shared/ui/button'
+import { cn } from '@/shared/lib/utils'
+import { useObjectUrl, isPreviewableImage, canPreview, formatBytes } from '@/shared/hooks/useObjectUrl'
+import { useBranding } from '@/shared/brand/BrandingProvider'
 
 /**
  * The overview step, laid out as a document rather than a dashboard.

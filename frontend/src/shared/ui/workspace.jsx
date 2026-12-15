@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { AlertCircle, CheckCircle2, ChevronDown, X } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
+import { cn } from '@/shared/lib/utils'
 import { roleLabel, USER_STATUSES } from '@/config/roles'
 
 /**
@@ -24,7 +24,7 @@ export class PageErrorBoundary extends React.Component {
 
   componentDidCatch(error) {
     console.error(`[admin] page crashed: ${error?.message || error}`)
-    import('@/lib/reportErrors').then(({ reportError }) => reportError(error)).catch(() => {})
+    import('@/shared/lib/reportErrors').then(({ reportError }) => reportError(error)).catch(() => {})
   }
 
   render() {

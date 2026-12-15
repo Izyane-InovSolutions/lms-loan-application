@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, UserCheck } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
+import { Button } from '@/shared/ui/button'
 
 import { SiteHeader } from '@/components/landing/SiteHeader'
 import { Hero } from '@/components/landing/Hero'
@@ -15,11 +15,11 @@ import { CallToAction } from '@/components/landing/CallToAction'
 import { SiteFooter } from '@/components/landing/SiteFooter'
 import { ResumeApplicationDialog } from '@/components/landing/ResumeApplicationDialog'
 import { applyPath } from '@/config/applicationSteps'
-import { useProductCatalog } from '@/hooks/useProducts'
+import { useProductCatalog } from '@/shared/hooks/useProducts'
 import { MATCHING_PREFIX, isMatchingId, matchingProduct } from '@/config/loanProducts'
 import { roleLabel } from '@/config/roles'
 import { fetchReferrer } from '@/services/applicationsApi'
-import { readReferral, rememberReferral } from '@/lib/referral'
+import { readReferral, rememberReferral } from '@/shared/lib/referral'
 
 // What the visitor typed into the loan finder, kept for this browser tab only (it is about their pay).
 const FIGURES_KEY = 'los:qualify'

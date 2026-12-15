@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { Loader2, X } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { SimpleText } from '@/lib/simpleText'
+import { Button } from '@/shared/ui/button'
+import { SimpleText } from '@/shared/lib/simpleText'
 
 /*
  * The terms and privacy notice the applicant accepts on submit. The text is what

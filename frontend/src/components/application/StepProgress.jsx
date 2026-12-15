@@ -1,7 +1,7 @@
 import React from 'react'
 import { Check } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
+import { cn } from '@/shared/lib/utils'
 
 /**
  * Wizard progress. Completed steps are activated to jump back — the page already

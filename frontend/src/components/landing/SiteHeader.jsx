@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react'
 import { Menu, UserRound, X } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Logo } from '@/components/brand/Logo'
-import { useBranding } from '@/components/brand/BrandingProvider'
-import { cn } from '@/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { Logo } from '@/shared/brand/Logo'
+import { useBranding } from '@/shared/brand/BrandingProvider'
+import { cn } from '@/shared/lib/utils'
 
 export const NAV_LINKS = [
   { href: '#loans', label: 'Loans' },

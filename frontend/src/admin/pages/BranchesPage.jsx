@@ -3,11 +3,11 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Banknote, CheckCircle2, FileStack, Hourglass, MapPin, Users } from 'lucide-react'
 
-import { Select } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
+import { Select } from '@/shared/ui/select'
+import { cn } from '@/shared/lib/utils'
 import { DEFAULT_PERIOD, QUICK_PERIODS, isPeriod, pastMonths, periodDates, periodLabel as labelOf } from '@/config/reportPeriods'
 import { api } from '@/shared/api/client'
-import { EmptyState, ErrorState, PageHeader, SkeletonRows, money, useToast } from '../components'
+import { EmptyState, ErrorState, PageHeader, SkeletonRows, money, useToast } from '../../shared/ui/workspace'
 import { BranchesTab } from './BranchesTab'
 
 /*

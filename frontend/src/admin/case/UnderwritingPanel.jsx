@@ -1,14 +1,14 @@
 import React, { useEffect, useId, useState } from 'react'
 import { AlertTriangle, CheckCircle2, CircleDashed, Eye, FileText, Loader2, Paperclip, Pencil, Plus, Save } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { Select } from '@/shared/ui/select'
+import { cn } from '@/shared/lib/utils'
 import { collateralItems, itemLabel } from '@/config/collateral'
 import { lendingCover } from '@/config/appraisal'
 import { LEGAL_CHECKS, LEGAL_ROLES, VALUATION_METHODS, legalDocumentsOf, nextLegalSlot, underwritingStatus } from '@/config/underwriting'
-import { FormError, Panel, money, timeAgo } from '../components'
+import { FormError, Panel, money, timeAgo } from '../../shared/ui/workspace'
 import { DocumentPreview, ReviewRow } from './LegalReview'
 
 /*

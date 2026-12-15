@@ -2,15 +2,15 @@ import React, { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Loader2, LogOut, Menu, Moon, Sun, X } from 'lucide-react'
 
-import { Logo } from '@/components/brand/Logo'
-import { useBranding } from '@/components/brand/BrandingProvider'
-import { cn } from '@/lib/utils'
+import { Logo } from '@/shared/brand/Logo'
+import { useBranding } from '@/shared/brand/BrandingProvider'
+import { cn } from '@/shared/lib/utils'
 import { ROLES, roleLabel } from '@/config/roles'
-import { useAuth } from './auth'
+import { useAuth } from '../../admin/auth'
 import { navFor } from './navigation'
 import { useWorkspaceTheme } from './theme'
-import { Initials, PageErrorBoundary, roleTone, useToast } from './components'
-import { NotificationBell } from './NotificationBell'
+import { Initials, PageErrorBoundary, roleTone, useToast } from '../../shared/ui/workspace'
+import { NotificationBell } from '../../admin/NotificationBell'
 
 /**
  * The staff workspace frame: a navy sidebar carrying the navigation and the signed-in

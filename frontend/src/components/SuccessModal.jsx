@@ -1,7 +1,7 @@
 import React from 'react'
 import { CheckCircle2 } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
+import { Button } from '@/shared/ui/button'
 
 /** Confirmation after submit, carrying the reference the applicant quotes from now on. */
 function SuccessModal({ open, onClose, loanType, productName, amount, tenure, monthlyRepayment, totalRepayable, reference, assisted }) {

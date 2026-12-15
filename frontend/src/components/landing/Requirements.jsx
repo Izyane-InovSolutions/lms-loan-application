@@ -1,9 +1,9 @@
 import React from 'react'
 import { Camera, FileText, IdCard, Smartphone } from 'lucide-react'
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
 import { SectionHeading } from '@/components/landing/SectionHeading'
-import { useProductCatalog } from '@/hooks/useProducts'
+import { useProductCatalog } from '@/shared/hooks/useProducts'
 
 // What every application asks for, whichever loan it is.
 const BASICS = [

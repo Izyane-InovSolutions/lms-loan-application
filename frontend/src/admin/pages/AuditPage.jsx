@@ -2,15 +2,15 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowDownToLine, ChevronDown, History, Loader2, Monitor, Search, Smartphone, Tablet, Terminal, X } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { Select } from '@/shared/ui/select'
+import { cn } from '@/shared/lib/utils'
 import { roleLabel } from '@/config/roles'
 import { statusLabel } from '@/config/applications'
 import { describeUserAgent } from '@/utils/userAgent'
 import { api, toQuery } from '@/shared/api/client'
-import { EmptyState, ErrorState, PageHeader, SkeletonRows, dateTime, downloadCsv, useToast } from '../components'
+import { EmptyState, ErrorState, PageHeader, SkeletonRows, dateTime, downloadCsv, useToast } from '../../shared/ui/workspace'
 
 // Plain-language names for recorded actions. Unknown ones fall back to the raw code,
 // so a new action is still visible before it gets a label here.

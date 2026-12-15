@@ -18,10 +18,10 @@ import {
   Undo2,
 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { Button } from "@/shared/ui/button";
+import { Badge } from "@/shared/ui/badge";
+import { Input } from "@/shared/ui/input";
+import { Select } from "@/shared/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -29,8 +29,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
+} from "@/shared/ui/dialog";
+import { cn } from "@/shared/lib/utils";
 import {
   FACTS,
   OPERATORS,
@@ -55,7 +55,7 @@ import {
   SkeletonRows,
   dateTime,
   useToast,
-} from "../components";
+} from "../../shared/ui/workspace";
 import { diffPolicies, policiesToCsv } from "../rulesDiff";
 
 const DIFF_TONE = {

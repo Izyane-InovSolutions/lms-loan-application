@@ -3,7 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 
 import { DEFAULT_BRAND_NAME } from '@/config/branding'
 import { DEFAULT_THEME, normaliseTheme } from '@/config/theme'
-import { applyTheme } from '@/lib/applyTheme'
+import { applyTheme } from '@/shared/lib/applyTheme'
 import bundledLogo from '@/assets/Icon.png'
 
 /*

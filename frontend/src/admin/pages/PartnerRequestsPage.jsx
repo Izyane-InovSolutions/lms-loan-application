@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, Check, CheckCircle2, CircleSlash, Eye, FileText, Handshake, Loader2, X } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { cn } from '@/lib/utils'
-import { OverLimitNotice } from '@/components/OverLimitNotice'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import { cn } from '@/shared/lib/utils'
+import { OverLimitNotice } from '@/shared/ui/OverLimitNotice'
 import { api } from '@/shared/api/client'
-import { EmptyState, ErrorState, Field, FormError, PageHeader, SkeletonRows, dateTime, money, useToast } from '../components'
+import { EmptyState, ErrorState, Field, FormError, PageHeader, SkeletonRows, dateTime, money, useToast } from '../../shared/ui/workspace'
 
 const VIEWS = [
   { id: 'pending', label: 'Waiting for you' },

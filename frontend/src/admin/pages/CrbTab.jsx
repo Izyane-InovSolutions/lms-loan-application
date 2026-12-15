@@ -1,12 +1,12 @@
 import React, { useState } from 'react'
 import { AlertTriangle, Check, Loader2, PlugZap } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { Select } from '@/shared/ui/select'
+import { cn } from '@/shared/lib/utils'
 import { api } from '@/shared/api/client'
-import { Field, FormError, Panel } from '../components'
+import { Field, FormError, Panel } from '../../shared/ui/workspace'
 import { SaveBar, SecretField, Toggle, useSettingGroup } from './SettingsPage'
 
 const PROVIDERS = [

@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Archive, AlertTriangle, ArchiveRestore, Check, ExternalLink, FileUp, Loader2, Plus, Rocket, Save, Undo2 } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { cn } from '@/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { cn } from '@/shared/lib/utils'
 import { documentKindKey } from '@/config/templates'
 import { api } from '@/shared/api/client'
-import { Field, FormError, Panel, dateTime } from '../components'
+import { Field, FormError, Panel, dateTime } from '../../shared/ui/workspace'
 
 /**
  * Settings → Documents: the offer letter and facility letter every approved loan gets, and

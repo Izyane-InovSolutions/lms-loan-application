@@ -1,9 +1,9 @@
 import React from 'react'
 import { AlertCircle } from 'lucide-react'
 
-import { Label } from '@/components/ui/label'
-import { cn } from '@/lib/utils'
-import { fieldId } from '@/lib/fieldId'
+import { Label } from '@/shared/ui/label'
+import { cn } from '@/shared/lib/utils'
+import { fieldId } from '@/shared/lib/fieldId'
 
 /**
  * Label + control + hint + error, with the aria wiring done once.

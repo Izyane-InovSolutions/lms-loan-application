@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { DEFAULT_LOAN_TYPES, LOAN_PRODUCTS } from '../config/loanProducts'
-import { DEFAULT_COLLATERAL_CATALOG, activeCatalog } from '../config/collateral'
+import { DEFAULT_LOAN_TYPES, LOAN_PRODUCTS } from '../../config/loanProducts'
+import { DEFAULT_COLLATERAL_CATALOG, activeCatalog } from '../../config/collateral'
 
 /*
  * Loan products as configured in the workspace (Settings → Loan products), and the

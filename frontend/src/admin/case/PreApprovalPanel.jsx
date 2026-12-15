@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react'
 import { BadgeCheck, CheckCircle2, CircleSlash, Clock, Handshake, Loader2, Lock, Send } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { cn } from '@/lib/utils'
-import { OverLimitNotice } from '@/components/OverLimitNotice'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import { cn } from '@/shared/lib/utils'
+import { OverLimitNotice } from '@/shared/ui/OverLimitNotice'
 import { PRE_APPROVAL_STAGES } from '@/config/partners'
-import { Field, FormError, dateTime, money } from '../components'
+import { Field, FormError, dateTime, money } from '../../shared/ui/workspace'
 
 /**
  * A pre-approved partner loan on the case page (src/config/partners.js): where it is on the

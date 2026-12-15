@@ -3,13 +3,13 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowDown, ArrowDownToLine, ArrowUp, Banknote, CheckCircle2, FilePen, FileStack, Hourglass, Search, Users } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { Select } from '@/shared/ui/select'
+import { cn } from '@/shared/lib/utils'
 import { DEFAULT_PERIOD, QUICK_PERIODS, isPeriod, pastMonths, periodDates, periodLabel as labelOf } from '@/config/reportPeriods'
 import { api } from '@/shared/api/client'
-import { EmptyState, ErrorState, Initials, PageHeader, SkeletonRows, downloadCsv, money, roleTone, timeAgo } from '../components'
+import { EmptyState, ErrorState, Initials, PageHeader, SkeletonRows, downloadCsv, money, roleTone, timeAgo } from '../../shared/ui/workspace'
 
 /*
  * Agents: what each agent who brings business in has done — applications brought in,

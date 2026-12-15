@@ -2,7 +2,7 @@
 import React from 'react'
 import { CornerUpLeft, X } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
+import { cn } from '@/shared/lib/utils'
 import { roleLabel } from '@/config/roles'
 import { STATE_TYPES, forwardEdges, stateById } from '@/config/workflow'
 

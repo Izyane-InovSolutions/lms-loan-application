@@ -1,9 +1,9 @@
 import React from 'react'
 
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/shared/ui/accordion'
 import { SectionHeading } from '@/components/landing/SectionHeading'
 import { DRAFT_RETENTION_DAYS, OTP_EXPIRY_MINUTES, describeFee, describeInterest, formatKwacha, priceLoan } from '@/config/loanProducts'
-import { useProduct } from '@/hooks/useProducts'
+import { useProduct } from '@/shared/hooks/useProducts'
 
 /** The pricing answer, worked from the configured personal-loan pricing. */
 const pricingFaq = (personal) => {

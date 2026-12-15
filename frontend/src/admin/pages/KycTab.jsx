@@ -1,13 +1,13 @@
 import React, { useState } from 'react'
 import { Check, Loader2, Plus, Search, Trash2 } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { Select } from '@/shared/ui/select'
+import { cn } from '@/shared/lib/utils'
 import { AUTH_TYPES, CONTACT_TARGETS, FORM_TARGETS, KYC_ID_TYPES, KYC_PRESETS, LOOKUP_LIMIT_RANGE, OTHER_CONTACT_POLICIES, TIDY_UPS } from '@/config/kyc'
 import { api } from '@/shared/api/client'
-import { Field, FormError, Panel } from '../components'
+import { Field, FormError, Panel } from '../../shared/ui/workspace'
 import { SaveBar, SecretField, Toggle, useSettingGroup } from './SettingsPage'
 
 const FORMS = { personal: 'Personal records (NRC, passport)', business: 'Business records (TPIN)' }

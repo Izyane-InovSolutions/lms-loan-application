@@ -1,7 +1,7 @@
 import React from 'react'
 import { Handshake } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
+import { cn } from '@/shared/lib/utils'
 
 /** Whether a product is an MoU loan: pre-approved for a partner's employees (src/config/partners.js). */
 export const isMouProduct = (product) => Boolean(product?.preApproval?.enabled)

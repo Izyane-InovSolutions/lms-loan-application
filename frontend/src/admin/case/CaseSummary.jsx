@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Check, CheckCircle2, ChevronDown, CircleDashed, ClipboardList, FileText, Gauge, Loader2, MapPin, RefreshCw, ShieldAlert, Sparkles, UserCheck } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { cn } from '@/shared/lib/utils'
 import { FACTS, OUTCOMES, describeCondition, formatFact } from '@/config/creditRules'
 import { findFormMismatches } from '@/utils/documentChecks'
-import { OutcomeMark, timeAgo } from '../components'
+import { OutcomeMark, timeAgo } from '../../shared/ui/workspace'
 
 /*
  * Everything the automatic assessment found, before the officer reads the form or the

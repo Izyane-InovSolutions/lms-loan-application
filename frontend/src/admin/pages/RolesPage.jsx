@@ -1,15 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Loader2, Lock, Plus, RotateCcw, Trash2 } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { cn } from '@/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { Select } from '@/shared/ui/select'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import { cn } from '@/shared/lib/utils'
 import { PERMISSION_GROUPS, SCOPES } from '@/config/roles'
 import { api } from '@/shared/api/client'
 import { useAuth } from '../auth'
-import { Field, FormError, PageHeader, Panel, roleTone, useToast } from '../components'
+import { Field, FormError, PageHeader, Panel, roleTone, useToast } from '../../shared/ui/workspace'
 
 /**
  * Team → Roles: what each role may do and which applications its members see. Built-in

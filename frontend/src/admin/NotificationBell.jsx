@@ -2,9 +2,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bell, CheckCheck } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
+import { cn } from '@/shared/lib/utils'
 import { api } from '@/shared/api/client'
-import { timeAgo } from './components'
+import { timeAgo } from '../shared/ui/workspace'
 
 const POLL_MS = 60 * 1000
 

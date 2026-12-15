@@ -1,13 +1,13 @@
 import React, { Suspense, lazy } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import LandingPage from './pages/LandingPage'
+import LandingPage from '../pages/LandingPage'
 
 // Everything but the landing page loads on demand, so a first visit on a phone downloads
 // only what it shows. The wizard (date pickers, camera face checks) and the staff
 // workspace (charts, maps) are the heavy parts.
-const DashboardPage = lazy(() => import('./pages/DashboardPage.tailwind.jsx'))
-const MyApplicationsPage = lazy(() => import('./pages/MyApplicationsPage'))
-const AdminApp = lazy(() => import('./admin/AdminApp.jsx'))
+const DashboardPage = lazy(() => import('../pages/DashboardPage.tailwind.jsx'))
+const MyApplicationsPage = lazy(() => import('../pages/MyApplicationsPage'))
+const AdminApp = lazy(() => import('./staff/AdminApp.jsx'))
 
 function PageLoading() {
   return <div className="min-h-screen bg-background" aria-busy="true" />

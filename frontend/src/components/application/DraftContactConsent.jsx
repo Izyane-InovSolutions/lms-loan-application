@@ -1,7 +1,7 @@
 import React from 'react'
 import { MessageCircle } from 'lucide-react'
 import { consentText } from '@/config/consent'
-import { useBranding } from '@/components/brand/BrandingProvider'
+import { useBranding } from '@/shared/brand/BrandingProvider'
 
 /**
  * Shown on the first step of a self-service application when an admin has switched on

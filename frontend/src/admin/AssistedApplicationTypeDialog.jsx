@@ -1,15 +1,15 @@
 import React from 'react'
-import { MouBadge, isMouProduct } from '@/components/MouBadge'
+import { MouBadge, isMouProduct } from '@/shared/ui/MouBadge'
 
-import { Button } from '@/components/ui/button'
-import { useProducts } from '@/hooks/useProducts'
+import { Button } from '@/shared/ui/button'
+import { useProducts } from '@/shared/hooks/useProducts'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
+} from '@/shared/ui/dialog'
 
 /** Picks the loan product a customer is applying for; `onChoose` gets its id (the wizard reads its form from it). */
 export function AssistedApplicationTypeDialog({ open, onOpenChange, onChoose }) {

@@ -14,20 +14,20 @@ import {
   UserPlus,
 } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { cn } from '@/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { Select } from '@/shared/ui/select'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import { cn } from '@/shared/lib/utils'
 import { LOAN_TYPE_LABELS, OPEN_STATUSES, WITHDRAWABLE_STATUSES, channelLabel, requestableSlots, statusLabel } from '@/config/applications'
 import { hasPermission, roleLabel } from '@/config/roles'
 import { checklistOf } from '@/config/stages'
-import { SignaturePad } from '@/components/application/SignaturePad'
+import { SignaturePad } from '@/shared/ui/SignaturePad'
 import { findFormMismatches } from '@/utils/documentChecks'
 import { api } from '@/shared/api/client'
 import { caseOwnership } from './ownership'
 import { useAuth } from '../auth'
-import { FormError, Panel, StatusBadge, dateTime, money, timeAgo, useToast } from '../components'
+import { FormError, Panel, StatusBadge, dateTime, money, timeAgo, useToast } from '../../shared/ui/workspace'
 import { ActionDialog } from './ActionDialog'
 import {
   AffordabilityPanel,
@@ -56,8 +56,8 @@ import { KycPanel } from './KycPanel'
 import { PrescreenStats } from './PrescreenStats'
 import { allowsCreditCheck } from '@/config/consent'
 import { crbApplies } from '@/config/applicantRules'
-import { MouBadge } from '@/components/MouBadge'
-import { useProductCatalog } from '@/hooks/useProducts'
+import { MouBadge } from '@/shared/ui/MouBadge'
+import { useProductCatalog } from '@/shared/hooks/useProducts'
 import { heldForPartner, heldReason, mayActOnHeldCase } from '@/config/partners'
 
 const withinAssignmentRange = (person, amount) =>

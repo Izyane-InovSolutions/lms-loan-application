@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { AlarmClock, ArrowDownRight, ArrowUpRight, Banknote, Briefcase, CheckCircle2, Clock, FileText, Gavel, Hourglass, Inbox, Minus, PieChart as PieIcon, UserCheck, UserX } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
+import { cn } from '@/shared/lib/utils'
 import { CHANNELS, LOAN_TYPE_LABELS, statusLabel } from '@/config/applications'
 import { roleLabel } from '@/config/roles'
-import { money } from '../components'
+import { money } from '../../shared/ui/workspace'
 import { Donut, ShareMeter, Sparkline, periodDays } from './dashboardVisuals'
 
 // Series follow the channel, never its rank: a filter that hides one never repaints the others.

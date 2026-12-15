@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react'
 import { ArrowLeft, ChevronRight, FilePen, ListChecks, Loader2, MailCheck } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { Label } from '@/shared/ui/label'
 import {
   Dialog,
   DialogContent,
@@ -11,7 +11,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
+} from '@/shared/ui/dialog'
 import { OTP_EXPIRY_MINUTES } from '@/config/loanProducts'
 import { requestOtp, verifyOtp, hydrateDraftFiles, extractDraftErrorMessage } from '@/services/draftApi'
 

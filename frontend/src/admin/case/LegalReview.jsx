@@ -1,13 +1,13 @@
 import React, { useId, useState } from 'react'
 import { AlertTriangle, CheckCircle2, CircleDashed, ExternalLink, Eye, FileText, Loader2, MessageSquare, Pencil, Ruler, Shield, Undo2, Upload } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { cn } from '@/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import { cn } from '@/shared/lib/utils'
 import { appraisedItems, collateralItems, describeTerms, itemLabel, lendingValue, pledgeTerms } from '@/config/collateral'
 import { proofsOfItem, reviewableDocuments } from '@/config/legalReview'
-import { FormError, Panel, money, timeAgo } from '../components'
+import { FormError, Panel, money, timeAgo } from '../../shared/ui/workspace'
 
 /*
  * Cases on older workflow versions (an appraisal stage, no terms or underwriting stage) keep

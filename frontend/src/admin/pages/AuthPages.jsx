@@ -2,15 +2,15 @@ import React, { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Loader2, MailCheck } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Logo } from '@/components/brand/Logo'
-import { useBranding } from '@/components/brand/BrandingProvider'
-import { cn } from '@/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+import { Logo } from '@/shared/brand/Logo'
+import { useBranding } from '@/shared/brand/BrandingProvider'
+import { cn } from '@/shared/lib/utils'
 import { ROLES, roleLabel } from '@/config/roles'
 import { api } from '@/shared/api/client'
 import { useAuth } from '../auth'
-import { Field, FormError, roleTone } from '../components'
+import { Field, FormError, roleTone } from '../../shared/ui/workspace'
 
 /** Two-panel frame for the signed-out pages: a navy brand panel and the form. */
 function AuthFrame({ title, description, children, footer }) {

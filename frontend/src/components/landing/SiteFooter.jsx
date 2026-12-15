@@ -1,8 +1,8 @@
 import React from 'react'
 import { Globe, Mail, MapPin, Phone } from 'lucide-react'
 
-import { Logo } from '@/components/brand/Logo'
-import { useBranding } from '@/components/brand/BrandingProvider'
+import { Logo } from '@/shared/brand/Logo'
+import { useBranding } from '@/shared/brand/BrandingProvider'
 import wordmark from '@/assets/izyane.png'
 
 const FOOTER_LINKS = [
