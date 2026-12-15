@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react'
 import { cn } from '@/shared/lib/utils'
 import { buildLoanTypes, buildProducts, liveProducts } from '@/domain/loanProducts'
 import { buildCollateralCatalog } from '@/domain/collateral'
-import { useMarkSettingsStale } from '@/features/settings'
 import { Products } from './ProductList.jsx'
 import { LoanTypes } from './LoanTypes.jsx'
 import { CollateralTypes } from './collateral/CollateralTypes.jsx'
@@ -17,7 +16,6 @@ import { CollateralItems } from './collateral/CollateralItems.jsx'
  */
 
 export function ProductsTab({ settings, notify }) {
-  const markStale = useMarkSettingsStale(), saved = (setter) => (value) => (setter(value), markStale()) // saves skip the cache: mark it stale
   const [section, setSection] = useState('products')
   const [stored, setStored] = useState(settings.products)
   const [loanTypes, setLoanTypes] = useState(() => buildLoanTypes(settings.loanTypes))
@@ -50,10 +48,10 @@ export function ProductsTab({ settings, notify }) {
           </button>
         ))}
       </div>
-      {section === 'loanTypes' ? <LoanTypes loanTypes={loanTypes} products={products} onSaved={saved(setLoanTypes)} notify={notify} /> : null}
-      {section === 'products' ? <Products products={products} takenIds={all.map((product) => product.id)} loanTypes={loanTypes} types={types} partners={settings.partners?.list || []} onSaved={saved(setStored)} notify={notify} /> : null}
-      {section === 'collateral' ? <CollateralTypes catalog={catalog} onSaved={saved(setCatalog)} notify={notify} /> : null}
-      {section === 'collateralItems' ? <CollateralItems catalog={catalog} onSaved={saved(setCatalog)} notify={notify} /> : null}
+      {section === 'loanTypes' ? <LoanTypes loanTypes={loanTypes} products={products} onSaved={setLoanTypes} notify={notify} /> : null}
+      {section === 'products' ? <Products products={products} takenIds={all.map((product) => product.id)} loanTypes={loanTypes} types={types} partners={settings.partners?.list || []} onSaved={setStored} notify={notify} /> : null}
+      {section === 'collateral' ? <CollateralTypes catalog={catalog} onSaved={setCatalog} notify={notify} /> : null}
+      {section === 'collateralItems' ? <CollateralItems catalog={catalog} onSaved={setCatalog} notify={notify} /> : null}
     </div>
   )
 }

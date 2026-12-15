@@ -8,30 +8,28 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from '@/shared/lib/utils'
 import { APPLICANT_FORMS, OTHER_PURPOSE, PRODUCT_ID_PATTERN, productDefaults, purposeOf, subcategoryOf } from '@/domain/loanProducts'
 import { describeRequirement } from '@/domain/collateral'
-import { api } from '@/shared/api/client'
 import { Field, FormError } from '@/shared/ui/workspace'
 import { PurposeField, ProductEditor } from './ProductEditor.jsx'
-import { slugOf, editable } from './lib.js'
+import { slugOf } from './lib.js'
+import { useDeleteProduct, useSaveProduct } from './api.js'
 
 export function Products({ products, takenIds, loanTypes, types, partners = [], onSaved, notify }) {
   const [selectedId, setSelectedId] = useState(products[0]?.id)
   const [adding, setAdding] = useState(false)
   const selected = products.find((product) => product.id === selectedId) || products[0]
 
+  const saveProduct = useSaveProduct()
+  const deleteProduct = useDeleteProduct()
+
   const save = async (product) => {
-    const response = await api('/settings/products', {
-      method: 'PUT',
-      body: { [product.id]: editable(product) },
-    })
+    const response = await saveProduct.mutateAsync(product)
     onSaved(response.products)
     notify('Product saved')
     return response.products
   }
 
   const remove = async (product) => {
-    const response = await api(`/settings/products/${product.id}`, {
-      method: 'DELETE',
-    })
+    const response = await deleteProduct.mutateAsync(product)
     onSaved(response.products)
     setSelectedId(null)
     notify(

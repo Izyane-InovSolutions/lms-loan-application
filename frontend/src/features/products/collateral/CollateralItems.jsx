@@ -8,9 +8,11 @@ import { COLLATERAL_CODE_PATTERN } from '@/domain/collateral'
 import { Field, Panel } from '@/shared/ui/workspace'
 import { SaveCard } from '../ProductEditor.jsx'
 import { asPercent, saveCatalog } from './CollateralTypes.jsx'
+import { useSaveCollateral } from '../api.js'
 
 export function CollateralItems({ catalog, onSaved, notify }) {
   const [value, setValue] = useState(catalog.items)
+  const saveCollateral = useSaveCollateral()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [draft, setDraft] = useState({ code: '', type: '', name: '' })
@@ -36,7 +38,7 @@ export function CollateralItems({ catalog, onSaved, notify }) {
     setSaving(true)
     setError('')
     try {
-      onSaved(await saveCatalog({ types: catalog.types, items: value }, notify, 'Collateral items'))
+      onSaved(await saveCatalog(saveCollateral.mutateAsync, { types: catalog.types, items: value }, notify, 'Collateral items'))
     } catch (saveError) {
       setError(saveError.message)
     } finally {

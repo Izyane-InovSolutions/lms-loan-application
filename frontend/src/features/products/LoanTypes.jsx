@@ -4,7 +4,7 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { APPLICANT_FORMS, LOAN_TYPE_KEY_PATTERN, buildLoanTypes, subcategoryOf } from '@/domain/loanProducts'
-import { api } from '@/shared/api/client'
+import { useSaveLoanTypes } from './api.js'
 import { Field, Panel } from '@/shared/ui/workspace'
 import { SaveCard } from './ProductEditor.jsx'
 import { slugOf } from './lib.js'
@@ -51,14 +51,13 @@ export function LoanTypes({ loanTypes, products, onSaved, notify }) {
     setSubDrafts((prev) => ({ ...prev, [type.key]: '' }))
   }
 
+  const saveLoanTypes = useSaveLoanTypes()
+
   const save = async () => {
     setSaving(true)
     setError('')
     try {
-      const response = await api('/settings/loanTypes', {
-        method: 'PUT',
-        body: { types: value },
-      })
+      const response = await saveLoanTypes.mutateAsync(value)
       onSaved(buildLoanTypes(response.loanTypes))
       notify('Loan categories saved')
     } catch (saveError) {

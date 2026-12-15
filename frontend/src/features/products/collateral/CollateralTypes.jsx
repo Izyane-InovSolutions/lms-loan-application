@@ -4,21 +4,18 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { cn } from '@/shared/lib/utils'
 import { buildCollateralCatalog } from '@/domain/collateral'
-import { api } from '@/shared/api/client'
 import { Field, Panel } from '@/shared/ui/workspace'
 import { SaveCard } from '../ProductEditor.jsx'
 import { slugOf } from '../lib.js'
+import { useSaveCollateral } from '../api.js'
 
 // Haircuts and loan-to-value ratios are kept as fractions (0.3) and shown as percentages (30).
 export const asPercent = (value) => (value === '' || value === null || value === undefined ? '' : Number((Number(value) * 100).toFixed(2)))
 export const fromPercent = (value) => (value === '' ? '' : Number(value) / 100)
 
 /** Saves the whole catalog; a type or item that applications use comes back switched off instead of deleted. */
-export const saveCatalog = async (next, notify, what) => {
-  const response = await api('/settings/collateral', {
-    method: 'PUT',
-    body: next,
-  })
+export const saveCatalog = async (saveCollateral, next, notify, what) => {
+  const response = await saveCollateral(next)
   const saved = buildCollateralCatalog(response.collateral)
   const kept = [
     ...saved.types.filter((type) => !next.types.some((entry) => entry.key === type.key)).map((type) => type.label),
@@ -34,6 +31,7 @@ export const saveCatalog = async (next, notify, what) => {
 
 export function CollateralTypes({ catalog, onSaved, notify }) {
   const [value, setValue] = useState(catalog.types)
+  const saveCollateral = useSaveCollateral()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [draft, setDraft] = useState({ label: '', haircut: '', ltv: '' })
@@ -49,7 +47,7 @@ export function CollateralTypes({ catalog, onSaved, notify }) {
     setSaving(true)
     setError('')
     try {
-      onSaved(await saveCatalog({ types: value, items: catalog.items }, notify, 'Collateral types'))
+      onSaved(await saveCatalog(saveCollateral.mutateAsync, { types: value, items: catalog.items }, notify, 'Collateral types'))
     } catch (saveError) {
       setError(saveError.message)
     } finally {
