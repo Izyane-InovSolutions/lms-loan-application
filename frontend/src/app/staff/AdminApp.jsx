@@ -23,11 +23,11 @@ const HealthPage = lazy(() => import('../../admin/pages/HealthPage').then((modul
 const RolesPage = lazy(() => import('../../admin/pages/RolesPage').then((module) => ({ default: module.RolesPage })))
 const ProfilePage = lazy(() => import('../../admin/pages/ProfilePage').then((module) => ({ default: module.ProfilePage })))
 const WorkflowPage = lazy(() => import('../../admin/pages/WorkflowPage').then((module) => ({ default: module.WorkflowPage })))
-const AgentsPage = lazy(() => import('../../admin/pages/AgentsPage').then((module) => ({ default: module.AgentsPage })))
+const AgentsPage = lazy(() => import('@/features/agents').then((module) => ({ default: module.AgentsPage })))
 const PartnerRequestsPage = lazy(() => import('@/features/partners').then((module) => ({ default: module.PartnerRequestsPage })))
 const BranchesPage = lazy(() => import('@/features/branches').then((module) => ({ default: module.BranchesPage })))
 const BranchDetailPage = lazy(() => import('@/features/branches').then((module) => ({ default: module.BranchDetailPage })))
-const AgentDetailPage = lazy(() => import('../../admin/pages/AgentDetailPage').then((module) => ({ default: module.AgentDetailPage })))
+const AgentDetailPage = lazy(() => import('@/features/agents').then((module) => ({ default: module.AgentDetailPage })))
 
 /**
  * The staff workspace at /admin. Loaded lazily from App.jsx, so applicants on the

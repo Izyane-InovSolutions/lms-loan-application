@@ -9,7 +9,7 @@ import { Select } from '@/shared/ui/select'
 import { cn } from '@/shared/lib/utils'
 import { DEFAULT_PERIOD, QUICK_PERIODS, isPeriod, pastMonths, periodDates, periodLabel as labelOf } from '@/domain/reportPeriods'
 import { api } from '@/shared/api/client'
-import { EmptyState, ErrorState, Initials, PageHeader, SkeletonRows, downloadCsv, money, roleTone, timeAgo } from '../../shared/ui/workspace'
+import { EmptyState, ErrorState, Initials, PageHeader, SkeletonRows, downloadCsv, money, roleTone, timeAgo } from '@/shared/ui/workspace'
 
 /*
  * Agents: what each agent who brings business in has done — applications brought in,
