@@ -1,13 +1,18 @@
 #!/usr/bin/env bash
-# Real-process Celery rehearsal on a DISPOSABLE parity slot (run takeover.sh first; default 12).
+# Real-process Celery rehearsal on a DISPOSABLE parity slot (default 12). Prepare the slot first,
+# so its database holds a case:
+#
+#   bash backend/parity/stack.sh up 12
+#   bash backend/parity/stack.sh test 12 tests/test_workflow_happy_path.py -q
+#
 # Starts a real worker and beat against the slot's own Redis and Postgres (no eager mode) and checks:
-#   * every LOS task reaches a worker and finishes, on a Node-made case;
+#   * every LOS task reaches a worker and finishes;
 #   * a payload carrying a secret is refused before it is published;
 #   * beat runs the day's maintenance once, under los:cron:daily:<date>, and releases the run mutex;
 #   * with two workers, four simultaneous checks give exactly one maintenance run;
 #   * with Redis stopped, a queued follow-up still runs in the web process.
-# Logs go to backend/parity/.run/slot-N/celery/. Node is stopped first: its own in-process
-# scheduler would claim the day otherwise (Django correctly treats that claim as done).
+# Logs go to backend/parity/.run/slot-N/celery/. Earlier daily-maintenance claims on the slot are
+# cleared first, so beat's run is the day's first.
 #
 #   bash backend/deploy/rehearsal/celery.sh [slot]
 set -euo pipefail
@@ -27,7 +32,7 @@ pids=()
 
 set -a
 # shellcheck disable=SC1091
-source "$backend/parity/node.env"
+source "$backend/parity/stack.env"
 set +a
 export DATABASE_URL="postgres://los:parity@127.0.0.1:$(( 55432 + offset ))/los_parity"
 export REDIS_URL="redis://127.0.0.1:$(( 56379 + offset ))"
@@ -55,15 +60,9 @@ worker() {
 mkdir -p "$out" "$run/django/blob"
 rm -f "$out"/*.log "$out/beat-schedule"*
 
-step "Stop Node on slot $slot (its scheduler shares this Redis)"
-if [ -f "$run/node.native.pid" ] && command -v cygpath > /dev/null; then
-  MSYS_NO_PATHCONV=1 powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(cygpath -w "$backend/parity/stop-node.ps1")" \
-    -NativePid "$(cat "$run/node.native.pid")" -LauncherPath "$(cygpath -w "$backend/parity/start-node.mjs")" > /dev/null || true
-  rm -f "$run/node.native.pid"
-fi
-[ -f "$run/node.pid" ] && { kill "$(cat "$run/node.pid")" 2> /dev/null || true; rm -f "$run/node.pid"; }
+step "Clear earlier daily-maintenance claims on slot $slot"
 docker exec "$redis_container" sh -c 'redis-cli --scan --pattern "los:cron:*" | xargs -r redis-cli del' > /dev/null
-echo "Cleared any earlier los:cron:* claims (Node had claimed today)."
+echo "Cleared any earlier los:cron:* claims."
 
 step "Worker w1 and beat"
 worker w1

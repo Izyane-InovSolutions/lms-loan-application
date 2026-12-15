@@ -101,7 +101,7 @@ def baseline_audit_max() -> int:
     if _baseline_audit_max is None:
         import pickle
 
-        saved = pickle.loads((config.RUN_DIR / f"baseline-{config.TARGET}.pickle").read_bytes())
+        saved = pickle.loads((config.RUN_DIR / "baseline-django.pickle").read_bytes())
         rows = saved.tables.get("audit_log", b"").decode().splitlines()
         _baseline_audit_max = max((int(row.split("	", 1)[0]) for row in rows if row), default=0)
     return _baseline_audit_max

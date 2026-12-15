@@ -288,7 +288,7 @@ def test_a_user_id_that_is_not_a_uuid(signed_in, method):
     """Keep-or-fix #1: Node answers 500 server_error; Django answers 404 not_found."""
     admin = signed_in("admin")
     path = "/api/v1/users/not-a-uuid" + ("/password-link" if method == "POST" else "")
-    expected = (404, "not_found") if config.TARGET == "django" else (500, "server_error")
+    expected = (404, "not_found")
     r = admin.request(method, path, json={"name": "X Y"} if method == "PATCH" else None, expect=expected[0])
     assert r.json()["code"] == expected[1]
     if r.status_code == 500:

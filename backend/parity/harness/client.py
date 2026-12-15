@@ -47,8 +47,7 @@ class Recorder:
         headers = {h: response.headers[h] for h in RECORDED_HEADERS if h in response.headers}
         if "json" in content_type:
             raw = report_dates.checked(_json_or_text(response.content), response)
-            if config.TARGET == "django":
-                raw = branding_fix.checked(request.method, request.url.path, response.status_code, raw, headers)
+            raw = branding_fix.checked(request.method, request.url.path, response.status_code, raw, headers)
             body = n.value(raw, mask=mask)
         elif content_type.startswith("text/"):
             body = n.text(response.text)

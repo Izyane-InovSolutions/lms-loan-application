@@ -65,7 +65,7 @@ def tasks(paths):
     names = set().union(*registered.values()) if registered else set()
     check(EXPECTED <= names, "every LOS task is registered on the worker", f"{len(registered)} worker(s); missing {sorted(EXPECTED - names)}")
     case = fetch_one("SELECT id FROM applications ORDER BY created_at DESC LIMIT 1")
-    check(case is not None, "the database holds a Node-made case")
+    check(case is not None, "the database holds a case (run tests/test_workflow_happy_path.py on the slot first)")
     if not case:
         return
     cid, origin = str(case["id"]), settings.APP_URL

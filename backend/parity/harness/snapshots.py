@@ -1,4 +1,5 @@
-"""Recording Node's answers, and comparing the backend under test with them."""
+"""Comparing Django's answers with the snapshots recorded from the Node backend (the reference,
+now retired). The snapshots are evidence: they are compared, never rewritten."""
 
 import difflib
 import hashlib
@@ -33,20 +34,17 @@ def _dump(exchanges) -> str:
 
 def check(node, exchanges) -> None:
     path = path_for(node)
-    if config.MODE == "record":
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(_dump(exchanges), encoding="utf-8")
-        return
     if not path.exists():
-        pytest.fail(f"No snapshot at {path}. Record it from Node: PARITY_TARGET=node PARITY_MODE=record pytest …")
+        pytest.fail(f"No snapshot at {path}. Snapshots came from the retired Node backend; a test without one "
+                    "must assert its answers itself (see backend/parity/README.md).")
     expected = path.read_text(encoding="utf-8")
     fixed = node.get_closest_marker("fixed")
-    if config.TARGET == "django" and fixed and fixed.kwargs.get("additive_standalone"):
+    if fixed and fixed.kwargs.get("additive_standalone"):
         from .additive_ai import checked
         exchanges = checked(json.loads(expected), exchanges)
     actual = _dump(exchanges)
     if expected != actual:
-        diff = difflib.unified_diff(expected.splitlines(), actual.splitlines(), "node (snapshot)", config.TARGET, lineterm="")
+        diff = difflib.unified_diff(expected.splitlines(), actual.splitlines(), "node (snapshot)", "django", lineterm="")
         lines = list(diff)
         more = f"\n… {len(lines) - 200} more lines" if len(lines) > 200 else ""
-        pytest.fail(f"{config.TARGET} differs from the Node snapshot {path.name}:\n" + "\n".join(lines[:200]) + more, pytrace=False)
+        pytest.fail(f"django differs from the Node snapshot {path.name}:\n" + "\n".join(lines[:200]) + more, pytrace=False)

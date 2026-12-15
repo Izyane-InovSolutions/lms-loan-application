@@ -29,13 +29,10 @@ def test_public_branding(anon):
     still compared, with those additions checked and removed by harness/branding_fix.py)."""
     r = anon.get(f"{API}/branding", expect=200)
     assert r.json()["logoUrl"] is None
-    if config.TARGET == "django":
-        version = r.json()["version"]
-        assert r.headers["cache-control"] == "no-cache" and r.headers["etag"] == f'"{version}"'
-        unchanged = anon.get(f"{API}/branding", headers={"If-None-Match": r.headers["etag"]}, record=False, expect=304, check_contract=False)
-        assert unchanged.content == b"" and unchanged.headers["etag"] == r.headers["etag"]
-    else:
-        assert r.headers["cache-control"] == "no-store" and "etag" not in r.headers
+    version = r.json()["version"]
+    assert r.headers["cache-control"] == "no-cache" and r.headers["etag"] == f'"{version}"'
+    unchanged = anon.get(f"{API}/branding", headers={"If-None-Match": r.headers["etag"]}, record=False, expect=304, check_contract=False)
+    assert unchanged.content == b"" and unchanged.headers["etag"] == r.headers["etag"]
     assert anon.get(f"{API}/branding", expect=200).json() == r.json()
 
 

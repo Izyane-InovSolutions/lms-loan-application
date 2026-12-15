@@ -61,14 +61,11 @@ def test_workflow(signed_in, own_workflow_versions, recorder):
     # Still legacy-managed: the change is published as a new workflow version.
     result = admin.get(f"{API}/admin/workflow", expect=200).json()
     assert result["history"][0]["version"] == own_workflow_versions + 1
-    if config.TARGET == "django":
-        actor = admin.get(f"{API}/auth/me", record=False, expect=200).json()["user"]
-        assert result["history"][0]["publishedBy"] == actor["id"]
-        # Only this owner-approved value differs. All other fields and exchanges still
-        # compare with the unchanged Node snapshot (snapshot=True).
-        recorder.exchanges[-1]["body"]["history"][0]["publishedBy"] = None
-    else:
-        assert result["history"][0]["publishedBy"] is None
+    actor = admin.get(f"{API}/auth/me", record=False, expect=200).json()["user"]
+    assert result["history"][0]["publishedBy"] == actor["id"]
+    # Only this owner-approved value differs. All other fields and exchanges still
+    # compare with the unchanged Node snapshot (snapshot=True).
+    recorder.exchanges[-1]["body"]["history"][0]["publishedBy"] = None
 
 
 @pytest.mark.parametrize("body", [{}, {"slaDays": 0}, {"slaDays": 61}, {"slaDays": 2.5}, {"slaDays": "soon"}])
@@ -121,8 +118,7 @@ def test_branding_partial_write(signed_in, anon):
 @pytest.mark.fixed("#13")
 def test_branding_colour_with_spaces(signed_in):
     """Owner-approved fix #13: trim before normalization; keep Node's recorded behavior."""
-    expected = "#aa3300" if config.TARGET == "django" else "#1b4f72"
-    assert write(signed_in("admin"), "branding", {"colour": " #aa3300 "})["colour"] == expected
+    assert write(signed_in("admin"), "branding", {"colour": " #aa3300 "})["colour"] == "#aa3300"
 
 
 @pytest.mark.parametrize(

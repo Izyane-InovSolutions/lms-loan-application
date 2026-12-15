@@ -24,8 +24,7 @@ fixed_4 = pytest.mark.fixed("#4")
 
 def message_error(response, message, code):
     expected = {"message": message}
-    if config.TARGET == "django":
-        expected["code"] = code
+    expected["code"] = code
     assert response.json() == expected
 
 
@@ -101,10 +100,7 @@ def test_a_referral_link_credits_the_draft(anon, baseline):
 def test_cross_origin_draft_writes(anon):
     """Node takes them (no same-origin check on the standalone endpoints); Django refuses them."""
     r = anon.post(DRAFT, json={"email": APPLICANT_EMAIL}, headers={"Origin": "http://evil.example"})
-    if config.TARGET == "django":
-        assert r.status_code == 403 and r.json()["code"] == "cross_origin"
-    else:
-        assert r.status_code == 401 and r.json()["code"] == "verification_required"
+    assert r.status_code == 403 and r.json()["code"] == "cross_origin"
 
 
 # ---------------------------------------------------------------------------

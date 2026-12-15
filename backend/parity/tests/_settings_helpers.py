@@ -101,12 +101,9 @@ def first_template_history(api, response):
     custom = [kind["key"] for kind in payload["kindList"] if not kind["builtIn"]]
     for key in custom:
         item = payload["kinds"][key]
-        if config.TARGET == "django":
-            assert len(item["history"]) == 1
-            assert item["history"][0] == {name: item["published"][name] for name in ("id", "version", "status", "source", "title", "publishedAt")}
-            api.recorder.exchanges[-1]["body"]["kinds"][key]["history"] = []
-        else:
-            assert item["history"] == []
+        assert len(item["history"]) == 1
+        assert item["history"][0] == {name: item["published"][name] for name in ("id", "version", "status", "source", "title", "publishedAt")}
+        api.recorder.exchanges[-1]["body"]["kinds"][key]["history"] = []
 
 
 def as_written(public: dict, key: str) -> dict:

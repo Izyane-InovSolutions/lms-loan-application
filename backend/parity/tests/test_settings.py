@@ -87,8 +87,5 @@ def test_invalid_json_body(signed_in):
         expect=400, check_contract=False, record=False,
     )
     assert r.json()["message"] == "Invalid JSON body."
-    if config.TARGET == "django":
-        assert r.json()["code"] == "invalid_json"
-        assert r.headers["cache-control"] == "no-store"
-    else:
-        assert r.json() == {"message": "Invalid JSON body."}
+    assert r.json()["code"] == "invalid_json"
+    assert r.headers["cache-control"] == "no-store"

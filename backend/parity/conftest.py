@@ -1,9 +1,6 @@
 """Session setup for the parity tests: seed once, then start every test from the baseline."""
 
-import os
 import pickle
-import shutil
-import subprocess
 import time
 
 import httpx
@@ -12,7 +9,7 @@ import pytest
 from harness import config, db, mail, people, snapshots, stubs
 from harness.client import Api, Recorder
 
-BASELINE_FILE = config.RUN_DIR / f"baseline-{config.TARGET}.pickle"
+BASELINE_FILE = config.RUN_DIR / "baseline-django.pickle"
 
 # GETs that create default rows the first time they run (keep-or-fix #3). Calling them
 # before the baseline is taken means no test depends on being the first to call them.
@@ -28,10 +25,7 @@ def _wait_for_backend() -> None:
     deadline = time.monotonic() + 30
     while True:
         try:
-            # Node: a real API route. Django: its health check, so tests can run while modules are
-            # still being ported (Phase 3).
-            probe = "/api/v1/branding" if config.TARGET == "node" else "/healthz"
-            if httpx.get(config.BASE_URL + probe, timeout=2).status_code == 200:
+            if httpx.get(config.BASE_URL + "/healthz", timeout=2).status_code == 200:
                 return
         except httpx.HTTPError:
             pass
@@ -47,14 +41,8 @@ def _seed_and_warm_up(conn) -> None:
     db.create_user(conn, email=email, name=name, role="customer", password=None)
 
     admin = Api(Recorder(), "warm-up")
-    if config.TARGET == "django":
-        # Django creates these defaults when the database is set up (keep-or-fix #3), so the
-        # warm-up only touches them, and tolerates routes not ported yet.
-        admin.login(people.email("admin"))
-        for path in WARM_UP:
-            admin.get(path, record=False, check_contract=False)
-        admin.post("/api/v1/auth/logout", record=False, check_contract=False)
-        return
+    # Django creates these defaults when the database is set up (keep-or-fix #3), so the warm-up
+    # only touches them.
     admin.login(people.email("admin"))
     for path in WARM_UP:
         admin.get(path, record=False, check_contract=False, expect=200)
@@ -93,32 +81,11 @@ def baseline(stub_server):
     conn.close()
 
 
-@pytest.fixture(autouse=True, scope="module")
-def _fresh_backend_per_file():
-    """A fresh Node process for each test file (config.RESTART_PER_FILE), so nothing a test
-    left in process memory reaches another file. Within a file, tests that change cached
-    settings restore them themselves."""
-    if config.RESTART_PER_FILE and not config.RESTART_PER_TEST:
-        stack = config.PARITY_DIR / "stack.sh"
-        bash = os.environ.get("PARITY_BASH") or shutil.which("bash") or "bash"
-        result = subprocess.run([bash, str(stack), "restart-node", str(config.SLOT)], capture_output=True, text=True)
-        if result.returncode != 0:
-            pytest.exit(f"Could not restart Node on slot {config.SLOT}:\n{result.stdout}\n{result.stderr}", returncode=2)
-        _wait_for_backend()
-    yield
-
-
 @pytest.fixture(autouse=True)
 def _reset(baseline):
     conn, r, saved = baseline
-    if config.RESTART_PER_TEST:
-        # Start the fresh process *before* restoring the baseline. /healthz does not
-        # start background work; every old afterResponse promise has been terminated.
-        stack = config.PARITY_DIR / "stack.sh"
-        bash = os.environ.get("PARITY_BASH") or shutil.which("bash") or "bash"
-        result = subprocess.run([bash, str(stack), "restart-node", str(config.SLOT)], capture_output=True, text=True)
-        if result.returncode != 0:
-            pytest.exit(f"Could not isolate Node test on slot {config.SLOT}:\n{result.stdout}\n{result.stderr}", returncode=2)
+    # Django keeps no settings in process memory and its eager tasks finish before it answers,
+    # so restoring the database and Redis is enough isolation between tests.
     db.restore(conn, r, saved)
     mail.clear()
     stubs.reset()
@@ -140,7 +107,7 @@ def recorder(request):
         return
     # Behaviour Django changes on purpose (keep-or-fix list) has no Node snapshot to match.
     fixed = request.node.get_closest_marker("fixed")
-    if config.TARGET == "django" and fixed and not fixed.kwargs.get("snapshot", False):
+    if fixed and not fixed.kwargs.get("snapshot", False):
         return
     snapshots.check(request.node, rec.exchanges)
 

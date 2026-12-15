@@ -11,7 +11,7 @@ import uuid
 
 import pytest
 
-from harness import config, db, mail, people
+from harness import db, mail, people
 from _auth_helpers import latest_message, no_mail_to
 
 pytestmark = pytest.mark.fixed("#4")
@@ -21,8 +21,6 @@ EMAIL = "applicant@parity.test"
 
 def django_extras(response) -> None:
     """What Django adds on purpose (keep-or-fix #4); Node's answers are in the snapshots."""
-    if config.TARGET != "django":
-        return
     assert response.headers.get("cache-control") == "no-store"
     if response.status_code >= 400:
         body = response.json()
@@ -117,10 +115,7 @@ def test_only_post(anon, path, method):
 def test_other_sites_may_request_codes_on_node(anon):
     """Node skips the same-origin check here; Django refuses with 403 cross_origin."""
     r = anon.post("/api/otp/request", json={"email": EMAIL}, headers={"Origin": "http://evil.example"})
-    if config.TARGET == "django":
-        assert r.status_code == 403 and r.json()["code"] == "cross_origin"
-    else:
-        assert r.status_code == 200 and "cache-control" not in r.headers
+    assert r.status_code == 403 and r.json()["code"] == "cross_origin"
 
 
 # --- Confirming an email (verify-email) --------------------------------------------------

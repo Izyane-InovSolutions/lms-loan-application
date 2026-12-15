@@ -123,11 +123,8 @@ def test_exactly_20000_after_duplicates_are_dropped_is_accepted(admin):
 def test_a_body_over_6_mb_is_refused_without_a_code(admin):
     r = admin.post(STAFF, json={"csv": "nrc\n" + "x" * (6 * 1024 * 1024 + 10)}, record=False, expect=413)
     h.record_summarised(admin, r)
-    if config.TARGET == "django":
-        assert r.json() == {"code": "too_large", "message": "The request is too large."}
-        assert r.headers["cache-control"] == "no-store"
-    else:
-        assert "code" not in r.json()
+    assert r.json() == {"code": "too_large", "message": "The request is too large."}
+    assert r.headers["cache-control"] == "no-store"
 
 
 def test_upload_to_an_unknown_partner(admin):

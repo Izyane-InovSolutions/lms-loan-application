@@ -283,7 +283,7 @@ def zra_uat_mode() -> bool:
     """PARITY_ZRA_UAT=1: the backend under test was started with the ZRA UAT gate open (see
     test_zra_uat.py for the environment it needs). Then test_zra_uat.py runs and test_zra.py
     (the closed gate) is skipped; otherwise the other way round. The shared stack (stack.sh,
-    node.env) keeps the gate closed, so by default only test_zra.py runs."""
+    stack.env) keeps the gate closed, so by default only test_zra.py runs."""
     import os
 
     return os.environ.get("PARITY_ZRA_UAT") == "1"

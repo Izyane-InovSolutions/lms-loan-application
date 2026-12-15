@@ -121,7 +121,7 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", 
 LOS_SECRETS_KEY = env("LOS_SECRETS_KEY", default="")
 CRON_SECRET = env("CRON_SECRET", default="")
 # Local hour (TZ) after which Celery beat runs the daily maintenance (Node's LOS_MAINTENANCE_HOUR).
-# Node: Number(process.env.LOS_MAINTENANCE_HOUR ?? 3), so a set-but-empty value (parity/node.env) is 0
+# Node: Number(process.env.LOS_MAINTENANCE_HOUR ?? 3), so a set-but-empty value (parity/stack.env) is 0
 # rather than a startup crash.
 def _js_hour(raw):
     # Number(): "" is 0; a non-number is NaN, and `hours < NaN` is false, so it runs at any hour (0).

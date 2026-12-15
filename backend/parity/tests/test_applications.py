@@ -200,10 +200,7 @@ def test_document_downloads_are_refused(anon, signed_in, baseline):
 def test_a_document_id_that_is_not_a_uuid(anon, signed_in):
     app, admin = _filed(anon, signed_in)
     r = admin.get(f"/api/v1/applications/{app['id']}/documents/not-a-uuid")
-    if config.TARGET == "django":
-        assert r.status_code == 404 and r.json()["code"] == "not_found"
-    else:
-        assert r.status_code == 500 and r.json()["code"] == "server_error"
+    assert r.status_code == 404 and r.json()["code"] == "not_found"
 
 
 # ---------------------------------------------------------------------------

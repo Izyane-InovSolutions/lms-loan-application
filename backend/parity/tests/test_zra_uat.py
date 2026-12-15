@@ -1,7 +1,8 @@
 """ZRA with the local UAT gate open: Swagger UI, authenticate, look-ups, and the token store.
 
 These need a backend started with the gate open, which the parity stack doesn't do by default
-(node.env has NODE_ENV=production). On top of stack.sh's environment, Node needs:
+(stack.env has NODE_ENV=production). On top of stack.sh's environment, the backend needs
+(stack.sh sets these with PARITY_ZRA_UAT=1):
 
     NODE_ENV=test  ZRA_UAT_MODE=true  ZRA_UAT_SMOKE_ENABLED=true  ZRA_ALLOW_HTTP_UAT=true
     ZRA_BASE_URL=<STUB_URL>          (the origin: the client refuses a base URL with a path)

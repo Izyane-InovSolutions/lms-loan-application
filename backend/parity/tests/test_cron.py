@@ -1,7 +1,7 @@
 """The daily maintenance run: /api/cron/purge-expired-drafts (api/cron/purge-expired-drafts.js).
 
 Outside the /api/v1 router: any method, no Cache-Control: no-store, and error bodies without
-`code`. Authorised by `Authorization: Bearer <CRON_SECRET>` (node.env: parity-only-cron-secret).
+`code`. Authorised by `Authorization: Bearer <CRON_SECRET>` (stack.env: parity-only-cron-secret).
 """
 
 import json
