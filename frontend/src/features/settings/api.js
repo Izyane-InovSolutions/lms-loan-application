@@ -23,6 +23,13 @@ export function useRefreshSettings() {
   return () => queryClient.invalidateQueries({ queryKey: keys.settings, exact: true })
 }
 
+/** Marks the cached /settings payload stale without refetching it: a form on screen keeps its edits,
+ *  and the next time Settings mounts it fetches fresh. For saves that don't write the cache themselves. */
+export function useMarkSettingsStale() {
+  const queryClient = useQueryClient()
+  return () => queryClient.invalidateQueries({ queryKey: keys.settings, exact: true, refetchType: 'none' })
+}
+
 /** Saves one settings group whole. On success only that group in the cached payload is replaced. */
 export function useSaveSettingGroup(key) {
   const queryClient = useQueryClient()
@@ -43,11 +50,33 @@ export function useTestConnection(kind) {
 
 /** The theme and the name and letterhead are all saved as the `branding` setting. */
 export function useSaveBranding() {
-  return useMutation({ mutationFn: (body) => api('/settings/branding', { method: 'PUT', body }) })
+  const markStale = useMarkSettingsStale()
+  return useMutation({ mutationFn: (body) => api('/settings/branding', { method: 'PUT', body }), onSuccess: markStale })
 }
 
 export function useResetLogo() {
-  return useMutation({ mutationFn: () => api('/admin/branding/logo', { method: 'DELETE' }) })
+  const markStale = useMarkSettingsStale()
+  return useMutation({ mutationFn: () => api('/admin/branding/logo', { method: 'DELETE' }), onSuccess: markStale })
+}
+
+// A multipart upload keeps the server's own message, or "The upload failed.", as the file inputs always did.
+const uploadFailed = (error) =>
+  error?.status > 0 && !error.data?.message ? Object.assign(new Error('The upload failed.'), { status: error.status, data: error.data }) : error
+
+export function useUploadLogo() {
+  const markStale = useMarkSettingsStale()
+  return useMutation({
+    mutationFn: async (file) => {
+      const form = new FormData()
+      form.append('file', file)
+      try {
+        return await api('/admin/branding/logo', { method: 'POST', body: form })
+      } catch (error) {
+        throw uploadFailed(error)
+      }
+    },
+    onSuccess: markStale,
+  })
 }
 
 /** 'seed' or 'clear' the demonstration data. */
@@ -62,15 +91,46 @@ export function useTemplates() {
 }
 
 export function useSaveDocumentKinds() {
-  return useMutation({ mutationFn: (kinds) => api('/settings/documents', { method: 'PUT', body: { kinds } }) })
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (kinds) => api('/settings/documents', { method: 'PUT', body: { kinds } }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: keys.templates, exact: true })
+    },
+  })
 }
 
+/** action: 'save' (body { title, body }), 'discard' or 'publish'. Refetches the documents list. */
 export function useTemplateAction(kind) {
+  const queryClient = useQueryClient()
   return useMutation({
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: keys.templates, exact: true })
+    },
     mutationFn: ({ action, body }) => {
       if (action === 'save') return api(`/admin/templates/${kind}/draft`, { method: 'PUT', body })
       if (action === 'discard') return api(`/admin/templates/${kind}/draft`, { method: 'DELETE' })
       return api(`/admin/templates/${kind}/publish`, { method: 'POST' })
+    },
+  })
+}
+
+/** Uploads the lender's own PDF as the draft of a document. */
+export function useUploadTemplate(kind) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ title, file }) => {
+      const form = new FormData()
+      form.append('title', title)
+      form.append('file', file)
+      try {
+        return await api(`/admin/templates/${kind}/upload`, { method: 'POST', body: form })
+      } catch (error) {
+        throw uploadFailed(error)
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: keys.templates, exact: true })
     },
   })
 }
@@ -91,31 +151,27 @@ export function useMoveCases() {
   return useMutation({ mutationFn: () => api('/admin/workflow/move-cases', { method: 'POST', body: {} }) })
 }
 
-/** Refetches the offer documents list after a change to it. */
-export function useRefreshTemplates() {
-  const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: keys.templates, exact: true })
-}
-
 // --- Terms and privacy ---
 
 export function useLegalDocument(kind) {
   return useQuery({ queryKey: keys.legal(kind), queryFn: ({ signal }) => api(`/admin/legal/${kind}`, { signal }) })
 }
 
+/** action: 'save' (body { title, body }), 'discard' or 'publish'. Refetches the document (the mutation
+ *  settles after it) and, on publish, /settings, whose legalPlaceholders flag changes. */
 export function useLegalAction(kind) {
+  const queryClient = useQueryClient()
   return useMutation({
+    onSuccess: async (_result, { action }) => {
+      if (action === 'publish') queryClient.invalidateQueries({ queryKey: keys.settings, exact: true })
+      await queryClient.invalidateQueries({ queryKey: keys.legal(kind), exact: true })
+    },
     mutationFn: ({ action, body }) => {
       if (action === 'save') return api(`/admin/legal/${kind}/draft`, { method: 'PUT', body })
       if (action === 'discard') return api(`/admin/legal/${kind}/draft`, { method: 'DELETE' })
       return api(`/admin/legal/${kind}/publish`, { method: 'POST' })
     },
   })
-}
-
-export function useRefreshLegal(kind) {
-  const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: keys.legal(kind), exact: true })
 }
 
 // --- Danger zone ---

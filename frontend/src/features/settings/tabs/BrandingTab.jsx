@@ -7,7 +7,7 @@ import { Input } from '@/shared/ui/input'
 import { useBranding } from '@/shared/brand/BrandingProvider'
 import { BRAND_NAME_MAX, DEFAULT_BRAND_NAME, LOGO_TYPES } from '@/domain/branding'
 import { Field, FormError, Panel } from '@/shared/ui/workspace'
-import { useResetLogo, useSaveBranding } from '../api'
+import { useResetLogo, useSaveBranding, useUploadLogo } from '../api'
 import { ThemePanel } from './ThemePanel'
 
 /**
@@ -19,6 +19,7 @@ export function BrandingTab({ initial, notify }) {
   const branding = useBranding()
   const saveBranding = useSaveBranding()
   const resetLogo = useResetLogo()
+  const uploadLogo = useUploadLogo()
   const [name, setName] = useState(initial?.name || DEFAULT_BRAND_NAME)
   const [savedName, setSavedName] = useState(initial?.name || DEFAULT_BRAND_NAME)
   const [busy, setBusy] = useState(null)
@@ -80,12 +81,8 @@ export function BrandingTab({ initial, notify }) {
     run(
       'upload',
       async () => {
-        const form = new FormData()
         // Documents (PDFs) can't carry WebP, so a WebP logo is stored as PNG.
-        form.append('file', file.type === 'image/webp' ? await webpToPng(file) : file)
-        const response = await fetch('/api/v1/admin/branding/logo', { method: 'POST', body: form, credentials: 'same-origin' })
-        const result = await response.json().catch(() => ({}))
-        if (!response.ok) throw new Error(result.message || 'The upload failed.')
+        await uploadLogo.mutateAsync(file.type === 'image/webp' ? await webpToPng(file) : file)
       },
       'Logo updated'
     )

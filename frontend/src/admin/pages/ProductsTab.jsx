@@ -32,7 +32,7 @@ import { GUARANTOR_REQUIREMENTS } from '@/domain/guarantors'
 import { COLLATERAL_CODE_PATTERN, COLLATERAL_REQUIREMENTS, buildCollateralCatalog, describeRequirement } from '@/domain/collateral'
 import { api } from '@/shared/api/client'
 import { Field, FormError, Panel } from '../../shared/ui/workspace'
-import { Toggle as SettingToggle } from '@/features/settings'
+import { Toggle as SettingToggle, useMarkSettingsStale } from '@/features/settings'
 
 /*
  * Settings → Loan products: the products applicants choose from, each on one of the two
@@ -55,13 +55,13 @@ const slugOf = (value) =>
 const editable = ({ steps, requiredDocuments, ...product }) => product
 
 export function ProductsTab({ settings, notify }) {
+  const markStale = useMarkSettingsStale(), saved = (setter) => (value) => (setter(value), markStale()) // saves skip the cache: mark it stale
   const [section, setSection] = useState('products')
   const [stored, setStored] = useState(settings.products)
   const [loanTypes, setLoanTypes] = useState(() => buildLoanTypes(settings.loanTypes))
   const [catalog, setCatalog] = useState(() => buildCollateralCatalog(settings.collateral))
   const all = useMemo(() => buildProducts(stored), [stored])
-  // Deleted products are kept only for their applications: never listed or edited here.
-  const products = useMemo(() => liveProducts(all), [all])
+  const products = useMemo(() => liveProducts(all), [all]) // deleted products are kept only for their applications: never listed or edited
   const types = catalog.types
 
   return (
@@ -88,10 +88,10 @@ export function ProductsTab({ settings, notify }) {
           </button>
         ))}
       </div>
-      {section === 'loanTypes' ? <LoanTypes loanTypes={loanTypes} products={products} onSaved={setLoanTypes} notify={notify} /> : null}
-      {section === 'products' ? <Products products={products} takenIds={all.map((product) => product.id)} loanTypes={loanTypes} types={types} partners={settings.partners?.list || []} onSaved={setStored} notify={notify} /> : null}
-      {section === 'collateral' ? <CollateralTypes catalog={catalog} onSaved={setCatalog} notify={notify} /> : null}
-      {section === 'collateralItems' ? <CollateralItems catalog={catalog} onSaved={setCatalog} notify={notify} /> : null}
+      {section === 'loanTypes' ? <LoanTypes loanTypes={loanTypes} products={products} onSaved={saved(setLoanTypes)} notify={notify} /> : null}
+      {section === 'products' ? <Products products={products} takenIds={all.map((product) => product.id)} loanTypes={loanTypes} types={types} partners={settings.partners?.list || []} onSaved={saved(setStored)} notify={notify} /> : null}
+      {section === 'collateral' ? <CollateralTypes catalog={catalog} onSaved={saved(setCatalog)} notify={notify} /> : null}
+      {section === 'collateralItems' ? <CollateralItems catalog={catalog} onSaved={saved(setCatalog)} notify={notify} /> : null}
     </div>
   )
 }

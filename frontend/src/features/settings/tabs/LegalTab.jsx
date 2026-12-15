@@ -5,18 +5,17 @@ import { Input } from "@/shared/ui/input"
 import { cn } from "@/shared/lib/utils"
 import { SimpleText } from "@/shared/lib/simpleText"
 import { Field, FormError, Panel, dateTime } from "@/shared/ui/workspace"
-import { useLegalAction, useLegalDocument, useRefreshLegal } from "../api"
+import { useLegalAction, useLegalDocument } from "../api"
 
 const LEGAL_LABELS = {
   terms: "Terms and conditions",
   privacy: "Privacy notice",
 };
 
-export function LegalTab({ notify, onPublished }) {
+export function LegalTab({ notify }) {
   const [kind, setKind] = useState("terms");
   const query = useLegalDocument(kind);
   const legalAction = useLegalAction(kind);
-  const load = useRefreshLegal(kind);
   const state = query.data;
   const [form, setForm] = useState({ title: "", body: "" });
   const [busy, setBusy] = useState(null);
@@ -127,7 +126,6 @@ export function LegalTab({ notify, onPublished }) {
                   run("discard", async () => {
                     await legalAction.mutateAsync({ action: "discard" });
                     notify("Draft discarded");
-                    await load();
                   })
                 }
                 disabled={Boolean(busy)}
@@ -144,7 +142,6 @@ export function LegalTab({ notify, onPublished }) {
                 run("save", async () => {
                   await legalAction.mutateAsync({ action: "save", body: form });
                   notify("Draft saved");
-                  await load();
                 })
               }
             >
@@ -162,8 +159,6 @@ export function LegalTab({ notify, onPublished }) {
                   notify(
                     `Version ${published.version} is now what applicants see`,
                   );
-                  await load();
-                  onPublished();
                 })
               }
             >

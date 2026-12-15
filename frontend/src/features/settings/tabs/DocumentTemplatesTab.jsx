@@ -6,7 +6,7 @@ import { Input } from '@/shared/ui/input'
 import { cn } from '@/shared/lib/utils'
 import { documentKindKey } from '@/domain/templates'
 import { Field, FormError, Panel, dateTime } from '@/shared/ui/workspace'
-import { useMoveCases, useRefreshTemplates, useSaveDocumentKinds, useSaveTemplateStages, useTemplateAction, useTemplateStages, useTemplates } from '../api'
+import { useMoveCases, useSaveDocumentKinds, useSaveTemplateStages, useTemplateAction, useTemplateStages, useTemplates, useUploadTemplate } from '../api'
 
 /**
  * Settings → Documents: the offer letter and facility letter every approved loan gets, and
@@ -17,10 +17,10 @@ import { useMoveCases, useRefreshTemplates, useSaveDocumentKinds, useSaveTemplat
  */
 export function DocumentTemplatesTab({ notify }) {
   const query = useTemplates()
-  const load = useRefreshTemplates()
   const state = query.data
 
-  if (query.isPending) {
+  if (!state && query.isError) return <FormError message={query.error.message} />
+  if (!state) {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -28,7 +28,6 @@ export function DocumentTemplatesTab({ notify }) {
       </p>
     )
   }
-  if (query.isError) return <FormError message={query.error.message} />
 
   const describeKind = (kind) =>
     kind.builtIn
@@ -42,12 +41,12 @@ export function DocumentTemplatesTab({ notify }) {
 
   return (
     <div className="space-y-6">
-      <DocumentKinds custom={state.custom} notify={notify} onChanged={load} />
+      <DocumentKinds custom={state.custom} notify={notify} />
       <DocumentStages kinds={state.kindList.filter((kind) => !kind.retired)} notify={notify} />
       {state.kindList
         .filter((kind) => !kind.retired)
         .map((kind) => (
-          <TemplateEditor key={kind.key} kind={kind.key} meta={describeKind(kind)} entry={state.kinds[kind.key]} fields={state.fields} signatureField={state.signatureField} notify={notify} onChanged={load} />
+          <TemplateEditor key={kind.key} kind={kind.key} meta={describeKind(kind)} entry={state.kinds[kind.key]} fields={state.fields} signatureField={state.signatureField} notify={notify} />
         ))}
     </div>
   )
@@ -57,7 +56,7 @@ export function DocumentTemplatesTab({ notify }) {
  * The lender's own document kinds: add one, say whether the applicant signs it, retire it
  * once no workflow stage sends it. The whole list is saved as the `documents` setting.
  */
-function DocumentKinds({ custom, notify, onChanged }) {
+function DocumentKinds({ custom, notify }) {
   const [label, setLabel] = useState('')
   const [requiresSignature, setRequiresSignature] = useState(true)
   const [busy, setBusy] = useState(null)
@@ -70,7 +69,6 @@ function DocumentKinds({ custom, notify, onChanged }) {
     try {
       await saveKinds.mutateAsync(kinds)
       notify(message)
-      onChanged()
       return true
     } catch (saveError) {
       setError(saveError.message)
@@ -162,7 +160,7 @@ function DocumentKinds({ custom, notify, onChanged }) {
   )
 }
 
-function TemplateEditor({ kind, meta, entry, fields, signatureField, notify, onChanged }) {
+function TemplateEditor({ kind, meta, entry, fields, signatureField, notify }) {
   const { published, draft, history } = entry
   const base = draft || published
   const [mode, setMode] = useState(base.source === 'pdf' ? 'pdf' : 'text')
@@ -173,6 +171,7 @@ function TemplateEditor({ kind, meta, entry, fields, signatureField, notify, onC
   const bodyRef = useRef(null)
   const fileRef = useRef(null)
   const templateAction = useTemplateAction(kind)
+  const uploadTemplate = useUploadTemplate(kind)
 
   useEffect(() => {
     const next = entry.draft || entry.published
@@ -193,7 +192,6 @@ function TemplateEditor({ kind, meta, entry, fields, signatureField, notify, onC
     try {
       await task()
       if (message) notify(message)
-      onChanged()
     } catch (runError) {
       setError(runError.message)
     } finally {
@@ -212,12 +210,7 @@ function TemplateEditor({ kind, meta, entry, fields, signatureField, notify, onC
     await run(
       'upload',
       async () => {
-        const form = new FormData()
-        form.append('title', meta.label)
-        form.append('file', file)
-        const response = await fetch(`/api/v1/admin/templates/${kind}/upload`, { method: 'POST', body: form, credentials: 'same-origin' })
-        const result = await response.json().catch(() => ({}))
-        if (!response.ok) throw new Error(result.message || 'The upload failed.')
+        await uploadTemplate.mutateAsync({ title: meta.label, file })
       },
       'PDF uploaded as a draft'
     )

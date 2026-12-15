@@ -171,13 +171,15 @@ export function SettingsPage() {
         </div>
       ) : null}
 
-      {settingsQuery.isPending ? (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          Loading settings…
-        </p>
-      ) : settingsQuery.isError ? (
-        <FormError message={settingsQuery.error.message} />
+      {!settingsQuery.data ? (
+        settingsQuery.isError ? (
+          <FormError message={settingsQuery.error.message} />
+        ) : (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            Loading settings…
+          </p>
+        )
       ) : (
         <>
           {tab === "workflow" ? (
@@ -244,7 +246,7 @@ export function SettingsPage() {
             <DocumentTemplatesTab notify={notify} />
           ) : null}
           {tab === "legal" ? (
-            <LegalTab notify={notify} onPublished={load} />
+            <LegalTab notify={notify} />
           ) : null}
           {tab === "demo" && demoEnabled ? (
             <SampleData notify={notify} />
