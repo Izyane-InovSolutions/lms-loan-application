@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowDownToLine, ChevronLeft, ChevronRight, FilePen, FilePlus2, FileStack, Loader2, Search, X } from 'lucide-react'
+import { ArrowDownToLine, FilePlus2, FileStack, Loader2, Search, X } from 'lucide-react'
 import { MouBadge } from '@/shared/ui/MouBadge'
-
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
@@ -18,6 +17,8 @@ import { EmptyState, FormError, OutcomeMark, PageHeader, StatusBadge, daysSince,
 import { AssistedApplicationTypeDialog } from '../components/AssistedApplicationTypeDialog'
 import { DraftDialog } from '../components/DraftDialog'
 import { DRAFT_STAGE, endStages, retiredStages, stageLabel, workStages } from '../lib/stages'
+import { PAGE_SIZES, Pager } from '../components/Pager'
+import { DraftList } from '../components/DraftList'
 
 const DESCRIPTIONS = {
   admin: 'Every application in the workspace.',
@@ -44,76 +45,7 @@ const rowStage = (workflow, row) => {
   return row.status === 'info_requested' ? `${stage} · waiting on applicant` : stage
 }
 
-const PAGE_SIZES = [10, 25, 50, 100]
 const DEFAULT_PAGE_SIZE = 25
-
-/** The page numbers to offer: the first, the last, and two either side of this one, with gaps as null. */
-export const pageNumbers = (page, pages) => {
-  const wanted = new Set([1, pages, page - 2, page - 1, page, page + 1, page + 2].filter((n) => n >= 1 && n <= pages))
-  const sorted = [...wanted].sort((a, b) => a - b)
-  return sorted.flatMap((n, index) => (index && n - sorted[index - 1] > 1 ? [null, n] : [n]))
-}
-
-/** Below the list: which rows these are, the pages to go to, and how many rows a page shows. */
-function Pager({ page, pages, pageSize, total, onPage, onPageSize }) {
-  const from = (page - 1) * pageSize + 1
-  const to = Math.min(total, page * pageSize)
-  return (
-    <nav aria-label="Pages" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-        <span>
-          Showing <span className="font-medium tabular-nums text-foreground">{from.toLocaleString()}–{to.toLocaleString()}</span> of{' '}
-          <span className="font-medium tabular-nums text-foreground">{total.toLocaleString()}</span>
-        </span>
-        <label className="flex items-center gap-2">
-          Rows per page
-          <select
-            value={pageSize}
-            onChange={(event) => onPageSize(Number(event.target.value))}
-            className="h-8 rounded-md border border-input bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {PAGE_SIZES.map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {pages > 1 ? (
-        <div className="flex flex-wrap items-center gap-1">
-          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page">
-            <ChevronLeft />
-            <span className="hidden sm:inline">Previous</span>
-          </Button>
-          {pageNumbers(page, pages).map((n, index) =>
-            n === null ? (
-              <span key={`gap-${index}`} className="px-1.5 text-sm text-muted-foreground" aria-hidden="true">
-                …
-              </span>
-            ) : (
-              <Button
-                key={n}
-                variant={n === page ? 'default' : 'outline'}
-                size="sm"
-                className="min-w-9 tabular-nums"
-                aria-label={`Page ${n}`}
-                aria-current={n === page ? 'page' : undefined}
-                onClick={() => n !== page && onPage(n)}
-              >
-                {n}
-              </Button>
-            )
-          )}
-          <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label="Next page">
-            <span className="hidden sm:inline">Next</span>
-            <ChevronRight />
-          </Button>
-        </div>
-      ) : null}
-    </nav>
-  )
-}
 
 export function ApplicationsPage() {
   const { user, workflow } = useAuth()
@@ -589,64 +521,6 @@ export function ApplicationsPage() {
           onOpenChange={setChooseType}
           onChoose={startAssisted}
         />
-      ) : null}
-    </div>
-  )
-}
-
-/** The Draft stage: unfinished applications, newest save first. Opens one in its own window. */
-function DraftList({ drafts, search, viewerId, onOpen }) {
-  const needle = search.trim().toLowerCase()
-  const rows = drafts.drafts.filter((row) => !needle || [row.applicantName, row.companyName, row.email].some((field) => String(field || '').toLowerCase().includes(needle)))
-  return (
-    <div className="space-y-3">
-      <div className="overflow-hidden rounded-xl border bg-card">
-        {drafts.status === 'loading' || drafts.status === 'idle' ? (
-          <p className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            Loading drafts…
-          </p>
-        ) : drafts.status === 'error' ? (
-          <div className="p-6">
-            <FormError message={drafts.message} />
-          </div>
-        ) : rows.length === 0 ? (
-          <EmptyState icon={FilePen} title={needle ? 'No drafts match' : 'No drafts'}>
-            Applications started but not yet submitted appear here.
-          </EmptyState>
-        ) : (
-          <ul className="divide-y">
-            {rows.map((row) => (
-              <li key={row.id}>
-                <button type="button" onClick={() => onOpen(row.id)} className="flex w-full flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3 text-left hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium text-foreground">{row.companyName || row.applicantName || row.email}</span>
-                    <span className="block text-xs text-muted-foreground">
-                      {LOAN_TYPE_LABELS[row.loanType]}
-                      {row.amount ? `, ${money(row.amount)}` : ''}
-                      {row.sourcedByName && row.sourcedBy !== viewerId ? `, via ${row.sourcedByName}` : ''}
-                    </span>
-                  </span>
-                  <span className="flex w-48 items-center gap-2">
-                    <span className="h-1.5 flex-1 rounded-full bg-muted" aria-hidden="true">
-                      <span className="block h-full rounded-full bg-primary/60" style={{ width: `${((row.currentStep + 1) / row.stepCount) * 100}%` }} />
-                    </span>
-                    <span className="text-xs tabular-nums text-muted-foreground">
-                      Step {row.currentStep + 1} of {row.stepCount}
-                    </span>
-                  </span>
-                  <span className="w-32 text-right text-xs text-muted-foreground">Saved {timeAgo(row.lastSavedAt)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      {drafts.privateCount ? (
-        <p className="text-sm text-muted-foreground">
-          {drafts.privateCount} more {drafts.privateCount === 1 ? 'application was' : 'applications were'} started by customers on their own and {drafts.privateCount === 1 ? 'is' : 'are'} kept private.
-          With Help with finishing on (Settings), they show here the next time their applicants save.
-        </p>
       ) : null}
     </div>
   )
