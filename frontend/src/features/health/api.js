@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { api } from '@/shared/api/client'
 
 export const keys = {
+  all: ['health'],
   health: (showResolved) => ['health', { showResolved }],
 }
 
@@ -18,7 +19,7 @@ export function useHealth(showResolved) {
 /** After either action the health page is out of date: both of its views load again. */
 function useRefreshHealth() {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: ['health'] })
+  return () => queryClient.invalidateQueries({ queryKey: keys.all })
 }
 
 export function useResolveError() {

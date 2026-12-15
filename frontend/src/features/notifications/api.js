@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/shared/api/client'
 
@@ -12,15 +13,24 @@ export const POLL_MS = 60 * 1000
  * again when the window regains focus; a failed poll is silent and keeps what is shown.
  */
 export function useNotifications() {
-  return useQuery({
+  const query = useQuery({
     queryKey: keys.list,
     queryFn: ({ signal }) => api('/notifications', { signal }),
     staleTime: 0,
     refetchInterval: POLL_MS,
     refetchIntervalInBackground: true,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
     retry: false,
   })
+  // The window's own 'focus' event, as before: Query's focus manager only hears the tab becoming visible,
+  // which misses returning to a window that stayed visible (another monitor, side by side).
+  const { refetch } = query
+  useEffect(() => {
+    const onFocus = () => refetch()
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [refetch])
+  return query
 }
 
 export function useMarkRead() {

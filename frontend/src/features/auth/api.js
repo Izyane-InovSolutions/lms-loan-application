@@ -1,6 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api } from '@/shared/api/client'
 
+export const keys = {
+  passwordToken: (token) => ['auth', 'passwordToken', token],
+}
+
 // The session itself (who is signed in, plus the workspace's roles, stages and workflow) is loaded by
 // AuthProvider with these plain functions rather than a query: it is refreshed by hand after every
 // sign-in, sign-out and role change, and the app must never flash or lose the signed-in state
@@ -26,7 +30,7 @@ export const useForgotPassword = () => useMutation({ mutationFn: (email) => api(
 /** What an invitation or reset link is for; resolves to { purpose, name, email, role }. Never cached: a link works once. */
 export function usePasswordToken(token) {
   return useQuery({
-    queryKey: ['auth', 'passwordToken', token],
+    queryKey: keys.passwordToken(token),
     queryFn: ({ signal }) => api(`/auth/password/token?token=${encodeURIComponent(token)}`, { signal }),
     staleTime: 0,
     gcTime: 0,
