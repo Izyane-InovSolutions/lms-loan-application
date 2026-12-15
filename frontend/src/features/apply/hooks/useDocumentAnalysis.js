@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { analyzeDocument, isAiUnavailable, aiFailureReason, pausesAiChecks } from '../api/aiApi'
+import { analyzeDocument, isAiUnavailable, isCancelledRequest, aiFailureReason, pausesAiChecks } from '../api/aiApi'
 import { describeRequestError } from '@/shared/lib/requestError'
 
 const fileSignature = (file) => `${file.name}:${file.size}:${file.lastModified}`
@@ -83,6 +83,8 @@ export function useDocumentAnalysis({ token, slots, onInvalidToken }) {
           settle(response.status === 'analyzed' ? { status: 'done', analysis: response.analysis } : { status: 'skipped' })
         )
         .catch((error) => {
+          // A check given up on (an AbortSignal) says nothing.
+          if (isCancelledRequest(error)) return
           if (isAiUnavailable(error)) {
             unavailableRef.current = true
             setAnalyses({})

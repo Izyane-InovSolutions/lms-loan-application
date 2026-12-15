@@ -1,9 +1,7 @@
-import axios from 'axios'
+import { api } from '@/shared/api/client'
+import { DRAFT_API_BASE } from './draftApi.js'
 
-// Served by this project's own api/ai/* functions, alongside the draft backend.
-const aiApiClient = axios.create({ baseURL: import.meta.env.VITE_DRAFT_API_URL || '/api' })
-
-const authHeaders = (token) => ({ Authorization: `Bearer ${token}` })
+// Served alongside the draft endpoints, at the same base.
 
 // Model calls on a multi-page PDF routinely take 10–30 s; this only guards against a hang.
 const ANALYZE_TIMEOUT_MS = 90000
@@ -16,19 +14,18 @@ export const analyzeDocument = (token, docType, file, { signal, fieldKey, produc
   // A product's own document: the server reads what it should be from the product.
   if (productId) formData.append('productId', productId)
   formData.append('file', file)
-  return aiApiClient
-    .post('/ai/analyze-document', formData, { headers: authHeaders(token), signal, timeout: ANALYZE_TIMEOUT_MS })
-    .then((r) => r.data)
+  return api('/ai/analyze-document', { method: 'POST', body: formData, base: DRAFT_API_BASE, token, signal, timeout: ANALYZE_TIMEOUT_MS })
 }
 
 export const prescreenApplication = (token, body, { signal, timeout = ANALYZE_TIMEOUT_MS } = {}) =>
-  aiApiClient
-    .post('/ai/prescreen', body, { headers: authHeaders(token), signal, timeout })
-    .then((r) => r.data.prescreen)
+  api('/ai/prescreen', { method: 'POST', body, base: DRAFT_API_BASE, token, signal, timeout }).then((data) => data.prescreen)
+
+/** The caller gave up on the request (its AbortSignal): nothing to report. */
+export const isCancelledRequest = (error) => error?.name === 'AbortError'
 
 /** No provider is configured on this deployment — hide AI features rather than erroring. */
 export const isAiUnavailable = (error) => {
-  const { status, data } = error?.response || {}
+  const { status, data } = error || {}
   // Older deployments answer 503 without a code; a coded 503 may be a provider outage.
   // ai_insights_off: an admin switched AI insights off; the form shows no AI guidance, quietly.
   return status === 503 && (!data?.code || data.code === 'ai_unavailable' || data.code === 'ai_insights_off')
@@ -44,16 +41,17 @@ export const isAiUnavailable = (error) => {
  *   failed                anything else
  */
 export const aiFailureReason = (error) => {
-  const response = error?.response
-  if (!response) return 'timeout'
-  const code = response.data?.code
-  if (response.status === 401) return 'invalid_token'
+  // Status 0: the client got no answer (timed out or unreachable).
+  const status = error?.status
+  if (!status) return 'timeout'
+  const code = error.data?.code
+  if (status === 401) return 'invalid_token'
   if (code === 'provider_unavailable' || code === 'quota_exceeded' || code === 'file_too_large' || code === 'timeout') {
     return code
   }
-  if (response.status === 413) return 'file_too_large'
-  if (response.status === 429) return 'quota_exceeded'
-  if (response.status === 504) return 'timeout'
+  if (status === 413) return 'file_too_large'
+  if (status === 429) return 'quota_exceeded'
+  if (status === 504) return 'timeout'
   return 'failed'
 }
 

@@ -7,7 +7,7 @@ import {
   loadLocalDraft,
   saveLocalDraft,
   staleFilePaths,
-} from '../src/features/apply/index.js'
+} from '../src/features/apply/lib/localDraftStore.js'
 
 const STORAGE_KEY = 'lms_application_draft_v1'
 

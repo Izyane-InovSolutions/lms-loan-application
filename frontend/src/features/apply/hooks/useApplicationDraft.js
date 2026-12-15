@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { extractFiles, saveLocalDraft, loadLocalDraft, clearLocalDraft } from '@/features/apply'
+import { extractFiles } from '../lib/fileTree'
+import { saveLocalDraft, loadLocalDraft, clearLocalDraft } from '../lib/localDraftStore'
 import {
   createDraft,
   updateDraft,
@@ -243,7 +244,7 @@ export function useApplicationDraft({
             // the draft behind it is gone. POST starts a draft under the email when none
             // is in progress; when one is, it refuses with draft_exists (handled below),
             // since without a token nothing shows this browser owns it.
-            if (!isInvalidTokenError(error) && error?.response?.status !== 404) throw error
+            if (!isInvalidTokenError(error) && error?.status !== 404) throw error
           }
         }
         // Submitted or discarded meanwhile: a POST now would bring the draft back.
@@ -282,7 +283,7 @@ export function useApplicationDraft({
         setSyncConflict({
           code: conflict,
           email: normalizedSyncEmail,
-          message: conflict === 'draft_exists' ? DRAFT_EXISTS_MESSAGE : error.response.data?.message || EMAIL_IN_USE_FALLBACK,
+          message: conflict === 'draft_exists' ? DRAFT_EXISTS_MESSAGE : error.data?.message || EMAIL_IN_USE_FALLBACK,
         })
         setRemoteSyncError(null)
         return null

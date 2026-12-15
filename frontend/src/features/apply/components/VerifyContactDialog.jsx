@@ -65,7 +65,7 @@ export function VerifyContactForm({ email: givenEmail = '', phone: givenPhone = 
       const { ticket, fill } = await checkVerification(contact, code.trim())
       await onVerified({ ticket, email: email.trim(), phone, fill })
     } catch (checkError) {
-      setError(checkError?.response ? extractDraftErrorMessage(checkError) : checkError.message)
+      setError(checkError?.status > 0 ? extractDraftErrorMessage(checkError) : checkError.message)
     } finally {
       setBusy(false)
     }
@@ -409,7 +409,7 @@ function RecordContactForm({ lookup, onVerified, onOther }) {
       const result = await checkVerification(body, code.trim())
       await onVerified(result)
     } catch (checkError) {
-      setError(checkError?.response ? extractDraftErrorMessage(checkError) : checkError.message)
+      setError(checkError?.status > 0 ? extractDraftErrorMessage(checkError) : checkError.message)
     } finally {
       setBusy(false)
     }

@@ -285,8 +285,9 @@ export function useApplySubmit(flow, form, documents, prefill) {
         setVerifyDialog({ reason: 'changed', after: () => onAcceptTerms({ verified: true }) })
         return
       }
-      if (error?.response?.status === 401) invalidateDraftToken()
-      setSubmitError(error?.response ? extractApiError(error) : error.message)
+      if (error?.status === 401) invalidateDraftToken()
+      // Status 0 (no answer) and errors of our own show their own message.
+      setSubmitError(error?.status > 0 ? extractApiError(error) : error.message)
     } finally {
       setSubmitting(false)
     }

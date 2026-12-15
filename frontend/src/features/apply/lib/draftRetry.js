@@ -7,21 +7,21 @@ const RETRY_DELAYS_MS = [1000, 3000]
 const UPLOAD_BACKOFF_BASE_MS = 30 * 1000
 const UPLOAD_BACKOFF_MAX_MS = 5 * 60 * 1000
 
-// No status at all means the request never got an answer (offline, DNS, timeout) —
-// the transient case worth repeating. A 4xx is a verdict on this specific request
+// No status (0 from the client, or none at all) means the request never got an answer
+// (offline, DNS, timeout) — the transient case worth repeating. A 4xx is a verdict on this specific request
 // (file too large, bad token, no draft) and will fail identically however often it
 // is sent, so repeating it just triples the noise and delays the error the applicant
 // needs to see.
-const isRetryable = (error) => {
-  const status = error?.response?.status
-  return status === undefined || status >= 500
+export const isRetryable = (error) => {
+  const status = error?.status
+  return !status || status >= 500
 }
 
 // Same verdict for a document, minus the statuses that mean "not now" rather than "no".
 // 401 is handled before this is asked (the token is recovered and the file re-sent).
 export const isPermanentUploadFailure = (error) => {
-  const status = error?.response?.status
-  return status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429
+  const status = error?.status
+  return status >= 400 && status < 500 && status !== 408 && status !== 429
 }
 
 /** How long to wait before re-sending a document after its `attempts`-th transient failure. */

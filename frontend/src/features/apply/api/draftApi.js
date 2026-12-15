@@ -1,48 +1,44 @@
-import axios from 'axios'
-import { injectFiles } from '@/features/apply'
+import { api } from '@/shared/api/client'
+import { injectFiles } from '../lib/fileTree.js'
 
 // The draft endpoints are the Django backend's, at /api: proxied to it by Vite in dev and by
-// nginx or Caddy when deployed.
-const draftApiBaseUrl = import.meta.env.VITE_DRAFT_API_URL || '/api'
+// nginx or Caddy when deployed. VITE_DRAFT_API_URL may name another origin; a trailing slash is
+// dropped so each path joins it with exactly one.
+export const DRAFT_API_BASE = (import.meta.env.VITE_DRAFT_API_URL || '/api').replace(/\/+$/, '')
 // Without a timeout a request the server never answers hangs forever, and Submit and
 // "Save & exit" both wait on a draft save. Uploads get longer: a 4 MB statement over a
 // slow mobile connection legitimately takes a while.
 const DRAFT_REQUEST_TIMEOUT_MS = 20000
 const DRAFT_UPLOAD_TIMEOUT_MS = 90000
-const draftApiClient = axios.create({ baseURL: draftApiBaseUrl, timeout: DRAFT_REQUEST_TIMEOUT_MS })
 
-const authHeaders = (token) => ({ headers: { Authorization: `Bearer ${token}` } })
+const draftCall = (path, options = {}) => api(path, { base: DRAFT_API_BASE, timeout: DRAFT_REQUEST_TIMEOUT_MS, ...options })
 
-export const requestOtp = (email) => draftApiClient.post('/otp/request', { email }).then((r) => r.data)
+export const requestOtp = (email) => draftCall('/otp/request', { method: 'POST', body: { email } })
 
-export const verifyOtp = (email, code) => draftApiClient.post('/otp/verify', { email, code }).then((r) => r.data)
+export const verifyOtp = (email, code) => draftCall('/otp/verify', { method: 'POST', body: { email, code } })
 
 // Same code, checked without requiring an in-progress draft — for flows that only need
 // to confirm the caller owns the email address (e.g. looking up submitted applications).
-export const verifyEmailOtp = (email, code) =>
-  draftApiClient.post('/otp/verify-email', { email, code }).then((r) => r.data)
+export const verifyEmailOtp = (email, code) => draftCall('/otp/verify-email', { method: 'POST', body: { email, code } })
 
 // Confirming the applicant's email or phone as they start (api/_handlers/verification.js).
-export const startVerification = (contact) => draftApiClient.post('/v1/verification/start', contact).then((r) => r.data)
-export const checkVerification = (contact, code) => draftApiClient.post('/v1/verification/check', { ...contact, code }).then((r) => r.data)
+export const startVerification = (contact) => draftCall('/v1/verification/start', { method: 'POST', body: contact })
+export const checkVerification = (contact, code) => draftCall('/v1/verification/check', { method: 'POST', body: { ...contact, code } })
 
 /** The server wants the applicant's email or phone confirmed first (POST /draft 401, or 409 at submit). */
-export const isVerificationRequired = (error) => error?.response?.data?.code === 'verification_required'
+export const isVerificationRequired = (error) => error?.data?.code === 'verification_required'
 
-export const createDraft = (payload) => draftApiClient.post('/draft', payload).then((r) => r.data)
+export const createDraft = (payload) => draftCall('/draft', { method: 'POST', body: payload })
 
-export const updateDraft = (token, payload) =>
-  draftApiClient.put('/draft', payload, authHeaders(token)).then((r) => r.data)
+export const updateDraft = (token, payload) => draftCall('/draft', { method: 'PUT', body: payload, token })
 
-export const deleteDraft = (token) => draftApiClient.delete('/draft', authHeaders(token)).then((r) => r.data)
+export const deleteDraft = (token) => draftCall('/draft', { method: 'DELETE', token })
 
 export const uploadDraftDocument = (token, fieldKey, file) => {
   const formData = new FormData()
   formData.append('fieldKey', fieldKey)
   formData.append('file', file)
-  return draftApiClient
-    .post('/draft/documents', formData, { ...authHeaders(token), timeout: DRAFT_UPLOAD_TIMEOUT_MS })
-    .then((r) => r.data)
+  return draftCall('/draft/documents', { method: 'POST', body: formData, token, timeout: DRAFT_UPLOAD_TIMEOUT_MS })
 }
 
 // Downloads each stored document through /api/v1/drafts/file (authorised by the draft
@@ -57,6 +53,7 @@ export const hydrateDraftFiles = async (draft, token) => {
     entries.map(async ([path, ref]) => {
       // A file that has gone from storage, or doesn't arrive in time, is simply not
       // restored; the applicant re-attaches it rather than waiting on a resume forever.
+      // A raw fetch: the file comes back as a blob, and api() reads JSON.
       try {
         const response = await fetch(`/api/v1/drafts/file?path=${encodeURIComponent(path)}`, {
           headers: { Authorization: `Bearer ${token}` },
@@ -79,8 +76,8 @@ export const hydrateDraftFiles = async (draft, token) => {
 }
 
 export const extractDraftErrorMessage = (error) =>
-  error?.response?.data?.message ||
-  (error?.code === 'ECONNABORTED' ? 'The server took too long to respond. Please try again.' : null) ||
+  error?.data?.message ||
+  (error?.code === 'timeout' ? 'The server took too long to respond. Please try again.' : null) ||
   error?.message ||
   'Something went wrong. Please try again.'
 
@@ -90,7 +87,7 @@ export const extractDraftErrorMessage = (error) =>
  * the new email belongs to a different application in progress). Null for anything else.
  */
 export const draftConflictCode = (error) => {
-  if (error?.response?.status !== 409) return null
-  const code = error.response.data?.code
+  if (error?.status !== 409) return null
+  const code = error.data?.code
   return code === 'draft_exists' || code === 'email_in_use' ? code : null
 }

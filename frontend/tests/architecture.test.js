@@ -11,7 +11,7 @@ const OVERSIZE = {
   'src/pages/MyApplicationsPage.jsx': 929,
 }
 
-// Files outside shared/api and features/*/api that may import the backend client (admin/api.js today,
+// Files outside shared/api, features/*/api.js and features/*/api/ that may import the backend client (admin/api.js today,
 // shared/api/client.js later) directly.
 const DIRECT_API = [
   'src/pages/MyApplicationsPage.jsx',
@@ -125,7 +125,7 @@ describe('architecture', () => {
   it('only api modules and shared/api call the backend client directly', () => {
     const allowed = (file) =>
       file.startsWith('src/shared/api/') ||
-      /^src\/features\/[^/]+\/api\.(js|ts)$/.test(file) ||
+      /^src\/features\/[^/]+\/api(\.(js|ts)|\/[^/]+\.(js|ts))$/.test(file) ||
       DIRECT_API.includes(file)
     const directApiViolations = local
       .filter((imp) => CLIENTS.includes(imp.target) && !allowed(imp.file))
