@@ -32,10 +32,13 @@ FORMAT = 1
 REFERENCE_PATHS = ["api", "server.js", "src/config", "src/utils"]
 
 MODULES = [
-    "test_ai_content", "test_application_helpers", "test_batch_one", "test_blob_storage",
-    "test_catalogue_validators", "test_connection_validators", "test_demo_wipe", "test_draft_helpers",
-    "test_legacy_workflow", "test_lms_read_transport", "test_pdf_compat", "test_policy_rules",
-    "test_privacy_partners", "test_report_periods", "test_security_compat", "test_workflow_definition",
+    "test_ai_cloud_ocr", "test_ai_content", "test_ai_providers", "test_application_helpers",
+    "test_batch_one", "test_blob_storage", "test_case_visibility", "test_catalogue_validators",
+    "test_connection_validators", "test_crb_compat", "test_crb_soap", "test_demo_wipe",
+    "test_draft_helpers", "test_fact_context", "test_legacy_workflow", "test_lms_payload",
+    "test_lms_read_transport", "test_pdf_compat", "test_policy_rules", "test_privacy_partners",
+    "test_report_periods", "test_security_compat", "test_submission_services",
+    "test_workflow_definition", "test_zra_client",
 ]
 
 # Adjustments the tests already make to Node's output, which the fixture keeps unadjusted.

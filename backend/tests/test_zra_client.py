@@ -5,7 +5,10 @@ import httpx
 import pytest
 
 from applications import zra
+from tests import golden
 from .test_application_helpers import node
+
+MODULE = "test_zra_client"
 
 CONFIG = {"baseUrl": "https://zra.parity.test", "apiKey": "fixture-key", "username": "fixture-user", "password": "fixture-password", "timeoutSeconds": 5}
 TOKEN = {"header": {"status": "SUCCESS"}, "data": {"accessToken": "access", "refreshToken": "refresh", "tokenType": "Bearer", "expiresIn": 120, "refreshExpiresIn": 3600}}
@@ -34,9 +37,10 @@ console.log(JSON.stringify({result,calls,stored:[...store.entries()].map(([key,v
     ("auth", 200, {**TOKEN, "data": {**TOKEN["data"], "refreshToken": "bad\ntoken"}}, None),
     ("busy", 200, TOKEN, None),
 ])
-def test_client_messages_requests_and_shared_tokens_match_node(monkeypatch, mode, status, token, answer):
+def test_client_messages_requests_and_shared_tokens_match_node(request, monkeypatch, mode, status, token, answer):
     payload = {"mode": mode, "status": status, "token": token, "answer": answer, "config": CONFIG}
-    expected = node(SCRIPT, payload)
+    # The case is the parametrize id; the recorded input is checked against the payload too.
+    found = golden.expectations(MODULE, request.node.callspec.id, payload, lambda: node(SCRIPT, payload))
     monkeypatch.setenv("LOS_SECRETS_KEY", "fixture-only")
     clock, calls, stored, locks = [1000000], [], {}, {}
     class Store:
@@ -78,7 +82,9 @@ def test_client_messages_requests_and_shared_tokens_match_node(monkeypatch, mode
             result = {"authenticated": True}
     except zra.ZraError as error:
         result = {"message": str(error), "code": error.code}
-    assert {"result": result, "calls": calls, "stored": [{"key": key, "value": json.loads(value[10:])} for key, value in stored.items()]} == expected
+    actual = {"result": result, "calls": calls, "stored": [{"key": key, "value": json.loads(value[10:])} for key, value in stored.items()]}
+    for source, _, expected in found:
+        assert actual == expected, source
 
 
 def test_gate_timeout_and_failed_store_prevent_network_calls(monkeypatch):

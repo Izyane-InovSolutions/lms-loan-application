@@ -1,15 +1,29 @@
 """Cloud credentials, OCR, quota and deadline behavior with all traffic intercepted."""
+import base64
 import datetime as dt
 import json
+import re
+from urllib.parse import parse_qs
 from types import SimpleNamespace
 
 import httpx
 import pytest
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
 from ai import cloud, errors, ocr, quota
+from tests import golden
 from .test_application_helpers import node
+
+MODULE = "test_ai_cloud_ocr"
+
+
+def without_signatures(output):
+    """The token requests with each JWT's signature cut off. The key is generated per run, so the
+    fixture keeps the header and claims; the signature is checked against the key instead."""
+    def strip(body):
+        return re.sub(r"(assertion=[^.&]+\.[^.&]+)\.[^&]*", r"\1.<signature>", body)
+    return {**output, "sent": [{**item, "body": strip(item["body"])} for item in output["sent"]]}
 
 
 @pytest.mark.parametrize("expiry", [3600, "3600"])
@@ -23,26 +37,34 @@ globalThis.fetch=async(url,o)=>{sent.push({url,headers:o.headers,body:String(o.b
 const results=[await googleAccessToken(account),await googleAccessToken(account)];now+=3541000;results.push(await googleAccessToken(account));console.log(JSON.stringify({sent,results}));
 """
     script = script.replace("expires_in:3600", "expires_in:" + json.dumps(expiry))
-    expected = node(script, account)
-    class Cache:
-        values = {}
-        def get(self, key):
-            return self.values.get(key)
-        def set(self, key, value, *, ex):
-            assert key.startswith("los:cache:google-token:") and ex == 3600
-            self.values[key] = value
-    monkeypatch.setattr(cloud, "kv", Cache())
-    clock = [1765102333000]
-    monkeypatch.setattr(cloud, "now_ms", lambda: clock[0])
-    sent = []
-    def fetch(url, **kwargs):
-        sent.append({"url": url, "headers": kwargs["headers"], "body": kwargs["data"].decode()})
-        return httpx.Response(200, json={"access_token": "fixture-token", "expires_in": expiry})
-    monkeypatch.setattr(cloud, "fetch", fetch)
-    results = [cloud.google_access_token(account), cloud.google_access_token(account)]
-    clock[0] += 3541000
-    results.append(cloud.google_access_token(account))
-    assert {"sent": sent, "results": results} == expected
+    # The private key never reaches the fixture: it is recorded as a placeholder.
+    found = golden.expectations(MODULE, f"google-jwt-expiry-{type(expiry).__name__}", account, lambda: node(script, account),
+                                substitutions={"<private-key>": json.dumps(private)[1:-1]}, stored=without_signatures)
+    for source, _, expected in found:
+        class Cache:
+            def __init__(self):
+                self.values = {}
+            def get(self, key):
+                return self.values.get(key)
+            def set(self, key, value, *, ex):
+                assert key.startswith("los:cache:google-token:") and ex == 3600
+                self.values[key] = value
+        monkeypatch.setattr(cloud, "kv", Cache())
+        clock = [1765102333000]
+        monkeypatch.setattr(cloud, "now_ms", lambda: clock[0])
+        sent = []
+        def fetch(url, **kwargs):
+            sent.append({"url": url, "headers": kwargs["headers"], "body": kwargs["data"].decode()})
+            return httpx.Response(200, json={"access_token": "fixture-token", "expires_in": expiry})
+        monkeypatch.setattr(cloud, "fetch", fetch)
+        results = [cloud.google_access_token(account), cloud.google_access_token(account)]
+        clock[0] += 3541000
+        results.append(cloud.google_access_token(account))
+        actual = {"sent": sent, "results": results}
+        assert without_signatures(actual) == without_signatures(expected), source
+        for item in sent:
+            header, claims, signature = parse_qs(item["body"])["assertion"][0].split(".")
+            key.public_key().verify(base64.urlsafe_b64decode(signature + "=" * (-len(signature) % 4)), f"{header}.{claims}".encode(), padding.PKCS1v15(), hashes.SHA256())
 
 
 def test_http_deadline_cancels_the_request_and_closes_the_client(monkeypatch):
@@ -83,7 +105,8 @@ const aws=async o=>{sent.push(o);return answer()};
 const factory=new Function('AiProviderError','isRetryableStatus','awsPost','googleAccessToken','parseServiceAccount',source+`;return ${x.factory};`)(AiProviderError,isRetryableStatus,aws,async()=>'fixture-token',()=>({project_id:'project'}));
 const result=await factory(x.params).extractText({mimeType:'application/pdf',data:Buffer.from('PDF')},{timeoutMs:30000});console.log(JSON.stringify({sent,result}));
 """
-    expected = node(script, {"factory": factories[name], "params": params, "response": response})
+    payload = {"factory": factories[name], "params": params, "response": response}
+    found = golden.expectations(MODULE, f"ocr-{name}", payload, lambda: node(script, payload))
     sent = []
     def fetch(url, **kwargs):
         sent.append({"url": url, "method": kwargs.get("method", "GET"), "headers": kwargs["headers"], **({"body": kwargs["data"].decode()} if kwargs.get("data") else {})})
@@ -97,7 +120,8 @@ const result=await factory(x.params).extractText({mimeType:'application/pdf',dat
     monkeypatch.setattr(ocr, "google_access_token", lambda *args, **kwargs: "fixture-token")
     monkeypatch.setattr(ocr.time, "sleep", lambda *args: None)
     result = ocr.Ocr(name, "fixture", values).extract_text({"mimeType": "application/pdf", "data": b"PDF"}, timeout_ms=30000)
-    assert {"sent": sent, "result": result} == expected
+    for source, _, expected in found:
+        assert {"sent": sent, "result": result} == expected, source
 
 
 def test_all_quota_layers_count_even_when_applicant_limit_refuses(monkeypatch):

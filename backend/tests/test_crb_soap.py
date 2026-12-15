@@ -8,7 +8,10 @@ from xml.etree import ElementTree as ET
 import pytest
 
 from applications import crb_provider as p
+from tests import golden
 from .test_application_helpers import node
+
+MODULE = "test_crb_soap"
 
 ARGUMENTS = ("username", "password", "code", "infinityCode", "nationalID", "name1", "name2", "reportReason", "reportSector")
 IDENTITY = {"nrc": "123456/78/9", "otherNames": "Ada C", "surname": "Banda"}
@@ -82,8 +85,26 @@ def bureau(*, names=ARGUMENTS, wsdl_status=200, soap_status=200, mode="ok"):
         thread.join(timeout=5)
 
 
-def node_report(config):
-    return node("import {createProduct109Provider} from './api/_lib/crb/product109.js';let s='';for await(const c of process.stdin)s+=c;const x=JSON.parse(s);try{const result=await createProduct109Provider(x.config).fetchReport(x.identity);console.log(JSON.stringify({value:result}))}catch(e){console.log(JSON.stringify({error:e.message,code:e.code,uncertain:e.uncertain}))}", {"config": config, "identity": IDENTITY})
+SCRIPT = "import {createProduct109Provider} from './api/_lib/crb/product109.js';let s='';for await(const c of process.stdin)s+=c;const x=JSON.parse(s);try{const result=await createProduct109Provider(x.config).fetchReport(x.identity);console.log(JSON.stringify({value:result}))}catch(e){console.log(JSON.stringify({error:e.message,code:e.code,uncertain:e.uncertain}))}"
+
+
+def soap_values(raw):
+    """The operation's arguments as sent, in order: [[name, value], ...]."""
+    operation = list(ET.fromstring(raw).find('{http://schemas.xmlsoap.org/soap/envelope/}Body'))[0]
+    return [[element.tag.split('}')[-1], element.text] for element in operation]
+
+
+def node_expectations(case, config, calls):
+    """Node's answer, and the SOAP requests and Authorization headers the stand-in saw Node send."""
+    def run_node():
+        result = node(SCRIPT, {"config": config, "identity": IDENTITY})
+        output = {"result": result, "soap": [soap_values(call["raw"]) for call in calls if call["method"] == "POST"],
+                  "authorization": sorted({call["authorization"] for call in calls})}
+        calls.clear()
+        return output
+    port = config["wsdlUrl"].split(":")[2].split("/")[0]
+    # The stand-in's port changes per run; fixtures hold it as a placeholder.
+    return golden.expectations(MODULE, case, {"config": config, "identity": IDENTITY}, run_node, substitutions={"127.0.0.1:<port>": f"127.0.0.1:{port}"})
 
 
 def result_of(provider):
@@ -95,16 +116,14 @@ def result_of(provider):
 
 def test_soap_report_and_exact_argument_order_match_node():
     with bureau(names=tuple(reversed(ARGUMENTS))) as (config, calls):
-        expected = node_report(config)
-        assert result_of(p.Product109Provider(config)) == expected
-        posts = [call for call in calls if call["method"] == "POST"]
-        assert len(posts) == 2
-        def values(raw):
-            operation = list(ET.fromstring(raw).find('{http://schemas.xmlsoap.org/soap/envelope/}Body'))[0]
-            return [(element.tag.split('}')[-1], element.text) for element in operation]
-        assert values(posts[0]["raw"]) == values(posts[1]["raw"])
-        assert [key for key, value in values(posts[1]["raw"])] == list(reversed(ARGUMENTS))
-        assert len({call["authorization"] for call in calls}) == 1
+        for source, _, expected in node_expectations("report-argument-order", config, calls):
+            calls.clear()
+            p.kv.values.clear()
+            assert result_of(p.Product109Provider(config)) == expected["result"], source
+            posts = [soap_values(call["raw"]) for call in calls if call["method"] == "POST"]
+            assert len(expected["soap"]) == 1 and posts == expected["soap"], source
+            assert [key for key, value in posts[0]] == list(reversed(ARGUMENTS))
+            assert len(expected["authorization"]) == 1 and sorted({call["authorization"] for call in calls}) == expected["authorization"], source
         calls.clear()
         p.Product109Provider(config).test_connection()
         assert [call["method"] for call in calls] == ["GET"]
@@ -112,7 +131,9 @@ def test_soap_report_and_exact_argument_order_match_node():
 
 @pytest.mark.parametrize("options", [{"names": ARGUMENTS[:-1]}, {"wsdl_status": 401}, {"wsdl_status": 403}, {"mode": "fault", "soap_status": 500}, {"mode": "bad"}])
 def test_soap_refusals_match_node(options):
+    case = "refusal-" + "-".join(f"{key}={len(value) if key == 'names' else value}" for key, value in sorted(options.items()))
     with bureau(**options) as (config, calls):
-        expected = node_report(config)
-        assert result_of(p.Product109Provider(config)) == expected
-        assert "private details" not in expected["error"]
+        for source, _, expected in node_expectations(case, config, calls):
+            p.kv.values.clear()
+            assert result_of(p.Product109Provider(config)) == expected["result"], source
+            assert "private details" not in expected["result"]["error"]

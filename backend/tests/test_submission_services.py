@@ -9,7 +9,10 @@ from core.json import dumps
 from db.models import Application, ApplicationEvent, Consent, CrbReport, Prescreen
 from staff.db import execute
 from workflow import runtime
+from tests import golden
 from .test_application_helpers import node
+
+MODULE = "test_submission_services"
 
 
 def application():
@@ -116,7 +119,10 @@ def test_zra_identifiers_and_messages_match_node():
     samples = [{"loanType": "personal", "data": {}}, {"loanType": "personal", "data": {"personalInfo": {"nrc": " 123456/10/1 ", "passportNumber": "P123"}}}, {"loanType": "personal", "data": {"personalInfo": {"passportNumber": " P123 "}}}, {"loanType": "business", "data": {"businessInfo": {"tpin": "123-456"}}}]
     statuses = [{"status": "verified", "lookupType": "NRC", "tpin": "123", "name": "Ada"}, {"status": "not_found", "lookupType": "TPIN"}, {"status": "unavailable"}, {"status": "mismatch", "nameMatches": False, "documentMismatches": [{}], "tpin": "123", "name": "Ada"}]
     script = "import {zraIdentifierFor,ZRA_MESSAGES} from './api/_lib/zra/verifyApplication.js';let s='';for await(const c of process.stdin)s+=c;const x=JSON.parse(s);console.log(JSON.stringify({identifiers:x.samples.map(zraIdentifierFor),messages:x.statuses.map(v=>ZRA_MESSAGES[v.status](v))}));"
-    assert {"identifiers": [zra_verification.identifier_for(v) for v in samples], "messages": [zra_verification.message(v) for v in statuses]} == node(script, {"samples": samples, "statuses": statuses})
+    payload = {"samples": samples, "statuses": statuses}
+    actual = {"identifiers": [zra_verification.identifier_for(v) for v in samples], "messages": [zra_verification.message(v) for v in statuses]}
+    for source, _, expected in golden.expectations(MODULE, "zra-identifiers-and-messages", payload, lambda: node(script, payload)):
+        assert actual == expected, source
 
 
 def test_state_entry_skips_irrelevant_appraisal_and_sets_offer_deadline_like_node():
@@ -128,7 +134,9 @@ def test_state_entry_skips_irrelevant_appraisal_and_sets_offer_deadline_like_nod
     from core.json import camelize
     actual = [runtime.entry_changes(flow, case, "appraisal", settings, dt.datetime(2026, 12, 7, 10, tzinfo=dt.timezone.utc)) for case in cases]
     actual = [{"target": item["target"], "changes": camelize(item["changes"])} for item in actual]
-    assert json.loads(dumps(actual)) == node(script, {"flow": flow, "cases": cases, "settings": settings})
+    payload = {"flow": flow, "cases": cases, "settings": settings}
+    for source, _, expected in golden.expectations(MODULE, "state-entry-changes", payload, lambda: node(script, payload)):
+        assert json.loads(dumps(actual)) == expected, source
 
 
 @pytest.mark.django_db

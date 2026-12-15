@@ -7,7 +7,10 @@ import httpx
 import pytest
 
 from ai import providers, errors, engine
+from tests import golden
 from .test_application_helpers import node
+
+MODULE = "test_ai_providers"
 
 VALUES = {"geminiApiKey": "parity-key", "geminiModel": "gemini-3-fixture", "mistralApiKey": "parity-key", "mistralModel": "fixture", "anthropicApiKey": "parity-key", "anthropicModel": "claude-opus-5-5", "openaiApiKey": "parity-key", "openaiModel": "fixture", "azureOpenaiEndpoint": "https://azure.example.test/", "azureOpenaiApiKey": "parity-key", "azureOpenaiDeployment": "fixture", "openaiCompatibleBaseUrl": "http://127.0.0.1:1/v1/", "openaiCompatibleApiKey": "parity-key", "openaiCompatibleModel": "fixture"}
 FACTORIES = {"gemini": "createGeminiProvider", "mistral": "createMistralProvider", "anthropic": "createAnthropicProvider", "openai": "createOpenAiProvider", "azure-openai": "createAzureOpenAiProvider", "openai-compatible": "createOpenAiCompatibleProvider"}
@@ -33,7 +36,7 @@ def test_model_provider_requests_and_responses_match_node(name, monkeypatch):
         files.append({"mimeType": "application/pdf", "data": base64.b64encode(b"PDF").decode()})
     request = {"system": "Check this document", "text": "Read the fields.", "files": files, "schema": {"type": "object", "properties": {"answer": {"type": "integer"}}, "required": ["answer"], "additionalProperties": False}, "schemaName": "fixture", "timeoutMs": 30000}
     sample = {"factory": FACTORIES[name], "params": PARAMETERS[name], "request": request, "response": response_for(name)}
-    [expected] = node(SCRIPT, [sample])
+    found = golden.expectations(MODULE, f"request-{name}", [sample], lambda: node(SCRIPT, [sample]))
     sent = []
     def fetch(url, **kwargs):
         sent.append({"url": url, "headers": {key.lower(): value for key, value in kwargs["headers"].items()}, "body": json.loads(kwargs["data"])})
@@ -41,11 +44,12 @@ def test_model_provider_requests_and_responses_match_node(name, monkeypatch):
     monkeypatch.setattr(providers, "fetch", fetch)
     provider = providers.Provider(name, PARAMETERS[name].get("model") or PARAMETERS[name].get("deployment"), VALUES)
     result = provider.generate_json(system=request["system"], text=request["text"], files=[{**file, "data": base64.b64decode(file["data"])} for file in files], schema=request["schema"], schema_name="fixture", timeout_ms=30000)
-    if name == "anthropic":
-        # SDK telemetry and runtime headers carry no business behavior. Compare every
-        # input, API version, beta selection and credential header the adapter controls.
-        expected["sent"][0]["headers"] = {key: value for key, value in expected["sent"][0]["headers"].items() if key in sent[0]["headers"]}
-    assert {"sent": sent, "result": result} == expected
+    for source, _, [expected] in found:
+        if name == "anthropic":
+            # SDK telemetry and runtime headers carry no business behavior. Compare every
+            # input, API version, beta selection and credential header the adapter controls.
+            expected["sent"][0]["headers"] = {key: value for key, value in expected["sent"][0]["headers"].items() if key in sent[0]["headers"]}
+        assert {"sent": sent, "result": result} == expected, source
 
 
 @pytest.mark.parametrize("name", FACTORIES)
@@ -53,12 +57,14 @@ def test_model_provider_requests_and_responses_match_node(name, monkeypatch):
 def test_model_provider_failures_match_node(name, status, monkeypatch):
     request = {"system": "Check", "text": "Test", "files": [], "schema": {"type": "object"}, "schemaName": "fixture", "timeoutMs": 30000}
     response = {"error": {"type": "test_failure", "message": "Fixture provider failed."}}
-    [expected] = node(SCRIPT, [{"factory": FACTORIES[name], "params": PARAMETERS[name], "request": request, "response": response, "status": status}])
+    samples = [{"factory": FACTORIES[name], "params": PARAMETERS[name], "request": request, "response": response, "status": status}]
+    found = golden.expectations(MODULE, f"failure-{name}-{status}", samples, lambda: node(SCRIPT, samples))
     monkeypatch.setattr(providers, "fetch", lambda *args, **kwargs: httpx.Response(status, content=json.dumps(response, separators=(",", ":")).encode(), headers={"content-type": "application/json"}))
     provider = providers.Provider(name, PARAMETERS[name].get("model") or PARAMETERS[name].get("deployment"), VALUES)
     with pytest.raises(errors.AiProviderError) as caught:
         provider.generate_json(system="Check", text="Test", files=[], schema=request["schema"], schema_name="fixture", timeout_ms=30000)
-    assert {"error": str(caught.value), "status": caught.value.status, "retryable": caught.value.retryable} == {key: expected[key] for key in ("error", "status", "retryable")}
+    for source, _, [expected] in found:
+        assert {"error": str(caught.value), "status": caught.value.status, "retryable": caught.value.retryable} == {key: expected[key] for key in ("error", "status", "retryable")}, source
 
 
 def test_live_setup_never_uses_fallback_for_an_unconfigured_primary_and_filters_duplicates(monkeypatch):

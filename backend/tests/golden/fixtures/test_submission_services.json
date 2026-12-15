@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "module": "test_submission_services",
+  "provenance": {
+    "source": "node",
+    "nodeReferenceCommit": "6bf11c9eaa6530affb6bf80c9edf93f7ca12bb30",
+    "nodeReferencePaths": [
+      "api",
+      "server.js",
+      "src/config",
+      "src/utils"
+    ],
+    "nodeReferenceUncommittedChanges": false,
+    "nodeVersion": "v26.13.1",
+    "recordedAt": "2026-12-15T07:31:01Z",
+    "recorder": "python backend/tests/golden/record.py test_ai_cloud_ocr test_ai_providers test_case_visibility test_crb_compat test_crb_soap test_fact_context test_lms_payload test_submission_services test_zra_client"
+  },
+  "parityExceptions": [],
+  "caseCount": 2,
+  "cases": [
+    {"id":"zra-identifiers-and-messages","input":{"samples":[{"loanType":"personal","data":{}},{"loanType":"personal","data":{"personalInfo":{"nrc":" 123456/10/1 ","passportNumber":"P123"}}},{"loanType":"personal","data":{"personalInfo":{"passportNumber":" P123 "}}},{"loanType":"business","data":{"businessInfo":{"tpin":"123-456"}}}],"statuses":[{"status":"verified","lookupType":"NRC","tpin":"123","name":"Ada"},{"status":"not_found","lookupType":"TPIN"},{"status":"unavailable"},{"status":"mismatch","nameMatches":false,"documentMismatches":[{}],"tpin":"123","name":"Ada"}]},"output":{"identifiers":[null,{"lookupType":"NRC","lookupValue":"123456/10/1"},{"lookupType":"PASSPORT","lookupValue":"P123"},{"lookupType":"TPIN","lookupValue":"123456"}],"messages":["ZRA verified the NRC (TPIN 123, Ada)","ZRA has no taxpayer with this TPIN","The ZRA check could not run; verify the taxpayer manually","ZRA found Ada (TPIN 123), but the name differs from the application and the TPIN on the documents differs"]}},
+    {"id":"state-entry-changes","input":{"flow":{"definition":{"start":"appraisal","states":[{"id":"appraisal","type":"work","appraisal":true,"actions":[{"kind":"move","to":"offer"}]},{"id":"offer","type":"offer"}]},"version":5,"analysis":{"categories":{"appraisal":"in_review","offer":"approved"}}},"cases":[{"loanType":"personal","data":{"collateral":{"items":[]}}},{"loanType":"personal","data":{"collateral":{"items":[{"value":1000}]}}}],"settings":{"offers":{"expiryDays":14}}},"output":[{"target":{"id":"offer","type":"offer"},"changes":{"state":"offer","workflowVersion":5,"status":"approved","stateEnteredAt":"2026-12-07T10:00:00.000Z","stateAssignee":null,"offerExpiresAt":"2026-12-21T10:00:00.000Z"}},{"target":{"id":"appraisal","type":"work","appraisal":true,"actions":[{"kind":"move","to":"offer"}]},"changes":{"state":"appraisal","workflowVersion":5,"status":"in_review","stateEnteredAt":"2026-12-07T10:00:00.000Z","stateAssignee":null}}]}
+  ]
+}

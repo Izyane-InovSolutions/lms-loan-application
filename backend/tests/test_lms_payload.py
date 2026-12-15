@@ -4,7 +4,10 @@ import json
 
 from applications import lms_payload as p
 from core.json import dumps
+from tests import golden
 from .test_application_helpers import node
+
+MODULE = "test_lms_payload"
 
 
 def test_payload_and_security_lists_match_node(monkeypatch):
@@ -23,4 +26,6 @@ const RealDate=Date;globalThis.Date=class extends RealDate{constructor(...a){sup
 const {buildPayload,securityLists}=await import('./api/_lib/lms/sync.js');let s='';for await(const c of process.stdin)s+=c;const x=JSON.parse(s);console.log(JSON.stringify(x.cases.map(a=>({payload:buildPayload(a,x.files),security:securityLists(a)}))));
 """
     actual = [{"payload": p.build_payload(case, files), "security": p.security_lists(case, None)} for case in cases]
-    assert json.loads(dumps(actual)) == node(script, {"cases": cases, "files": files})
+    payload = {"cases": cases, "files": files}
+    for source, _, expected in golden.expectations(MODULE, "payload-and-security-lists", payload, lambda: node(script, payload)):
+        assert json.loads(dumps(actual)) == expected, source
