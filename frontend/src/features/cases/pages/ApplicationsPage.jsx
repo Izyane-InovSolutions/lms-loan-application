@@ -13,11 +13,11 @@ import { applyPath } from '@/domain/applicationSteps'
 import { useProductCatalog } from '@/shared/hooks/useProducts'
 import { setAssistedFlag } from '@/shared/lib/assisted'
 import { api, toQuery } from '@/shared/api/client'
-import { useAuth } from '../auth'
-import { EmptyState, FormError, OutcomeMark, PageHeader, StatusBadge, daysSince, downloadCsv, money, timeAgo, useToast } from '../../shared/ui/workspace'
-import { AssistedApplicationTypeDialog } from '../AssistedApplicationTypeDialog'
-import { DraftDialog } from '../DraftDialog'
-import { DRAFT_STAGE, endStages, retiredStages, stageLabel, workStages } from '../stages'
+import { useAuth } from '@/admin/auth'
+import { EmptyState, FormError, OutcomeMark, PageHeader, StatusBadge, daysSince, downloadCsv, money, timeAgo, useToast } from '@/shared/ui/workspace'
+import { AssistedApplicationTypeDialog } from '../components/AssistedApplicationTypeDialog'
+import { DraftDialog } from '../components/DraftDialog'
+import { DRAFT_STAGE, endStages, retiredStages, stageLabel, workStages } from '../lib/stages'
 
 const DESCRIPTIONS = {
   admin: 'Every application in the workspace.',

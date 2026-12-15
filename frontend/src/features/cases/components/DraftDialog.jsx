@@ -10,9 +10,9 @@ import { hasPermission } from '@/domain/roles'
 import { setAssistedFlag } from '@/shared/lib/assisted'
 import { hydrateDraftFiles } from '@/services/draftApi'
 import { api } from '@/shared/api/client'
-import { useAuth } from './auth'
-import { FormError, dateTime, money, timeAgo, useToast } from '../shared/ui/workspace'
-import { sectionsFor } from './case/fields'
+import { useAuth } from '@/admin/auth'
+import { FormError, dateTime, money, timeAgo, useToast } from '@/shared/ui/workspace'
+import { sectionsFor } from '../case/fields'
 
 /**
  * An unfinished application, opened from the pipeline: who it is and how to reach them,

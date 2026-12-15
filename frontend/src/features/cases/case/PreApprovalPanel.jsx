@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from '@/shared/lib/utils'
 import { OverLimitNotice } from '@/shared/ui/OverLimitNotice'
 import { PRE_APPROVAL_STAGES } from '@/domain/partners'
-import { Field, FormError, dateTime, money } from '../../shared/ui/workspace'
+import { Field, FormError, dateTime, money } from '@/shared/ui/workspace'
 
 /**
  * A pre-approved partner loan on the case page (src/domain/partners.js): where it is on the

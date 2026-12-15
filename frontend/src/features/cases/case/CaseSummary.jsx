@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
 import { FACTS, OUTCOMES, describeCondition, formatFact } from '@/domain/creditRules'
 import { findFormMismatches } from '@/domain/documentChecks'
-import { OutcomeMark, timeAgo } from '../../shared/ui/workspace'
+import { OutcomeMark, timeAgo } from '@/shared/ui/workspace'
 
 /*
  * Everything the automatic assessment found, before the officer reads the form or the

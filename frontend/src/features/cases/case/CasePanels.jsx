@@ -13,7 +13,7 @@ import { compareIncome } from '@/domain/eligibility'
 import { consentText } from '@/domain/consent'
 import { CRB_NOT_APPLICABLE } from '@/domain/applicantRules'
 import { useBranding } from '@/shared/brand/BrandingProvider'
-import { Panel, dateTime, money, timeAgo } from '../../shared/ui/workspace'
+import { Panel, dateTime, money, timeAgo } from '@/shared/ui/workspace'
 import { LocationMap } from './LocationMap'
 
 const FACT_SNAPSHOT = {

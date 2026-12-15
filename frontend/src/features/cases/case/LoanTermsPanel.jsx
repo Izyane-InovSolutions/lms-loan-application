@@ -6,7 +6,7 @@ import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { cn } from '@/shared/lib/utils'
 import { CALCULATIONS, CHARGE_NAMES, FREQUENCIES, INTEREST_TYPES, chargeAmount, checkTerms, defaultTerms, scheduleFor, summarizeTerms } from '@/domain/loanTerms'
-import { Field, FormError, Panel, dateTime, money } from '../../shared/ui/workspace'
+import { Field, FormError, Panel, dateTime, money } from '@/shared/ui/workspace'
 
 /*
  * The case's Loan terms tab (src/domain/loanTerms.js): what the appraiser structures at the

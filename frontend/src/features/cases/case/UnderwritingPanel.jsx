@@ -8,7 +8,7 @@ import { cn } from '@/shared/lib/utils'
 import { collateralItems, itemLabel } from '@/domain/collateral'
 import { lendingCover } from '@/domain/appraisal'
 import { LEGAL_CHECKS, LEGAL_ROLES, VALUATION_METHODS, legalDocumentsOf, nextLegalSlot, underwritingStatus } from '@/domain/underwriting'
-import { FormError, Panel, money, timeAgo } from '../../shared/ui/workspace'
+import { FormError, Panel, money, timeAgo } from '@/shared/ui/workspace'
 import { DocumentPreview, ReviewRow } from './LegalReview'
 
 /*

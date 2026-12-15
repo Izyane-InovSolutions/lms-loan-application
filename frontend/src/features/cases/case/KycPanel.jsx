@@ -3,7 +3,7 @@ import { AlertTriangle, Check } from 'lucide-react'
 
 import { cn } from '@/shared/lib/utils'
 import { FORM_TARGETS, readPath } from '@/domain/kyc'
-import { Panel, dateTime } from '../../shared/ui/workspace'
+import { Panel, dateTime } from '@/shared/ui/workspace'
 
 const HOW = {
   record: 'Confirmed with a code sent to a contact on the record.',

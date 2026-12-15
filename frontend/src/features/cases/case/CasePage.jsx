@@ -26,8 +26,8 @@ import { SignaturePad } from '@/shared/ui/SignaturePad'
 import { findFormMismatches } from '@/domain/documentChecks'
 import { api } from '@/shared/api/client'
 import { caseOwnership } from './ownership'
-import { useAuth } from '../auth'
-import { FormError, Panel, StatusBadge, dateTime, money, timeAgo, useToast } from '../../shared/ui/workspace'
+import { useAuth } from '@/admin/auth'
+import { FormError, Panel, StatusBadge, dateTime, money, timeAgo, useToast } from '@/shared/ui/workspace'
 import { ActionDialog } from './ActionDialog'
 import {
   AffordabilityPanel,

@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cn } from '@/shared/lib/utils'
 import { appraisedItems, collateralItems, describeTerms, itemLabel, lendingValue, pledgeTerms } from '@/domain/collateral'
 import { proofsOfItem, reviewableDocuments } from '@/domain/legalReview'
-import { FormError, Panel, money, timeAgo } from '../../shared/ui/workspace'
+import { FormError, Panel, money, timeAgo } from '@/shared/ui/workspace'
 
 /*
  * Cases on older workflow versions (an appraisal stage, no terms or underwriting stage) keep

@@ -4,7 +4,7 @@ import { AlertTriangle, ChevronDown, Gauge, HandCoins, Percent, Scale, Wallet } 
 import { cn } from '@/shared/lib/utils'
 import { eligibilityFor } from '@/domain/eligibility'
 import { monthlyEquivalent } from '@/domain/loanTerms'
-import { money } from '../../shared/ui/workspace'
+import { money } from '@/shared/ui/workspace'
 
 /**
  * Pre-screening at a glance: the figures an officer screens a new application on, in one row

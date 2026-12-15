@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { caseOwnership } from '../src/admin/case/ownership.js'
+import { caseOwnership } from '../src/features/cases/case/ownership.js'
 
 const reviewing = { phase: 'review', state: { roles: [] } }
 

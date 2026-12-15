@@ -11,8 +11,7 @@ import { hasPermission } from '@/domain/roles'
 import { api } from '@/shared/api/client'
 import { useAuth } from '../auth'
 import { EmptyState, ErrorState, OutcomeMark, PageHeader, SkeletonRows, daysSince, downloadCsv, money, timeAgo } from '../../shared/ui/workspace'
-import { DraftDialog } from '../DraftDialog'
-import { DRAFT_STAGE, endStages, retiredStages, workStages } from '../stages'
+import { DraftDialog, DRAFT_STAGE, endStages, retiredStages, workStages } from '@/features/cases'
 
 // Unfinished applications come first: the stage before the workflow's first.
 const DRAFT_COLUMN = { ...DRAFT_STAGE, accent: 'bg-muted-foreground/30' }
@@ -35,7 +34,7 @@ const ACCENTS = {
 const END_KEYS = ['paid_out', 'declined', 'closed']
 
 /**
- * The board's columns from the workflow (Workflow editor, src/admin/stages.js): one per
+ * The board's columns from the workflow (Workflow editor, src/features/cases/lib/stages.js): one per
  * state in the order a case moves, then the ends. A case waiting on the applicant stays in
  * its stage, marked as waiting. Columns for a state turned off, or one only an earlier
  * version has, show only while cases are in them.
