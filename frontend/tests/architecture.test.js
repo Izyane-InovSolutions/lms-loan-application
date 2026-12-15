@@ -12,7 +12,6 @@ const OVERSIZE = {
   'src/pages/DashboardPage.tailwind.jsx': 1917,
   'src/pages/MyApplicationsPage.jsx': 929,
   'src/pages/apply/WizardSteps.jsx': 1623,
-  'src/features/audit/pages/AuditPage.jsx': 699,
   'src/admin/pages/UsersPage.jsx': 701,
 }
 
