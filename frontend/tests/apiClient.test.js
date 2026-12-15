@@ -94,4 +94,26 @@ describe('api client', () => {
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
     await expect(pending).rejects.not.toHaveProperty('code', 'timeout')
   })
+
+  const hangingBody = (signal) =>
+    new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+    })
+
+  it('times out while the body is being read, instead of returning an empty body', async () => {
+    globalThis.fetch = vi.fn(async (_url, { signal }) => ({ ok: true, status: 200, json: () => hangingBody(signal) }))
+    await expect(api('/slow-body', { timeout: 50 })).rejects.toMatchObject({
+      status: 0,
+      code: 'timeout',
+      message: 'The server took too long to respond. Please try again.',
+    })
+  })
+
+  it('rethrows the caller’s abort during the body read', async () => {
+    globalThis.fetch = vi.fn(async (_url, { signal }) => ({ ok: true, status: 200, json: () => hangingBody(signal) }))
+    const controller = new AbortController()
+    const pending = api('/slow-body', { signal: controller.signal, timeout: 5000 })
+    setTimeout(() => controller.abort(), 10)
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+  })
 })

@@ -31,6 +31,10 @@ export async function api(path, { method = 'GET', body, signal, timeout, token, 
       controller.abort()
     }, timeout)
   }
+  const abortError = (error) =>
+    timedOut && !signal?.aborted
+      ? Object.assign(new Error('The server took too long to respond. Please try again.'), { status: 0, code: 'timeout' })
+      : error
   const cleanup = () => {
     clearTimeout(timer)
     signal?.removeEventListener('abort', onCallerAbort)
@@ -47,22 +51,18 @@ export async function api(path, { method = 'GET', body, signal, timeout, token, 
         body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       })
     } catch (error) {
-      if (error.name === 'AbortError') {
-        if (timedOut && !signal?.aborted) {
-          throw Object.assign(new Error('The server took too long to respond. Please try again.'), {
-            status: 0,
-            code: 'timeout',
-          })
-        }
-        throw error
-      }
+      if (error.name === 'AbortError') throw abortError(error)
       throw Object.assign(new Error('We couldn’t reach the server. Check your connection and try again.'), {
         status: 0,
         code: 'network',
       })
     }
 
-    const data = await response.json().catch(() => ({}))
+    // A timeout or abort while the body is still arriving must not read as an empty body.
+    const data = await response.json().catch((error) => {
+      if (controller.signal.aborted) throw abortError(error)
+      return {}
+    })
     if (!response.ok) {
       throw Object.assign(new Error(data.message || 'Something went wrong. Please try again.'), {
         status: response.status,
