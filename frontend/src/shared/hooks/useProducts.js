@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCatalogQuery } from '../api/catalog'
 import { DEFAULT_LOAN_TYPES, LOAN_PRODUCTS } from '../../domain/loanProducts'
 import { DEFAULT_COLLATERAL_CATALOG, activeCatalog } from '../../domain/collateral'
 
@@ -27,53 +27,27 @@ const DEFAULT_CATALOG = {
   loaded: false,
 }
 
-let cached = null
-let pending = null
-const listeners = new Set()
+// The workspace's answer, filled in where it leaves something out.
+const toCatalog = ({ products, loanTypes, collateralCatalog, creditCheck, applicantVerification, kyc, branches, assistedConsentCode }) => ({
+  products,
+  loanTypes: loanTypes || DEFAULT_CATALOG.loanTypes,
+  collateralCatalog: collateralCatalog || DEFAULT_CATALOG.collateralCatalog,
+  creditCheck: creditCheck || null,
+  applicantVerification: applicantVerification || null,
+  kyc: kyc || null,
+  branches: branches || [],
+  assistedConsentCode: assistedConsentCode !== false,
+  loaded: true,
+})
 
-const load = () => {
-  if (!pending) {
-    pending = fetch('/api/v1/products')
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
-      .then(({ products, loanTypes, collateralCatalog, creditCheck, applicantVerification, kyc, branches, assistedConsentCode }) => {
-        cached = {
-          products,
-          loanTypes: loanTypes || DEFAULT_CATALOG.loanTypes,
-          collateralCatalog: collateralCatalog || DEFAULT_CATALOG.collateralCatalog,
-          creditCheck: creditCheck || null,
-          applicantVerification: applicantVerification || null,
-          kyc: kyc || null,
-          branches: branches || [],
-          assistedConsentCode: assistedConsentCode !== false,
-          loaded: true,
-        }
-        listeners.forEach((listener) => listener(cached))
-        return cached
-      })
-      .catch(() => {
-        // Keep the defaults, but say loading is over, so a page waiting on an added
-        // product stops waiting; try again on the next page load.
-        pending = null
-        const fallback = { ...DEFAULT_CATALOG, loaded: true }
-        listeners.forEach((listener) => listener(fallback))
-        return null
-      })
-  }
-  return pending
-}
+// Keep the defaults, but say loading is over, so a page waiting on an added product stops waiting.
+const FAILED = { ...DEFAULT_CATALOG, loaded: true }
 
 /** { products, loanTypes, collateralCatalog, creditCheck, applicantVerification, loaded }: `loaded` turns true once the workspace's own answer (or a failure) is in. */
 export function useProductCatalog() {
-  const [catalog, setCatalog] = useState(cached || DEFAULT_CATALOG)
-
-  useEffect(() => {
-    listeners.add(setCatalog)
-    if (cached) setCatalog(cached)
-    else load()
-    return () => listeners.delete(setCatalog)
-  }, [])
-
-  return catalog
+  const { data, isError, isFetching } = useCatalogQuery(toCatalog)
+  // Asked again after a failure (a screen mounting), it is loading again until the answer.
+  return data || (isError && !isFetching ? FAILED : DEFAULT_CATALOG)
 }
 
 /** The products applicants can apply for. */

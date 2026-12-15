@@ -28,6 +28,19 @@ export const fetchSession = () => api('/auth/me').then((data) => data.user).catc
 export const requestConsentCode = (email, agentName) =>
   api('/otp/request', { method: 'POST', body: { email, purpose: 'consent', agentName }, base: '/api' })
 
+// A refusal shows the server's message, else `fallback`; no answer shows the client's message.
+const refusedWith = (fallback) => (error) => {
+  throw error?.status > 0 ? new Error(error.data?.message || fallback) : error
+}
+
+/** Looks the customer up (POST /kyc/lookup): only whether there's a record, and its masked contacts. */
+export const lookUpCustomer = (idType, id) =>
+  api('/kyc/lookup', { method: 'POST', body: { idType, id } }).catch(refusedWith('We couldn’t look you up. Please try again.'))
+
+/** An agent's lookup (POST /kyc/lookup/assisted): the customer's record, or their earlier application, to fill the form from. */
+export const lookUpCustomerForAgent = (idType, id) =>
+  api('/kyc/lookup/assisted', { method: 'POST', body: { idType, id } }).catch(refusedWith('The lookup didn’t work. Fill the form in by hand.'))
+
 /** Verifies an applicant-provided identifier after explicit consent. */
 export const lookupZraApplicant = (lookupType, lookupValue) =>
   api('/zra/application-lookup', { method: 'POST', body: { lookupType, lookupValue, consent: true } })

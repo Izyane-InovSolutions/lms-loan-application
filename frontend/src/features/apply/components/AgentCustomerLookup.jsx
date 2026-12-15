@@ -6,6 +6,7 @@ import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { KYC_ID_TYPES } from '@/domain/kyc'
 import { NRC_INPUT_PROPS, formatNrc } from '@/domain/nrc'
+import { lookUpCustomerForAgent } from '../api/applicationsApi'
 
 /**
  * For an agent filling in an application with a customer: look them up on the
@@ -27,9 +28,7 @@ export function AgentCustomerLookup({ form = 'personal', kyc, onFound }) {
     setBusy(true)
     setMessage(null)
     try {
-      const response = await fetch('/api/v1/kyc/lookup/assisted', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idType, id }) })
-      const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(data.message || 'The lookup didn’t work. Fill the form in by hand.')
+      const data = await lookUpCustomerForAgent(idType, id)
       if (!data.found) {
         setMessage({ tone: 'muted', text: data.failed ? 'The customer records couldn’t be reached, and no earlier application has this ID. Fill the form in by hand.' : 'Not on the customer records or any earlier application. Fill the form in by hand.' })
         return

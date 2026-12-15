@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchPrefill } from '../api/applicationsApi'
+import { useLastLoan } from '../api/queries'
 import { isAssistedFlagSet } from '@/shared/lib/assisted'
 import { fillEmptySections, fillForm } from '@/domain/kyc'
 
@@ -72,16 +72,18 @@ export function usePrefill(flow, form) {
   // Their last loan with us, offered once they've confirmed it's them (Settings → Credit
   // workflow → Applicant experience): the server answers only for the confirmed draft.
   const [lookForLastLoan, setLookForLastLoan] = useState(false)
+  const [lastLoanRequest, setLastLoanRequest] = useState(null)
   const [lastLoan, setLastLoan] = useState(null)
   useEffect(() => {
     if (!lookForLastLoan || !draftToken || !customerOptions.prefillFromLastLoan) return
     setLookForLastLoan(false)
-    fetchPrefill(draftToken, selectedLoanType)
-      .then((result) => {
-        if (result?.formState) setLastLoan(result)
-      })
-      .catch(() => {})
+    setLastLoanRequest({ token: draftToken, type: selectedLoanType })
   }, [lookForLastLoan, draftToken, customerOptions.prefillFromLastLoan, selectedLoanType])
+  // Offered once, when the answer arrives; dismissing or using it clears the offer. A failure says nothing.
+  const { data: lastLoanAnswer } = useLastLoan(lastLoanRequest)
+  useEffect(() => {
+    if (lastLoanAnswer?.formState) setLastLoan(lastLoanAnswer)
+  }, [lastLoanAnswer])
   const fillFromLastLoan = () => {
     const source = selectedLoanType === 'personal' ? lastLoan.formState.personalData : lastLoan.formState.businessData
     const apply = (data) => fillEmptySections(data, source)

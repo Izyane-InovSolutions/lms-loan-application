@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cn } from '@/shared/lib/utils'
 import { NRC_INPUT_PROPS, formatNrc } from '@/domain/nrc'
 import { checkVerification, extractDraftErrorMessage, startVerification } from '../api/draftApi'
+import { lookUpCustomer } from '../api/applicationsApi'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const phoneDigits = (phone) => String(phone || '').replace(/\D/g, '')
@@ -204,14 +205,6 @@ export function VerifyContactDialog({ open, email, phone, sms = false, preferred
 
 const EMAIL_FIELDS = { personal: 'personalInfo.email', business: 'directorInfo.applicantEmail' }
 
-/** Looks the customer up (POST /kyc/lookup): only whether there's a record, and its masked contacts. */
-const lookUp = async (idType, id) => {
-  const response = await fetch('/api/v1/kyc/lookup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idType, id }) })
-  const data = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(data.message || 'We couldn’t look you up. Please try again.')
-  return data
-}
-
 /**
  * The start of an application: before any question, the applicant confirms it's them with
  * a code. With customer lookups on (Settings → Customer records), they give their ID first;
@@ -235,7 +228,7 @@ export function ConfirmItsYou({ form = 'personal', email, phone, sms = false, ky
     setBusy(true)
     setStepError('')
     try {
-      const result = await lookUp(idType, id)
+      const result = await lookUpCustomer(idType, id)
       setLookup(result)
       setStep(result.found ? 'record' : 'contact')
     } catch (lookupError) {
