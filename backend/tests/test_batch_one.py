@@ -166,16 +166,19 @@ def test_parity_fixed_origin_response_is_validated_only_on_django(monkeypatch):
     request = httpx.Request("POST", validation.config.BASE_URL + "/api/otp/request", json={"email": "test@parity.test"})
     response = httpx.Response(403, request=request, json={"code": "cross_origin", "message": "Refused."})
     try:
-        monkeypatch.setattr(validation.config, "TARGET", "django")
         validation._openapi.cache_clear()
         validation.validate(response)
-        monkeypatch.setattr(validation.config, "TARGET", "node")
-        validation._openapi.cache_clear()
-        from openapi_core.templating.responses.exceptions import ResponseNotFound
-        with pytest.raises(ResponseNotFound):
-            validation.validate(response)
     finally:
         validation._openapi.cache_clear()
+
+    # The reference contract alone does not document this refusal: the harness's override does.
+    import yaml
+    from openapi_core import OpenAPI
+    from openapi_core.templating.responses.exceptions import ResponseNotFound
+    spec = yaml.safe_load(validation.config.CONTRACT_PATH.read_text(encoding="utf-8"))
+    spec["servers"] = [{"url": validation.config.BASE_URL}]
+    with pytest.raises(ResponseNotFound):
+        OpenAPI.from_dict(spec).validate_response(validation._Request(request), validation._Response(response))
 
 
 def test_workflow_role_permission_gaps_match_node(monkeypatch):

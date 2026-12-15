@@ -40,7 +40,6 @@ def test_parity_validates_approved_django_parser_errors(monkeypatch, status, cod
     response = httpx.Response(status, request=httpx.Request("PUT", contract.config.BASE_URL + "/api/v1/settings/prescreen"),
                               json={"code": code, "message": "Rejected."}, headers={"Cache-Control": "no-store"})
     try:
-        monkeypatch.setattr(contract.config, "TARGET", "django")
         contract._openapi.cache_clear()
         contract.validate(response)
     finally:
