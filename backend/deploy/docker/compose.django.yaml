@@ -38,10 +38,6 @@ services:
   # that Drizzle reached 0022 and records itself (rehearsed by backend/deploy/rehearsal/takeover.sh).
   django-migrate:
     <<: *django
-    build:
-      context: ../..
-      dockerfile: backend/deploy/docker/Dockerfile
-      target: api
     command: ["python", "manage.py", "migrate", "--noinput"]
     restart: "no"
     volumes: []
@@ -51,8 +47,14 @@ services:
       postgres:
         condition: service_healthy
 
+  # Builds the image every Django service runs. `build` skips a service without a build section and
+  # doesn't say so, so it has to be here for `build api` to work.
   api:
     <<: *django
+    build:
+      context: ../..
+      dockerfile: backend/deploy/docker/Dockerfile
+      target: api
     restart: unless-stopped
     stop_grace_period: 30s
 

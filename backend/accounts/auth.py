@@ -68,6 +68,10 @@ def _is_deployed() -> bool:
 
 
 def demo_enabled() -> bool:
+    # Fix #19: never on a live site. Node allows it there with LOS_DEMO_ENABLED=true, and it signs
+    # anyone in as any role, administrator included.
+    if settings.LIVE_SITE:
+        return False
     flag = os.environ.get("LOS_DEMO_ENABLED")
     return flag == "true" or (not os.environ.get("VERCEL") and _node_env() != "production" and flag != "false")
 

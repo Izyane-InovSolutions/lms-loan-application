@@ -44,6 +44,8 @@ def contract_operation(method: str, path: str) -> dict:
     if method.upper() == "PUT" and path == "/api/v1/settings/{key}":
         operation["description"] = operation.get("description", "") + "\n\nDjango keep-or-fix #13: branding colour whitespace is trimmed before normalization and saving (owner-approved)."
         operation["description"] += "\n\nDjango fix #15: legacy workflow publications triggered by workflow/offers/stages/lms saves always identify the saving admin in publishedBy. First-read workflow setup runs during migration/startup (#3), never on a GET."
+    if path in ("/api/v1/auth/demo", "/api/v1/demo/seed", "/api/v1/demo/clear"):
+        operation["description"] = operation.get("description", "") + "\n\nDjango fix #19: always 403 `demo_disabled` on a live site (any environment but development and test whose APP_URL is not this machine), whatever LOS_DEMO_ENABLED says."
     if method.upper() == "GET" and path == "/api/v1/branding":
         from .contract_overrides import branding_version_operation
         branding_version_operation(operation)

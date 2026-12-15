@@ -3,6 +3,7 @@ variable names the Node backend uses (see backend/docs/coverage/platform.md §6)
 deployment env file serves both during the cut-over."""
 
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import environ
 
@@ -22,6 +23,11 @@ APP_URL = env("APP_URL", default="").rstrip("/")
 # production, so the backend refuses to start without APP_URL there.
 if IS_PRODUCTION and not APP_URL:
     raise ImproperlyConfigured("Set APP_URL to this site's address (it is used in emailed links).")
+# A site people outside this machine use: any environment but development and test, unless its own
+# address is this machine (the parity stacks, CI's browser job and the rehearsals run with production
+# settings on localhost). Demo sign-in never works on one, and the API documentation isn't open on one.
+IS_DEV_OR_TEST = ENVIRONMENT in ("development", "test")
+LIVE_SITE = not IS_DEV_OR_TEST and urlsplit(APP_URL).hostname not in ("localhost", "127.0.0.1", "::1")
 
 # Django's own signing key (unused for sessions, which are random tokens; see core.security).
 SECRET_KEY = env("DJANGO_SECRET_KEY", default="") or env("LOS_SECRETS_KEY", default="") or "dev-only-not-secret"
@@ -107,6 +113,9 @@ LOS_V1_BEFORE = []
 # Standalone endpoints (server.js's fixed routes): absolute paths, matched exactly.
 LOS_STANDALONE_ROUTES = ["accounts.otp.ROUTES", "applications.draft_public.ROUTES", "ai.routes.ROUTES", "staff.cron.ROUTES"]
 
+# Only the API documentation pages are templates (core/api_docs.py; drf_spectacular's and core's own).
+TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "APP_DIRS": True}]
+
 ROOT_URLCONF = "los.urls"
 WSGI_APPLICATION = "los.wsgi.application"
 # Node matches routes with or without a trailing slash and never redirects.
@@ -190,6 +199,10 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 
+# /api/docs, /api/redoc and /api/schema (core/api_docs.py). Off (404) unless this is development or
+# test, or LOS_API_DOCS_ENABLED=true; a live site then shows them to signed-in administrators only.
+LOS_API_DOCS_ENABLED = env.bool("LOS_API_DOCS_ENABLED", default=IS_DEV_OR_TEST)
+
 SPECTACULAR_SETTINGS = {
     "TITLE": "Loan Origination System API",
     "DESCRIPTION": "REST API of the Loan Origination System. Paths and responses match the contract in backend/contract.",
@@ -198,6 +211,13 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "DEFAULT_GENERATOR_CLASS": "core.schema.RouteSchemaGenerator",
     "SCHEMA_PATH_PREFIX": r"/api(/v1)?",
+    # core/api_docs.py serves these from the pinned drf-spectacular-sidecar (requirements.txt). Change
+    # the versions here with it; tests/test_api_docs.py fails if they differ.
+    "SWAGGER_UI_DIST": "/api/docs/assets/swagger-ui-5.33.1",
+    "SWAGGER_UI_FAVICON_HREF": "/api/docs/assets/swagger-ui-5.33.1/favicon-32x32.png",
+    "REDOC_DIST": "/api/docs/assets/redoc-2.5.4",
+    # No validator badge: Swagger UI would send the schema's address to validator.swagger.io.
+    "SWAGGER_UI_SETTINGS": {"deepLinking": True, "validatorUrl": None},
     # The shared Error/Ok schemas, error responses and security schemes of contract/openapi.base.yaml.
     "APPEND_COMPONENTS": OPENAPI_COMPONENTS,
     # Every operation is the contract's own (core.contract.documented), so drf-spectacular's enum

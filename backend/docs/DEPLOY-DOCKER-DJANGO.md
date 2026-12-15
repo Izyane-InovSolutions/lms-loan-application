@@ -109,3 +109,5 @@ Run exactly one `beat`. A second one is harmless, because of the lock, but it is
 - **Memory:** gunicorn runs 3 workers × 4 threads. Raise `--workers` in the Dockerfile's `CMD` on larger servers.
 - **Virus scanning, AI, LMS, CRB, ZRA and email:** these read the same `.env` keys as Node. No change is needed.
 - **Client IP:** the edge trusts private-range proxies, so the visitor's address stays first in `X-Forwarded-For`. Behind Cloudflare, keep `CLIENT_IP_HEADER=CF-Connecting-IP` as before.
+- **API documentation:** `/api/docs`, `/api/redoc` and `/api/schema` answer 404 in production. `LOS_API_DOCS_ENABLED=true` in `deploy/docker/.env` shows them to signed-in administrators only. Their files come from this server, not from another site.
+- **Demo sign-in:** Django refuses it on a live site, even with `LOS_DEMO_ENABLED=true`. Demo sessions already in the database stop working too.

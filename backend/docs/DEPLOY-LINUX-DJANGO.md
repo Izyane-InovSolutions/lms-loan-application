@@ -108,6 +108,11 @@ Beat checks every 10 minutes. After `LOS_MAINTENANCE_HOUR` (default 3, server lo
 
 The summary is in System health, and in `journalctl -u los-worker` as `daily maintenance done: {...}`.
 
+## API documentation and demo sign-in
+
+- **API documentation:** `/api/docs`, `/api/redoc` and `/api/schema` answer 404 in production. `LOS_API_DOCS_ENABLED=true` in `/etc/los.env` shows them to signed-in administrators only. Their files come from this server, not from another site.
+- **Demo sign-in:** Django refuses it on a live site, even with `LOS_DEMO_ENABLED=true`. Demo sessions already in the database stop working too.
+
 ## Logs
 
 | What | Where |

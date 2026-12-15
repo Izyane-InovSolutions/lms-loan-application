@@ -45,6 +45,15 @@ Run Django unit tests from `backend/` with a separate service slot. The compatib
 Redis default is slot 3 (`LOS_COMPAT_REDIS_URL` overrides it); pair it with slot 3 Postgres via
 `DATABASE_URL`. Do not run parity on that same service slot concurrently.
 
+## Swagger on a slot
+
+The stacks run with production settings, where the API documentation is off. To browse it and use
+"Try it out" on a slot (demo sign-in is on there: `POST /api/v1/auth/demo` with `{"role":"admin"}`):
+
+```bash
+LOS_API_DOCS_ENABLED=true bash backend/parity/stack.sh up-django 0    # http://127.0.0.1:53002/api/docs
+```
+
 ## How a test works
 
 - **Baseline.** On a fresh stack, the session seeds one user per built-in role plus a customer

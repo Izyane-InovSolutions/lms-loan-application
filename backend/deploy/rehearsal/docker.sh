@@ -12,7 +12,7 @@
 # Steps: Node stack as today -> Django override with every group on Node -> all groups on Django
 # -> one group rolled back to Node -> full rollback to the original Node app. At each step it
 # checks who answers, by the branding headers (Node: no-store, no ETag; Django #17: no-cache + ETag)
-# and /api/schema (Django only), and that a session made on one backend works on the other.
+# and /api/schema (Django only; off by default in production, so switched on here), and that a session made on one backend works on the other.
 # Command output is captured before grepping: `cmd | grep -q` closes the pipe early, and with
 # pipefail a docker CLI that then fails to write ("The pipe is being closed") would fail the step.
 set -euo pipefail
@@ -53,6 +53,7 @@ LOS_ADMIN_PASSWORD=$admin_password
 LOS_ADMIN_NAME=Rehearsal Admin
 LOS_MAINTENANCE_HOUR=0
 LOS_MAINTENANCE_CHECK_SECONDS=20
+LOS_API_DOCS_ENABLED=true
 VITE_CRB_ENABLED=false
 EOF
 
@@ -115,6 +116,9 @@ wait_for
 expect_branding node
 [ "$(signed_in_status /api/v1/auth/me)" = 200 ] || fail "the Node session did not survive the edge swap"
 ok "the session made on the old app still works through the edge"
+code="find accounts core los -name '*.py' | LC_ALL=C sort | xargs cat | sha256sum | cut -c1-64"
+[ "$("${D[@]}" exec -T api sh -c "$code")" = "$(cd "$repo/backend" && sh -c "$code")" ] || fail "the los-api image was not built from this checkout"
+ok "Django runs this checkout's code"
 "${D[@]}" exec -T api python manage.py contract_diff | tail -1
 grep -q pong <<< "$("${D[@]}" exec -T worker celery -A los inspect ping --timeout 10 2>&1 || true)" || fail "worker did not answer ping"
 ok "worker answers ping"

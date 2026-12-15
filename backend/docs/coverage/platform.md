@@ -1073,7 +1073,8 @@ Uploads are capped at **4.5 MB** (`api/_lib/upload.js:7`, `api/draft/documents.j
 | `SESSION_COOKIE_SECURE` | auto | `true`/`false` | `sessions.js:24` | Keep (don't confuse with Django's `SESSION_COOKIE_SECURE` setting; read it explicitly) |
 | `CLIENT_IP_HEADER` | — | the one trusted client-IP header (`cf-connecting-ip`) | `http.js:40` | Keep |
 | `LOS_ADMIN_EMAIL`, `LOS_ADMIN_PASSWORD`, `LOS_ADMIN_NAME` | —, —, `Administrator` | first admin, made on the first sign-in attempt | `auth.js:60-61,82` | Keep |
-| `LOS_DEMO_ENABLED` | on locally, off deployed | demo sign-in | `auth.js:37-39` | Keep |
+| `LOS_DEMO_ENABLED` | on locally, off deployed | demo sign-in | `auth.js:37-39` | Keep, but Django ignores it on a live site: demo sign-in is always off there (fix #19) |
+| `LOS_API_DOCS_ENABLED` | on in development and test, off elsewhere | Django only: `/api/docs` (Swagger UI), `/api/redoc` and `/api/schema`. Off means 404. On, a live site shows them only to signed-in administrators (`settings.manage`). | `backend/core/api_docs.py` | New |
 | `LOS_DEV_LOG_CODES` | — | log OTP codes when email fails (never when deployed) | `otp/request.js:55`; `_handlers/verification.js:88` | Keep |
 | `LOS_DATA_WIPE_ENABLED`, `LOS_RETENTION_SETTINGS_ENABLED` | on locally, off deployed | feature flags | `api/_lib/features.js:15-20` | Keep |
 | `LOS_BUILD_ID` | `Date.now()` base36 | front-end build stamp | `vite.config.js:89` | Front-end build only |
