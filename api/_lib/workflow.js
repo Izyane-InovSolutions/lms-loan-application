@@ -7,7 +7,6 @@ import { addEvent } from './applications.js'
 import { getSetting } from './settings.js'
 import { getPublishedWorkflow, getWorkflowVersion } from './workflowVersions.js'
 import { OPEN_STATUSES, WITHDRAWABLE_STATUSES, requestableSlots } from '../../src/config/applications.js'
-import { crbApplies } from '../../src/config/applicantRules.js'
 import { ACTION_KINDS, PHASES, actionPermission, caseSubject, SYSTEM_FINAL_IDS, actionTarget, appliesTo, awaitsDocuments, forwardEdges, isOfferDocument, resolveState, stateById, stateDocuments } from '../../src/config/workflow.js'
 import { checkOtp } from './otp.js'
 import { signatureFor } from './signing.js'
@@ -21,11 +20,11 @@ import { assetHold, underwritingStatus } from '../../src/config/underwriting.js'
 import { collateralItems } from '../../src/config/collateral.js'
 import { openConditions, parseConditions } from '../../src/config/conditions.js'
 import { ACTIVE_PRE_APPROVAL_STAGES, heldForPartner, heldReason, isOnPreApprovalRoute, mayActOnHeldCase } from '../../src/config/partners.js'
-import { getCrb } from './crb/index.js'
+import { creditReportCheck, requireUsableReport } from './crb/usable.js'
 import { listBranches, seesBranch } from './branches.js'
 import { branchLabel } from '../../src/config/branches.js'
 
-const { applications, applicationDocuments, appraisals, users, prescreens, crbReports, consents } = schema
+const { applications, applicationDocuments, appraisals, users, prescreens, consents } = schema
 
 /*
  * The workflow engine. A case follows the workflow version it started on
@@ -461,6 +460,9 @@ const runTransition = async (tx, viewer, application, flow, state, action, input
     fail(400, `Complete these checks first: ${missing.map(label).join(', ')}.`, 'checks_incomplete')
   }
   if (action.options?.fourEyes) await assertFourEyes(tx, viewer, application)
+  // A workflow may let the first stage approve: there, a case still on the pre-approval route
+  // gets its offer without a review, so it needs the same credit report as issue_offer.
+  if (action.kind === 'approve' && state.id === flow.definition.start && isOnPreApprovalRoute(application)) await requireUsableReport(tx, application)
   if (awaitsDocuments(action, verdict)) {
     const outstanding = await outstandingDocuments(tx, application, state, settings.documentKinds, flow.definition)
     if (outstanding.length) fail(409, `These documents must be signed or received before the case moves on: ${outstanding.join(', ')}.`, 'documents_outstanding')
@@ -618,11 +620,11 @@ const offerTargetOf = (definition, application) => {
 
 /**
  * Why the offer can't be issued on a pre-approved case yet, or null when it can: the partner
- * has confirmed, pre-screening didn't recommend a decline, the credit report is in where a
- * check applies, and the issuer didn't bring the case in. Approval limits don't apply: the
- * MoU (and the product's pre-approved limit) set them.
+ * has confirmed, pre-screening didn't recommend a decline, and the issuer didn't bring the case
+ * in. Approval limits don't apply: the MoU (and the product's pre-approved limit) set them.
+ * The latest credit report must be usable too (crb/usable.js): issueBlocker adds that.
  */
-const issueBlocker = async (db, viewer, application, flow) => {
+const routeBlocker = async (db, viewer, application, flow) => {
   const stage = application.preApproval?.stage
   if (stage === 'prescreen') return 'Pre-screening hasn’t finished yet.'
   if (stage === 'partner') return `Waiting for ${application.preApproval.partnerName} to confirm the applicant works there.`
@@ -632,19 +634,11 @@ const issueBlocker = async (db, viewer, application, flow) => {
   const [prescreen] = await db.select({ outcome: prescreens.outcome }).from(prescreens).where(eq(prescreens.applicationId, application.id)).limit(1)
   if (!prescreen) return 'Pre-screening hasn’t finished yet.'
   if (prescreen.outcome === 'decline') return 'The credit rules recommend a decline: send it to full review.'
-  if (getCrb() && crbApplies(application.loanType, application.data)) {
-    const [allowed] = await db
-      .select({ id: consents.id })
-      .from(consents)
-      .where(and(eq(consents.applicationId, application.id), inArray(consents.type, ['crb', 'crb_notice']), eq(consents.granted, true)))
-      .limit(1)
-    if (allowed) {
-      const [report] = await db.select({ id: crbReports.id }).from(crbReports).where(eq(crbReports.applicationId, application.id)).limit(1)
-      if (!report) return 'The credit report isn’t in yet: run the credit check first.'
-    }
-  }
   return null
 }
+
+const issueBlocker = async (db, viewer, application, flow) =>
+  (await routeBlocker(db, viewer, application, flow)) || (await creditReportCheck(db, application)).message
 
 const UTILITY = {
   /**
@@ -654,8 +648,9 @@ const UTILITY = {
    */
   async issue_offer(tx, viewer, application, input, ctx) {
     requireCase(viewer, 'offers.issue')
-    const blocker = await issueBlocker(tx, viewer, application, ctx.flow)
+    const blocker = await routeBlocker(tx, viewer, application, ctx.flow)
     if (blocker) fail(blocker.startsWith('A different person') ? 403 : 409, blocker, blocker.startsWith('A different person') ? 'four_eyes' : 'invalid_state')
+    const { reportId } = await requireUsableReport(tx, application)
     const { settings } = ctx
     const product = productFor(application, settings.products)
     const approved = terms(application, input, settings)
@@ -698,6 +693,7 @@ const UTILITY = {
       approved: true,
       handToLms: Boolean(target.handToLms),
       enteredOffer: true,
+      auditDetail: { creditReportId: reportId },
       notify: {
         headline: 'Your loan has been approved',
         body: `Good news: your application has been approved for K${approved.amount.toLocaleString()} over ${approved.tenure} months. Sign in to review and accept the offer within ${settings.offers.expiryDays} days.`,
@@ -710,9 +706,12 @@ const UTILITY = {
     requireCase(viewer, 'offers.issue')
     if (!ACTIVE_PRE_APPROVAL_STAGES.includes(application.preApproval?.stage)) fail(409, 'This case isn’t on the pre-approval route.', 'invalid_state')
     const why = reason(input.rationale ?? input.reason, 'Say why it needs the full review.')
+    const { refusal } = await creditReportCheck(tx, application)
     return {
       changes: { preApproval: leftRoute(application, why, viewer) },
       event: { type: 'status', message: `Taken off the pre-approval route for the usual review: ${why}` },
+      // Whether the credit report would have allowed the offer, for the audit only.
+      auditDetail: refusal ? { creditReport: refusal } : {},
     }
   },
 
