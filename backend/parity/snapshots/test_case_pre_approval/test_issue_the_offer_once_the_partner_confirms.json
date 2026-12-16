@@ -27,6 +27,27 @@
       "path": "/api/v1/applications/<id:1>/actions",
       "body": {
         "action": "issue_offer",
+        "version": 3
+      }
+    },
+    "status": 409,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_state",
+      "message": "The latest credit report is test data, not the applicant’s: run the credit check again, or send it to full review."
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications/<id:1>/actions",
+      "body": {
+        "action": "issue_offer",
         "amount": 50000,
         "version": 3
       }
@@ -414,6 +435,44 @@
           "applicationId": "<id:1>",
           "createdAt": "<timestamp>",
           "id": "<id:11>",
+          "provider": "product109",
+          "report": {
+            "band": "Grade BB",
+            "found": true,
+            "identity": {
+              "mismatch": false,
+              "reportedName": "Chipo Customer",
+              "reportedNrc": "123456/10/1",
+              "requestedNrc": "123456/10/1"
+            },
+            "product": "109",
+            "reportData": {
+              "accountList": [],
+              "personalProfile": {
+                "fullName": "Chipo Customer",
+                "nationalID": "123456/10/1"
+              },
+              "scoreOutput": {
+                "grade": "BB",
+                "positiveScore": "640"
+              },
+              "summary": {
+                "openAccounts": {
+                  "mySector": 0,
+                  "otherSectors": 0
+                }
+              }
+            },
+            "responseCode": 200,
+            "summary": "0 accounts on record, none in arrears."
+          },
+          "requestedBy": null,
+          "score": 640
+        },
+        {
+          "applicationId": "<id:1>",
+          "createdAt": "<timestamp>",
+          "id": "<id:12>",
           "provider": "demo",
           "report": {
             "accountsInArrears": 2,
@@ -438,7 +497,7 @@
           "capturedAt": "<timestamp>",
           "capturedBy": null,
           "capturedByName": null,
-          "id": "<id:12>",
+          "id": "<id:13>",
           "latitude": -15.416667,
           "longitude": 28.283333,
           "note": null,
@@ -520,7 +579,7 @@
           "stated_income": 25000,
           "tenure": 6
         },
-        "id": "<id:13>",
+        "id": "<id:14>",
         "outcome": "refer",
         "ruleResults": [
           {
@@ -1270,6 +1329,44 @@
           "applicationId": "<id:1>",
           "createdAt": "<timestamp>",
           "id": "<id:11>",
+          "provider": "product109",
+          "report": {
+            "band": "Grade BB",
+            "found": true,
+            "identity": {
+              "mismatch": false,
+              "reportedName": "Chipo Customer",
+              "reportedNrc": "123456/10/1",
+              "requestedNrc": "123456/10/1"
+            },
+            "product": "109",
+            "reportData": {
+              "accountList": [],
+              "personalProfile": {
+                "fullName": "Chipo Customer",
+                "nationalID": "123456/10/1"
+              },
+              "scoreOutput": {
+                "grade": "BB",
+                "positiveScore": "640"
+              },
+              "summary": {
+                "openAccounts": {
+                  "mySector": 0,
+                  "otherSectors": 0
+                }
+              }
+            },
+            "responseCode": 200,
+            "summary": "0 accounts on record, none in arrears."
+          },
+          "requestedBy": null,
+          "score": 640
+        },
+        {
+          "applicationId": "<id:1>",
+          "createdAt": "<timestamp>",
+          "id": "<id:12>",
           "provider": "demo",
           "report": {
             "accountsInArrears": 2,
@@ -1291,7 +1388,7 @@
           "createdAt": "<timestamp>",
           "docType": "payslips",
           "filename": "payslips.pdf",
-          "id": "<id:14>",
+          "id": "<id:15>",
           "inLms": false,
           "label": "Latest three payslips",
           "meta": {},
@@ -1308,7 +1405,7 @@
           "createdAt": "<timestamp>",
           "docType": "bankStatements",
           "filename": "bankStatements.pdf",
-          "id": "<id:15>",
+          "id": "<id:16>",
           "inLms": false,
           "label": "Bank statements (3 months)",
           "meta": {},
@@ -1325,7 +1422,7 @@
           "createdAt": "<timestamp>",
           "docType": "nrcCopy",
           "filename": "nrcCopy.pdf",
-          "id": "<id:16>",
+          "id": "<id:17>",
           "inLms": false,
           "label": "NRC copy",
           "meta": {},
@@ -1342,7 +1439,7 @@
           "createdAt": "<timestamp>",
           "docType": "tpin",
           "filename": "tpin.pdf",
-          "id": "<id:17>",
+          "id": "<id:18>",
           "inLms": false,
           "label": "TPIN certificate",
           "meta": {},
@@ -1359,7 +1456,7 @@
           "createdAt": "<timestamp>",
           "docType": "passportPhoto",
           "filename": "passportPhoto.png",
-          "id": "<id:18>",
+          "id": "<id:19>",
           "inLms": false,
           "label": "Passport-sized photo",
           "meta": {},
@@ -1376,7 +1473,7 @@
           "createdAt": "<timestamp>",
           "docType": "offer_letter",
           "filename": "offer-letter-LOS-<year>-000001.pdf",
-          "id": "<id:19>",
+          "id": "<id:20>",
           "inLms": false,
           "label": "Offer letter",
           "meta": {
@@ -1384,7 +1481,7 @@
             "required": false,
             "sentAt": "<timestamp>",
             "sentCount": 1,
-            "sha256": "<id:20>",
+            "sha256": "<id:21>",
             "signatureSpots": [
               {
                 "date": {
@@ -1565,7 +1662,7 @@
           "capturedAt": "<timestamp>",
           "capturedBy": null,
           "capturedByName": null,
-          "id": "<id:12>",
+          "id": "<id:13>",
           "latitude": -15.416667,
           "longitude": 28.283333,
           "note": null,
@@ -1647,7 +1744,7 @@
           "stated_income": 25000,
           "tenure": 6
         },
-        "id": "<id:13>",
+        "id": "<id:14>",
         "outcome": "refer",
         "ruleResults": [
           {
@@ -1929,7 +2026,7 @@
           "createdAt": "<timestamp>",
           "done": false,
           "filename": "offer-letter-LOS-<year>-000001.pdf",
-          "id": "<id:19>",
+          "id": "<id:20>",
           "kind": "offer_letter",
           "label": "Offer letter",
           "offer": true,

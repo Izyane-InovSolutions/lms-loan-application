@@ -5,6 +5,7 @@ from core.security.otp import check_otp
 from staff.db import execute, fetch_one, is_uuid, now
 from staff.inputs import text
 from applications.conditions import parse_conditions
+from applications.crb_usable import credit_report_check, require_usable_report
 from applications.customer import vocabulary
 from applications.documents import requestable_slots
 from applications.eligibility import format_number, price_loan
@@ -15,7 +16,7 @@ from applications.records import application_row
 from applications.stage_documents import outstanding_documents, stage_documents_of
 from applications.terms import check_terms, default_terms, summarize_terms
 from .action_helpers import left_route, progress_without, reason, require_assignment_range, require_case, stage_assignees, step_name, terms
-from .case_view import issue_blocker, later_states, offer_approval, offer_target_of
+from .case_view import later_states, offer_approval, offer_target_of, route_blocker
 from .definition import state_by_id
 from .graph_actions import record_appraisal
 from .runtime import case_holder, claiming_branch, entry_changes, legal_holder_of, legal_only, sees_branch, works_on, works_on_stage
@@ -28,10 +29,11 @@ def require_status(application, allowed, message):
 
 def issue_offer(viewer, application, input, ctx, context):
     require_case(viewer, "offers.issue")
-    blocker = issue_blocker(viewer, application, ctx["flow"])
+    blocker = route_blocker(viewer, application, ctx["flow"])
     if blocker:
         four_eyes = blocker.startswith("A different person")
         fail(403 if four_eyes else 409, blocker, "four_eyes" if four_eyes else "invalid_state")
+    report_id = require_usable_report(application)["reportId"]
     settings = ctx["settings"]
     product = product_for(application, settings["products"])
     approved = terms(application, input, settings)
@@ -52,7 +54,7 @@ def issue_offer(viewer, application, input, ctx, context):
         changes.update({"total_repayable": price["total"], "monthly_instalment": price["monthly"]})
     description = f"K{format_number(approved['amount'])} over {format_number(approved['tenure'])} months"
     return {"changes": changes, "event": {"type": "decision", "message": f"Offer issued: {description}, pre-approved under the {partner} MoU" + (f". Conditions: {conditions}" if conditions else ""), "visible_to_customer": True},
-        "kind": "issue_offer", "decided": "approved", "approved": True, "handToLms": js_truthy(target.get("handToLms")), "enteredOffer": True, "notify": {"headline": "Your loan has been approved", "body": f"Good news: your application has been approved for {description}. Sign in to review and accept the offer within {settings['offers']['expiryDays']} days."}}
+        "kind": "issue_offer", "decided": "approved", "approved": True, "handToLms": js_truthy(target.get("handToLms")), "enteredOffer": True, "auditDetail": {"creditReportId": report_id}, "notify": {"headline": "Your loan has been approved", "body": f"Good news: your application has been approved for {description}. Sign in to review and accept the offer within {settings['offers']['expiryDays']} days."}}
 
 
 def leave_pre_approval(viewer, application, input, ctx, context):
@@ -60,7 +62,9 @@ def leave_pre_approval(viewer, application, input, ctx, context):
     if obj(application.get("preApproval")).get("stage") not in ACTIVE_STAGES:
         fail(409, "This case isn’t on the pre-approval route.", "invalid_state")
     why = reason(input.get("rationale") if input.get("rationale") is not None else input.get("reason"), "Say why it needs the full review.")
-    return {"changes": {"pre_approval": left_route(application, why, viewer)}, "event": {"type": "status", "message": f"Taken off the pre-approval route for the usual review: {why}"}}
+    refusal = credit_report_check(application)["refusal"]
+    return {"changes": {"pre_approval": left_route(application, why, viewer)}, "event": {"type": "status", "message": f"Taken off the pre-approval route for the usual review: {why}"},
+        "auditDetail": {"creditReport": refusal} if refusal else {}}  # whether the credit report would have allowed the offer, for the audit only
 
 
 def assign(viewer, application, input, ctx, context):

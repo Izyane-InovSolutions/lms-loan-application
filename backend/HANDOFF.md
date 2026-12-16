@@ -253,8 +253,10 @@ resend/receipt state, token refresh/lock contention and whole-call timeout cance
    - **The case page still says "No record at the bureau"** for every answer without a credit profile, on
      Node and on Django. Nothing from the bureau confirms that. The owner kept the page's wording out of the totals
      change of 15 December 2026: it is a separate decision, as new wording on Django would differ from Node.
-   - **An answer without a report counts as a credit check.** "The credit report isn't in yet" stops an offer only
-     when nothing is stored for the case, and that answer is stored. Django does as Node does.
+   - **A pre-approved offer needs a usable latest credit report.** A stored answer is not enough: the newest one must
+     hold a credit profile about the applicant (`applications/crb_usable.py`, and the same rule in Node's
+     `api/_lib/crb/usable.js`: change both together). Otherwise the case goes to full review. It follows that no
+     pre-approved offer can be issued where no bureau is connected, or to a passport holder.
    - **Is `scheduledPaymentAmount` always a month's payment?** Monthly commitments add it as sent. The bureau's schema
      doesn't say, and has the frequency in another field (`repaymentTerm`). Every account of the sample is "Monthly".
      To ask the bureau with the question above.

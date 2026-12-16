@@ -11,6 +11,7 @@ from staff.inputs import js_slice, text
 from staff.links import app_origin
 from applications.cases import load_case
 from applications.conditions import open_conditions
+from applications.crb_usable import UnusableCreditReport
 from applications.lms_sync import queue_sync
 from applications.offer_documents import date_value
 from applications.products import obj
@@ -31,6 +32,12 @@ def hand_to_lms(application, actor=None):
         return
     if queue_sync(application):
         enqueue(send_to_lms, application["id"], actor_ref(actor))
+
+
+def audit_blocked_offer(request, viewer, application, check):
+    """A pre-approved offer refused for its credit report (crb_usable.py): the refusal rolled back, so it is recorded here."""
+    record_audit(request=request, actor=viewer, action="application.pre_approval_blocked", entity_type="application", entity_id=application["id"],
+        detail={"reference": application["reference"], "creditReport": check["refusal"], "creditReportId": check["reportId"], "message": check["message"]})
 
 
 @documented("POST", "/api/v1/applications/{id}/actions")
@@ -62,8 +69,10 @@ def act(request, id):
             input["signatureId"] = signed["id"]
     try:
         outcome = apply_action(viewer, application["id"], input, {"codeVerified": verified})
-    except Exception:
+    except Exception as error:
         discard_signature(signed)
+        if isinstance(error, UnusableCreditReport):
+            audit_blocked_offer(request, viewer, application, error.check)
         raise
     updated, result = outcome["application"], outcome["result"]
     try:

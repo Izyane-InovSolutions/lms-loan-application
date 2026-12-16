@@ -5,6 +5,7 @@ from staff.db import execute, fetch_all, now
 from staff.inputs import text
 from applications.appraisal import approval_hold, asset_hold, underwriting_status, valuation_hold
 from applications.conditions import open_conditions, parse_conditions
+from applications.crb_usable import require_usable_report
 from applications.eligibility import format_number, price_loan
 from applications.lms_payload import lusaka_date
 from applications.partners import on_pre_approval_route
@@ -117,6 +118,10 @@ def run_transition(viewer, application, flow, state, action, input, settings):
         fail(400, "Complete these checks first: " + ", ".join(labels.get(key, key) for key in missing) + ".", "checks_incomplete")
     if options.get("fourEyes"):
         assert_four_eyes(viewer, application)
+    # A workflow may let the first stage approve: there, a case still on the pre-approval route gets its offer
+    # without a review, so it needs the same credit report as issue_offer.
+    if kind == "approve" and state["id"] == flow["definition"]["start"] and on_pre_approval_route(application):
+        require_usable_report(application)
     if spec.get("forward") and kind != "reject" and not (kind == "recommend" and verdict == "decline"):
         outstanding = outstanding_documents(application, state, settings["documentKinds"], flow["definition"])
         if outstanding:

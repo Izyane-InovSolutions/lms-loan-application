@@ -68,7 +68,7 @@ paths:
         - "Branch pick-up: when the case has no branchId and the viewer is staff (not admin/customer/partner scope) with a branchId and the action is not `note` (or assign sets changes.branchId), branchId is set and a second event {type: branch, message: 'Picked up by <branch name>', detail: {from: null, to: <branchId>}} is written."
         - "Graph actions may INSERT appraisals (recommend: kind recommendation; approve/reject: kind decision, or recommendation for singleStep) and set stageProgress, assignedOfficer, stateAssignee, decidedAt, approvedAmount, approvedTenure, totalRepayable, monthlyInstalment, checks.conditions, terms.paidOutOn (pay_out)."
         - "approve_offer INSERTs consents {type: offer, method: staff_approved}. issue_offer INSERTs appraisals {kind: decision}."
-        - "audit_log action `application.<action>` (e.g. application.transition, application.record_acceptance) with detail {reference, status, actionLabel?, fromStage?, toStage?, verdict? (first 20 chars), ...auditDetail (save_terms: amount, tenure)}."
+        - "audit_log action `application.<action>` (e.g. application.transition, application.record_acceptance) with detail {reference, status, actionLabel?, fromStage?, toStage?, verdict? (first 20 chars), ...auditDetail (save_terms: amount, tenure; issue_offer: creditReportId; leave_pre_approval: creditReport, why the report couldn't support the offer)}."
         - "record_acceptance: KV delete of `otp:offer:<applicantEmail>` (consumeOtp) after commit; with signing on, signed PDFs (blob put) + application_documents rows (source system, meta.signed) + a sealed `signatures` row are written BEFORE the transaction."
         - "result.approved (approve / issue_offer): background ensureOfferDocuments (offer letter PDF from the published template, blob put, application_documents row)."
         - "State changed: background issueStageDocuments (generate the new state's documents, email them with PDFs attached: subject 'Documents to sign for <ref>' or 'Documents for <ref>')."
@@ -1858,7 +1858,10 @@ components:
         Pre-approved partner loan: issue the offer once the partner confirmed. Blockers (issueBlocker): 409 invalid_state
         "Pre-screening hasn’t finished yet." / "Waiting for <partner> to confirm the applicant works there." / "This case isn’t
         waiting for its offer." / "The workflow has no offer to send: approvals here don’t lead to an offer." / "The credit rules
-        recommend a decline: send it to full review." / "The credit report isn’t in yet: run the credit check first."; 403
+        recommend a decline: send it to full review.". Then the case's newest credit report must be usable (crb/usable.js), or 409
+        invalid_state with a message ending "send it to full review.": the applicant has no usable NRC and name, no report is in,
+        it is test data in production, has no credit profile, is for a different NRC, or is incomplete. That refusal writes the
+        audit action `application.pre_approval_blocked` with {reference, creditReport, creditReportId, message}. 403
         four_eyes "A different person must issue the offer on a case you brought in.". Terms 400 invalid_amount/invalid_tenure;
         400 invalid_amount "The pre-approved limit is K<cap>.". INSERT appraisals {kind: decision, verdict: approve, rationale
         'Pre-approved under the <partner> MoU[ (<mou>)]; employment confirmed by <name>.'}; enters the offer state (offerExpiresAt

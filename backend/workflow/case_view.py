@@ -5,11 +5,10 @@ from core.roles import list_roles
 from core.security._js import js_truthy
 from core.settings_store import get_setting
 from staff.db import fetch_all, fetch_one, now
-from applications.applicant_rules import crb_applies
 from applications.appraisal import approval_hold, asset_hold, underwriting_status, valuation_hold
 from applications.collateral import collateral_items
 from applications.conditions import open_conditions
-from applications.crb_provider import get_crb
+from applications.crb_usable import credit_report_check
 from applications.offer_documents import date_value
 from applications.products import build_collateral_catalog, build_products, product_for
 from applications.records import application_row
@@ -49,7 +48,7 @@ def offer_target_of(definition, application):
     return None
 
 
-def issue_blocker(viewer, application, flow):
+def route_blocker(viewer, application, flow):
     pre_approval = obj(application.get("preApproval"))
     stage = pre_approval.get("stage")
     if stage == "prescreen":
@@ -67,11 +66,12 @@ def issue_blocker(viewer, application, flow):
         return "Pre-screening hasn’t finished yet."
     if prescreen["outcome"] == "decline":
         return "The credit rules recommend a decline: send it to full review."
-    if get_crb() and crb_applies(application["loanType"], application.get("data")):
-        allowed = fetch_one("SELECT id FROM consents WHERE application_id=%s AND type IN ('crb','crb_notice') AND granted=true LIMIT 1", [application["id"]])
-        if allowed and not fetch_one("SELECT id FROM crb_reports WHERE application_id=%s LIMIT 1", [application["id"]]):
-            return "The credit report isn’t in yet: run the credit check first."
     return None
+
+
+def issue_blocker(viewer, application, flow):
+    """Why the offer can't be issued yet: the route's own steps, then the latest credit report (crb_usable.py)."""
+    return route_blocker(viewer, application, flow) or credit_report_check(application)["message"]
 
 
 def role_cannot(viewer, state, action):
