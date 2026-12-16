@@ -241,12 +241,16 @@ resend/receipt state, token refresh/lock contention and whole-call timeout cance
      out, a closed account's old instalment is counted, and all currencies are added together as kwacha. The owner's
      sample shows K138 a month and K0 owed there, against K1,845.00 and K7,388.00. The automatic credit rules use only
      the score. Whether the page changes is the owner's decision.
-   - **Response code 109 is unexplained.** Question for the bureau: "What does response code 109 mean when requesting the
-     Product109 Credit Risk [Bank Sector] report, particularly when the bureau returns no report payload?" It sent only
-     that code, about its own test person. Its schema has no list of codes and no message field.
-     `GET /applications/{id}/crb` calls the answer `unconfirmed`. Once the bureau confirms a code, add it to
-     `NO_RECORD_CODES` in `applications/crb_outcome.py`: that also corrects the answers already stored.
-   - **The case page still says "No record at the bureau" for a 109**, and for every other answer without a report, on
+   - **Product109 returned no credit profile for the bureau's test person, and the reason is unconfirmed.** Product109 is
+     the credit profile, the bureau product this system asks for. The one live answer so far had only `responseCode` 109.
+     The field may simply repeat the product number, but one answer isn't enough to tell, and the bureau's schema doesn't
+     say what it means. It doesn't show that the person has no credit record. Question for the bureau: "We requested
+     Product109 (the credit profile) for your test person and received only `responseCode` 109, with no credit profile.
+     Why was no profile returned, and does `responseCode` always carry the product number?"
+     `GET /applications/{id}/crb` gives such an answer as `found: null` and `unconfirmed`. Don't change how answers are
+     classified until the bureau has explained both. Don't add 109 to `NO_RECORD_CODES` in `applications/crb_outcome.py`:
+     if the field repeats the product number, every answer without a profile would then be called "no record".
+   - **The case page still says "No record at the bureau"** for every answer without a credit profile, on
      Node and on Django. Nothing from the bureau confirms that. The owner kept the page's wording out of the totals
      change of 15 December 2026: it is a separate decision, as new wording on Django would differ from Node.
    - **An answer without a report counts as a credit check.** "The credit report isn't in yet" stops an offer only

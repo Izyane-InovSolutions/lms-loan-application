@@ -34,15 +34,24 @@ the check. Otherwise it is skipped, and the offer can be issued with no credit r
 | A report about the applicant | Yes | `report` |
 | A report about a different NRC | Yes | `identity_mismatch` |
 | A report that names no NRC | Yes | `incomplete` |
-| No report, with response code 109 or another code the bureau hasn't explained | Yes | `unconfirmed` |
-| No report and no response code | Yes | `empty` |
-| No report, with a code the bureau has confirmed to mean "no record" | Yes | `no_record`. No code is confirmed yet, so this can't occur today. |
+| A `responseCode` but no credit profile, for a reason the bureau hasn't confirmed | Yes | `unconfirmed` |
+| Neither a credit profile nor a `responseCode` | Yes | `empty` |
+| No credit profile, with a `responseCode` the bureau has confirmed to mean "no record" | Yes | `no_record`. It has confirmed none, so this can't occur today. |
 | A failed request: refused, a fault, a time-out, an unreadable or completely empty answer | No. It is recorded as an event, an audit entry and an error report. | none |
 | A report from sample data (the `demo` provider) | Yes | `report` |
 | A report about the bureau's own test person (`testIdentity`) | Yes, outside production. Production refuses that setting. | `report` |
 
 `outcome` is worked out when a report is read, and `GET /api/v1/applications/{id}/crb` returns it.
 Nothing in the offer or approval rules reads it.
+
+**About 109.** Product109 is the credit profile, the bureau product this system asks for. The one live
+answer so far, about the bureau's own test person, had only `responseCode` 109 and no credit profile. The
+field may simply repeat the product number, but one answer isn't enough to tell. A missing profile doesn't
+show that the person has no credit record. The question for the bureau:
+
+> We requested Product109 (the credit profile) for your test person and received only `responseCode` 109,
+> with no credit profile. Why was no profile returned, and does `responseCode` always carry the product
+> number?
 
 ### Other checks
 
@@ -58,9 +67,9 @@ Nothing in the offer or approval rules reads it.
 
 ## 2. Identified risks
 
-1. **An unusable answer counts as a completed check** on the pre-approved route. Code 109, an answer
-   with no code and no report, a report about another NRC and a report that names no NRC are all
-   stored, so each one lets the offer go out.
+1. **An unusable answer counts as a completed check** on the pre-approved route. An answer with no credit
+   profile (with or without a `responseCode`), a report about another NRC and a report that names no NRC
+   are all stored, so each one lets the offer go out.
 2. **Ordinary approvals never consult the bureau.** Whether anyone looked at the report depends on an
    optional tick.
 3. **Without consent, the pre-approved route skips the check** and can issue the offer with no report.
@@ -77,8 +86,8 @@ The latest answer decides, read through `outcome_of`.
 | Latest answer | `outcome` | Completes the check today (pre-approved route) | Proposed |
 |---|---|---|---|
 | Report about the applicant | `report` | Yes | **Yes** |
-| Response code 109, or any code the bureau hasn't explained | `unconfirmed` | Yes | No: inconclusive |
-| No code and no report | `empty` | Yes | No: inconclusive |
+| A `responseCode` but no credit profile, for a reason the bureau hasn't confirmed | `unconfirmed` | Yes | No: inconclusive |
+| Neither a credit profile nor a `responseCode` | `empty` | Yes | No: inconclusive |
 | Report for a different NRC | `identity_mismatch` | Yes | No: inconclusive |
 | Report that names no NRC | `incomplete` | Yes | No: inconclusive |
 | Bureau confirms it has no record | `no_record` | Yes | Depends on **decision 1** |
@@ -110,7 +119,7 @@ request is billable, so a person should choose.
 ### Ordinary route (subject to decision 2)
 
 If the owner decides that approvals are held too, full review asks the same question. Otherwise
-sending a 109 case to full review would remove the check.
+sending a case with no credit profile to full review would remove the check.
 
 | Check | `approve` | `recommend`, `reject` and every other action |
 |---|---|---|
@@ -153,7 +162,9 @@ workflow can remove it.
    updated. So are the pre-approved loans design and the walkthrough's check N11.
 
 Because the outcome is worked out when it is read, reports stored before the change are covered too.
-If the bureau later confirms what 109 means, adding the code to `NO_RECORD_CODES` reclassifies them.
+No answer should be classified differently until the bureau has explained why no profile was returned and
+confirmed what `responseCode` means. 109 must not be added to `NO_RECORD_CODES`: if the field repeats the
+product number, every answer without a profile would then be called "no record".
 
 ## 6. Proposed tests
 
@@ -162,8 +173,8 @@ Each rule test would also be run once with its rule removed, to prove it fails.
 | Area | Test |
 |---|---|
 | Rule | Every row of the table in section 3, one case each. |
-| Rule | A report followed by a 109 is inconclusive; a 109 followed by a report is complete. |
-| Pre-approved | `issue_offer` is refused for 109, no-code, mismatch and no-NRC answers. No offer, email or appraisal is created. |
+| Rule | A report followed by an answer with no credit profile is inconclusive; the other way round is complete. |
+| Pre-approved | `issue_offer` is refused for `unconfirmed`, `empty`, `identity_mismatch` and `incomplete` answers. No offer, email or appraisal is created. |
 | Pre-approved | A failed request leaves the case pending, with today's message. |
 | Pre-approved | A usable report still allows the offer. An inconclusive case can leave for full review. |
 | Pre-approved | Administrators are refused too. |
@@ -182,7 +193,8 @@ No test needs a live bureau request. Answers come from the local bureau the exis
 ## 7. Before it could go live
 
 - **Count the open cases it would hold.** The count is read-only and grouped by latest outcome. Until
-  the bureau explains 109, every applicant who gets that answer would need a recorded review.
+  the bureau explains why Product109 returned no profile, every applicant who gets such an answer would
+  need a recorded review.
 - **Node.** While Node serves the case actions, its gaps stay open. Either move those routes to Django
   first, or approve the matching Node change. Node doesn't have the `outcome` field, so it would need it.
 - **Going back.** Remove the change. The stored reviews stay in `checks`, and nothing else reads them.

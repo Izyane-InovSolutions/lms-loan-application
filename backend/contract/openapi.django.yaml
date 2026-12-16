@@ -77,13 +77,14 @@ components:
           description: >-
             `report`: a report about the NRC that was asked for, or a `sample`. `identity_mismatch`: a report about
             another NRC (see `identity`). `incomplete`: a report without an NRC, so nothing says whose it is.
-            `no_record`: no report, and a response code the bureau has confirmed to mean that it has no record of this
-            person. `unconfirmed`: no report, and a response code the bureau has not explained. It may be a refusal or an
-            error, so do not treat it as a clean record. The bureau has confirmed no code yet, so for now every code
-            without a report, 109 included, is `unconfirmed`. (Product 109 is the report asked for, not a response
-            code.) `empty`: neither a report nor a response code. A request that failed is not here: it is not stored,
-            and `POST /api/v1/applications/{id}/crb` answers it with its own error code, such as `crb_auth_failed`.
-        responseCode: {type: integer, nullable: true, example: 200, description: 'The bureau''s own code for its answer, as sent. Null when it sent none.'}
+            `no_record`: no report, and a `responseCode` the bureau has confirmed to mean that it has no record of this
+            person. It has confirmed none, so this does not occur yet. `unconfirmed`: an answer with a `responseCode` and
+            no credit profile, for a reason the bureau has not confirmed. It does not show that the person has no credit
+            record, so do not treat it as a clean one. A `responseCode` of 109 does not give the reason: Product109 is
+            the credit profile that was asked for, and the field may simply repeat the product number. `empty`: neither a
+            report nor a `responseCode`. A request that failed is not here: it is not stored, and
+            `POST /api/v1/applications/{id}/crb` answers it with its own error code, such as `crb_auth_failed`.
+        responseCode: {type: integer, nullable: true, example: 200, description: 'The `responseCode` field of the bureau''s answer, as sent. The bureau has not confirmed what it means; it may simply repeat the product number (109). Null when it sent none.'}
         identity: {$ref: '#/components/schemas/CreditReportIdentity'}
         header: {$ref: '#/components/schemas/CreditReportHeader'}
         personalProfile: {$ref: '#/components/schemas/CreditReportProfile'}
