@@ -3,16 +3,16 @@
   "module": "test_workflow_definition",
   "provenance": {
     "source": "node",
-    "nodeReferenceCommit": "a6c026c111bf2d63e811be4f130301441a12dd9c",
+    "nodeReferenceCommit": "bd55b8327948d4adee9c5a97ccb6f539e2043c91",
     "nodeReferencePaths": [
       "api",
       "server.js",
       "src/config",
       "src/utils"
     ],
-    "nodeReferenceUncommittedChanges": true,
+    "nodeReferenceUncommittedChanges": false,
     "nodeVersion": "v24.14.1",
-    "recordedAt": "2026-12-16T09:13:38Z",
+    "recordedAt": "2026-12-17T12:36:14Z",
     "recorder": "python backend/tests/golden/record.py test_workflow_definition"
   },
   "parityExceptions": [],
