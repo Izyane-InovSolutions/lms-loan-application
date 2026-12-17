@@ -18,6 +18,7 @@ from workflow.runtime import case_workflow
 from .applicant_rules import is_zambian
 from .collateral import collateral_items
 from .eligibility import format_number
+from .loan_purposes import NORMAL, purpose_of
 from .documents import current_documents
 from .partners import PARTNER_DOCUMENT_SLOTS, held_for_partner, held_reason, is_nrc, may_act_on_held_case, normalise_nrc, partner_inactive_reason
 from .products import build_products, obj, product_for
@@ -72,6 +73,8 @@ def enter_pre_approval(application_id, *, origin=None):
         return None
     if js_truthy(application.get("preApproval")) and obj(application["preApproval"]).get("stage") != "prescreen":
         return None
+    if purpose_of(application_id) != NORMAL:
+        return None  # a loan that settles others, or comes with a clearance letter, always gets the full review
     product = product_for(application, build_products(get_setting("products")))
     flow = case_workflow(application)["flow"]
     rules = obj(product.get("preApproval"))

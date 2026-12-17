@@ -70,6 +70,7 @@ MIDDLEWARE = [
     "core.after.AfterResponseMiddleware",
     # Security headers and Cache-Control on every response, errors included.
     "core.middleware.SecurityHeadersMiddleware",
+    "core.middleware.ProbeMiddleware",
     "core.middleware.ApiExceptionMiddleware",
     # server.js parses the JSON body before routing (bad JSON is a 400 even on an unknown route).
     "core.middleware.JsonBodyMiddleware",
@@ -99,9 +100,17 @@ LOS_V1_ROUTES = [
     "workflow.document_routes.ROUTES",
     "workflow.case_work_routes.ROUTES",
     "workflow.stage_document_routes.ROUTES",
+    # loan purposes, buyouts and clearance letters (Django only)
+    "applications.loan_purposes.ROUTES",
+    "applications.loan_policy.ROUTES",
+    "applications.activation.ROUTES",
+    "applications.own_loans.ROUTES",
+    "applications.buyout_estimate.ROUTES",
+    "applications.obligation_routes.ROUTES",
     # dashboard, then reports (Node's dashboardRoutes, reportRoutes)
     "reports.dashboard.ROUTES",
     "reports.performance.ROUTES",
+    "reports.obligations.ROUTES",
     "staff.views.demo.ROUTES",
     "applications.matching.ROUTES",
     "applications.customer.ROUTES",
@@ -277,9 +286,12 @@ CELERY_TASK_ANNOTATIONS = {
 # How often beat checks whether the day's maintenance is due (Node: every 10 minutes). Only the
 # Celery rehearsal shortens it; production keeps the default.
 LOS_MAINTENANCE_CHECK_SECONDS = max(env.int("LOS_MAINTENANCE_CHECK_SECONDS", default=600), 5)
+LOS_OBLIGATIONS_SECONDS = max(env.int("LOS_OBLIGATIONS_SECONDS", default=1800), 5)
 CELERY_BEAT_SCHEDULE = {
     "los-daily-maintenance-check": {"task": "los.maintenance.daily_check", "schedule": float(LOS_MAINTENANCE_CHECK_SECONDS),
         "options": {"expires": LOS_MAINTENANCE_CHECK_SECONDS * 0.9}},
+    # Reminders and checks for loan buyouts (applications/obligation_schedule.py). It does nothing while no case has any.
+    "los-obligations": {"task": "los.maintenance.obligations", "schedule": float(LOS_OBLIGATIONS_SECONDS), "options": {"expires": LOS_OBLIGATIONS_SECONDS * 0.9}},
 }
 
 # Preserve the existing SMTP deployment variables (Node/nodemailer).

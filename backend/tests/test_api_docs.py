@@ -97,4 +97,4 @@ def test_schema_is_valid_and_describes_every_operation():
     node, django = [{(method, path) for path, item in yaml.safe_load((BACKEND / "contract" / name).read_text(encoding="utf-8"))["paths"].items() for method in item if method in METHODS}
                     for name in ("openapi.node.yaml", "openapi.django.yaml")]
     assert served == node | django
-    assert len(node) == 169 and django == {("get", "/api/v1/applications/{id}/crb")}
+    assert len(node) == 169 and len(django) == 38 and ("get", "/api/v1/applications/{id}/crb") in django

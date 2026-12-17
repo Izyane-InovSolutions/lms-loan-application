@@ -10,7 +10,8 @@ parameters, request body, responses (status codes, headers, content schemas) and
 Operations Node never had are compared in the same way, with contract/openapi.django.yaml.
 Every component the operations reference must equal the contract's. The only differences
 allowed are text the Django port appends to a description to state an approved fix (#4, #13,
-#15, #16), which are listed as annotations.
+#15, #16) or something it adds to a Node operation ("Django addition:"), which are listed as
+annotations.
 """
 import json
 import re
@@ -22,7 +23,7 @@ from core.schema import RouteSchemaGenerator
 
 METHODS = ("get", "put", "post", "delete", "patch", "head", "options", "trace")
 COMPARED = ("operationId", "tags", "parameters", "requestBody", "responses", "security", "deprecated")
-FIX_MARKERS = ("Django fix #", "Django keep-or-fix #", "keep-or-fix #4", "approved fix #")
+FIX_MARKERS = ("Django fix #", "Django addition:", "Django keep-or-fix #", "keep-or-fix #4", "approved fix #")
 
 
 def operations(schema):

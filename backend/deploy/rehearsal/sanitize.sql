@@ -97,6 +97,77 @@ UPDATE error_reports SET message = 'error', stack = NULL, detail = CASE WHEN det
 -- distinct per request as before but no longer matching any real address.
 UPDATE data_requests SET email_hash = md5((SELECT salt FROM sanitize_salt) || email_hash);
 
+-- Loan buyouts and bureau accounts. Only a database Django has migrated has these tables, so a dump
+-- taken before the cut-over skips them. Statuses, categories, amounts, dates and ids are kept; the
+-- two keys the database holds unique become the row's own id.
+DO $$
+BEGIN
+  IF to_regclass('public.loan_buyouts') IS NULL THEN RETURN; END IF;
+  -- The database refuses to rewrite history and payments (db 0003). Here that is the point, so its triggers are
+  -- off until the end of this transaction.
+  IF to_regclass('public.loan_policy_versions') IS NOT NULL THEN
+    ALTER TABLE obligation_reviews DISABLE TRIGGER los_added_only;
+    ALTER TABLE affordability_assessments DISABLE TRIGGER los_added_only;
+    ALTER TABLE loan_settlements DISABLE TRIGGER los_payment_fixed;
+  END IF;
+  UPDATE application_purposes SET stated = pg_temp.emptied(stated), set_by_name = CASE WHEN set_by_name IS NULL THEN NULL ELSE 'Staff' END;
+  UPDATE non_performing_accounts SET account_key = 'sanitized:' || id::text,
+    institution = CASE WHEN institution IS NULL THEN NULL ELSE 'Institution' END,
+    account_reference = CASE WHEN account_reference IS NULL THEN NULL ELSE '000000' END,
+    bureau = pg_temp.emptied(bureau), latest = pg_temp.emptied(latest),
+    assessment_note = CASE WHEN assessment_note IS NULL THEN NULL ELSE 'note' END,
+    assessed_by_name = CASE WHEN assessed_by_name IS NULL THEN NULL ELSE 'Officer' END;
+  UPDATE clearance_letters SET issuer = CASE WHEN issuer IS NULL THEN NULL ELSE 'Institution' END,
+    reference_no = CASE WHEN reference_no IS NULL THEN NULL ELSE 'reference' END,
+    comments = CASE WHEN comments IS NULL THEN NULL ELSE 'comments' END,
+    uploaded_by_name = CASE WHEN uploaded_by_name IS NULL THEN NULL ELSE 'Uploader' END,
+    verified_by_name = CASE WHEN verified_by_name IS NULL THEN NULL ELSE 'Officer' END;
+  UPDATE loan_buyouts SET facility_key = 'sanitized:' || id::text, institution = 'Institution',
+    institution_contact = pg_temp.emptied(institution_contact), recorded = pg_temp.emptied(recorded),
+    account_reference = CASE WHEN account_reference IS NULL THEN NULL ELSE '000000' END,
+    lms_reference = CASE WHEN lms_reference IS NULL THEN NULL ELSE 'reference' END,
+    verification_note = CASE WHEN verification_note IS NULL THEN NULL ELSE 'note' END,
+    closing_reference = CASE WHEN closing_reference IS NULL THEN NULL ELSE 'reference' END,
+    verified_by_name = CASE WHEN verified_by_name IS NULL THEN NULL ELSE 'Officer' END,
+    closed_by_name = CASE WHEN closed_by_name IS NULL THEN NULL ELSE 'Staff' END,
+    created_by_name = CASE WHEN created_by_name IS NULL THEN NULL ELSE 'Creator' END;
+  UPDATE loan_settlements SET idempotency_key = 'sanitized:' || id::text, beneficiary = 'Beneficiary',
+    beneficiary_account = CASE WHEN beneficiary_account IS NULL THEN NULL ELSE '000000' END,
+    payment_reference = CASE WHEN payment_reference IS NULL THEN NULL ELSE 'reference' END,
+    confirmation_reference = CASE WHEN confirmation_reference IS NULL THEN NULL ELSE 'reference' END,
+    failure_reason = CASE WHEN failure_reason IS NULL THEN NULL ELSE 'reason' END,
+    initiated_by_name = CASE WHEN initiated_by_name IS NULL THEN NULL ELSE 'Staff' END,
+    confirmed_by_name = CASE WHEN confirmed_by_name IS NULL THEN NULL ELSE 'Staff' END,
+    failed_by_name = CASE WHEN failed_by_name IS NULL THEN NULL ELSE 'Staff' END;
+  UPDATE obligation_reviews SET detail = pg_temp.emptied(detail), comments = CASE WHEN comments IS NULL THEN NULL ELSE 'comments' END,
+    officer_name = CASE WHEN officer_name IS NULL THEN NULL ELSE 'Officer' END;
+  UPDATE affordability_assessments SET result = pg_temp.emptied(result), assessed_by_name = CASE WHEN assessed_by_name IS NULL THEN NULL ELSE 'Officer' END;
+  IF to_regclass('public.loan_policy_versions') IS NULL THEN RETURN; END IF;
+  -- A file's hash would still recognise the file.
+  UPDATE loan_buyouts SET quotation_hash = NULL;
+  UPDATE clearance_letters SET file_hash = NULL;
+  UPDATE loan_settlements SET proof_hash = NULL, confirmation_hash = NULL,
+    reconciliation_reference = CASE WHEN reconciliation_reference IS NULL THEN NULL ELSE 'reference' END,
+    reconciled_by_name = CASE WHEN reconciled_by_name IS NULL THEN NULL ELSE 'Staff' END;
+  -- The rules themselves stay, as the settings do: they are the workspace's, and name nobody.
+  UPDATE loan_policy_versions SET note = CASE WHEN note IS NULL THEN NULL ELSE 'note' END,
+    decision_note = CASE WHEN decision_note IS NULL THEN NULL ELSE 'note' END,
+    created_by_name = CASE WHEN created_by_name IS NULL THEN NULL ELSE 'Staff' END,
+    decided_by_name = CASE WHEN decided_by_name IS NULL THEN NULL ELSE 'Staff' END;
+  UPDATE loan_reapprovals SET before = pg_temp.emptied(before), proposed = pg_temp.emptied(proposed), reason = 'reason',
+    decision_note = CASE WHEN decision_note IS NULL THEN NULL ELSE 'note' END,
+    requested_by_name = CASE WHEN requested_by_name IS NULL THEN NULL ELSE 'Staff' END,
+    decided_by_name = CASE WHEN decided_by_name IS NULL THEN NULL ELSE 'Staff' END;
+  UPDATE lms_manual_bookings SET lms_reference = 'sanitized:' || id::text, file_hash = NULL,
+    note = CASE WHEN note IS NULL THEN NULL ELSE 'note' END,
+    decision_note = CASE WHEN decision_note IS NULL THEN NULL ELSE 'note' END,
+    recorded_by_name = CASE WHEN recorded_by_name IS NULL THEN NULL ELSE 'Staff' END,
+    decided_by_name = CASE WHEN decided_by_name IS NULL THEN NULL ELSE 'Staff' END;
+  ALTER TABLE obligation_reviews ENABLE TRIGGER los_added_only;
+  ALTER TABLE affordability_assessments ENABLE TRIGGER los_added_only;
+  ALTER TABLE loan_settlements ENABLE TRIGGER los_payment_fixed;
+END $$;
+
 -- Secrets stored in settings (encrypted with the production LOS_SECRETS_KEY) are useless without
 -- that key, which the rehearsal must never be given; drop them so nothing tries to decrypt them.
 UPDATE settings SET value = (

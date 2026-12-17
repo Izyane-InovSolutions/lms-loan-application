@@ -8,6 +8,14 @@ info:
 tags:
   - name: Credit bureau
     description: The stored credit bureau report of a case, in the printed report's layout.
+  - name: Loan purposes
+    description: What a loan is for, and the rules set for it.
+  - name: Loan buyouts
+    description: Loans that a new loan settles, with their figures, quotations and verification.
+  - name: Non-performing accounts
+    description: Accounts the credit bureau reports as non-performing, and the clearance letters for them.
+  - name: Loan settlements
+    description: Payments to creditors and top-ups, each confirmed by a second person.
 paths:
   /api/v1/applications/{id}/crb:
     get:
@@ -58,6 +66,1884 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/ServerError'
+  # Loan purposes, buyouts and clearance letters (docs/loan-buyouts.md)
+  /api/v1/loan-purposes:
+    get:
+      operationId: loanPurposes
+      tags: [Loan purposes]
+      summary: The loan purposes an applicant can choose
+      description: 'The purposes open for each product, and what each asks for. While loan purposes are switched off (Settings, `loanPurposes`) only NORMAL_LOAN is listed. Django only: Node has no such endpoint.'
+      security: []
+      x-permission: [public]
+      x-source: backend/applications/loan_purposes.py
+      responses:
+        '200':
+          description: The purposes.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LoanPurposes'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/loan-purposes/estimate:
+    post:
+      operationId: loanPurposeEstimate
+      tags: [Loan purposes]
+      summary: Estimate a loan that settles others
+      description: 'For the application form: what the loan would pay to each creditor, the product''s own charge, what would be left, and affordability with the old repayments counted and without them. Amounts
+        the applicant typed are taken as typed, and one of our own loans is looked up for whoever is asking (a draft token or a customer session). It stores nothing and promises nothing: the sums are made
+        again at submission and, from verified figures, before approval. Django only: Node has no such endpoint.'
+      security:
+        - {}
+        - draftToken: []
+        - sessionCookie: []
+      x-permission: [public; a draft token or customer for our own loans]
+      x-source: backend/applications/buyout_estimate.py
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BuyoutEstimateRequest'}
+      responses:
+        '200':
+          description: The estimate.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BuyoutEstimate'}
+        '400':
+          description: '`purpose_unavailable`, `invalid_amount`, `invalid_tenure`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`verification_required`, `identity_required`: for one of our own loans.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/settings/loanPurposes:
+    get:
+      operationId: settingsLoanPurposes
+      tags: [Settings]
+      summary: Read the loan purpose policy
+      description: 'The rules in force for buyouts, non-performing accounts and clearance letters, the draft waiting for approval with what it changes, every version, and how many open cases follow each.
+        A case keeps the version it was filed under. GET /api/v1/settings doesn''t list this setting, so that answer stays Node''s. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [settings.manage]
+      x-source: backend/applications/loan_policy.py
+      responses:
+        '200':
+          description: The policy.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LoanPurposeSetting'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`: the viewer''s role doesn''t grant this. `two_factor_setup_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/settings/loanPurposes/versions/{version}/decision:
+    post:
+      operationId: settingsLoanPurposesDecision
+      tags: [Settings]
+      summary: Approve or reject a draft of the loan purpose policy
+      description: 'By somebody other than its author, administrators included, with a note saying who authorised the rules. Approved rules apply to applications filed from then on; open cases keep theirs.
+        Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [settings.manage]
+      x-source: backend/applications/loan_policy.py
+      x-side-effects: ['Audit settings.loan_policy_approved or settings.loan_policy_rejected, with what changed.']
+      parameters:
+        - name: version
+          in: path
+          required: true
+          description: The number of the saved version.
+          schema: {type: integer}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PolicyDecision'}
+      responses:
+        '200':
+          description: The policy.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LoanPurposeSetting'}
+        '400':
+          description: '`invalid_input`, `reason_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`, `four_eyes`, `two_factor_setup_required`, `cross_origin`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`stale`: no such draft. `invalid_input`: it no longer fits the workspace''s products or roles.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/settings/loanPurposes/readiness:
+    get:
+      operationId: settingsLoanPurposesReadiness
+      tags: [Settings]
+      summary: Check whether loan purposes can be switched on
+      description: 'Checks that the rules were approved by a second person, that there are enough people to keep duties apart, that the database''s own checks are in place, that background work runs here,
+        and that every group of routes is answered by this backend: a route still sent to the previous one could approve or pay out around these rules. The routes are asked one by one, so it can take some
+        seconds. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [settings.manage]
+      x-source: backend/applications/activation.py
+      responses:
+        '200':
+          description: The checks.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Readiness'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`: the viewer''s role doesn''t grant this. `two_factor_setup_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/settings/loanPurposes/activation:
+    post:
+      operationId: settingsLoanPurposesActivation
+      tags: [Settings]
+      summary: Switch loan purposes on or off
+      description: 'Off is always possible. On makes every readiness check again and refuses if one fails. Cases in progress keep their checks either way. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [settings.manage]
+      x-source: backend/applications/activation.py
+      x-side-effects: [Audit settings.loan_purposes_on or settings.loan_purposes_off.]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Activation'}
+      responses:
+        '200':
+          description: The policy.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LoanPurposeSetting'}
+        '400':
+          description: '`invalid_input`, `reason_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`: the viewer''s role doesn''t grant this. `two_factor_setup_required`. `cross_origin`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`not_ready` {checks}, `invalid_state`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/own-loans:
+    get:
+      operationId: ownLoans
+      tags: [Loan buyouts]
+      summary: The applicant's own loans that a new loan could settle
+      description: 'With a draft token (Bearer): the paid-out loans of the person whose contact the draft has confirmed and whose ID number is on it. Signed in as a customer: the loans on their account. Balances
+        come only from the LMS, and are null while it has no method to give them (`lms.balanceMethod`). With `lms.loansMethod` set, a draft also gets the loans only the LMS knows, found by ID number. Every
+        loan is looked up and checked again when the application is submitted. Django only: Node has no such endpoint.'
+      security:
+        - draftToken: []
+        - sessionCookie: []
+      x-permission: [draft token or customer]
+      x-source: backend/applications/own_loans.py
+      responses:
+        '200':
+          description: The loans, newest first.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OwnLoans'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`: the viewer''s role doesn''t grant this. `two_factor_setup_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`verification_required`: the draft has no confirmed contact. `identity_required`: it has no ID number yet.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/me/applications/{id}/obligations:
+    get:
+      operationId: myObligations
+      tags: [Loan buyouts]
+      summary: What my application settles, and what is still needed from me
+      description: 'The applicant''s own loans and accounts on this application, where each letter, quotation and payment stands, and what they still have to send. It never has an officer''s name or comments,
+        or the reason a payment failed. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [customer]
+      x-source: backend/applications/obligation_routes.py
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      responses:
+        '200':
+          description: Where things stand.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MyObligations'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`: the viewer''s role doesn''t grant this. `two_factor_setup_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/me/applications/{id}/buyouts/{buyoutId}/quotation:
+    post:
+      operationId: myQuotation
+      tags: [Loan buyouts]
+      summary: Send a new settlement quotation
+      description: 'Replaces the quotation of a loan at another institution, until a verification officer has verified it or a payment has started. The figures are the applicant''s word: only a verification
+        officer''s figures are ever lent against or paid. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [customer]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: [Stores the file privately and adds it to application_documents., Verification starts again at PENDING_VERIFICATION., Audit application.quotation_uploaded; holders of obligations.verify
+          are told.]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+        - name: buyoutId
+          in: path
+          required: true
+          description: The loan being settled.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/SettlementQuotationUpload'}
+      responses:
+        '200':
+          description: Where things stand.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MyObligations'}
+        '400':
+          description: '`bad_upload`, `invalid_input`, `unsupported_type`, `infected`, `invalid_date`, `invalid_amount`, `quotation_expired`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`: the viewer''s role doesn''t grant this. `two_factor_setup_required`. `cross_origin`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `already_verified`, `settlement_started`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '413':
+          description: '`file_too_large`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+        '503':
+          description: '`scan_unavailable`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/v1/me/applications/{id}/non-performing-accounts/{accountId}/letters:
+    post:
+      operationId: myClearanceLetter
+      tags: [Non-performing accounts]
+      summary: Send a clearance letter
+      description: 'For an account the credit report shows as non-performing. A letter is evidence for a verification officer: uploading one changes no bureau record and approves nothing. Earlier letters
+        stay on file. Formats and size: `letterRules` in GET /api/v1/me/applications/{id}/obligations. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [customer]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: [Stores the file privately and adds it to application_documents., Audit application.clearance_letter_uploaded or application.clearance_letter_replaced; holders of obligations.verify
+          are told.]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+        - name: accountId
+          in: path
+          required: true
+          description: The non-performing account.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/ClearanceLetterUpload'}
+      responses:
+        '200':
+          description: Where things stand.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MyObligations'}
+        '400':
+          description: '`bad_upload`, `invalid_input`, `unsupported_type`, `infected`, `invalid_date`, `invalid_letter`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`: the viewer''s role doesn''t grant this. `two_factor_setup_required`. `cross_origin`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `already_verified`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '413':
+          description: '`file_too_large`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+        '503':
+          description: '`scan_unavailable`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/v1/me/applications/{id}/reapprovals/{reapprovalId}/answer:
+    post:
+      operationId: myReapprovalAnswer
+      tags: [Loan buyouts]
+      summary: Accept or refuse receiving less
+      description: 'When a settlement turned out higher after the approval, the new split was approved, and it leaves the applicant less. Nothing is paid until they answer. What they accept is recorded as
+        a consent. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [customer]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: [Audit application.split_reapproval_answered., The case's officers and those who pay loans out are told.]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+        - name: reapprovalId
+          in: path
+          required: true
+          description: The request to approve a changed split.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReapprovalAnswer'}
+      responses:
+        '200':
+          description: Where things stand.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MyObligations'}
+        '400':
+          description: '`invalid_input`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`: the viewer''s role doesn''t grant this. `two_factor_setup_required`. `cross_origin`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `stale`, `not_affordable`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/obligations:
+    get:
+      operationId: caseObligations
+      tags: [Loan buyouts]
+      summary: The loans and accounts of a case, and what approval waits for
+      description: 'Everything about the case''s purpose: the loans it settles with stated, recorded and verified figures, its non-performing accounts and clearance letters, payments, the split of the loan,
+        affordability after settlement, outstanding requirements, lifecycle, and the history of every decision. Someone who only pays loans out (cases.disburse) gets the loans and payments without the bureau''s
+        data, affordability and history. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.work or obligations.verify or cases.decide or cases.disburse]
+      x-source: backend/applications/obligation_routes.py
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      responses:
+        '200':
+          description: The case.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligationsWithPurposes'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`: the viewer''s role doesn''t grant this. `two_factor_setup_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/purpose:
+    put:
+      operationId: casePurpose
+      tags: [Loan purposes]
+      summary: Change what the loan is for
+      description: 'Until someone recommends or decides the case, by the officer who holds it, with a reason. Loans that don''t go with the new purpose must be taken off first. Django only: Node has no such
+        endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.work]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: ['Audit application.purpose_changed {before, after}.']
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PurposeChange'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`reason_required`, `purpose_unavailable`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`, `two_factor_setup_required`, `cross_origin`, `read_only` (the case is at a stage this role doesn''t work on), `not_taken` (someone else holds the case).'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `loans_remain`, `held_for_partner`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/own-loans:
+    get:
+      operationId: caseOwnLoans
+      tags: [Loan buyouts]
+      summary: The applicant's own loans that this case could settle
+      description: 'For an officer adding one of our own loans: those of the case''s email address and ID number, as the applicant would see them in GET /api/v1/own-loans. Balances come only from the LMS,
+        and are null while it can''t give them. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.work]
+      x-source: backend/applications/own_loans.py
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      responses:
+        '200':
+          description: The loans, newest first.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OwnLoans'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`: the viewer''s role doesn''t grant this. `two_factor_setup_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/buyouts:
+    post:
+      operationId: caseAddBuyout
+      tags: [Loan buyouts]
+      summary: Add a loan for this one to settle
+      description: 'For a case whose purpose settles loans. One of our own loans is named by `loanId` and must be the applicant''s; its figures are never taken from the request. One loan can be in one open
+        application only. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.work]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: [Audit application.buyout_added.]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BuyoutLoan'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`invalid_loan`, `invalid_amount`, `invalid_date`, `loan_not_found`, `quotation_expired`, `too_many_loans`, `invalid_account`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`, `two_factor_setup_required`, `cross_origin`, `read_only` (the case is at a stage this role doesn''t work on), `not_taken` (someone else holds the case).'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `loan_in_use`, `account_exists`, `stale`, `held_for_partner`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/buyouts/{buyoutId}/quotation:
+    post:
+      operationId: caseQuotation
+      tags: [Loan buyouts]
+      summary: Add a new settlement quotation
+      description: 'As the applicant can. Whoever adds it can''t verify it. After approval, a quotation that ran out is replaced by whoever holds the case for payout. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.work or cases.disburse]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: [Verification starts again at PENDING_VERIFICATION., Audit application.quotation_uploaded.]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+        - name: buyoutId
+          in: path
+          required: true
+          description: The loan being settled.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/SettlementQuotationUpload'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`bad_upload`, `invalid_input`, `unsupported_type`, `infected`, `invalid_date`, `invalid_amount`, `quotation_expired`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`, `two_factor_setup_required`, `cross_origin`, `read_only` (the case is at a stage this role doesn''t work on), `not_taken` (someone else holds the case).'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `already_verified`, `settlement_started`, `held_for_partner`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '413':
+          description: '`file_too_large`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+        '503':
+          description: '`scan_unavailable`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/v1/applications/{id}/buyouts/{buyoutId}/figures:
+    put:
+      operationId: caseBuyoutFigures
+      tags: [Loan buyouts]
+      summary: Record what the LMS shows for one of our own loans
+      description: 'For an internal loan while the LMS can''t be asked directly. A different person then verifies the figures against the LMS. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.work or cases.disburse]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: [Verification starts again at PENDING_VERIFICATION., Audit application.settlement_figures_recorded.]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+        - name: buyoutId
+          in: path
+          required: true
+          description: The loan being settled.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BuyoutFigures'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`reference_required`, `invalid_amount`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`, `two_factor_setup_required`, `cross_origin`, `read_only` (the case is at a stage this role doesn''t work on), `not_taken` (someone else holds the case).'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `settlement_started`, `held_for_partner`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/buyouts/{buyoutId}/decision:
+    post:
+      operationId: caseBuyoutDecision
+      tags: [Loan buyouts]
+      summary: Decide whether settlement figures are verified
+      description: 'By a verification officer who didn''t enter, upload, bring in or recommend any of it, administrators included. Verifying an external loan needs its quotation, in date, and how it was confirmed
+        with the institution itself. Verified figures of our own loan must equal the LMS''s. They are good until the quotation or the policy''s days run out (`verification.until`), and after a part payment
+        they can be checked again. The same file or account number used elsewhere needs a `reuseReason`. Nothing is approved or paid by this. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [obligations.verify]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: [Adds to the loan's verification history., 'Audit application.settlement_verification {before, after}.', 'The applicant is told the outcome, without the comments.']
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+        - name: buyoutId
+          in: path
+          required: true
+          description: The loan being settled.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BuyoutDecision'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`invalid_input`, `reason_required`, `invalid_amount`, `confirmation_required`, `acceptance_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`, `four_eyes`, `two_factor_setup_required`, `cross_origin`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `settlement_started`, `quotation_missing`, `quotation_expired`, `figures_missing`, `figures_differ`, `invalid_amount` (less than is already paid), `evidence_reused`
+            {concerns}.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+        '503':
+          description: '`lms_unavailable`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/v1/applications/{id}/buyouts/{buyoutId}/release:
+    post:
+      operationId: caseBuyoutRelease
+      tags: [Loan buyouts]
+      summary: Take a loan off the application
+      description: 'Until someone recommends or decides the case. The record stays, and another application can settle the loan. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.work]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: [Audit application.buyout_released.]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+        - name: buyoutId
+          in: path
+          required: true
+          description: The loan being settled.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ObligationReason'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`reason_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`, `two_factor_setup_required`, `cross_origin`, `read_only` (the case is at a stage this role doesn''t work on), `not_taken` (someone else holds the case).'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `settlement_started`, `held_for_partner`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/buyouts/{buyoutId}/close:
+    post:
+      operationId: caseBuyoutClose
+      tags: [Loan buyouts]
+      summary: Mark the old loan settled once the books agree
+      description: 'Only after its creditor has confirmed the whole verified amount, and by someone who didn''t start the payment. For one of our own loans this is what closes it here; where the LMS can be
+        asked, its balance must be zero. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.disburse]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: ['Audit application.facility_settled {before, after}.']
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+        - name: buyoutId
+          in: path
+          required: true
+          description: The loan being settled.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BuyoutClose'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`reason_required`, `reference_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`, `four_eyes`, `two_factor_setup_required`, `cross_origin`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `settlement_incomplete`, `still_owing`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+        '503':
+          description: '`lms_unavailable`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/v1/applications/{id}/non-performing-accounts:
+    post:
+      operationId: caseBureauAccounts
+      tags: [Non-performing accounts]
+      summary: Check the stored credit report again, or add an account
+      description: 'With an empty body, looks for accounts that need clearing in the latest stored report; the bureau is asked nothing. With an account, adds one the applicant has declared. The report itself
+        is never changed. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.work]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: [Audit application.bureau_accounts_checked or application.bureau_account_added., The applicant and the case's officers are told of newly found accounts.]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DeclaredAccount'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`invalid_account`, `invalid_amount`, `invalid_date`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`, `two_factor_setup_required`, `cross_origin`, `read_only` (the case is at a stage this role doesn''t work on), `not_taken` (someone else holds the case).'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`purpose_unavailable` (loan purposes are switched off), `account_exists`, `invalid_state`, `held_for_partner`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/non-performing-accounts/{accountId}/letters:
+    post:
+      operationId: caseClearanceLetter
+      tags: [Non-performing accounts]
+      summary: Add a clearance letter for the applicant
+      description: 'As the applicant can. Whoever adds it can''t verify it. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.work]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: [Audit application.clearance_letter_uploaded or application.clearance_letter_replaced.]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+        - name: accountId
+          in: path
+          required: true
+          description: The non-performing account.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/ClearanceLetterUpload'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`bad_upload`, `invalid_input`, `unsupported_type`, `infected`, `invalid_date`, `invalid_letter`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`, `two_factor_setup_required`, `cross_origin`, `read_only` (the case is at a stage this role doesn''t work on), `not_taken` (someone else holds the case).'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `already_verified`, `held_for_partner`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '413':
+          description: '`file_too_large`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+        '503':
+          description: '`scan_unavailable`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/v1/applications/{id}/non-performing-accounts/{accountId}/assessment:
+    post:
+      operationId: caseAccountAssessment
+      tags: [Non-performing accounts]
+      summary: Assess the risk an account carries
+      description: 'The officer''s own judgement, with reasons: in place of a letter, or as the extra assessment a loan that settles the account needs. Whoever assesses it can''t approve the case. Django
+        only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.work]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: ['Audit application.bureau_account_assessed {before, after}.']
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+        - name: accountId
+          in: path
+          required: true
+          description: The non-performing account.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AccountAssessment'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`invalid_input`, `reason_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`, `two_factor_setup_required`, `cross_origin`, `read_only` (the case is at a stage this role doesn''t work on), `not_taken` (someone else holds the case).'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `held_for_partner`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/clearance-letters/{letterId}/decision:
+    post:
+      operationId: caseLetterDecision
+      tags: [Non-performing accounts]
+      summary: Decide whether a clearance letter is verified
+      description: 'By a verification officer who didn''t upload it, bring the case in or recommend it, administrators included. Verifying needs how it was confirmed with the issuer: a letterhead or stamp
+        is not enough. It changes no bureau record and approves nothing. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [obligations.verify]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: [Adds to the letter's verification history., 'Audit application.clearance_letter_verification {before, after}.', 'The applicant is told the outcome, without the comments.']
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+        - name: letterId
+          in: path
+          required: true
+          description: The clearance letter.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LetterDecision'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`invalid_input`, `reason_required`, `confirmation_required`, `invalid_date`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`, `four_eyes`, `two_factor_setup_required`, `cross_origin`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `replaced`, `letter_expired`, `document_missing`, `evidence_reused` {concerns}.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/affordability:
+    get:
+      operationId: caseAffordability
+      tags: [Loan buyouts]
+      summary: Try an amount and tenure
+      description: 'The affordability and split that approval will check, for an amount and tenure to try, with the commitments as they stand, with every loan gone, with the verified ones gone and as actually
+        settled. Without them, the case''s own. It stores nothing. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.work or obligations.verify or cases.decide]
+      x-source: backend/applications/obligation_routes.py
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+        - name: amount
+          in: query
+          required: false
+          description: Loan amount in kwacha.
+          schema: {type: number}
+        - name: tenure
+          in: query
+          required: false
+          description: Months.
+          schema: {type: integer}
+      responses:
+        '200':
+          description: The sums.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AffordabilityPreview'}
+        '400':
+          description: '`invalid_amount`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`: the viewer''s role doesn''t grant this. `two_factor_setup_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/settlements:
+    post:
+      operationId: caseStartPayment
+      tags: [Loan settlements]
+      summary: Start a payment
+      description: 'To one creditor, or the top-up to the applicant once every creditor has confirmed. The amount is worked out here and can''t be sent. This system moves no money: no payment provider is
+        connected, so it records an instruction carried out at the bank (`execution: external`) for someone else to confirm. Sending the same `idempotencyKey` again returns the first payment. Django only:
+        Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.disburse]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: [Audit application.settlement_started., 'The applicant, and the people who can confirm it, are told.']
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PaymentStart'}
+      responses:
+        '200':
+          description: The payment, and the case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentStarted'}
+        '400':
+          description: '`invalid_input`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`, `two_factor_setup_required`, `cross_origin`, `read_only` (the case is at a stage this role doesn''t work on), `not_taken` (someone else holds the case).'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `conditions_open`, `not_verified`, `quotation_expired`, `settlement_shortfall`, `settlement_surplus`, `top_up_limit`, `reapproval_needed` (a settlement changed after
+            the approval), `settlement_incomplete`, `not_booked`, `nothing_to_pay`, `already_paid`, `in_progress`, `key_used`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/settlements/{settlementId}/documents:
+    post:
+      operationId: casePaymentEvidence
+      tags: [Loan settlements]
+      summary: Add proof of a payment
+      description: 'Proof of payment, or the creditor''s confirmation that the loan is settled. Applicants can''t open either. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.disburse]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: [Audit application.settlement_evidence_added.]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+        - name: settlementId
+          in: path
+          required: true
+          description: The payment.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+        - name: kind
+          in: query
+          required: true
+          description: What the file is.
+          schema:
+            type: string
+            enum: [payment_proof, settlement_confirmation]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/PaymentEvidenceUpload'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`bad_upload`, `invalid_input`, `unsupported_type`, `infected`, or a `kind` that isn''t one.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`: the viewer''s role doesn''t grant this. `two_factor_setup_required`. `cross_origin`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`: the payment is no longer waiting.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '413':
+          description: '`file_too_large`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+        '503':
+          description: '`scan_unavailable`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/v1/applications/{id}/settlements/{settlementId}/confirm:
+    post:
+      operationId: caseConfirmPayment
+      tags: [Loan settlements]
+      summary: Confirm a payment reached its beneficiary
+      description: 'By someone who didn''t start it, against the proof on file. An external creditor''s own confirmation is needed too, unless the policy says otherwise. Less than was due is kept as partial,
+        and the rest is a new payment. Sending the same confirmation again changes nothing. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.disburse]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: ['Audit application.settlement_confirmed or application.top_up_paid {before, after}.', 'Once every creditor is paid, the loan is queued for the LMS if its stage hands it over.', The
+          applicant is told.]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+        - name: settlementId
+          in: path
+          required: true
+          description: The payment.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PaymentConfirm'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`reference_required`, `invalid_date`, `invalid_amount`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`, `four_eyes`, `two_factor_setup_required`, `cross_origin`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `proof_missing`, `confirmation_missing`, `partial_top_up`, `evidence_reused` {concerns}.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/settlements/{settlementId}/fail:
+    post:
+      operationId: caseFailPayment
+      tags: [Loan settlements]
+      summary: Record that a payment failed or came back
+      description: '`failed` for one still waiting, `reversed` for a confirmed one. The record stays, what depended on it waits again, and an old loan that was marked settled is open again. Django only: Node
+        has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.disburse]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: ['Audit application.settlement_failed or application.settlement_reversed {before, after}.', The case's officers and those who pay loans out are told the reason; the applicant only that
+          it is delayed.]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+        - name: settlementId
+          in: path
+          required: true
+          description: The payment.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PaymentFail'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`invalid_input`, `reason_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`: the viewer''s role doesn''t grant this. `two_factor_setup_required`. `cross_origin`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `loan_in_use`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/settlements/{settlementId}/reconcile:
+    post:
+      operationId: caseReconcilePayment
+      tags: [Loan settlements]
+      summary: Reconcile a paid top-up
+      description: 'Records that the books agree, by someone who didn''t start the payment (nor confirm it, where the policy wants a third person). A creditor''s payments are reconciled when its loan is closed.
+        Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.disburse]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: ['Audit application.top_up_reconciled {before, after}.']
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+        - name: settlementId
+          in: path
+          required: true
+          description: The payment.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BuyoutClose'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`reason_required`, `reference_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`, `four_eyes`, `two_factor_setup_required`, `cross_origin`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/policy:
+    post:
+      operationId: casePolicy
+      tags: [Loan purposes]
+      summary: Judge a case by the current rules
+      description: 'A case keeps the rules it was filed under. Someone who may decide cases can move it to the ones now in force, with a reason, until it is recommended or decided. Django only: Node has no
+        such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.decide]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: ['Audit application.policy_changed {before, after}.']
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ObligationReason'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`reason_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`: the viewer''s role doesn''t grant this. `two_factor_setup_required`. `cross_origin`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `unchanged`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/reapprovals:
+    post:
+      operationId: caseAskReapproval
+      tags: [Loan buyouts]
+      summary: Ask for a changed split to be approved
+      description: 'After the approval, when figures verified again changed what the loan pays. Nothing more is paid until the new split is approved. It is refused when the loan no longer covers the settlements:
+        then the approval is taken back instead. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.work or cases.disburse]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: [Audit application.split_reapproval_asked., Holders of cases.decide are told.]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ObligationReason'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`reason_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`: the viewer''s role doesn''t grant this. `two_factor_setup_required`. `cross_origin`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `in_progress`, `settlement_shortfall`, `settlement_surplus`, `top_up_limit`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/reapprovals/{reapprovalId}/decision:
+    post:
+      operationId: caseDecideReapproval
+      tags: [Loan buyouts]
+      summary: Approve or reject a changed split
+      description: 'By someone who may decide cases of this amount and neither asked for it nor verified its figures. When it leaves the applicant less, it waits for their answer. Django only: Node has no
+        such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.decide]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: ['Audit application.split_reapproval_decided {before, after}.', 'The applicant is asked to answer, or the officers are told.']
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+        - name: reapprovalId
+          in: path
+          required: true
+          description: The request to approve a changed split.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PolicyDecision'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`invalid_input`, `reason_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`, `four_eyes`, `two_factor_setup_required`, `cross_origin`, `approver_role`, `over_limit`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `stale`, `not_affordable`, `settlement_shortfall`, `settlement_surplus`, `top_up_limit`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/reopen-approval:
+    post:
+      operationId: caseReopenApproval
+      tags: [Loan buyouts]
+      summary: Take an approval back
+      description: 'Returns an approved loan that settles others to its approval stage, so it can be approved with another amount or sent back. Only while no payment has been started and the loan isn''t in
+        the LMS. The offer made on it is kept as replaced. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.decide]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: ['Audit application.approval_reopened {before, after}.', The earlier offer letter no longer counts.]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ObligationReason'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`reason_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`: the viewer''s role doesn''t grant this. `two_factor_setup_required`. `cross_origin`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `settlement_started`, `lms_state`, `stale`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/lms/bookings:
+    post:
+      operationId: caseRecordBooking
+      tags: [Loan settlements]
+      summary: Record that the loan was booked in the LMS by hand
+      description: 'Where the LMS isn''t connected or doesn''t take this loan. It needs the LMS loan number and evidence, and waits for someone else to check it there. Meanwhile the loan isn''t sent automatically,
+        so it can''t be booked twice. Nothing claims that the LMS answered. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.disburse]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: [Audit application.lms_booking_recorded., The people who can check it are told.]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/LmsBookingUpload'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`bad_upload`, `invalid_input`, `unsupported_type`, `infected`, `reference_required`, `invalid_date`, `invalid_amount`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`: the viewer''s role doesn''t grant this. `two_factor_setup_required`. `cross_origin`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `settlement_incomplete`, `amount_differs`, `reference_used`, `in_progress`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '413':
+          description: '`file_too_large`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+        '503':
+          description: '`scan_unavailable`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/v1/applications/{id}/lms/bookings/{bookingId}/decision:
+    post:
+      operationId: caseDecideBooking
+      tags: [Loan settlements]
+      summary: Confirm or reject a booking made by hand
+      description: 'By someone who didn''t record it and has looked the loan up in the LMS. Confirming it can release the top-up. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.disburse]
+      x-source: backend/applications/obligation_routes.py
+      x-side-effects: ['Audit application.lms_booking_confirmed or application.lms_booking_rejected {before, after}.']
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Application id. An id that isn't one, or a case the viewer may not see, is 404 not_found.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+        - name: bookingId
+          in: path
+          required: true
+          description: The booking made by hand.
+          schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BookingDecision'}
+      responses:
+        '200':
+          description: The case as it now stands.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicationObligations'}
+        '400':
+          description: '`invalid_input`, `reason_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`, `four_eyes`, `two_factor_setup_required`, `cross_origin`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`not_found`: no such application, loan, account, letter or payment, or not one the viewer may see.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`invalid_state`, `settlement_incomplete`, `document_missing`, `evidence_reused` {concerns}.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/reports/obligations:
+    get:
+      operationId: reportObligations
+      tags: [reports]
+      summary: Buyouts, clearance letters and settlements
+      description: 'How many cases, and what their loans settle, in each list, with the totals approved, paid to creditors and paid to applicants. With `list`, a page of the cases in it, newest first. A viewer
+        sees only cases they could open. `period` is when a case was submitted; what is pending, outstanding or failed is as of now. Django only: Node has no such endpoint.'
+      security:
+        - sessionCookie: []
+      x-permission: [cases.work or obligations.verify or cases.decide or cases.disburse or reports.team]
+      x-source: backend/reports/obligations.py
+      parameters:
+        - name: period
+          in: query
+          required: false
+          description: As in the other reports.
+          schema: {type: string}
+        - name: list
+          in: query
+          required: false
+          description: One of the answer's lists.
+          schema: {$ref: '#/components/schemas/ObligationsReportList'}
+        - name: purpose
+          in: query
+          required: false
+          description: Only cases with this purpose.
+          schema: {$ref: '#/components/schemas/LoanPurpose'}
+        - name: status
+          in: query
+          required: false
+          description: Only cases with this status.
+          schema: {type: string}
+        - name: branch
+          in: query
+          required: false
+          description: Only this branch's cases.
+          schema: {type: string}
+        - name: page
+          in: query
+          required: false
+          description: From 1.
+          schema: {type: integer, minimum: 1}
+        - name: pageSize
+          in: query
+          required: false
+          description: Up to 200, 50 if left out.
+          schema: {type: integer, minimum: 1, maximum: 200}
+      responses:
+        '200':
+          description: The report.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ObligationsReport'}
+        '400':
+          description: '`invalid_period`, `invalid_input`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`forbidden`: the viewer''s role doesn''t grant this. `two_factor_setup_required`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500': {$ref: '#/components/responses/ServerError'}
 components:
   schemas:
     CreditReport:
@@ -311,3 +2197,1699 @@ components:
         minimum: `scheduledPayments` is in monthlyCommitments, `arrearsAmount` in totalArrears and `daysInArrears` in
         maxDaysInArrears.
       items: {type: string, enum: [scheduledPayments, arrearsAmount, daysInArrears]}
+    # Loan purposes, buyouts and clearance letters (docs/loan-buyouts.md)
+    LoanPurpose:
+      type: string
+      enum: [NORMAL_LOAN, INTERNAL_LOAN_BUYOUT, EXTERNAL_LOAN_BUYOUT, BUYOUT_WITH_TOPUP, LOAN_CONSOLIDATION, NON_PERFORMING_ACCOUNT_CLEARANCE, NON_PERFORMING_ACCOUNT_BUYOUT]
+      description: What a loan is for. An application without one is a NORMAL_LOAN.
+    LoanPurposes:
+      type: object
+      additionalProperties: false
+      required: [enabled, purposes, maximumLoans, minimumConsolidation, topUp, documents, clearanceLetters]
+      properties:
+        enabled: {type: boolean}
+        purposes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, label, description, settles, products]
+            properties:
+              key: {$ref: '#/components/schemas/LoanPurpose'}
+              label: {type: string}
+              description: {type: string}
+              settles:
+                type: array
+                items: {$ref: '#/components/schemas/BuyoutKind'}
+              products:
+                type: array
+                items: {type: string}
+        maximumLoans: {type: integer}
+        minimumConsolidation: {type: integer, description: The fewest loans a consolidation settles.}
+        topUp:
+          type: array
+          items: {$ref: '#/components/schemas/LoanPurpose'}
+          description: The purposes that can leave money for the applicant.
+        documents:
+          type: object
+          additionalProperties:
+            type: array
+            items: {type: string}
+          description: Supporting documents by purpose, asked for once for each loan. They are uploaded in the draft as `buyout.<n>.support<m>`, or `npa.<n>.support<m>`.
+        clearanceLetters: {$ref: '#/components/schemas/ClearanceLetterRules'}
+    ClearanceLetterRules:
+      type: object
+      additionalProperties: false
+      required: [maximumFileKb, fileTypes, validityDays]
+      properties:
+        maximumFileKb: {type: integer}
+        fileTypes:
+          type: array
+          items: {type: string}
+        validityDays: {type: integer, nullable: true, description: 'How old a letter may be, in days. Null for no limit.'}
+    LoanPurposeSetting:
+      type: object
+      additionalProperties: false
+      required: [loanPurposes, enabled, suspended, current, draft, versions, openCases, operational, noticeFields]
+      properties:
+        loanPurposes: {$ref: '#/components/schemas/LoanPurposePolicy'}
+        enabled: {type: boolean, description: Whether new applications can use any of this now.}
+        suspended:
+          type: object
+          additionalProperties: false
+          required: [at, reason]
+          properties:
+            at: {type: string, format: date-time}
+            reason: {type: string}
+          nullable: true
+          description: Set when the scheduled check switched it off.
+        current:
+          anyOf:
+            - allOf:
+                - {$ref: '#/components/schemas/LoanPolicyVersion'}
+            - nullable: true
+              enum: [null]
+        draft:
+          anyOf:
+            - allOf:
+                - {$ref: '#/components/schemas/LoanPolicyDraft'}
+            - nullable: true
+              enum: [null]
+          description: Saved, and waiting for somebody other than its author.
+        versions:
+          type: array
+          items: {$ref: '#/components/schemas/LoanPolicyVersion'}
+        openCases:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [version, cases]
+            properties:
+              version: {type: integer}
+              cases: {type: integer}
+          description: How many open cases follow each version.
+        operational:
+          type: array
+          items: {type: string}
+          description: The sections that always come from the rules in force, for open cases too.
+        noticeFields:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            required: [label, placeholders]
+            properties:
+              label: {type: string}
+              placeholders:
+                type: array
+                items: {type: string}
+    LoanPolicyDraft:
+      type: object
+      additionalProperties: false
+      required: [version, status, note, createdBy, createdByName, createdAt, decidedByName, decidedAt, decisionNote, policy, changes]
+      properties:
+        version: {type: integer}
+        status:
+          type: string
+          enum: [draft, current, replaced, rejected, withdrawn]
+        note: {type: string, nullable: true}
+        createdBy: {type: string, format: uuid, nullable: true}
+        createdByName: {type: string, nullable: true}
+        createdAt: {type: string, format: date-time}
+        decidedByName: {type: string, nullable: true}
+        decidedAt: {type: string, format: date-time, nullable: true}
+        decisionNote: {type: string, nullable: true}
+        policy: {$ref: '#/components/schemas/LoanPurposePolicy'}
+        changes:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            properties:
+              from: {nullable: true}
+              to: {nullable: true}
+          description: Each rule it changes, by its path.
+    LoanPolicyVersion:
+      type: object
+      additionalProperties: false
+      required: [version, status, note, createdBy, createdByName, createdAt, decidedByName, decidedAt, decisionNote]
+      properties:
+        version: {type: integer}
+        status:
+          type: string
+          enum: [draft, current, replaced, rejected, withdrawn]
+        note: {type: string, nullable: true}
+        createdBy: {type: string, format: uuid, nullable: true}
+        createdByName: {type: string, nullable: true}
+        createdAt: {type: string, format: date-time}
+        decidedByName: {type: string, nullable: true}
+        decidedAt: {type: string, format: date-time, nullable: true}
+        decisionNote: {type: string, nullable: true}
+    PolicyDecision:
+      type: object
+      additionalProperties: false
+      required: [decision, note]
+      properties:
+        decision:
+          type: string
+          enum: [approve, reject]
+        note: {type: string}
+    Activation:
+      type: object
+      additionalProperties: false
+      required: [enabled, note]
+      properties:
+        enabled: {type: boolean}
+        note: {type: string, description: 'Who authorised it, or why it is switched off.'}
+    Readiness:
+      type: object
+      additionalProperties: false
+      required: [ready, checkedAt, checks]
+      properties:
+        ready: {type: boolean}
+        checkedAt: {type: string, format: date-time}
+        checks:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, label, ok, blocking, detail]
+            properties:
+              key: {type: string}
+              label: {type: string}
+              ok: {type: boolean}
+              blocking: {type: boolean}
+              detail: {type: string}
+              other:
+                type: array
+                items: {type: string}
+                description: Routes another backend answered.
+              unanswered:
+                type: array
+                items: {type: string}
+    BuyoutEstimateRequest:
+      type: object
+      additionalProperties: false
+      required: [productId, purpose, amount, tenure]
+      properties:
+        productId: {type: string}
+        purpose: {$ref: '#/components/schemas/LoanPurpose'}
+        amount: {type: number, minimum: 0}
+        tenure: {type: integer}
+        income: {type: number, minimum: 0}
+        commitments: {type: number, minimum: 0}
+        loans:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              kind: {$ref: '#/components/schemas/BuyoutKind'}
+              loanId: {type: string}
+              institution: {type: string}
+              settlementAmount: {type: number, minimum: 0}
+              monthlyRepayment: {type: number, minimum: 0}
+    BuyoutEstimate:
+      type: object
+      additionalProperties: false
+      required: [amount, tenure, instalment, loans, settlements, charges, chargesTotal, netPayable, complete, topUpAllowed, smallestAmount, problem, affordability]
+      properties:
+        amount: {type: number, description: 'Kwacha, to the ngwee.'}
+        tenure: {type: integer}
+        instalment: {type: number, description: 'Kwacha, to the ngwee.'}
+        loans:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, settlement, repayment]
+            properties:
+              label: {type: string}
+              settlement: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+              repayment: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+        settlements: {type: number, description: 'Kwacha, to the ngwee.'}
+        charges:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, amount]
+            properties:
+              name: {type: string}
+              amount: {type: number, description: 'Kwacha, to the ngwee.'}
+        chargesTotal: {type: number, description: 'Kwacha, to the ngwee.'}
+        netPayable: {type: number, description: What would be left for the applicant. Below zero when the loan is too small.}
+        complete: {type: boolean, description: Whether every loan's settlement is known.}
+        topUpAllowed: {type: boolean}
+        smallestAmount: {type: number, description: The smallest loan that covers the settlements and the charge., nullable: true}
+        problem:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code: {type: string}
+            message: {type: string}
+          nullable: true
+        affordability:
+          type: object
+          additionalProperties: false
+          required: [current, projected, applied]
+          properties:
+            current: {$ref: '#/components/schemas/AffordabilityView'}
+            projected: {$ref: '#/components/schemas/AffordabilityView'}
+            applied:
+              type: string
+              enum: [current, projected]
+              description: Which of them the rules go by before a creditor is paid.
+    AffordabilityView:
+      type: object
+      additionalProperties: false
+      required: [commitments, budget, passes, reason]
+      properties:
+        commitments: {type: number, description: 'Kwacha, to the ngwee.'}
+        budget: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+        passes: {type: boolean}
+        reason: {type: string, nullable: true}
+    ReapprovalAnswer:
+      type: object
+      additionalProperties: false
+      required: [accept]
+      properties:
+        accept: {type: boolean}
+    LmsBookingUpload:
+      type: object
+      additionalProperties: false
+      required: [file, lmsReference, bookedOn, amount]
+      properties:
+        file: {type: string, format: binary}
+        lmsReference: {type: string}
+        bookedOn: {type: string, format: date}
+        amount: {type: string, description: As the LMS shows it. It must be the approved amount.}
+        note: {type: string}
+    BookingDecision:
+      type: object
+      additionalProperties: false
+      required: [decision, note]
+      properties:
+        decision:
+          type: string
+          enum: [confirm, reject]
+        note: {type: string}
+        reuseReason: {type: string}
+    LoanPurposePolicy:
+      type: object
+      description: The rules the credit department sets. backend/docs/loan-buyouts.md explains each one, and which defaults still need its confirmation.
+      additionalProperties: false
+      required: [enabled, purposes, buyouts, consolidation, affordability, nonPerforming, clearanceLetters, settlements, lms, notices, reminders]
+      properties:
+        enabled: {type: boolean, description: 'Off by default. While it is off nothing new is started, and what was started keeps its checks.'}
+        purposes:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            required: [enabled, products, approverRoles, documents]
+            properties:
+              enabled: {type: boolean}
+              products:
+                type: array
+                items: {type: string}
+                description: The products it is open to. Empty for all.
+              approverRoles:
+                type: array
+                items: {type: string}
+                description: Who may approve it. Empty for everyone who decides cases.
+              documents:
+                type: array
+                items: {type: string}
+        buyouts:
+          type: object
+          additionalProperties: false
+          required: [maximumLoans, maximumInternalLoans, maximumExternalLoans, quotationDays, verificationDays, surplusAllowance, maximumTopUp, maximumTopUpShare, requireCreditorConfirmation]
+          properties:
+            maximumLoans: {type: integer}
+            maximumInternalLoans: {type: integer, nullable: true}
+            maximumExternalLoans: {type: integer, nullable: true}
+            quotationDays: {type: integer}
+            verificationDays: {type: integer, nullable: true, description: How long verified figures can be used. Null for no limit but the quotation's.}
+            surplusAllowance: {type: number, description: 'Kwacha, to the ngwee.'}
+            maximumTopUp: {type: number, nullable: true}
+            maximumTopUpShare: {type: integer, nullable: true, description: 'The largest top-up, as a percentage of the loan.'}
+            requireCreditorConfirmation: {type: boolean}
+        consolidation:
+          type: object
+          additionalProperties: false
+          required: [minimumLoans, allowTopUp]
+          properties:
+            minimumLoans: {type: integer}
+            allowTopUp: {type: boolean}
+        affordability:
+          type: object
+          additionalProperties: false
+          required: [provisionalTreatment, commitmentsFrom]
+          properties:
+            provisionalTreatment:
+              type: string
+              enum: [none, after_verification]
+              description: Whether the repayment of a loan being settled may come off before its creditor is paid.
+            commitmentsFrom:
+              type: string
+              enum: [stated, higher_of_stated_and_bureau]
+        nonPerforming:
+          type: object
+          additionalProperties: false
+          required: [treatment, products, minimumBalance, delinquentAfterDays, assessBuyouts, automaticDecline]
+          properties:
+            treatment:
+              type: object
+              additionalProperties:
+                type: string
+                enum: [ignore, flag, clear, letter, refuse]
+              description: '`ignore` leaves the account on the report, `flag` shows it, `clear` needs a letter or an assessment, `letter` needs a letter, and `refuse` stops approval while it is reported. None
+                rejects an application by itself.'
+            products:
+              type: object
+              additionalProperties:
+                type: object
+                additionalProperties:
+                  type: string
+                  enum: [ignore, flag, clear, letter, refuse]
+              description: Differences for a product.
+            minimumBalance: {type: number, description: 'Kwacha, to the ngwee.'}
+            delinquentAfterDays: {type: integer}
+            assessBuyouts: {type: boolean}
+            automaticDecline:
+              type: string
+              enum: [manual_review, as_usual]
+              description: Whether a case like these is kept from the automatic decline.
+        clearanceLetters:
+          type: object
+          additionalProperties: false
+          required: [validityDays, requireIssuerConfirmation, maximumFileKb, fileTypes]
+          properties:
+            validityDays: {type: integer, nullable: true}
+            requireIssuerConfirmation: {type: boolean}
+            maximumFileKb: {type: integer}
+            fileTypes:
+              type: array
+              items: {type: string}
+        settlements:
+          type: object
+          additionalProperties: false
+          required: [startWithinDays, confirmWithinDays, separateReconciler, reapprovalRoles]
+          properties:
+            startWithinDays: {type: integer}
+            confirmWithinDays: {type: integer}
+            separateReconciler: {type: boolean}
+            reapprovalRoles:
+              type: array
+              items: {type: string}
+        lms:
+          type: object
+          additionalProperties: false
+          required: [loansMethod, balanceMethod, sendSplit, bookBeforeTopUp, manualBooking]
+          properties:
+            loansMethod: {type: string}
+            balanceMethod: {type: string}
+            sendSplit: {type: boolean}
+            bookBeforeTopUp:
+              type: string
+              enum: [when_connected, always, never]
+            manualBooking: {type: boolean}
+        notices:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            required: [enabled, headline, body]
+            properties:
+              enabled: {type: boolean}
+              headline: {type: string}
+              body: {type: string}
+        reminders:
+          type: object
+          additionalProperties: false
+          required: [applicantEveryDays, applicantMost, staffAfterDays, escalateAfterDays, escalateToRoles]
+          properties:
+            applicantEveryDays: {type: integer, nullable: true}
+            applicantMost: {type: integer}
+            staffAfterDays: {type: integer, nullable: true}
+            escalateAfterDays: {type: integer, nullable: true}
+            escalateToRoles:
+              type: array
+              items: {type: string}
+    ApplicationPurposeRequest:
+      type: object
+      description: '`purpose` in the body of POST /api/v1/applications. A loan at another institution needs its quotation in the draft as document `buyout.<n>.quotation`, and a letter is `npa.<n>.letter`, where
+        n is its place in the list, from 0.'
+      additionalProperties: false
+      required: [type]
+      properties:
+        type: {$ref: '#/components/schemas/LoanPurpose'}
+        loans:
+          type: array
+          items: {$ref: '#/components/schemas/BuyoutLoan'}
+          description: The loans to settle. Required by every purpose that settles loans.
+        accounts:
+          type: array
+          items: {$ref: '#/components/schemas/ClearanceAccount'}
+          description: Required by NON_PERFORMING_ACCOUNT_CLEARANCE.
+    BuyoutKind:
+      type: string
+      enum: [internal, external, non_performing]
+    BuyoutLoan:
+      type: object
+      description: A loan to settle. `loanId` alone for one of our own; the other fields for a loan at another institution. None of them is relied on until it is verified.
+      additionalProperties: false
+      properties:
+        kind: {$ref: '#/components/schemas/BuyoutKind'}
+        loanId: {type: string, description: 'One of GET /api/v1/own-loans, or for staff GET /api/v1/applications/{id}/own-loans. Our own loans only.'}
+        institution: {type: string}
+        accountReference: {type: string}
+        contact:
+          type: object
+          additionalProperties: false
+          properties:
+            name: {type: string}
+            phone: {type: string}
+            email: {type: string}
+        originalAmount: {type: number, minimum: 0}
+        outstandingBalance: {type: number, minimum: 0}
+        settlementAmount: {type: number, minimum: 0}
+        monthlyRepayment: {type: number, minimum: 0}
+        remainingTenure: {type: integer}
+        quotationIssuedOn: {type: string, format: date}
+        quotationExpiresOn: {type: string, format: date}
+        accountId: {type: string, format: uuid, description: 'Staff, for NON_PERFORMING_ACCOUNT_BUYOUT: the account of this case that the loan settles.'}
+        classification: {type: string}
+        classifiedOn: {type: string, format: date}
+    DeclaredAccount:
+      type: object
+      description: An account the applicant says the bureau still reports.
+      additionalProperties: false
+      properties:
+        institution: {type: string}
+        accountReference: {type: string}
+        balance: {type: number, minimum: 0}
+        classification: {type: string}
+        classifiedOn: {type: string, format: date}
+    ClearanceAccount:
+      type: object
+      additionalProperties: false
+      required: [institution, accountReference]
+      properties:
+        institution: {type: string}
+        accountReference: {type: string}
+        balance: {type: number, minimum: 0}
+        classification: {type: string}
+        classifiedOn: {type: string, format: date}
+        letter:
+          type: object
+          additionalProperties: false
+          required: [issuedOn, clearedOn, referenceNo]
+          properties:
+            issuer: {type: string}
+            referenceNo: {type: string, description: 'The letter''s own reference, or “none” for a letter without one.'}
+            issuedOn: {type: string, format: date}
+            clearedOn: {type: string, format: date}
+    OwnLoans:
+      type: object
+      additionalProperties: false
+      required: [loans]
+      properties:
+        loans:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, reference, lmsReference, productName, originalAmount, tenure, monthlyRepayment, available, unavailableReason, balance, settlementAmount, balanceAsAt]
+            properties:
+              id: {type: string, description: 'An application id, or `lms:` and the LMS loan number for a loan only the LMS knows.'}
+              reference: {type: string}
+              lmsReference: {type: string, nullable: true}
+              productName: {type: string, nullable: true}
+              originalAmount: {type: number, description: 'Kwacha, to the ngwee.'}
+              tenure: {type: integer, nullable: true}
+              monthlyRepayment: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+              available: {type: boolean}
+              unavailableReason: {type: string, nullable: true}
+              balance: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+              settlementAmount: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+              balanceAsAt: {type: string, format: date-time, nullable: true}
+    SettlementQuotationUpload:
+      type: object
+      additionalProperties: false
+      required: [file, quotationIssuedOn]
+      properties:
+        file: {type: string, format: binary}
+        quotationIssuedOn: {type: string, format: date}
+        quotationExpiresOn: {type: string, format: date}
+        settlementAmount: {type: string}
+    ClearanceLetterUpload:
+      type: object
+      additionalProperties: false
+      required: [file, issuedOn, clearedOn, referenceNo]
+      properties:
+        file: {type: string, format: binary}
+        issuedOn: {type: string, format: date}
+        clearedOn: {type: string, format: date}
+        referenceNo: {type: string, description: 'The letter''s own reference, or “none” for a letter without one.'}
+        issuer: {type: string}
+        institution: {type: string, description: 'Who the account is with, where the bureau doesn''t say.'}
+        classifiedOn: {type: string, format: date}
+    PaymentEvidenceUpload:
+      type: object
+      additionalProperties: false
+      required: [file]
+      properties:
+        file: {type: string, format: binary}
+    ObligationReason:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: {type: string}
+    PurposeChange:
+      type: object
+      additionalProperties: false
+      required: [purpose, reason]
+      properties:
+        purpose: {$ref: '#/components/schemas/LoanPurpose'}
+        reason: {type: string}
+    BuyoutFigures:
+      type: object
+      additionalProperties: false
+      required: [balance, settlementAmount, monthlyRepayment, reference]
+      properties:
+        balance: {type: number, minimum: 0}
+        settlementAmount: {type: number, minimum: 0}
+        monthlyRepayment: {type: number, minimum: 0}
+        reference: {type: string, description: The LMS loan number or statement they come from.}
+    CreditorConfirmation:
+      type: object
+      description: How it was confirmed with the institution itself.
+      additionalProperties: false
+      required: [method, contact, confirmedOn]
+      properties:
+        method:
+          type: string
+          enum: [phone, email, visit, portal, written]
+        contact: {type: string, description: Who there confirmed it.}
+        reference: {type: string}
+        confirmedOn: {type: string, format: date}
+    BuyoutDecision:
+      type: object
+      additionalProperties: false
+      required: [decision, comments]
+      properties:
+        decision:
+          type: string
+          enum: [VERIFIED, REJECTED, MORE_INFORMATION_REQUIRED, EXPIRED]
+        comments: {type: string}
+        balance: {type: number, minimum: 0}
+        settlementAmount: {type: number, minimum: 0}
+        monthlyRepayment: {type: number, minimum: 0}
+        creditorAccepts: {type: boolean, description: 'Needed to verify the settlement of a non-performing account: the creditor accepts this amount to clear it.'}
+        confirmation: {$ref: '#/components/schemas/CreditorConfirmation'}
+        reuseReason: {$ref: '#/components/schemas/ReuseReason'}
+    ReuseReason: {type: string, description: 'Why it is right that the same evidence, reference or account number is used elsewhere. Needed after 409 `evidence_reused`.'}
+    LetterDecision:
+      type: object
+      additionalProperties: false
+      required: [decision, comments]
+      properties:
+        decision:
+          type: string
+          enum: [VERIFIED, REJECTED, MORE_INFORMATION_REQUIRED, EXPIRED]
+        comments: {type: string}
+        confirmation: {$ref: '#/components/schemas/CreditorConfirmation'}
+        reuseReason: {$ref: '#/components/schemas/ReuseReason'}
+    BuyoutClose:
+      type: object
+      additionalProperties: false
+      required: [reference, note]
+      properties:
+        reference: {type: string, description: The accounting or LMS reference of the reconciled settlement.}
+        note: {type: string}
+    AccountAssessment:
+      type: object
+      additionalProperties: false
+      required: [outcome, note]
+      properties:
+        outcome:
+          type: string
+          enum: [acceptable, unacceptable]
+        note: {type: string}
+    PaymentStart:
+      type: object
+      additionalProperties: false
+      required: [idempotencyKey, component]
+      properties:
+        idempotencyKey: {type: string, minLength: 8, maxLength: 100}
+        component:
+          type: string
+          enum: [settlement, top_up]
+        buyoutId: {type: string, format: uuid, description: The loan to settle. Required for a settlement.}
+        beneficiaryAccount: {type: string, description: The account it is paid to.}
+    PaymentConfirm:
+      type: object
+      additionalProperties: false
+      required: [paymentReference, paymentDate]
+      properties:
+        paymentReference: {type: string}
+        paymentDate: {type: string, format: date}
+        confirmedAmount: {type: number, minimum: 0, description: 'What was received, where it is less than was due.'}
+        confirmationReference: {type: string, description: The creditor's own reference.}
+        note: {type: string}
+        reuseReason: {$ref: '#/components/schemas/ReuseReason'}
+    PaymentFail:
+      type: object
+      additionalProperties: false
+      required: [outcome, reason]
+      properties:
+        outcome:
+          type: string
+          enum: [failed, reversed]
+        reason: {type: string}
+    BuyoutRecordedFigures:
+      type: object
+      additionalProperties: false
+      required: [balance, settlement, repayment, source, reference, asAt]
+      properties:
+        balance: {type: number, description: 'Kwacha, to the ngwee.'}
+        settlement: {type: number, description: 'Kwacha, to the ngwee.'}
+        repayment: {type: number, description: 'Kwacha, to the ngwee.'}
+        source:
+          type: string
+          enum: [lms, officer]
+        reference: {type: string}
+        by: {type: string, format: uuid}
+        byName: {type: string}
+        asAt: {type: string, format: date-time}
+        validUntil: {type: string, format: date, description: Where the LMS gives one.}
+        status: {type: string}
+    VerificationStatus:
+      type: string
+      enum: [PENDING_VERIFICATION, VERIFIED, REJECTED, MORE_INFORMATION_REQUIRED, EXPIRED]
+    Buyout:
+      type: object
+      additionalProperties: false
+      required: [id, kind, status, institution, contact, accountReference, loanApplicationId, lmsReference, accountId, originalAmount, remainingTenure, stated, recorded, quotation, verification, paid, owing,
+        stage, warnings, closed, createdByName, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {$ref: '#/components/schemas/BuyoutKind'}
+        status:
+          type: string
+          enum: [active, settled, released]
+          description: '`settled` only once its creditor is paid and the books agree.'
+        institution: {type: string}
+        contact: {type: object, additionalProperties: true, nullable: true}
+        accountReference: {type: string, nullable: true}
+        loanApplicationId: {type: string, format: uuid, nullable: true}
+        lmsReference: {type: string, nullable: true}
+        accountId: {type: string, format: uuid, nullable: true}
+        originalAmount: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+        remainingTenure: {type: integer, nullable: true}
+        stated:
+          type: object
+          description: What the applicant or an officer entered. Never lent against or paid.
+          additionalProperties: false
+          required: [balance, settlement, repayment]
+          properties:
+            balance: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+            settlement: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+            repayment: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+        recorded:
+          anyOf:
+            - allOf:
+                - {$ref: '#/components/schemas/BuyoutRecordedFigures'}
+            - nullable: true
+              enum: [null]
+        quotation:
+          type: object
+          additionalProperties: false
+          required: [documentId, issuedOn, expiresOn]
+          properties:
+            documentId: {type: string, format: uuid, nullable: true}
+            issuedOn: {type: string, format: date, nullable: true}
+            expiresOn: {type: string, format: date, nullable: true}
+          nullable: true
+        verification:
+          type: object
+          additionalProperties: false
+          required: [status, balance, settlement, repayment, creditorAccepts, byName, at, until, comments]
+          properties:
+            status: {$ref: '#/components/schemas/VerificationStatus'}
+            balance: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+            settlement: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+            repayment: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+            creditorAccepts: {type: boolean, nullable: true}
+            byName: {type: string, nullable: true}
+            at: {type: string, format: date-time, nullable: true}
+            until: {type: string, format: date, nullable: true, description: The last day these figures can be used.}
+            comments: {type: string, nullable: true}
+        paid: {type: number, description: 'Kwacha, to the ngwee.'}
+        owing: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+        stage:
+          type: string
+          enum: [pending, initiated, awaiting_confirmation, confirmed_partial, confirmed_full, failed, reversed, reconciled]
+        warnings:
+          type: array
+          items: {type: string}
+          description: 'What to look at before relying on it: the same account number elsewhere, or a reported account that looks like this loan.'
+        closed:
+          type: object
+          additionalProperties: false
+          required: [byName, at, reference]
+          properties:
+            byName: {type: string, nullable: true}
+            at: {type: string, format: date-time}
+            reference: {type: string, nullable: true}
+          nullable: true
+        createdByName: {type: string, nullable: true, description: Null when the applicant entered it.}
+        createdAt: {type: string, format: date-time}
+    ClearanceLetter:
+      type: object
+      additionalProperties: false
+      required: [id, documentId, issuer, referenceNo, issuedOn, clearedOn, expiresOn, uploadedByName, verifiedByName, verifiedAt, comments, createdAt, status]
+      properties:
+        id: {type: string, format: uuid}
+        documentId: {type: string, format: uuid, nullable: true}
+        issuer: {type: string, nullable: true}
+        referenceNo: {type: string, nullable: true}
+        issuedOn: {type: string, format: date, nullable: true}
+        clearedOn: {type: string, format: date, nullable: true}
+        expiresOn: {type: string, format: date, nullable: true}
+        uploadedByName: {type: string, nullable: true}
+        verifiedByName: {type: string, nullable: true}
+        verifiedAt: {type: string, format: date-time, nullable: true}
+        comments: {type: string, nullable: true}
+        createdAt: {type: string, format: date-time}
+        status: {$ref: '#/components/schemas/VerificationStatus'}
+    NonPerformingAccount:
+      type: object
+      additionalProperties: false
+      required: [id, source, institution, accountReference, classification, category, currency, balance, classifiedOn, crbReportId, bureau, latest, createdAt, treatment, standing, assessment, letters]
+      properties:
+        id: {type: string, format: uuid}
+        source:
+          type: string
+          enum: [bureau, declared]
+        institution: {type: string, nullable: true, description: 'The bureau doesn''t name lenders, so this is what the applicant or an officer gave.'}
+        accountReference: {type: string, nullable: true}
+        classification: {type: string, nullable: true, description: 'The bureau''s word for it, as first reported.'}
+        category:
+          type: string
+          enum: [delinquent, non_performing, written_off, restructured]
+          nullable: true
+        currency: {type: string, nullable: true}
+        balance: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+        classifiedOn: {type: string, format: date, nullable: true}
+        crbReportId: {type: string, format: uuid, nullable: true}
+        bureau: {type: object, additionalProperties: true, nullable: true, description: The account as the bureau first reported it. Never changed.}
+        latest: {type: object, additionalProperties: true, nullable: true, description: How the latest report shows it.}
+        createdAt: {type: string, format: date-time}
+        treatment:
+          type: string
+          enum: [ignore, flag, clear, letter, refuse]
+        standing:
+          type: string
+          enum: [UNRESOLVED, LETTER_PENDING_VERIFICATION, LETTER_REJECTED, LETTER_MORE_INFORMATION_REQUIRED, LETTER_EXPIRED, CLEARED, ASSESSED, UNACCEPTABLE, UPDATED_AT_BUREAU, BEING_SETTLED]
+        assessment:
+          type: object
+          additionalProperties: false
+          required: [outcome, note, byName, at]
+          properties:
+            outcome:
+              type: string
+              enum: [acceptable, unacceptable]
+            note: {type: string}
+            byName: {type: string}
+            at: {type: string, format: date-time}
+          nullable: true
+        letters:
+          type: array
+          items: {$ref: '#/components/schemas/ClearanceLetter'}
+    LoanSettlement:
+      type: object
+      additionalProperties: false
+      required: [id, buyoutId, component, status, amount, confirmedAmount, beneficiary, beneficiaryAccount, paymentReference, paymentDate, confirmationReference, proofDocumentId, confirmationDocumentId, initiatedByName,
+        initiatedAt, confirmedByName, confirmedAt, failureReason, failedByName, failedAt, reconciledByName, reconciledAt, reconciliationReference, stage, execution]
+      properties:
+        id: {type: string, format: uuid}
+        buyoutId: {type: string, format: uuid, nullable: true}
+        component:
+          type: string
+          enum: [settlement, top_up]
+        status:
+          type: string
+          enum: [initiated, confirmed, partial, failed, reversed]
+        amount: {type: number, description: 'Kwacha, to the ngwee.'}
+        confirmedAmount: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+        beneficiary: {type: string}
+        beneficiaryAccount: {type: string, nullable: true}
+        paymentReference: {type: string, nullable: true}
+        paymentDate: {type: string, format: date, nullable: true}
+        confirmationReference: {type: string, nullable: true}
+        proofDocumentId: {type: string, format: uuid, nullable: true}
+        confirmationDocumentId: {type: string, format: uuid, nullable: true}
+        initiatedByName: {type: string, nullable: true}
+        initiatedAt: {type: string, format: date-time}
+        confirmedByName: {type: string, nullable: true}
+        confirmedAt: {type: string, format: date-time, nullable: true}
+        failureReason: {type: string, nullable: true}
+        failedByName: {type: string, nullable: true}
+        failedAt: {type: string, format: date-time, nullable: true}
+        reconciledByName: {type: string, nullable: true}
+        reconciledAt: {type: string, format: date-time, nullable: true}
+        reconciliationReference: {type: string, nullable: true}
+        stage:
+          type: string
+          enum: [initiated, awaiting_confirmation, confirmed_partial, confirmed_full, failed, reversed, reconciled]
+          description: '`initiated` and `awaiting_confirmation` are an instruction, not money that has arrived.'
+        execution:
+          type: string
+          enum: [external]
+          description: The money is moved outside this system.
+    LoanSplit:
+      type: object
+      description: Where the money goes. Additional funds are the amount, less verified settlements, less deductions.
+      additionalProperties: false
+      required: [amount, settlements, deductions, deductionsTotal, additionalFunds, complete, problem, usualCharges]
+      properties:
+        amount: {type: number, description: 'Kwacha, to the ngwee.'}
+        settlements: {type: number, description: 'Kwacha, to the ngwee.'}
+        deductions:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, amount]
+            properties:
+              name: {type: string}
+              amount: {type: number, description: 'Kwacha, to the ngwee.'}
+        deductionsTotal: {type: number, description: 'Kwacha, to the ngwee.'}
+        additionalFunds: {type: number, description: 'Kwacha, to the ngwee.'}
+        complete: {type: boolean, description: False while a loan's settlement isn't verified. Its amount is then missing from `settlements`.}
+        problem:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code: {type: string}
+            message: {type: string}
+          nullable: true
+          description: 'Why approval or payment would be refused. `terms_needed`: only the loan''s terms still have to be saved.'
+        usualCharges: {type: number, description: 'What the product usually charges, while this loan''s terms aren''t saved. It isn''t deducted. Null once they are saved.', nullable: true}
+    Affordability:
+      type: object
+      additionalProperties: false
+      required: [passes, reason, amount, tenure, instalment, income, repaymentShare, budget, commitments, views, conditional, loans, policy]
+      properties:
+        passes: {type: boolean}
+        reason: {type: string, nullable: true}
+        amount: {type: number, description: 'Kwacha, to the ngwee.'}
+        tenure: {type: integer}
+        instalment: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+        income: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+        repaymentShare: {type: number}
+        budget: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+        commitments:
+          type: object
+          additionalProperties: false
+          required: [stated, bureau, counted, removed, remaining]
+          properties:
+            stated: {type: number, description: 'Kwacha, to the ngwee.'}
+            bureau: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+            counted: {type: number, description: 'Kwacha, to the ngwee.'}
+            removed: {type: number, description: Repayments of loans being settled that no longer count.}
+            remaining: {type: number, description: 'Kwacha, to the ngwee.'}
+        views:
+          type: object
+          additionalProperties: false
+          required: [current, projected, verified, actual]
+          properties:
+            current: {$ref: '#/components/schemas/AffordabilityView'}
+            projected: {$ref: '#/components/schemas/AffordabilityView'}
+            verified: {$ref: '#/components/schemas/AffordabilityView'}
+            actual: {$ref: '#/components/schemas/AffordabilityView'}
+        conditional: {type: boolean, description: It passes only because commitments still owed were taken off.}
+        loans:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, label, repayment, settlement, treatment, reason]
+            properties:
+              id: {type: string, format: uuid, nullable: true}
+              label: {type: string}
+              repayment: {type: number, description: 'Kwacha, to the ngwee.'}
+              settlement: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+              treatment:
+                type: string
+                enum: [settled, provisional, counted]
+                description: '`counted` while the creditor hasn''t been paid, unless the policy allows otherwise.'
+              reason: {type: string}
+        policy: {type: object, additionalProperties: true}
+    AffordabilityPreview:
+      type: object
+      additionalProperties: false
+      required: [affordability, split]
+      properties:
+        affordability: {$ref: '#/components/schemas/Affordability'}
+        split:
+          anyOf:
+            - allOf:
+                - {$ref: '#/components/schemas/LoanSplit'}
+            - nullable: true
+              enum: [null]
+    ObligationRequirement:
+      type: object
+      additionalProperties: false
+      required: [code, waitingFor, message, customerMessage, subject, subjectId, blocksApproval]
+      properties:
+        code: {type: string}
+        waitingFor:
+          type: string
+          enum: [applicant, officer, verifier, approver]
+        message: {type: string}
+        customerMessage: {type: string, nullable: true}
+        subject: {type: string, nullable: true, description: '`buyout` or `account`.'}
+        subjectId: {type: string, format: uuid, nullable: true}
+        blocksApproval: {type: boolean}
+    ObligationStages:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [stage, done]
+        properties:
+          stage:
+            type: string
+            enum: [APPLICATION_SUBMITTED, BUYOUT_INFORMATION_VERIFIED, CLEARANCE_DOCUMENTS_VERIFIED, CREDIT_ASSESSMENT_COMPLETED, APPROVED, SETTLEMENT_INITIATED, SETTLEMENT_CONFIRMED, EXISTING_FACILITY_UPDATED,
+              NEW_LOAN_BOOKED, TOP_UP_DISBURSED]
+          done: {type: boolean}
+    ObligationReview:
+      type: object
+      additionalProperties: false
+      required: [id, applicationId, subject, subjectId, fromStatus, toStatus, comments, detail, officerId, officerName, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        applicationId: {type: string, format: uuid}
+        subject:
+          type: string
+          enum: [buyout, letter, account, payment, policy, reapproval, booking]
+        subjectId: {type: string, format: uuid}
+        fromStatus: {type: string, nullable: true}
+        toStatus: {type: string}
+        comments: {type: string, nullable: true}
+        detail: {type: object, additionalProperties: true}
+        officerId: {type: string, format: uuid, nullable: true}
+        officerName: {type: string}
+        createdAt: {type: string, format: date-time}
+    AffordabilityRecord:
+      type: object
+      additionalProperties: false
+      required: [id, applicationId, stage, passes, result, assessedBy, assessedByName, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        applicationId: {type: string, format: uuid}
+        stage:
+          type: string
+          enum: [submission, approval, reapproval]
+        passes: {type: boolean}
+        result: {type: object, additionalProperties: true, description: 'The affordability as it was worked out then, with the policy it used.'}
+        assessedBy: {type: string, format: uuid, nullable: true}
+        assessedByName: {type: string, nullable: true}
+        createdAt: {type: string, format: date-time}
+    ApplicationObligations:
+      type: object
+      additionalProperties: false
+      required: [applicationId, reference, status, enabled, purpose, purposeLabel, buyouts, accounts, payments, split, rules, approved, drift, reapprovals, conditions, overdue, booking, affordability, requirements,
+        lifecycle, reviews, assessments]
+      properties:
+        applicationId: {type: string, format: uuid}
+        reference: {type: string}
+        status: {type: string}
+        enabled: {type: boolean, description: Whether new purposes can be started. A case that has one keeps its checks either way.}
+        purpose: {$ref: '#/components/schemas/LoanPurpose'}
+        purposeLabel: {type: string}
+        buyouts:
+          type: array
+          items: {$ref: '#/components/schemas/Buyout'}
+        accounts:
+          type: array
+          items: {$ref: '#/components/schemas/NonPerformingAccount'}
+        payments:
+          type: array
+          items: {$ref: '#/components/schemas/LoanSettlement'}
+        split:
+          anyOf:
+            - allOf:
+                - {$ref: '#/components/schemas/LoanSplit'}
+            - nullable: true
+              enum: [null]
+        rules:
+          type: object
+          additionalProperties: false
+          required: [version, currentVersion, requireCreditorConfirmation, requireIssuerConfirmation, provisionalTreatment, separateReconciler, letterFileTypes, letterMaximumKb]
+          properties:
+            version: {type: integer, nullable: true, description: The version of the rules this case follows.}
+            currentVersion: {type: integer, nullable: true}
+            requireCreditorConfirmation: {type: boolean}
+            requireIssuerConfirmation: {type: boolean}
+            provisionalTreatment:
+              type: string
+              enum: [none, after_verification]
+            separateReconciler: {type: boolean}
+            letterFileTypes:
+              type: array
+              items: {type: string}
+            letterMaximumKb: {type: integer}
+        approved:
+          type: object
+          additionalProperties: false
+          required: [amount, tenure]
+          properties:
+            amount: {type: number, description: 'Kwacha, to the ngwee.'}
+            tenure: {type: integer}
+          nullable: true
+        drift:
+          type: object
+          additionalProperties: false
+          required: [before, now, topUpReduced, loans]
+          properties:
+            before: {type: object, additionalProperties: true}
+            now: {$ref: '#/components/schemas/SplitFigures'}
+            topUpReduced: {type: boolean}
+            loans:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, label, before, now]
+                properties:
+                  id: {type: string, format: uuid}
+                  label: {type: string}
+                  before: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+                  now: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+          nullable: true
+          description: How the split differs from the approved one. Nothing is paid until it is approved.
+        reapprovals:
+          type: array
+          items: {$ref: '#/components/schemas/SplitReapproval'}
+        conditions:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, label, met]
+            properties:
+              key: {type: string}
+              label: {type: string}
+              met: {type: boolean}
+          description: What has to be true before the money left over is released.
+        overdue:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [kind, id, label, since]
+            properties:
+              kind:
+                type: string
+                enum: [start, confirm]
+              id: {type: string, format: uuid}
+              label: {type: string}
+              since: {type: string, format: date-time}
+        booking:
+          anyOf:
+            - allOf:
+                - {$ref: '#/components/schemas/LmsBookingState'}
+            - nullable: true
+              enum: [null]
+        affordability:
+          anyOf:
+            - allOf:
+                - {$ref: '#/components/schemas/Affordability'}
+            - nullable: true
+              enum: [null]
+        requirements:
+          type: array
+          items: {$ref: '#/components/schemas/ObligationRequirement'}
+        lifecycle:
+          type: object
+          additionalProperties: false
+          required: [stages, needsReconciliation]
+          properties:
+            stages: {$ref: '#/components/schemas/ObligationStages'}
+            needsReconciliation:
+              type: array
+              items: {type: string, format: uuid}
+              description: Payments that failed, were reversed or fell short and haven't been made good.
+        reviews:
+          type: array
+          items: {$ref: '#/components/schemas/ObligationReview'}
+        assessments:
+          type: array
+          items: {$ref: '#/components/schemas/AffordabilityRecord'}
+    ApplicationObligationsWithPurposes:
+      type: object
+      additionalProperties: false
+      required: [applicationId, reference, status, enabled, purpose, purposeLabel, buyouts, accounts, payments, split, rules, approved, drift, reapprovals, conditions, overdue, booking, affordability, requirements,
+        lifecycle, reviews, assessments, purposes]
+      properties:
+        applicationId: {type: string, format: uuid}
+        reference: {type: string}
+        status: {type: string}
+        enabled: {type: boolean, description: Whether new purposes can be started. A case that has one keeps its checks either way.}
+        purpose: {$ref: '#/components/schemas/LoanPurpose'}
+        purposeLabel: {type: string}
+        buyouts:
+          type: array
+          items: {$ref: '#/components/schemas/Buyout'}
+        accounts:
+          type: array
+          items: {$ref: '#/components/schemas/NonPerformingAccount'}
+        payments:
+          type: array
+          items: {$ref: '#/components/schemas/LoanSettlement'}
+        split:
+          anyOf:
+            - allOf:
+                - {$ref: '#/components/schemas/LoanSplit'}
+            - nullable: true
+              enum: [null]
+        rules:
+          type: object
+          additionalProperties: false
+          required: [version, currentVersion, requireCreditorConfirmation, requireIssuerConfirmation, provisionalTreatment, separateReconciler, letterFileTypes, letterMaximumKb]
+          properties:
+            version: {type: integer, nullable: true, description: The version of the rules this case follows.}
+            currentVersion: {type: integer, nullable: true}
+            requireCreditorConfirmation: {type: boolean}
+            requireIssuerConfirmation: {type: boolean}
+            provisionalTreatment:
+              type: string
+              enum: [none, after_verification]
+            separateReconciler: {type: boolean}
+            letterFileTypes:
+              type: array
+              items: {type: string}
+            letterMaximumKb: {type: integer}
+        approved:
+          type: object
+          additionalProperties: false
+          required: [amount, tenure]
+          properties:
+            amount: {type: number, description: 'Kwacha, to the ngwee.'}
+            tenure: {type: integer}
+          nullable: true
+        drift:
+          type: object
+          additionalProperties: false
+          required: [before, now, topUpReduced, loans]
+          properties:
+            before: {type: object, additionalProperties: true}
+            now: {$ref: '#/components/schemas/SplitFigures'}
+            topUpReduced: {type: boolean}
+            loans:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, label, before, now]
+                properties:
+                  id: {type: string, format: uuid}
+                  label: {type: string}
+                  before: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+                  now: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+          nullable: true
+          description: How the split differs from the approved one. Nothing is paid until it is approved.
+        reapprovals:
+          type: array
+          items: {$ref: '#/components/schemas/SplitReapproval'}
+        conditions:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, label, met]
+            properties:
+              key: {type: string}
+              label: {type: string}
+              met: {type: boolean}
+          description: What has to be true before the money left over is released.
+        overdue:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [kind, id, label, since]
+            properties:
+              kind:
+                type: string
+                enum: [start, confirm]
+              id: {type: string, format: uuid}
+              label: {type: string}
+              since: {type: string, format: date-time}
+        booking:
+          anyOf:
+            - allOf:
+                - {$ref: '#/components/schemas/LmsBookingState'}
+            - nullable: true
+              enum: [null]
+        affordability:
+          anyOf:
+            - allOf:
+                - {$ref: '#/components/schemas/Affordability'}
+            - nullable: true
+              enum: [null]
+        requirements:
+          type: array
+          items: {$ref: '#/components/schemas/ObligationRequirement'}
+        lifecycle:
+          type: object
+          additionalProperties: false
+          required: [stages, needsReconciliation]
+          properties:
+            stages: {$ref: '#/components/schemas/ObligationStages'}
+            needsReconciliation:
+              type: array
+              items: {type: string, format: uuid}
+              description: Payments that failed, were reversed or fell short and haven't been made good.
+        reviews:
+          type: array
+          items: {$ref: '#/components/schemas/ObligationReview'}
+        assessments:
+          type: array
+          items: {$ref: '#/components/schemas/AffordabilityRecord'}
+        purposes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, label]
+            properties:
+              key: {$ref: '#/components/schemas/LoanPurpose'}
+              label: {type: string}
+          description: The purposes this case could be changed to.
+    PaymentStarted:
+      type: object
+      additionalProperties: false
+      required: [applicationId, reference, status, enabled, purpose, purposeLabel, buyouts, accounts, payments, split, rules, approved, drift, reapprovals, conditions, overdue, booking, affordability, requirements,
+        lifecycle, reviews, assessments, payment, duplicate]
+      properties:
+        applicationId: {type: string, format: uuid}
+        reference: {type: string}
+        status: {type: string}
+        enabled: {type: boolean, description: Whether new purposes can be started. A case that has one keeps its checks either way.}
+        purpose: {$ref: '#/components/schemas/LoanPurpose'}
+        purposeLabel: {type: string}
+        buyouts:
+          type: array
+          items: {$ref: '#/components/schemas/Buyout'}
+        accounts:
+          type: array
+          items: {$ref: '#/components/schemas/NonPerformingAccount'}
+        payments:
+          type: array
+          items: {$ref: '#/components/schemas/LoanSettlement'}
+        split:
+          anyOf:
+            - allOf:
+                - {$ref: '#/components/schemas/LoanSplit'}
+            - nullable: true
+              enum: [null]
+        rules:
+          type: object
+          additionalProperties: false
+          required: [version, currentVersion, requireCreditorConfirmation, requireIssuerConfirmation, provisionalTreatment, separateReconciler, letterFileTypes, letterMaximumKb]
+          properties:
+            version: {type: integer, nullable: true, description: The version of the rules this case follows.}
+            currentVersion: {type: integer, nullable: true}
+            requireCreditorConfirmation: {type: boolean}
+            requireIssuerConfirmation: {type: boolean}
+            provisionalTreatment:
+              type: string
+              enum: [none, after_verification]
+            separateReconciler: {type: boolean}
+            letterFileTypes:
+              type: array
+              items: {type: string}
+            letterMaximumKb: {type: integer}
+        approved:
+          type: object
+          additionalProperties: false
+          required: [amount, tenure]
+          properties:
+            amount: {type: number, description: 'Kwacha, to the ngwee.'}
+            tenure: {type: integer}
+          nullable: true
+        drift:
+          type: object
+          additionalProperties: false
+          required: [before, now, topUpReduced, loans]
+          properties:
+            before: {type: object, additionalProperties: true}
+            now: {$ref: '#/components/schemas/SplitFigures'}
+            topUpReduced: {type: boolean}
+            loans:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, label, before, now]
+                properties:
+                  id: {type: string, format: uuid}
+                  label: {type: string}
+                  before: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+                  now: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+          nullable: true
+          description: How the split differs from the approved one. Nothing is paid until it is approved.
+        reapprovals:
+          type: array
+          items: {$ref: '#/components/schemas/SplitReapproval'}
+        conditions:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, label, met]
+            properties:
+              key: {type: string}
+              label: {type: string}
+              met: {type: boolean}
+          description: What has to be true before the money left over is released.
+        overdue:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [kind, id, label, since]
+            properties:
+              kind:
+                type: string
+                enum: [start, confirm]
+              id: {type: string, format: uuid}
+              label: {type: string}
+              since: {type: string, format: date-time}
+        booking:
+          anyOf:
+            - allOf:
+                - {$ref: '#/components/schemas/LmsBookingState'}
+            - nullable: true
+              enum: [null]
+        affordability:
+          anyOf:
+            - allOf:
+                - {$ref: '#/components/schemas/Affordability'}
+            - nullable: true
+              enum: [null]
+        requirements:
+          type: array
+          items: {$ref: '#/components/schemas/ObligationRequirement'}
+        lifecycle:
+          type: object
+          additionalProperties: false
+          required: [stages, needsReconciliation]
+          properties:
+            stages: {$ref: '#/components/schemas/ObligationStages'}
+            needsReconciliation:
+              type: array
+              items: {type: string, format: uuid}
+              description: Payments that failed, were reversed or fell short and haven't been made good.
+        reviews:
+          type: array
+          items: {$ref: '#/components/schemas/ObligationReview'}
+        assessments:
+          type: array
+          items: {$ref: '#/components/schemas/AffordabilityRecord'}
+        payment: {$ref: '#/components/schemas/LoanSettlement'}
+        duplicate: {type: boolean, description: True when this key had already started the payment.}
+    MyObligations:
+      type: object
+      additionalProperties: false
+      required: [applicationId, reference, purpose, purposeLabel, loans, split, question, accounts, topUp, needed, stages, letterRules]
+      properties:
+        applicationId: {type: string, format: uuid}
+        reference: {type: string}
+        purpose: {$ref: '#/components/schemas/LoanPurpose'}
+        purposeLabel: {type: string}
+        loans:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, kind, institution, accountReference, statedSettlement, verifiedSettlement, quotationExpiresOn, verification, payment, paid]
+            properties:
+              id: {type: string, format: uuid}
+              kind: {$ref: '#/components/schemas/BuyoutKind'}
+              institution: {type: string}
+              accountReference: {type: string, nullable: true}
+              statedSettlement: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+              verifiedSettlement: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+              quotationExpiresOn: {type: string, format: date, nullable: true}
+              verification: {$ref: '#/components/schemas/VerificationStatus'}
+              payment:
+                type: string
+                enum: [not_started, started, paid, settled]
+              paid: {type: number, description: 'Kwacha, to the ngwee.'}
+        split:
+          type: object
+          additionalProperties: false
+          required: [amount, settlements, deductions, deductionsTotal, usualCharges, youReceive, approved]
+          properties:
+            amount: {type: number, description: 'Kwacha, to the ngwee.'}
+            settlements: {type: number, description: 'Kwacha, to the ngwee.'}
+            deductions:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [name, amount]
+                properties:
+                  name: {type: string}
+                  amount: {type: number, description: 'Kwacha, to the ngwee.'}
+            deductionsTotal: {type: number, description: 'Kwacha, to the ngwee.'}
+            usualCharges: {type: number, description: 'What the product usually charges, while the loan''s terms aren''t saved. `youReceive` is then before charges.', nullable: true}
+            youReceive: {type: number, description: 'Kwacha, to the ngwee.'}
+            approved: {type: boolean}
+          nullable: true
+          description: Null until every settlement is verified.
+        question:
+          type: object
+          additionalProperties: false
+          required: [id, youReceive, insteadOf, settlements]
+          properties:
+            id: {type: string, format: uuid}
+            youReceive: {type: number, description: 'Kwacha, to the ngwee.'}
+            insteadOf: {type: number, description: 'Kwacha, to the ngwee.'}
+            settlements: {type: number, description: 'Kwacha, to the ngwee.'}
+          nullable: true
+          description: A lower amount the applicant has to accept or refuse.
+        accounts:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, institution, accountReference, fromCreditReport, balance, letter]
+            properties:
+              id: {type: string, format: uuid}
+              name: {type: string}
+              institution: {type: string, nullable: true}
+              accountReference: {type: string, nullable: true}
+              fromCreditReport: {type: boolean}
+              balance: {type: number, description: 'Kwacha, to the ngwee.', nullable: true}
+              letter:
+                type: object
+                additionalProperties: false
+                required: [id, status, referenceNo, issuedOn, documentId, uploadedAt]
+                properties:
+                  id: {type: string, format: uuid}
+                  status: {$ref: '#/components/schemas/VerificationStatus'}
+                  referenceNo: {type: string, nullable: true}
+                  issuedOn: {type: string, format: date, nullable: true}
+                  documentId: {type: string, format: uuid, nullable: true}
+                  uploadedAt: {type: string, format: date-time}
+                nullable: true
+        topUp:
+          type: object
+          additionalProperties: false
+          required: [amount, paidOn]
+          properties:
+            amount: {type: number, description: 'Kwacha, to the ngwee.'}
+            paidOn: {type: string, format: date}
+          nullable: true
+        needed:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [kind, subject, subjectId, message]
+            properties:
+              kind: {type: string}
+              subject: {type: string, nullable: true}
+              subjectId: {type: string, format: uuid, nullable: true}
+              message: {type: string}
+        stages: {$ref: '#/components/schemas/ObligationStages'}
+        letterRules: {$ref: '#/components/schemas/ClearanceLetterRules'}
+    ObligationsReportList:
+      type: string
+      enum: [internalBuyouts, externalBuyouts, consolidations, buyoutsWithTopUp, clearanceApplications, reportedAccounts, pendingVerification, verified, rejectedLetters, expiredQuotations, awaitingReapproval,
+        outstandingSettlements, overdueSettlements, partialSettlements, failedSettlements, reversedSettlements, outstandingConditions, pendingBookings, reconciliationExceptions, completedBuyouts]
+    ObligationsReport:
+      type: object
+      additionalProperties: false
+      required: [period, label, dates, lists, breakdown, totals, list, total, page, pageSize, cases]
+      properties:
+        period: {type: string}
+        label: {type: string}
+        dates: {type: string, nullable: true}
+        lists:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, label, count, value]
+            properties:
+              key: {$ref: '#/components/schemas/ObligationsReportList'}
+              label: {type: string}
+              count: {type: integer}
+              value: {type: number, description: 'What the loans of these cases settle: verified amounts, or stated ones until then.'}
+        breakdown:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [purpose, purposeLabel, status, count, amount]
+            properties:
+              purpose: {$ref: '#/components/schemas/LoanPurpose'}
+              purposeLabel: {type: string}
+              status: {type: string}
+              count: {type: integer}
+              amount: {type: number}
+        totals:
+          type: object
+          description: Approved loans that settle others.
+          additionalProperties: false
+          required: [cases, approved, settlements, creditorsPaid, creditorsOwed, topUpsPaid]
+          properties:
+            cases: {type: integer}
+            approved: {type: number, description: 'Kwacha, to the ngwee.'}
+            settlements: {type: number, description: 'Kwacha, to the ngwee.'}
+            creditorsPaid: {type: number, description: 'Kwacha, to the ngwee.'}
+            creditorsOwed: {type: number, description: 'Kwacha, to the ngwee.'}
+            topUpsPaid: {type: number, description: 'Kwacha, to the ngwee.'}
+        list:
+          anyOf:
+            - allOf:
+                - {$ref: '#/components/schemas/ObligationsReportList'}
+            - nullable: true
+              enum: [null]
+        total: {type: integer, nullable: true, description: Cases in the list.}
+        page: {type: integer}
+        pageSize: {type: integer}
+        cases:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, reference, applicantName, status, amount, approvedAmount, submittedAt, purpose, purposeLabel, settles, paid, waitingFor]
+            properties:
+              id: {type: string, format: uuid}
+              reference: {type: string}
+              applicantName: {type: string}
+              status: {type: string}
+              amount: {type: number}
+              approvedAmount: {type: number, nullable: true}
+              submittedAt: {type: string, format: date-time}
+              purpose: {$ref: '#/components/schemas/LoanPurpose'}
+              purposeLabel: {type: string}
+              settles: {type: number, description: 'Kwacha, to the ngwee.'}
+              paid: {type: number, description: 'Kwacha, to the ngwee.'}
+              waitingFor:
+                type: array
+                items: {type: string}
+                description: Conditions of the payout that aren't met, in the list of those.
+          nullable: true
+          description: Null without `list`.
+    SplitFigures:
+      type: object
+      additionalProperties: false
+      required: [amount, settlements, deductions, deductionsTotal, additionalFunds, complete]
+      properties:
+        amount: {type: number, description: 'Kwacha, to the ngwee.'}
+        settlements: {type: number, description: 'Kwacha, to the ngwee.'}
+        deductions:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, amount]
+            properties:
+              name: {type: string}
+              amount: {type: number, description: 'Kwacha, to the ngwee.'}
+        deductionsTotal: {type: number, description: 'Kwacha, to the ngwee.'}
+        additionalFunds: {type: number, description: 'Kwacha, to the ngwee.'}
+        complete: {type: boolean}
+    SplitReapproval:
+      type: object
+      additionalProperties: false
+      required: [id, status, before, proposed, reason, requestedByName, createdAt, decidedByName, decidedAt, decisionNote, answeredAt]
+      properties:
+        id: {type: string, format: uuid}
+        status:
+          type: string
+          enum: [pending, awaiting_applicant, approved, rejected, refused, superseded]
+        before: {type: object, additionalProperties: true}
+        proposed: {type: object, additionalProperties: true}
+        reason: {type: string}
+        requestedByName: {type: string, nullable: true}
+        createdAt: {type: string, format: date-time}
+        decidedByName: {type: string, nullable: true}
+        decidedAt: {type: string, format: date-time, nullable: true}
+        decisionNote: {type: string, nullable: true}
+        answeredAt: {type: string, format: date-time, nullable: true}
+    LmsBooking:
+      type: object
+      additionalProperties: false
+      required: [id, status, lmsReference, bookedOn, amount, documentId, note, recordedByName, createdAt, decidedByName, decidedAt, decisionNote]
+      properties:
+        id: {type: string, format: uuid}
+        status:
+          type: string
+          enum: [pending, confirmed, rejected]
+        lmsReference: {type: string}
+        bookedOn: {type: string, format: date}
+        amount: {type: number, description: 'Kwacha, to the ngwee.'}
+        documentId: {type: string, format: uuid, nullable: true}
+        note: {type: string, nullable: true}
+        recordedByName: {type: string, nullable: true}
+        createdAt: {type: string, format: date-time}
+        decidedByName: {type: string, nullable: true}
+        decidedAt: {type: string, format: date-time, nullable: true}
+        decisionNote: {type: string, nullable: true}
+    LmsBookingState:
+      type: object
+      additionalProperties: false
+      required: [needed, connected, status, reference, bookedAt, error, manual, records]
+      properties:
+        needed: {type: boolean, description: Whether the top-up and the payout wait for it.}
+        connected: {type: boolean}
+        status: {type: string}
+        reference: {type: string, nullable: true}
+        bookedAt: {type: string, format: date-time, nullable: true}
+        error: {type: string, nullable: true}
+        manual:
+          type: object
+          additionalProperties: false
+          required: [allowed, reason]
+          properties:
+            allowed: {type: boolean}
+            reason: {type: string, nullable: true}
+        records:
+          type: array
+          items: {$ref: '#/components/schemas/LmsBooking'}

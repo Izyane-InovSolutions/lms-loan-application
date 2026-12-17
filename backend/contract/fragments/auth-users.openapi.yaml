@@ -2080,7 +2080,7 @@ components:
           type: array
           items:
             type: string
-            enum: [applications.assist, team.lead, drafts.view, applications.note, offers.record, cases.work, cases.assign, cases.recommend, cases.decide, cases.disburse, offers.issue, legal.verify, partner.confirm, pipeline.view, reports.team, rules.view, users.view, rules.manage, users.manage, roles.manage, settings.manage, audit.view, privacy.manage, system.health]
+            enum: [applications.assist, team.lead, drafts.view, applications.note, offers.record, cases.work, cases.assign, cases.recommend, cases.decide, cases.disburse, offers.issue, legal.verify, obligations.verify, partner.confirm, pipeline.view, reports.team, rules.view, users.view, rules.manage, users.manage, roles.manage, settings.manage, audit.view, privacy.manage, system.health]
           description: Duplicates removed. Any unknown key → 400.
     RoleUpdateRequest:
       type: object

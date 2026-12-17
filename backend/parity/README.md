@@ -99,7 +99,9 @@ run on one started this way: `PARITY_TARGET=django PARITY_ZRA_UAT=1 bash backend
 1. Node is the truth. If a response disagrees with the contract, check the Node code. Fix the
    contract fragment if the contract is wrong, then rerun `node backend/contract/merge.mjs`.
 2. A snapshot must be stable: record once, then compare at least twice against Node. If a value
-   differs between runs, mask it or normalise it. Never record a flaky snapshot.
+   differs between runs, mask it or normalise it. Never record a flaky snapshot. A list whose
+   query has no `ORDER BY` has no fixed order: name it in `UNORDERED` (`harness/snapshots.py`),
+   and its entries are compared in any order. `userCounts` on the overview is the only one.
 3. Cover every operation: the main success path, refusal when signed out and with the wrong role,
    every error `code` reachable without exotic setup, and the side effects (audit entries via
    `GET /api/v1/audit`, emails via Mailpit, rows via the API).

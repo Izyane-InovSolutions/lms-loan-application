@@ -1,6 +1,7 @@
-"""Models for the 24 existing tables, created by the Node backend's Drizzle migrations.
+"""Models for the 24 existing tables, created by the Node backend's Drizzle migrations, and at the
+end for the tables only Django has.
 
-The database is the source of truth: every column name, type, nullability, database default,
+For the 24, the database is the source of truth: every column name, type, nullability, database default,
 foreign key and index here mirrors `api/_lib/db/schema.js` and the SQL in `db/sql/` (see
 `backend/docs/coverage/platform.md` §1). Rules followed throughout:
 
@@ -717,3 +718,423 @@ class DataRequest(models.Model):
             NamedIndex(fields=["email_hash"], name="data_requests_email_hash_idx"),
             NamedIndex(fields=["status", "due_at"], name="data_requests_status_due_idx"),
         ]
+
+
+# ---------------------------------------------------------------------------
+# Loan purposes, buyouts and non-performing accounts (docs/loan-buyouts.md)
+#
+# Only Django has these tables: 0002 adds them beside the 24 above, which stay as Node made them.
+# Every one hangs off an application and goes with it. Retention, erasure and Node delete
+# applications with plain SQL, so the database has to apply ON DELETE itself, which Django can't
+# declare: 0002 writes these foreign keys, and the models say db_constraint=False.
+# Money is numeric(14,2).
+# ---------------------------------------------------------------------------
+
+
+def owner(to, column, related_name, **options):
+    """The row goes with the one it belongs to (ON DELETE CASCADE)."""
+    return models.ForeignKey(to, models.CASCADE, db_column=column, db_constraint=False, db_index=False, related_name=related_name, **options)
+
+
+def link(to, column, related_name):
+    """The row stays when what it points at goes (ON DELETE SET NULL)."""
+    return models.ForeignKey(to, models.SET_NULL, db_column=column, null=True, blank=True, db_constraint=False, db_index=False, related_name=related_name)
+
+
+def money_column(column, **options):
+    return models.DecimalField(db_column=column, max_digits=14, decimal_places=2, **{"null": True, "blank": True, **options})
+
+
+def text_column(column):
+    return models.TextField(db_column=column, null=True, blank=True)
+
+
+def user_column(column):
+    """A user's id, kept without a constraint as elsewhere: the record outlives the account."""
+    return models.UUIDField(db_column=column, null=True, blank=True)
+
+
+def one_of(field, values, name):
+    return models.CheckConstraint(condition=models.Q(**{f"{field}__in": values}), name=name)
+
+
+def never_negative(name, *fields):
+    """Amounts of money. One that isn't known yet is null, which passes."""
+    return models.CheckConstraint(condition=models.Q(**{f"{field}__gte": 0 for field in fields}), name=name)
+
+
+LOAN_PURPOSES = [
+    "NORMAL_LOAN", "INTERNAL_LOAN_BUYOUT", "EXTERNAL_LOAN_BUYOUT", "BUYOUT_WITH_TOPUP",
+    "NON_PERFORMING_ACCOUNT_CLEARANCE", "NON_PERFORMING_ACCOUNT_BUYOUT", "LOAN_CONSOLIDATION",
+]
+VERIFICATION_STATUSES = ["PENDING_VERIFICATION", "VERIFIED", "REJECTED", "MORE_INFORMATION_REQUIRED", "EXPIRED"]
+
+
+class ApplicationPurpose(models.Model):
+    """What a loan is for, when it isn't a normal loan (`application_purposes`). An application
+    without a row is a NORMAL_LOAN, as every one made before this table was. `policy_version` is
+    the credit policy the case is judged by, whatever is saved later (`loan_policy_versions`)."""
+
+    application = models.OneToOneField(
+        Application, models.CASCADE, db_column="application_id", primary_key=True, db_constraint=False, related_name="purpose",
+    )
+    purpose = models.TextField(db_column="purpose")
+    stated = models.JSONField(db_column="stated", db_default={})
+    policy_version = models.IntegerField(db_column="policy_version", null=True, blank=True)
+    set_by = user_column("set_by")
+    set_by_name = text_column("set_by_name")
+    created_at = now_column("created_at")
+    updated_at = now_column("updated_at")
+
+    class Meta:
+        db_table = "application_purposes"
+        indexes = [NamedIndex(fields=["purpose"], name="application_purposes_purpose_idx")]
+        constraints = [one_of("purpose", LOAN_PURPOSES, "application_purposes_purpose_check")]
+
+
+class NonPerformingAccount(models.Model):
+    """An account the bureau reports as non-performing, or that the applicant says it does
+    (`non_performing_accounts`). `bureau` is the account as first reported and is never changed;
+    `latest` is how a later report shows it. The report itself stays in `crb_reports`."""
+
+    id = uuid_pk()
+    application = owner(Application, "application_id", "non_performing_accounts")
+    crb_report = link(CrbReport, "crb_report_id", "+")
+    source = models.TextField(db_column="source")
+    account_key = models.TextField(db_column="account_key")
+    institution = text_column("institution")
+    account_reference = text_column("account_reference")
+    classification = text_column("classification")
+    category = models.TextField(db_column="category")
+    currency = text_column("currency")
+    balance = money_column("balance")
+    classified_on = models.DateField(db_column="classified_on", null=True, blank=True)
+    bureau = models.JSONField(db_column="bureau", null=True, blank=True)
+    latest = models.JSONField(db_column="latest", null=True, blank=True)
+    assessment = models.TextField(db_column="assessment", null=True, blank=True)
+    assessment_note = text_column("assessment_note")
+    assessed_by = user_column("assessed_by")
+    assessed_by_name = text_column("assessed_by_name")
+    assessed_at = models.DateTimeField(db_column="assessed_at", null=True, blank=True)
+    created_at = now_column("created_at")
+    updated_at = now_column("updated_at")
+
+    class Meta:
+        db_table = "non_performing_accounts"
+        constraints = [
+            models.UniqueConstraint(fields=["application", "account_key"], name="non_performing_accounts_account_key"),
+            one_of("source", ["bureau", "declared"], "non_performing_accounts_source_check"),
+            one_of("category", ["delinquent", "non_performing", "written_off", "restructured"], "non_performing_accounts_category_check"),
+            one_of("assessment", ["acceptable", "unacceptable"], "non_performing_accounts_assessment_check"),
+            never_negative("non_performing_accounts_balance_check", "balance"),
+        ]
+
+
+class ClearanceLetter(models.Model):
+    """A clearance letter uploaded for a non-performing account (`clearance_letters`). Each upload
+    is its own row and the newest one counts, so a replaced letter keeps its decision."""
+
+    id = uuid_pk()
+    application = owner(Application, "application_id", "clearance_letters")
+    account = owner(NonPerformingAccount, "account_id", "letters")
+    document = link(ApplicationDocument, "document_id", "+")
+    file_hash = text_column("file_hash")
+    status = models.TextField(db_column="status", db_default="PENDING_VERIFICATION")
+    issuer = text_column("issuer")
+    reference_no = text_column("reference_no")
+    issued_on = models.DateField(db_column="issued_on", null=True, blank=True)
+    cleared_on = models.DateField(db_column="cleared_on", null=True, blank=True)
+    expires_on = models.DateField(db_column="expires_on", null=True, blank=True)
+    uploaded_by = user_column("uploaded_by")
+    uploaded_by_name = text_column("uploaded_by_name")
+    verified_by = user_column("verified_by")
+    verified_by_name = text_column("verified_by_name")
+    verified_at = models.DateTimeField(db_column="verified_at", null=True, blank=True)
+    comments = text_column("comments")
+    created_at = now_column("created_at")
+
+    class Meta:
+        db_table = "clearance_letters"
+        indexes = [
+            NamedIndex(fields=["account", "created_at"], name="clearance_letters_account_idx"),
+            NamedIndex(fields=["application"], name="clearance_letters_application_idx"),
+            NamedIndex(fields=["status"], name="clearance_letters_status_idx"),
+        ]
+        constraints = [one_of("status", VERIFICATION_STATUSES, "clearance_letters_status_check")]
+
+
+class LoanBuyout(models.Model):
+    """One existing loan this application settles (`loan_buyouts`). `stated_*` is what the applicant
+    gave, `recorded_*` what an officer read in the LMS, `verified_*` what a verification officer
+    confirmed; only the last is ever used to lend or pay. `facility_key` names the loan, and a
+    partial unique index allows one active buyout of it."""
+
+    id = uuid_pk()
+    application = owner(Application, "application_id", "buyouts")
+    kind = models.TextField(db_column="kind")
+    status = models.TextField(db_column="status", db_default="active")
+    facility_key = models.TextField(db_column="facility_key")
+    facility_application = link(Application, "facility_application_id", "bought_out_by")
+    account = link(NonPerformingAccount, "account_id", "buyouts")
+    lms_reference = text_column("lms_reference")
+    institution = models.TextField(db_column="institution")
+    institution_contact = models.JSONField(db_column="institution_contact", db_default={})
+    account_reference = text_column("account_reference")
+    original_amount = money_column("original_amount")
+    remaining_tenure = models.IntegerField(db_column="remaining_tenure", null=True, blank=True)
+    stated_balance = money_column("stated_balance")
+    stated_settlement = money_column("stated_settlement")
+    stated_repayment = money_column("stated_repayment")
+    quotation_document = link(ApplicationDocument, "quotation_document_id", "+")
+    quotation_hash = text_column("quotation_hash")
+    quotation_issued_on = models.DateField(db_column="quotation_issued_on", null=True, blank=True)
+    quotation_expires_on = models.DateField(db_column="quotation_expires_on", null=True, blank=True)
+    quotation_by = user_column("quotation_by")
+    recorded = models.JSONField(db_column="recorded", null=True, blank=True)
+    verification_status = models.TextField(db_column="verification_status", db_default="PENDING_VERIFICATION")
+    verified_balance = money_column("verified_balance")
+    verified_settlement = money_column("verified_settlement")
+    verified_repayment = money_column("verified_repayment")
+    verified_until = models.DateField(db_column="verified_until", null=True, blank=True)
+    creditor_accepts = models.BooleanField(db_column="creditor_accepts", null=True, blank=True)
+    verified_by = user_column("verified_by")
+    verified_by_name = text_column("verified_by_name")
+    verified_at = models.DateTimeField(db_column="verified_at", null=True, blank=True)
+    verification_note = text_column("verification_note")
+    closed_by = user_column("closed_by")
+    closed_by_name = text_column("closed_by_name")
+    closed_at = models.DateTimeField(db_column="closed_at", null=True, blank=True)
+    closing_reference = text_column("closing_reference")
+    created_by = user_column("created_by")
+    created_by_name = text_column("created_by_name")
+    created_at = now_column("created_at")
+    updated_at = now_column("updated_at")
+
+    class Meta:
+        db_table = "loan_buyouts"
+        indexes = [
+            NamedIndex(fields=["application"], name="loan_buyouts_application_idx"),
+            NamedIndex(fields=["facility_application"], name="loan_buyouts_facility_application_idx"),
+            NamedIndex(fields=["status", "verification_status"], name="loan_buyouts_status_idx"),
+        ]
+        constraints = [
+            models.UniqueConstraint(fields=["facility_key"], condition=models.Q(status="active"), name="loan_buyouts_active_facility_key"),
+            one_of("kind", ["internal", "external", "non_performing"], "loan_buyouts_kind_check"),
+            one_of("status", ["active", "settled", "released"], "loan_buyouts_status_check"),
+            one_of("verification_status", VERIFICATION_STATUSES, "loan_buyouts_verification_check"),
+            models.CheckConstraint(
+                condition=~models.Q(verification_status="VERIFIED") | models.Q(verified_settlement__gt=0, verified_by__isnull=False),
+                name="loan_buyouts_verified_check",
+            ),
+            never_negative(
+                "loan_buyouts_amounts_check", "original_amount", "stated_balance", "stated_settlement", "stated_repayment",
+                "verified_balance", "verified_settlement", "verified_repayment",
+            ),
+        ]
+
+
+class LoanSettlement(models.Model):
+    """One payment out of a buyout loan (`loan_settlements`): a settlement to a creditor, or the
+    top-up to the applicant. A payment is never edited into another: a failed or reversed one
+    stays, and the next attempt is a new row."""
+
+    id = uuid_pk()
+    application = owner(Application, "application_id", "settlements")
+    buyout = owner(LoanBuyout, "buyout_id", "settlements", null=True, blank=True)  # none for the top-up
+    component = models.TextField(db_column="component")
+    status = models.TextField(db_column="status", db_default="initiated")
+    idempotency_key = models.TextField(db_column="idempotency_key")
+    amount = models.DecimalField(db_column="amount", max_digits=14, decimal_places=2)
+    confirmed_amount = money_column("confirmed_amount")
+    beneficiary = models.TextField(db_column="beneficiary")
+    beneficiary_account = text_column("beneficiary_account")
+    payment_reference = text_column("payment_reference")
+    payment_date = models.DateField(db_column="payment_date", null=True, blank=True)
+    confirmation_reference = text_column("confirmation_reference")
+    proof_document = link(ApplicationDocument, "proof_document_id", "+")
+    confirmation_document = link(ApplicationDocument, "confirmation_document_id", "+")
+    proof_hash = text_column("proof_hash")
+    confirmation_hash = text_column("confirmation_hash")
+    initiated_by = user_column("initiated_by")
+    initiated_by_name = text_column("initiated_by_name")
+    initiated_at = now_column("initiated_at")
+    confirmed_by = user_column("confirmed_by")
+    confirmed_by_name = text_column("confirmed_by_name")
+    confirmed_at = models.DateTimeField(db_column="confirmed_at", null=True, blank=True)
+    failure_reason = text_column("failure_reason")
+    failed_by_name = text_column("failed_by_name")
+    failed_at = models.DateTimeField(db_column="failed_at", null=True, blank=True)
+    reconciled_by = user_column("reconciled_by")
+    reconciled_by_name = text_column("reconciled_by_name")
+    reconciled_at = models.DateTimeField(db_column="reconciled_at", null=True, blank=True)
+    reconciliation_reference = text_column("reconciliation_reference")
+
+    class Meta:
+        db_table = "loan_settlements"
+        indexes = [
+            NamedIndex(fields=["application"], name="loan_settlements_application_idx"),
+            NamedIndex(fields=["status"], name="loan_settlements_status_idx"),
+        ]
+        constraints = [
+            models.UniqueConstraint(fields=["idempotency_key"], name="loan_settlements_idempotency_key"),
+            # One payment in flight per loan, and one top-up in flight or paid per application.
+            models.UniqueConstraint(fields=["buyout"], condition=models.Q(status="initiated"), name="loan_settlements_in_flight_key"),
+            models.UniqueConstraint(
+                fields=["application"], condition=models.Q(component="top_up", status__in=["initiated", "confirmed"]), name="loan_settlements_top_up_key",
+            ),
+            one_of("component", ["settlement", "top_up"], "loan_settlements_component_check"),
+            one_of("status", ["initiated", "confirmed", "partial", "failed", "reversed"], "loan_settlements_status_check"),
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="loan_settlements_amount_check"),
+            models.CheckConstraint(
+                condition=models.Q(component="settlement", buyout__isnull=False) | models.Q(component="top_up", buyout__isnull=True),
+                name="loan_settlements_buyout_check",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(status__in=["confirmed", "partial"]) | models.Q(confirmed_amount__gt=0, confirmed_by__isnull=False),
+                name="loan_settlements_confirmed_check",
+            ),
+            models.CheckConstraint(condition=models.Q(confirmed_amount__lte=models.F("amount")), name="loan_settlements_within_amount_check"),
+        ]
+
+
+class ObligationReview(models.Model):
+    """Every decision on a buyout, a clearance letter or a non-performing account
+    (`obligation_reviews`). Rows are only ever added."""
+
+    id = uuid_pk()
+    application = owner(Application, "application_id", "obligation_reviews")
+    subject = models.TextField(db_column="subject")
+    subject_id = models.UUIDField(db_column="subject_id")
+    from_status = text_column("from_status")
+    to_status = models.TextField(db_column="to_status")
+    comments = text_column("comments")
+    detail = models.JSONField(db_column="detail", db_default={})
+    officer_id = user_column("officer_id")
+    officer_name = text_column("officer_name")
+    created_at = now_column("created_at")
+
+    class Meta:
+        db_table = "obligation_reviews"
+        indexes = [NamedIndex(fields=["application", "created_at"], name="obligation_reviews_application_idx")]
+        constraints = [one_of("subject", ["buyout", "letter", "account", "payment", "policy", "reapproval", "booking"], "obligation_reviews_subject_check")]
+
+
+class AffordabilityAssessment(models.Model):
+    """How affordability was worked out at one point of a buyout application
+    (`affordability_assessments`): every commitment, how it was treated and why, so the answer can
+    be reproduced. Rows are only ever added."""
+
+    id = uuid_pk()
+    application = owner(Application, "application_id", "affordability_assessments")
+    stage = models.TextField(db_column="stage")
+    passes = models.BooleanField(db_column="passes")
+    result = models.JSONField(db_column="result")
+    assessed_by = user_column("assessed_by")
+    assessed_by_name = text_column("assessed_by_name")
+    created_at = now_column("created_at")
+
+    class Meta:
+        db_table = "affordability_assessments"
+        indexes = [NamedIndex(fields=["application", "created_at"], name="affordability_assessments_application_idx")]
+        constraints = [one_of("stage", ["submission", "approval", "reapproval"], "affordability_assessments_stage_check")]
+
+class LoanPolicyVersion(models.Model):
+    """One version of the buyout and non-performing account rules (`loan_policy_versions`). A draft
+    takes effect only once somebody other than its author approves it, and the version a case was
+    filed under stays with that case."""
+
+    version = models.AutoField(db_column="version", primary_key=True)
+    status = models.TextField(db_column="status", db_default="draft")
+    policy = models.JSONField(db_column="policy")
+    note = text_column("note")
+    created_by = user_column("created_by")
+    created_by_name = text_column("created_by_name")
+    created_at = now_column("created_at")
+    decided_by = user_column("decided_by")
+    decided_by_name = text_column("decided_by_name")
+    decided_at = models.DateTimeField(db_column="decided_at", null=True, blank=True)
+    decision_note = text_column("decision_note")
+
+    class Meta:
+        db_table = "loan_policy_versions"
+        constraints = [
+            one_of("status", ["draft", "current", "replaced", "rejected", "withdrawn"], "loan_policy_versions_status_check"),
+            models.UniqueConstraint(fields=["status"], condition=models.Q(status__in=["draft", "current"]), name="loan_policy_versions_one_of_each_key"),
+        ]
+
+
+class LoanReapproval(models.Model):
+    """The split of an approved loan, approved again after a settlement changed
+    (`loan_reapprovals`). The applicant agrees as well when it leaves them less."""
+
+    id = uuid_pk()
+    application = owner(Application, "application_id", "reapprovals")
+    status = models.TextField(db_column="status", db_default="pending")
+    before = models.JSONField(db_column="before")
+    proposed = models.JSONField(db_column="proposed")
+    reason = models.TextField(db_column="reason")
+    requested_by = user_column("requested_by")
+    requested_by_name = text_column("requested_by_name")
+    created_at = now_column("created_at")
+    decided_by = user_column("decided_by")
+    decided_by_name = text_column("decided_by_name")
+    decided_at = models.DateTimeField(db_column="decided_at", null=True, blank=True)
+    decision_note = text_column("decision_note")
+    answered_at = models.DateTimeField(db_column="answered_at", null=True, blank=True)
+
+    class Meta:
+        db_table = "loan_reapprovals"
+        indexes = [NamedIndex(fields=["application", "created_at"], name="loan_reapprovals_application_idx")]
+        constraints = [
+            one_of("status", ["pending", "awaiting_applicant", "approved", "rejected", "refused", "superseded"], "loan_reapprovals_status_check"),
+            models.UniqueConstraint(fields=["application"], condition=models.Q(status__in=["pending", "awaiting_applicant"]), name="loan_reapprovals_open_key"),
+        ]
+
+
+class LmsManualBooking(models.Model):
+    """A consolidated loan booked in the LMS by hand (`lms_manual_bookings`): one person records it
+    with evidence, another checks it there. Nothing here claims the LMS answered."""
+
+    id = uuid_pk()
+    application = owner(Application, "application_id", "lms_manual_bookings")
+    status = models.TextField(db_column="status", db_default="pending")
+    lms_reference = models.TextField(db_column="lms_reference")
+    booked_on = models.DateField(db_column="booked_on")
+    amount = models.DecimalField(db_column="amount", max_digits=14, decimal_places=2)
+    document = link(ApplicationDocument, "document_id", "+")
+    file_hash = text_column("file_hash")
+    note = text_column("note")
+    recorded_by = user_column("recorded_by")
+    recorded_by_name = text_column("recorded_by_name")
+    created_at = now_column("created_at")
+    decided_by = user_column("decided_by")
+    decided_by_name = text_column("decided_by_name")
+    decided_at = models.DateTimeField(db_column="decided_at", null=True, blank=True)
+    decision_note = text_column("decision_note")
+
+    class Meta:
+        db_table = "lms_manual_bookings"
+        indexes = [NamedIndex(fields=["application", "created_at"], name="lms_manual_bookings_application_idx")]
+        constraints = [
+            one_of("status", ["pending", "confirmed", "rejected"], "lms_manual_bookings_status_check"),
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="lms_manual_bookings_amount_check"),
+            models.UniqueConstraint(fields=["application"], condition=models.Q(status__in=["pending", "confirmed"]), name="lms_manual_bookings_open_key"),
+            models.UniqueConstraint(fields=["lms_reference"], condition=models.Q(status__in=["pending", "confirmed"]), name="lms_manual_bookings_reference_key"),
+        ]
+
+
+class ObligationReminder(models.Model):
+    """When somebody was last reminded of one outstanding thing (`obligation_reminders`), so a
+    reminder that runs twice is sent once."""
+
+    id = uuid_pk()
+    application = owner(Application, "application_id", "obligation_reminders")
+    kind = models.TextField(db_column="kind")
+    subject_id = models.UUIDField(db_column="subject_id", null=True, blank=True)
+    sent = models.IntegerField(db_column="sent", db_default=0)
+    first_seen_at = now_column("first_seen_at")
+    last_sent_at = models.DateTimeField(db_column="last_sent_at", null=True, blank=True)
+
+    class Meta:
+        db_table = "obligation_reminders"
+        constraints = [models.UniqueConstraint(fields=["application", "kind", "subject_id"], nulls_distinct=False, name="obligation_reminders_kind_key")]

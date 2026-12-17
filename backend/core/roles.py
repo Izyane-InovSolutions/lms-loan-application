@@ -32,6 +32,7 @@ PERMISSION_GROUPS = [
             "cases.disburse",
             "offers.issue",
             "legal.verify",
+            "obligations.verify",
         ],
     ),
     ("Partners", ["partner.confirm"]),

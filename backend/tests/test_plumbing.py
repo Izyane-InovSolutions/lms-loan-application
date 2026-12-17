@@ -392,7 +392,7 @@ def _status(fn):
 def test_built_in_roles_match_src_config():
     assert roles.ADMIN_PERMISSIONS == [
         "drafts.view", "applications.note", "offers.record", "cases.work", "cases.assign", "cases.recommend", "cases.decide",
-        "cases.disburse", "offers.issue", "legal.verify", "partner.confirm", "pipeline.view", "reports.team", "rules.view",
+        "cases.disburse", "offers.issue", "legal.verify", "obligations.verify", "partner.confirm", "pipeline.view", "reports.team", "rules.view",
         "users.view", "rules.manage", "users.manage", "roles.manage", "settings.manage", "audit.view", "privacy.manage", "system.health",
     ]
     assert roles.BUILT_IN_ROLES["sales_manager"]["permissions"] == [

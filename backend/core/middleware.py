@@ -6,12 +6,15 @@
 - JsonBodyMiddleware: every non-multipart POST/PUT/PATCH/DELETE body on an API path is parsed as
   JSON whatever its Content-Type, before routing (so bad JSON is a 400 even on an unknown route);
 - ApiExceptionMiddleware: an exception outside a DRF view still gets Node's JSON 500;
+- ProbeMiddleware: tells the activation check which backend serves an address;
 - SameOriginMiddleware: the same-origin check for API views that don't go through core.routing
   (routed views check it themselves, after the route and method match, in Node's order).
 """
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import re
 from urllib.parse import urlsplit
 
@@ -61,6 +64,30 @@ def security_headers() -> dict:
     if str(getattr(settings, "APP_URL", "") or "").startswith("https://"):
         headers["Strict-Transport-Security"] = "max-age=31536000"
     return headers
+
+
+PROBE_HEADER = "X-LOS-Probe"
+
+
+def probe_signature(nonce: str) -> str:
+    return hmac.new(settings.SECRET_KEY.encode(), f"los-probe:{nonce}".encode(), hashlib.sha256).hexdigest()
+
+
+class ProbeMiddleware:
+    """Answers "does this deployment serve this address?" (applications/activation.py). Only a request
+    with a nonce in X-LOS-Probe is touched: it gets the nonce signed with the deployment's own key and
+    goes no further, so no view runs. Every other request and response is exactly what it was."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        nonce = request.META.get("HTTP_X_LOS_PROBE")
+        if nonce is None or not is_api(request.path) or not re.fullmatch(r"[0-9a-f]{32}", nonce):
+            return self.get_response(request)
+        from django.http import HttpResponse
+
+        return HttpResponse(status=204, headers={PROBE_HEADER: probe_signature(nonce), "Cache-Control": "no-store"})
 
 
 class SecurityHeadersMiddleware:

@@ -1,4 +1,5 @@
 """Consent-guarded, serialized bureau enquiries and their audit trail."""
+
 from django.db import transaction
 
 from core.audit import record_audit
@@ -9,6 +10,7 @@ from core.settings_store import get_setting
 from staff.db import execute, fetch_one
 from .applicant_rules import CRB_NOT_APPLICABLE, crb_applies
 from .crb_provider import CrbError, get_crb, identity_for
+from .obligation_notices import note_bureau_accounts
 from .prescreen import run_prescreen
 from .records import add_event
 
@@ -70,6 +72,7 @@ def pull_credit_report(application, *, actor=None, request=None):
         add_event(application_id=application["id"], actor=actor, type="crb", message=("" if actor else "Pre-screening: ") + event_message(provider, score, report, unchanged))
     record_audit(request=request, actor=actor, action="application.crb_checked", entity_type="application", entity_id=application["id"], detail={"provider": provider.name, "automatic": not actor,
         **({"bureauRequest": report["requestNo"]} if report.get("requestNo") else {}), **({"identityMismatch": True} if (report.get("identity") or {}).get("mismatch") else {})})
+    note_bureau_accounts(application, request)
     run_prescreen(application["id"], actor=actor)
     return pulled
 

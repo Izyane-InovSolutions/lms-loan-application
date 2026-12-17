@@ -40,12 +40,14 @@ def approval_hold_for(flow, application, documents, settings):
 
 
 def decision(viewer, application, action, input, rationale, settings, flow, changes):
+    from applications.obligations import require_no_payment, require_ready_to_approve  # it imports the case view
     single_step = js_truthy(obj(action.get("options")).get("singleStep"))
     recommendation = None if single_step else latest_recommendation(application["id"])
     conditions = text(input.get("conditions"), 2000) or obj(recommendation).get("conditions") or None
     def record(verdict, approved=None):
         record_appraisal(application, viewer, kind="recommendation" if single_step else "decision", verdict=verdict, amount=obj(approved).get("amount"), tenure=obj(approved).get("tenure"), conditions=conditions, rationale=rationale)
     if action["kind"] == "reject":
+        require_no_payment(application)
         record("decline")
         changes["decided_at"] = now()
         if single_step:
@@ -60,6 +62,7 @@ def decision(viewer, application, action, input, rationale, settings, flow, chan
         fail(403, f"You can only approve amounts of K{format_number(minimum)} or more.", "under_limit")
     if maximum is not None and approved["amount"] > maximum:
         fail(403, f"Approvals above K{format_number(maximum)} are outside your limit.", "over_limit")
+    settles = require_ready_to_approve(viewer, application, approved)  # None unless this loan settles others
     record("approve", approved)
     changes.update({"decided_at": now(), "approved_amount": approved["amount"], "approved_tenure": approved["tenure"], "checks": {**obj(application.get("checks")), "conditions": parse_conditions(conditions)}})
     if single_step:
@@ -72,7 +75,7 @@ def decision(viewer, application, action, input, rationale, settings, flow, chan
         changes.update({"total_repayable": price["total"], "monthly_instalment": price["monthly"]})
     to_offer = obj(action_target(flow["definition"], action, case_subject(application))).get("type") == "offer"
     detail = f"K{format_number(approved['amount'])} over {format_number(approved['tenure'])} months"
-    body = f"Good news: your application has been approved for {detail}. " + (f"Sign in to review and accept the offer within {settings['offers']['expiryDays']} days." if to_offer else "We will contact you about the next steps.")
+    body = f"Good news: your application has been approved for {detail}. " + (f"It settles {settles}: we pay that directly, before anything is paid to you. " if settles else "") + (f"Sign in to review and accept the offer within {settings['offers']['expiryDays']} days." if to_offer else "We will contact you about the next steps.")
     return {"decided": "approved", "approved": True, "event": {"type": "decision", "message": f"Approved {detail}" + (f". Conditions: {conditions}" if conditions else ""), "visible_to_customer": True}, "notify": {"headline": "Your loan has been approved", "body": body}}
 
 
@@ -126,6 +129,7 @@ def run_transition(viewer, application, flow, state, action, input, settings):
         outstanding = outstanding_documents(application, state, settings["documentKinds"], flow["definition"])
         if outstanding:
             fail(409, "These documents must be signed or received before the case moves on: " + ", ".join(outstanding) + ".", "documents_outstanding")
+    from applications.obligations import require_no_payment, require_paid  # it imports the case view
     changes, result = {}, {"kind": kind}
     if state.get("trackProgress") and spec.get("forward"):
         changes["stage_progress"] = {**obj(application.get("stageProgress")), state["id"]: {"done": True, "note": rationale or None, "by": viewer["id"], "byName": viewer["name"], "at": iso_string(now())}}
@@ -141,6 +145,7 @@ def run_transition(viewer, application, flow, state, action, input, settings):
         else:
             event = {"type": "stage" if state.get("trackProgress") else "status", "message": (step_name(state) + ": done" if state.get("trackProgress") else action["label"]) + (f" ({rationale})" if rationale else "")}
     elif kind == "return":
+        require_no_payment(application)
         changes["stage_progress"] = progress_without(flow, application, action_target(flow["definition"], action, case_subject(application))["id"])
         event = {"type": "decision", "message": f"Sent back for more work: {rationale}"}
     elif kind == "recommend":
@@ -155,6 +160,7 @@ def run_transition(viewer, application, flow, state, action, input, settings):
         conditions = open_conditions(application)
         if conditions:
             fail(409, "Tick off the offer’s conditions first: " + "; ".join(condition["text"] for condition in conditions) + ".", "conditions_open")
+        require_paid(application)
         if application.get("terms"):
             changes["terms"] = {**application["terms"], "paidOutOn": lusaka_date()}
         event = {"type": "status", "message": f"Paid out ({rationale})" if rationale else "Paid out", "visible_to_customer": True}

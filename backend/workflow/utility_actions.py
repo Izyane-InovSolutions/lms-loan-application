@@ -40,6 +40,8 @@ def issue_offer(viewer, application, input, ctx, context):
     cap = obj(product.get("preApproval")).get("maxAmount")
     if cap and approved["amount"] > cap:
         fail(400, f"The pre-approved limit is K{format_number(cap)}.", "invalid_amount")
+    from applications.obligations import require_ready_to_approve  # it imports the case view
+    require_ready_to_approve(viewer, application, approved)
     pre_approval = application["preApproval"]
     partner, mou = pre_approval.get("partnerName"), pre_approval.get("mouReference")
     conditions = text(input.get("conditions"), 2000) or None
@@ -193,6 +195,8 @@ def approve_offer(viewer, application, input, ctx, context):
 def withdraw(viewer, application, input, ctx, context):
     require_case(viewer, "offers.record")
     require_status(application, vocabulary()["withdrawable"], "This application can no longer be withdrawn.")
+    from applications.obligations import require_no_payment  # it imports the case view
+    require_no_payment(application)
     why = reason(input.get("reason"), "Note why the customer is withdrawing.")
     entry = entry_changes(ctx["flow"], application, "withdrawn", ctx["settings"])
     return {"changes": {**entry["changes"], "withdrawn_at": now(), "closed_reason": why}, "event": {"type": "status", "message": f"Withdrawn at the customer’s request: {why}", "customerMessage": "The application was withdrawn at your request.", "visible_to_customer": True}}

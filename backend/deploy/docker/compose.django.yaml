@@ -22,6 +22,9 @@ x-django: &django
     REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in deploy/docker/.env}@redis:6379
     LOS_LOCAL_BLOB_DIR: /data/blob
     NODE_ENV: production
+    # Where the checks before loan buyouts are switched on try every route (docs/loan-buyouts.md): the edge,
+    # which a container may not reach by its public address.
+    LOS_PROBE_URL: ${LOS_PROBE_URL:-http://app:3001}
     TZ: ${TZ:-Africa/Lusaka}
   volumes:
     - documents:/data/blob

@@ -1,4 +1,5 @@
-"""Proof that `db/migrations/0001_initial.py` gives the same schema as Node's Drizzle migrator.
+"""Proof that `db/migrations/0001_initial.py` gives the same schema as Node's Drizzle migrator, and that
+what later migrations add for Django alone (DJANGO_TABLES) changes nothing of it and can be taken out.
 
 Needs a Postgres server where the DATABASE_URL user may create databases (the parity stack:
 `bash backend/parity/stack.sh up 2`, then DATABASE_URL=postgres://los:parity@127.0.0.1:55452/los_parity),
@@ -11,7 +12,7 @@ Three scratch databases are created next to DATABASE_URL's database and dropped 
 - the same database after `manage.py migrate`: must be unchanged (existing-database path);
 - `los_schema_fresh`: migrated by Django only (empty-database path): must equal the reference,
   and Node's migrator run on it afterwards must find nothing to apply.
-Django's own tables (`django_migrations`, `django_content_type`) are ignored in the comparison.
+Django's own tables (`django_migrations`, `django_content_type`) and DJANGO_TABLES are ignored in the comparison.
 System checks are skipped in the `manage.py` runs: they test other apps, not the schema.
 """
 
@@ -33,6 +34,12 @@ REPO = BACKEND.parent
 NODE_DB = "los_schema_node"
 FRESH_DB = "los_schema_fresh"
 DRIZZLE_MIGRATIONS = 23
+# 0002_loan_buyouts and 0003_buyout_controls (docs/loan-buyouts.md). Node knows nothing of them.
+DJANGO_TABLES = ("application_purposes", "non_performing_accounts", "clearance_letters", "loan_buyouts", "loan_settlements", "obligation_reviews", "affordability_assessments",
+    "loan_policy_versions", "loan_reapprovals", "lms_manual_bookings", "obligation_reminders")
+# What they bring besides tables. Only the guard is on a table of Node's.
+TRIGGERS = {"los_added_only ON affordability_assessments", "los_added_only ON obligation_reviews", "los_obligations_guard ON applications", "los_payment_fixed ON loan_settlements", "los_policy_fixed ON loan_policy_versions"}
+MIGRATIONS = [("0001_initial",), ("0002_loan_buyouts",), ("0003_buyout_controls",)]
 
 
 def database_url():
@@ -79,17 +86,23 @@ def pg_dump(name):
     return result.stdout
 
 
-def schema_statements(dump):
+LOS_FUNCTION = re.compile(r"CREATE FUNCTION public\.los_.*?\$\$;\n", re.DOTALL)
+
+
+def schema_statements(dump, django_tables=False):
     """The DDL statements of a dump, without comments, session settings, pg_dump's random
-    `\\restrict` key, or anything belonging to Django's own tables."""
+    `\\restrict` key, or anything belonging to Django's own tables. `django_tables` gives those of DJANGO_TABLES instead."""
     lines = [
         line for line in dump.splitlines()
         if line.strip() and not line.startswith(("--", "\\restrict", "\\unrestrict"))
     ]
-    statements = [s.strip() for s in "\n".join(lines).split(";\n") if s.strip()]
-    return [
+    text = "\n".join(lines)
+    functions = re.findall(LOS_FUNCTION, text)
+    statements = [s.strip() for s in re.sub(LOS_FUNCTION, "", text).split(";\n") if s.strip()]
+    return (functions if django_tables else []) + [
         s for s in statements
         if not s.startswith(("SET ", "SELECT pg_catalog.set_config")) and "django_" not in s
+        and django_tables == bool(re.search(rf" (public\.)?({'|'.join(DJANGO_TABLES)})\b|^(CREATE TRIGGER|ALTER FUNCTION public\.)\s*los_", s))
     ]
 
 
@@ -98,10 +111,10 @@ def recreate(conn, name):
     conn.execute(f'CREATE DATABASE "{name}"')
 
 
-def run_django_migrate(name):
+def run_django_migrate(name, *target):
     env = {**os.environ, "DATABASE_URL": url_for(name)}
     subprocess.run(
-        [sys.executable, "manage.py", "migrate", "--noinput", "--skip-checks"],
+        [sys.executable, "manage.py", "migrate", *target, "--noinput", "--skip-checks"],
         cwd=BACKEND, env=env, check=True, capture_output=True, text=True,
     )
 
@@ -157,7 +170,7 @@ def test_existing_database_is_left_unchanged(node_reference):
         applied = conn.execute(
             "select name from django_migrations where app = 'db' order by id"
         ).fetchall()
-    assert applied == [("0001_initial",)]
+    assert applied == MIGRATIONS
 
 
 def test_empty_database_gets_the_identical_schema(server, node_reference):
@@ -166,6 +179,21 @@ def test_empty_database_gets_the_identical_schema(server, node_reference):
     assert schema_statements(pg_dump(FRESH_DB)) == node_reference
     # The tracking rows are exactly what Drizzle's migrator wrote on the reference database.
     assert drizzle_rows(FRESH_DB) == drizzle_rows(NODE_DB)
+
+
+def test_the_django_tables_are_the_same_on_both_paths_and_can_be_taken_out(server, node_reference):
+    recreate(server, FRESH_DB)
+    run_django_migrate(FRESH_DB)
+    run_django_migrate(NODE_DB)
+    added = schema_statements(pg_dump(FRESH_DB), django_tables=True)
+    assert added == schema_statements(pg_dump(NODE_DB), django_tables=True)
+    assert {s.split("public.")[1].split(" ")[0] for s in added if s.startswith("CREATE TABLE")} == set(DJANGO_TABLES)
+    assert sum("FOREIGN KEY" in s for s in added) == 20
+    assert {" ON ".join(re.match(r"CREATE TRIGGER (\w+) .* ON public\.(\w+) ", s).groups()) for s in added if s.startswith("CREATE TRIGGER")} == TRIGGERS
+    run_django_migrate(FRESH_DB, "db", "0001")
+    assert schema_statements(pg_dump(FRESH_DB), django_tables=True) == [] and schema_statements(pg_dump(FRESH_DB)) == node_reference
+    run_django_migrate(FRESH_DB)
+    assert schema_statements(pg_dump(FRESH_DB), django_tables=True) == added
 
 
 def test_node_migrator_finds_nothing_to_apply_on_the_fresh_database(server, node_reference):

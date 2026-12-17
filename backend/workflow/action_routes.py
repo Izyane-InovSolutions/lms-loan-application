@@ -12,7 +12,10 @@ from staff.links import app_origin
 from applications.cases import load_case
 from applications.conditions import open_conditions
 from applications.crb_usable import UnusableCreditReport
+from applications.lms import get_lms
 from applications.lms_sync import queue_sync
+from applications.obligation_notices import note_bureau_accounts
+from applications.obligations import lms_hold
 from applications.offer_documents import date_value
 from applications.products import obj
 from applications.records import add_event, find_visible_application
@@ -29,6 +32,10 @@ def hand_to_lms(application, actor=None):
     if conditions:
         execute("UPDATE applications SET checks=%s::jsonb WHERE id=%s", [dumps({**obj(application.get("checks")), "lmsWaitsForConditions": True}), application["id"]])
         add_event(application_id=application["id"], type="lms", message="Booking in the LMS waits for the offer’s conditions: " + "; ".join(condition["text"] for condition in conditions))
+        return
+    waiting = lms_hold(application) if get_lms() else None
+    if waiting:
+        add_event(application_id=application["id"], type="lms", message=waiting)
         return
     if queue_sync(application):
         enqueue(send_to_lms, application["id"], actor_ref(actor))
@@ -73,6 +80,8 @@ def act(request, id):
         discard_signature(signed)
         if isinstance(error, UnusableCreditReport):
             audit_blocked_offer(request, viewer, application, error.check)
+        if getattr(error, "code", None) == "obligations_open":
+            note_bureau_accounts(application, request)  # what the refusal found on the report rolled back with it
         raise
     updated, result = outcome["application"], outcome["result"]
     try:

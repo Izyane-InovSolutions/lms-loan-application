@@ -70,8 +70,12 @@ def route_blocker(viewer, application, flow):
 
 
 def issue_blocker(viewer, application, flow):
-    """Why the offer can't be issued yet: the route's own steps, then the latest credit report (crb_usable.py)."""
-    return route_blocker(viewer, application, flow) or credit_report_check(application)["message"]
+    """Why the offer can't be issued yet: the route's own steps, the latest credit report (crb_usable.py), then
+    anything on that report, or any loan being settled, that approval waits for (obligations.py)."""
+    from applications.obligations import obligations_hold  # it imports the bureau modules, which import this one
+    blocker = route_blocker(viewer, application, flow) or credit_report_check(application)["message"]
+    hold = None if blocker else obligations_hold(application)
+    return blocker or (f"The offer waits for {hold}." if hold else None)
 
 
 def role_cannot(viewer, state, action):
@@ -103,17 +107,21 @@ def blocked_reason(viewer, application, state, action, recommendation, role_name
     conditions = open_conditions(application)
     if kind == "pay_out" and conditions:
         return "Payout waits for the offer’s conditions: " + "; ".join(condition["text"] for condition in conditions) + "."
+    if kind == "pay_out" and holds.get("payments"):
+        return "Payout waits for confirmation of " + " and ".join(holds["payments"]) + "."
     return None
 
 
 def appraisal_for(application, state, definition, settings):
+    from applications.obligations import obligations_hold, payments_waiting  # it imports the bureau modules, which import this one
     catalog = build_collateral_catalog(get_setting("collateral"))
     documents = [application_row(row) for row in fetch_all("SELECT * FROM application_documents WHERE application_id=%s", [application["id"]])]
     product = product_for(application, build_products(get_setting("products")))
     underwriting = any(entry.get("work") == "underwriting" for entry in definition.get("states") or [])
     return {"legalRequired": settings.get("requireLegalReview") is not False and bool(collateral_items(application.get("data"))),
         "valuation": asset_hold(application, catalog, settings, only="valuation") if underwriting else valuation_hold(application, catalog, settings),
-        "approval": asset_hold(application, catalog, settings, documents=documents) if underwriting else approval_hold(application, documents, catalog, settings),
+        "approval": (asset_hold(application, catalog, settings, documents=documents) if underwriting else approval_hold(application, documents, catalog, settings)) or obligations_hold(application),
+        "payments": payments_waiting(application) if any(action.get("kind") == "pay_out" for action in state.get("actions") or []) else [],
         "terms": terms_hold(application, product) if state.get("work") == "terms" else None,
         "underwriting": underwriting_status(application, documents, product, catalog, settings) if state.get("work") == "underwriting" else None}
 

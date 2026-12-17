@@ -39,7 +39,15 @@ def system_transition(application, target_id, *, changes=None, event, actor=None
     entry_event = {key: value for key, value in event.items() if key != "customerMessage"}
     detail = {**({"customerMessage": event["customerMessage"]} if event.get("customerMessage") else {}), "fromState": application["state"], "toState": updated["state"]}
     add_event(application_id=application["id"], actor=actor, from_status=application["status"] if updated["status"] != application["status"] else None, to_status=updated["status"] if updated["status"] != application["status"] else None, **entry_event, detail=detail)
+    release_if_closed_unpaid(updated)
     return {"application": updated, "target": entry["target"]}
+
+
+def release_if_closed_unpaid(application):
+    """A case that closed without paying out frees the loans it was to settle for another application."""
+    if application["status"] in ("declined", "withdrawn", "expired"):
+        from applications.buyouts import release_for_closed_case  # it imports the case records, which import this
+        release_for_closed_case(application["id"])
 
 
 def action_permission(action):

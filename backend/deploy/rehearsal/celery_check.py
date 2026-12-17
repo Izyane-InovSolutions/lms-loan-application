@@ -35,7 +35,7 @@ failures = []
 EXPECTED = {
     "los.application.zra", "los.application.submitted", "los.application.stage_documents", "los.application.offer_documents",
     "los.application.lms", "los.application.customer_update", "los.application.action_notifications", "los.application.notify_staff",
-    "los.application.rescreen", "los.maintenance.daily_check",
+    "los.application.rescreen", "los.maintenance.daily_check", "los.maintenance.obligations",
 }
 
 

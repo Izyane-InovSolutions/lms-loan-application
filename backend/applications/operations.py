@@ -10,11 +10,13 @@ from core.security._js import js_string, js_trim, js_truthy
 from staff.db import execute, fetch_all, fetch_one, now
 from staff.inputs import text
 from workflow.runtime import sees_branch
+from .booking import open_booking
 from .cases import branch_label, load_case
 from .conditions import open_conditions
 from .draft_store import get_branches
 from .lms import get_lms
 from .lms_sync import sync_application
+from .obligations import lms_hold, load_obligations, settles_loans
 from .records import add_event, find_visible_application
 
 
@@ -57,6 +59,9 @@ def send_to_lms(request, id):
     conditions = open_conditions(application)
     if conditions:
         fail(409, "Tick off the offer’s conditions first: " + "; ".join(condition["text"] for condition in conditions) + ".", "conditions_open")
+    waiting = lms_hold(application)
+    if waiting:
+        fail(409, waiting + ".", "settlement_incomplete")
     if application["lmsSyncStatus"] not in ("waiting", "pending", "failed"):
         fail(409, "Check the LMS and reconcile this case first." if application["lmsSyncStatus"] == "uncertain" else "This case is already in the LMS or on its way.", "lms_state")
     execute("UPDATE applications SET lms_sync_status='pending' WHERE id=%s", [id])
@@ -73,6 +78,11 @@ def reconcile_lms(request, id):
         fail(409, "Only an unconfirmed hand-off needs reconciling.", "lms_state")
     value = body(request)
     found, reference = js_truthy(value.get("found")), text(value.get("reference"), 100)
+    if open_booking(id):
+        fail(409, "A booking of this loan is waiting to be checked in the LMS. Confirm or reject that one.", "manual_booking_pending")
+    if found and settles_loans(load_obligations(id)):
+        # It releases the applicant's top-up, so one person's word isn't enough: a second one checks it, with evidence.
+        fail(409, "This loan settles others, so record the booking with its evidence and have someone else check it.", "manual_booking_required")
     if found and not reference:
         fail(400, "Enter the loan reference from the LMS.", "invalid_input")
     if found:

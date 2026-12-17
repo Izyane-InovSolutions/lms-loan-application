@@ -41,6 +41,12 @@ def stage_condition(viewer, alias="applications"):
     params.extend([viewer["id"]] * 4)
     worked.append(f"EXISTS (SELECT 1 FROM application_events los_event WHERE los_event.application_id = {alias}.id AND los_event.actor_id = %s)")
     params.append(viewer["id"])
+    if "obligations.verify" in (viewer.get("permissions") or []):
+        # Settlement figures and clearance letters are verified at any stage, by someone who may work on none of them.
+        worked.append(f"EXISTS (SELECT 1 FROM loan_buyouts los_buyout WHERE los_buyout.application_id = {alias}.id) OR EXISTS (SELECT 1 FROM non_performing_accounts los_account WHERE los_account.application_id = {alias}.id)")
+    if "cases.decide" in (viewer.get("permissions") or []):
+        # A changed split is approved again when the case is already at payout, where an approver may not work.
+        worked.append(f"EXISTS (SELECT 1 FROM loan_reapprovals los_reapproval WHERE los_reapproval.application_id = {alias}.id AND los_reapproval.status = 'pending')")
     if viewer.get("scope") == "team" or "team.lead" in (viewer.get("permissions") or []):
         worked.append(f"{alias}.sourced_by IN (SELECT id FROM users WHERE manager_id = %s)")
         params.append(viewer["id"])
