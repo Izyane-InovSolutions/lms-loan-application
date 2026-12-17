@@ -1,0 +1,104 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/partners",
+      "body": {
+        "list": [
+          {
+            "mouEndsOn": "<date>",
+            "mouReference": "MOU-2026-01",
+            "name": "Zambia Sugar"
+          },
+          {
+            "active": false,
+            "id": "zesco",
+            "mouEndsOn": "<date>",
+            "mouReference": "M-2",
+            "name": "ZESCO Limited"
+          }
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "partners": {
+        "list": [
+          {
+            "active": true,
+            "id": "zambia-sugar",
+            "mouEndsOn": "<date>",
+            "mouReference": "MOU-2026-01",
+            "name": "Zambia Sugar",
+            "staffList": {
+              "count": 0,
+              "uploadedAt": null,
+              "uploadedByName": null,
+              "version": 0
+            }
+          },
+          {
+            "active": false,
+            "id": "zesco",
+            "mouEndsOn": "<date>",
+            "mouReference": "M-2",
+            "name": "ZESCO Limited",
+            "staffList": {
+              "count": 0,
+              "uploadedAt": null,
+              "uploadedByName": null,
+              "version": 0
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/partners",
+      "body": {
+        "list": [
+          {
+            "mouEndsOn": "<date>",
+            "mouReference": "MOU-2026-01",
+            "name": "Zambia Sugar"
+          }
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "partners": {
+        "list": [
+          {
+            "active": true,
+            "id": "zambia-sugar",
+            "mouEndsOn": "<date>",
+            "mouReference": "MOU-2026-01",
+            "name": "Zambia Sugar",
+            "staffList": {
+              "count": 0,
+              "uploadedAt": null,
+              "uploadedByName": null,
+              "version": 0
+            }
+          }
+        ]
+      }
+    }
+  }
+]

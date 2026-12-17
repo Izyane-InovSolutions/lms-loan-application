@@ -1,0 +1,80 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/admin/data-requests/ledger/<id:1>",
+      "body": {
+        "status": "done"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Choose a status."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/admin/data-requests/ledger/<id:1>",
+      "body": {}
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Choose a status."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/admin/data-requests/ledger/<id:2>",
+      "body": {
+        "status": "open"
+      }
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "That request isn’t in the ledger."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/admin/data-requests/ledger/not-a-uuid",
+      "body": {
+        "status": "bogus"
+      }
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "That request isn’t in the ledger."
+    }
+  }
+]

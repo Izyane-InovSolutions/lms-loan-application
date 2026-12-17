@@ -1,0 +1,23 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/zra/lookup",
+      "body": {
+        "lookupType": "NRC",
+        "lookupValue": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Provide a supported lookup type and a value of no more than 100 characters."
+    }
+  }
+]

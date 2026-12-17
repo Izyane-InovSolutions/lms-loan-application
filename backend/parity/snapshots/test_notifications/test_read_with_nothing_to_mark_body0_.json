@@ -1,0 +1,19 @@
+[
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/notifications/read",
+      "body": {}
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "unread": 1
+    }
+  }
+]

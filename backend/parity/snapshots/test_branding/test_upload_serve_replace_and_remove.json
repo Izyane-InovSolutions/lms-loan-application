@@ -1,0 +1,202 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/branding/logo",
+      "body": "<multipart 222 bytes>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "branding": {
+        "contact": {
+          "address": "",
+          "email": "",
+          "phone": "",
+          "website": ""
+        },
+        "logoUrl": "<logoUrl>",
+        "name": "Loan Origination",
+        "theme": {
+          "colour": "#1b4f72",
+          "font": "inter",
+          "radius": "rounded",
+          "sidebar": "brand"
+        }
+      }
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/branding"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "contact": {
+        "address": "",
+        "email": "",
+        "phone": "",
+        "website": ""
+      },
+      "logoUrl": "<logoUrl>",
+      "name": "Loan Origination",
+      "theme": {
+        "colour": "#1b4f72",
+        "font": "inter",
+        "radius": "rounded",
+        "sidebar": "brand"
+      }
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/branding/logo"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "image/png",
+      "cache-control": "public, max-age=300"
+    },
+    "cookies": [],
+    "body": "<73 bytes>"
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/branding/logo?v=not-the-version"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "image/png",
+      "cache-control": "public, max-age=300"
+    },
+    "cookies": [],
+    "body": "<73 bytes>"
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/branding/logo",
+      "body": "<multipart 228 bytes>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "branding": {
+        "contact": {
+          "address": "",
+          "email": "",
+          "phone": "",
+          "website": ""
+        },
+        "logoUrl": "<logoUrl>",
+        "name": "Loan Origination",
+        "theme": {
+          "colour": "#1b4f72",
+          "font": "inter",
+          "radius": "rounded",
+          "sidebar": "brand"
+        }
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/v1/admin/branding/logo"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "branding": {
+        "contact": {
+          "address": "",
+          "email": "",
+          "phone": "",
+          "website": ""
+        },
+        "logoUrl": null,
+        "name": "Loan Origination",
+        "theme": {
+          "colour": "#1b4f72",
+          "font": "inter",
+          "radius": "rounded",
+          "sidebar": "brand"
+        }
+      }
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/branding/logo"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "No custom logo is set."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/v1/admin/branding/logo"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "branding": {
+        "contact": {
+          "address": "",
+          "email": "",
+          "phone": "",
+          "website": ""
+        },
+        "logoUrl": null,
+        "name": "Loan Origination",
+        "theme": {
+          "colour": "#1b4f72",
+          "font": "inter",
+          "radius": "rounded",
+          "sidebar": "brand"
+        }
+      }
+    }
+  }
+]

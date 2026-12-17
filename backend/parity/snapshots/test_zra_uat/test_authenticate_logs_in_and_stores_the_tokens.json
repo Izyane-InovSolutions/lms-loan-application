@@ -1,0 +1,57 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/zra/authenticate",
+      "body": {
+        "apiKey": "parity-zra-api-key",
+        "baseUrl": "http://127.0.0.1:57011",
+        "password": "parity-zra-password",
+        "username": "parity-zra-user"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "authenticated": true,
+      "message": "Authenticated with ZRA."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=zra.uat_authenticated"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "zra.uat_authenticated",
+          "actorId": null,
+          "actorLabel": "System",
+          "at": "<timestamp>",
+          "detail": {
+            "authenticated": true
+          },
+          "entityId": "zra",
+          "entityType": "integration",
+          "id": 3,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

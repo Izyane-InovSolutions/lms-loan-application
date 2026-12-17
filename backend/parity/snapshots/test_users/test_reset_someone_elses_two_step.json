@@ -1,0 +1,97 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/users/<id:1>",
+      "body": {
+        "resetTwoFactor": true
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "user": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "officer@parity.test",
+        "id": "<id:1>",
+        "isDemo": false,
+        "lastLoginAt": "<timestamp>",
+        "managerId": null,
+        "name": "Oscar Officer",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "phone": null,
+        "referralCode": null,
+        "role": "loan_officer",
+        "status": "active",
+        "twoFactorEnabled": false
+      }
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/auth/me"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "demoEnabled": true,
+      "features": {
+        "dataWipe": true,
+        "retentionSettings": true
+      },
+      "user": null
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=user.updated"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "user.updated",
+          "actorId": "<id:2>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "after": {
+              "twoFactor": false
+            },
+            "before": {
+              "twoFactor": true
+            }
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 6,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

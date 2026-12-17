@@ -1,0 +1,22 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/ai",
+      "body": {
+        "googleServiceAccount": "{not json"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "The service account key is not valid JSON. Paste the whole file Google gave you."
+    }
+  }
+]

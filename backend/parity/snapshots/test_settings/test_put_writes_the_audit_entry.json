@@ -1,0 +1,23 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/prescreen",
+      "body": {
+        "autoDecline": true
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "prescreen": {
+        "autoDecline": true
+      }
+    }
+  }
+]

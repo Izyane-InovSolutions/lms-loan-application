@@ -1,0 +1,19 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/v1/roles/partner_staff"
+    },
+    "status": 409,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "role_in_workflow",
+      "message": "Partner staff works on “Appraisal” in the workflow. Untick the role there in Policy → Workflow (and publish) first."
+    }
+  }
+]

@@ -1,0 +1,78 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/legal/privacy"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "draft": null,
+      "history": [
+        {
+          "id": "<id:1>",
+          "publishedAt": "<timestamp>",
+          "status": "published",
+          "title": "How we use your information",
+          "version": 1
+        }
+      ],
+      "placeholder": true,
+      "published": {
+        "body": "We use the information and documents in your application to assess it, verify your identity and income, prevent fraud, and manage any loan that follows.\n\n## Who sees it\n- Only staff who work on your application can see it, and every time they open it is recorded.\n- If your loan goes ahead, your details are passed to our loan management system.\n\n## Automated checks\n- Your documents are checked automatically for completeness and consistency, and your application is checked against our lending policy. A person makes the final decision.\n\n## How long we keep it\n- Applications that do not go ahead are deleted after a set period. Loan records are kept as the law requires.\n\n## Your rights\n- You can ask for a copy of the information we hold about you, or ask us to correct or delete it, as the Data Protection Act allows.",
+        "createdAt": "<timestamp>",
+        "id": "<id:1>",
+        "kind": "privacy",
+        "publishedAt": "<timestamp>",
+        "publishedBy": null,
+        "status": "published",
+        "title": "How we use your information",
+        "updatedAt": "<timestamp>",
+        "version": 1
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/legal/privacy"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "draft": null,
+      "history": [
+        {
+          "id": "<id:1>",
+          "publishedAt": "<timestamp>",
+          "status": "published",
+          "title": "How we use your information",
+          "version": 1
+        }
+      ],
+      "placeholder": true,
+      "published": {
+        "body": "We use the information and documents in your application to assess it, verify your identity and income, prevent fraud, and manage any loan that follows.\n\n## Who sees it\n- Only staff who work on your application can see it, and every time they open it is recorded.\n- If your loan goes ahead, your details are passed to our loan management system.\n\n## Automated checks\n- Your documents are checked automatically for completeness and consistency, and your application is checked against our lending policy. A person makes the final decision.\n\n## How long we keep it\n- Applications that do not go ahead are deleted after a set period. Loan records are kept as the law requires.\n\n## Your rights\n- You can ask for a copy of the information we hold about you, or ask us to correct or delete it, as the Data Protection Act allows.",
+        "createdAt": "<timestamp>",
+        "id": "<id:1>",
+        "kind": "privacy",
+        "publishedAt": "<timestamp>",
+        "publishedBy": null,
+        "status": "published",
+        "title": "How we use your information",
+        "updatedAt": "<timestamp>",
+        "version": 1
+      }
+    }
+  }
+]

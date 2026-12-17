@@ -1,0 +1,108 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/prefill?type=personal"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "formState": {
+        "businessData": {
+          "businessInfo": {
+            "businessType": "",
+            "collateralPledged": "",
+            "companyName": "",
+            "establishedDate": "",
+            "natureOfBusiness": "",
+            "purposeOfLoan": "",
+            "registeredOffice": ""
+          },
+          "directorInfo": {
+            "applicantAddress": "",
+            "applicantBirthDate": "",
+            "applicantEmail": "",
+            "applicantFirstName": "",
+            "applicantGender": "",
+            "applicantLastName": "",
+            "applicantMaritalStatus": "",
+            "applicantMiddleName": "",
+            "applicantNationality": "",
+            "applicantNrc": "",
+            "applicantPhone": "",
+            "applicantPosition": "",
+            "directors": [
+              {
+                "email": "",
+                "name": "",
+                "nrc": "",
+                "phone": ""
+              }
+            ],
+            "nextOfKinRelationship": ""
+          },
+          "documents": {
+            "bankStatements": null,
+            "boardResolution": null,
+            "directorUploads": [
+              {
+                "nrc": null,
+                "passportPhoto": null
+              }
+            ],
+            "form2": null,
+            "latestTaxComplianceReturn": null,
+            "orderOrInvoice": null,
+            "pacraCertificate": null,
+            "passportPhoto": null,
+            "taxClearance": null
+          }
+        },
+        "loanData": {
+          "amount": 4000,
+          "tenure": 6
+        },
+        "personalData": {
+          "documents": {
+            "bankStatements": null,
+            "nrcCopy": null,
+            "passportPhoto": null,
+            "payslips": null,
+            "tpin": null
+          },
+          "employmentInfo": {
+            "employerName": "",
+            "nationality": "",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "",
+            "nextOfKinPhone": "",
+            "nextOfKinRelationship": "",
+            "occupation": "",
+            "principalObjectiveOfLoan": "",
+            "residentialAddress": ""
+          },
+          "personalInfo": {
+            "birthDate": "",
+            "email": "legacy@parity.test",
+            "firstName": "Lena",
+            "gender": "",
+            "maritalStatus": "",
+            "middleName": "",
+            "nrc": "",
+            "phone": "",
+            "surname": "Legacy"
+          }
+        }
+      },
+      "from": {
+        "reference": null,
+        "submittedAt": null
+      }
+    }
+  }
+]

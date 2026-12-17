@@ -1,0 +1,23 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/verification/start",
+      "body": {
+        "channel": "email",
+        "email": "OFFICER@PARITY.TEST"
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "staff_account",
+      "message": "This email belongs to a staff account. Use a personal email to apply for a loan."
+    }
+  }
+]

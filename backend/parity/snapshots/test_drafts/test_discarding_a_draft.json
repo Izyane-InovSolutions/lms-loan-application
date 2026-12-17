@@ -1,0 +1,81 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/draft"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "Draft cleared."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/draft"
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_token",
+      "message": "Missing or invalid draft token."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/draft"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "Draft not found."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "PUT",
+      "path": "/api/draft",
+      "body": {
+        "currentStep": 0,
+        "loanType": "personal"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "draft": {
+        "aliases": [
+          "applicant@parity.test"
+        ],
+        "contactConsent": {
+          "at": "<at>",
+          "version": "<version>"
+        },
+        "currentStep": 0,
+        "documents": {},
+        "id": "<id:1>",
+        "loanType": "personal",
+        "savedAt": "<savedAt>"
+      },
+      "filingBranch": null
+    }
+  }
+]

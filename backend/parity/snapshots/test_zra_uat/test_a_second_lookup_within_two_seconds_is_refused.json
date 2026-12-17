@@ -1,0 +1,50 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/zra/lookup",
+      "body": {
+        "lookupType": "NRC",
+        "lookupValue": "123456/10/1"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "found": true,
+      "taxpayer": {
+        "brn": null,
+        "idNumber": "123456/10/1",
+        "idType": "NRC",
+        "name": "THANDIWE BANDA",
+        "tpin": "1001234567"
+      }
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/zra/lookup",
+      "body": {
+        "lookupType": "NRC",
+        "lookupValue": "123456/10/1"
+      }
+    },
+    "status": 429,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "zra_rate_limited",
+      "message": "Wait two seconds before making another ZRA lookup."
+    }
+  }
+]

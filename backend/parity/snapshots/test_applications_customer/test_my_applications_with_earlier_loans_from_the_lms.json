@@ -1,0 +1,28 @@
+[
+  {
+    "actor": "customer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/me/applications"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [],
+      "earlier": [
+        {
+          "amount": 2500,
+          "loanType": "personal",
+          "reference": "LMS-OLD-0001",
+          "status": "Closed",
+          "submittedAt": "<date>",
+          "tenure": 6
+        }
+      ]
+    }
+  }
+]

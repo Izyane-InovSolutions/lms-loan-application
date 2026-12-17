@@ -1,0 +1,26 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/data-requests/erase",
+      "body": {
+        "confirm": "nobody@parity.test",
+        "email": "nobody@parity.test"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "erased": {
+        "account": false,
+        "applications": 0,
+        "draft": false
+      }
+    }
+  }
+]

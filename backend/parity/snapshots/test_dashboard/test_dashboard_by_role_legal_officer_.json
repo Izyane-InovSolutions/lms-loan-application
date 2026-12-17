@@ -1,0 +1,50 @@
+[
+  {
+    "actor": "legal_officer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/dashboard"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "days": 30,
+      "decisions": [],
+      "funnel": [],
+      "kpis": {
+        "current": {
+          "approvalRate": null,
+          "approved": 0,
+          "approvedValue": 0,
+          "decisionHours": null,
+          "declined": 0,
+          "submitted": 0
+        },
+        "pipeline": {
+          "count": 0,
+          "value": 0
+        },
+        "previous": {
+          "approvalRate": null,
+          "approved": 0,
+          "approvedValue": 0,
+          "decisionHours": null,
+          "declined": 0,
+          "submitted": 0
+        }
+      },
+      "mix": [],
+      "openByStatus": [],
+      "permissions": [
+        "legal.verify"
+      ],
+      "prescreenOutcomes": {},
+      "role": "legal_officer",
+      "trend": []
+    }
+  }
+]

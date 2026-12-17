@@ -1,0 +1,29 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/partners",
+      "body": {
+        "list": [
+          {
+            "id": "Bad Id",
+            "mouEndsOn": "<date>",
+            "mouReference": "MOU-2026-01",
+            "name": "Zambia Sugar"
+          }
+        ]
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Zambia Sugar: the partner id can only use lower-case letters, numbers and dashes."
+    }
+  }
+]

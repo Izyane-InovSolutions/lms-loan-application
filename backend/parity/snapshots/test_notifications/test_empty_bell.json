@@ -1,0 +1,19 @@
+[
+  {
+    "actor": "dsa",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/notifications"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "notifications": [],
+      "unread": 0
+    }
+  }
+]

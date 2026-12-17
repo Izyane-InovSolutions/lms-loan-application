@@ -1,0 +1,284 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/2fa/setup"
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "unauthenticated",
+      "message": "Please sign in to continue."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/2fa/enable",
+      "body": {
+        "code": "<code>"
+      }
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "unauthenticated",
+      "message": "Please sign in to continue."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/2fa/disable",
+      "body": {
+        "code": "<code>"
+      }
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "unauthenticated",
+      "message": "Please sign in to continue."
+    }
+  },
+  {
+    "actor": "customer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/2fa/setup"
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "This area is for staff."
+    }
+  },
+  {
+    "actor": "customer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/2fa/enable",
+      "body": {
+        "code": "<code>"
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "This area is for staff."
+    }
+  },
+  {
+    "actor": "customer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/2fa/disable",
+      "body": {}
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "This area is for staff."
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/2fa/enable",
+      "body": {
+        "code": "<code>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "no_setup",
+      "message": "Start the setup again."
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/2fa/setup"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "otpauthUrl": "<otpauthUrl>",
+      "secret": "<secret>"
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/2fa/enable",
+      "body": {
+        "code": "<code>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_code",
+      "message": "That code isn’t right. Enter the six digits your app shows now."
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/2fa/enable",
+      "body": {
+        "code": "<code>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_code",
+      "message": "That code isn’t right. Enter the six digits your app shows now."
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/2fa/enable",
+      "body": {
+        "code": "<code>"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_code",
+      "message": "That code isn’t right. Enter the six digits your app shows now."
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/2fa/enable",
+      "body": {
+        "code": null
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_code",
+      "message": "That code isn’t right. Enter the six digits your app shows now."
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/2fa/setup"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "otpauthUrl": "<otpauthUrl>",
+      "secret": "<secret>"
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/2fa/enable",
+      "body": {
+        "code": "<code>"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "recoveryCodes": "<recoveryCodes>"
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/2fa/setup"
+    },
+    "status": 409,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "already_enabled",
+      "message": "Two-step sign-in is already on. Turn it off first to set up a new phone."
+    }
+  }
+]

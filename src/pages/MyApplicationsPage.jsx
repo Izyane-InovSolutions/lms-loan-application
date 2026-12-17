@@ -14,6 +14,7 @@ import { FREQUENCIES, perPeriod } from '@/config/loanTerms'
 import { LOAN_TYPE_LABELS } from '@/config/applications'
 import { api } from '@/admin/api'
 import { SignaturePad } from '@/components/application/SignaturePad'
+import { MyObligations } from '@/components/application/MyObligations'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -352,6 +353,7 @@ function ApplicationDetail({ id, email, onBack }) {
           {!state.application.offer && state.offerDocuments?.length ? <OfferDocuments documents={state.offerDocuments} applicationId={state.application.id} title="Your loan documents" /> : null}
           {state.stageDocuments?.length ? <StageDocuments application={state.application} documents={state.stageDocuments} email={email} onDone={load} /> : null}
           {state.application.infoRequest ? <RespondToRequest application={state.application} onDone={load} /> : null}
+          <MyObligations application={state.application} events={state.events.length} onDone={load} />
 
           <section className="mt-10">
             <h2 className="text-base font-semibold">What’s happened</h2>

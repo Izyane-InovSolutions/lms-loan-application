@@ -1,0 +1,19 @@
+[
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications/<id:1>/crb"
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "no_consent",
+      "message": "The applicant has not consented to a credit bureau check."
+    }
+  }
+]

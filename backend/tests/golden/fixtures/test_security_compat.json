@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "module": "test_security_compat",
+  "provenance": {
+    "source": "node",
+    "nodeReferenceCommit": "b834bd173eb7ac6ac714b4397e31aa59d0893bd9",
+    "nodeReferencePaths": [
+      "api",
+      "server.js",
+      "src/config",
+      "src/utils"
+    ],
+    "nodeReferenceUncommittedChanges": false,
+    "nodeVersion": "v24.14.1",
+    "recordedAt": "2026-12-08T13:42:22Z",
+    "recorder": "python backend/tests/golden/record.py"
+  },
+  "parityExceptions": [
+    {
+      "ledger": "#10",
+      "test": "test_password_verify_edge_cases",
+      "applies": "A malformed stored password hash never verifies in Django; Node decodes it leniently and may accept it. Applied to tests/vectors/vectors.json, not to the cases of this fixture."
+    }
+  ],
+  "caseCount": 1,
+  "cases": [
+    {"id":"python-values","input":[{"op":"verifyPassword","password":"python made password","stored":"0123456789abcdef0123456789abcdef:2cb5fe28ff904162acafc1929800177e414ed6a36ad494b8044a58e2c535668acfa32290450b1b47b1ab741c7b6b59503fe473c98bcea582db244d720146bd89"},{"op":"verifyPassword","password":"\u00fcn\u00ef \ud83d\ude00 password!","stored":"fedcba9876543210fedcba9876543210:014a239dbf9b6ac13a2032919f69d265123fc986ab785a6b763195fc276b1b1db6c775aaa3cec1c54cb665f4495bf9b0152bef113e6d99e865d696e4df8a0608"},{"op":"verifyPassword","password":"wrong password!!","stored":"0123456789abcdef0123456789abcdef:2cb5fe28ff904162acafc1929800177e414ed6a36ad494b8044a58e2c535668acfa32290450b1b47b1ab741c7b6b59503fe473c98bcea582db244d720146bd89"},{"op":"decrypt","stored":"enc:v1:AAECAwQFBgcICQoL:QZJu6kzYOF3XFziqqLlWSw==:8arX7dgTpAiY"},{"op":"decrypt","stored":"enc:v1:DA0ODxAREhMUFRYX:gPIka0fIP43yykWgRoG9ZA==:+DYFN4s1saAaWA=="},{"op":"decrypt","stored":"enc:v1:GBkaGxwdHh8gISIj:zHxq8S01mwel7pWbfp1WAQ==:9Kjl3zfF0jlWxWcAsPZmvilzuiltYpj5AOecFh9p12iNjVYiCnx3NVw/ghHkjI/HmC8WcBzDZV5gyuQ+xSvkrZTH2wNfRvvdJnZIIpuMFFRjNH8QQsVroRsiUHqQmwJcqeils/mmr1tS3xekS+bcGCHu6Ik3dswS349XfZ1QK5gMnPObAn57Eg1shEkbkRRNhboo52saFjqPo78AZZIlnFTJbpbBHfviqOPcL6WCQqSMCAnTftridLijy34xEVxUZ0RtKqv2+YIM1UnkqMWVHtWr0jV1CWt8T2u7/FUDmEBb/a0mdpfXn8RpWFDN4jUJCYE24i8NeFtFefvGd3oYFLpQ3eFW2kxTnBzo+PI7OlD0N8B2UYNivFzhxxJvfiBLVo8VBET4l/PW0j5x"},{"op":"verifySeal","row":{"id":"0b6f3c1e-5d1a-4c3b-9a7e-2f4d6b8c0a11","applicationId":"7f1e2d3c-4b5a-4968-8776-655443322110","signerName":"Jane Banda","signerEmail":"jane@example.com","method":"drawn","image":"data:image/png;base64,iVBORwECAw==","codeVerified":true,"capturedBy":null,"ip":null,"documents":[],"signedAt":"2026-12-03T10:15:42.123Z","seal":"7317a89d4ce1029cb21f925ada589fd47833723b48a264e4d4dc1b37c4c68ab4"}},{"op":"verifySeal","row":{"id":"1c7a4d2f-6e2b-4d4c-8b8f-3a5e7c9d1b22","applicationId":"8a2f3e4d-5c6b-4a79-9887-766554433221","signerName":"Chilufya Mwansa \u2014 \u201c\u00d1o\u00f1o\u201d \u65e5\u672c \ud83d\ude00","signerEmail":"chilufya@ex\u00e4mple.zm","method":"typed","image":"data:image/png;base64,iVBORwECAw==","codeVerified":false,"capturedBy":"9b3a4f5e-6d7c-4b8a-a998-877665544332","ip":"::ffff:10.0.0.1","userAgent":"not sealed","documents":[{"kind":"offer_letter","label":"Offer letter","documentId":"aaaaaaaa-0000-4000-8000-000000000001","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","signedDocumentId":"bbbbbbbb-0000-4000-8000-000000000002","signedSha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","templateVersion":3},{"kind":"loan_agreement","documentId":"cccccccc-0000-4000-8000-000000000003","sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","templateVersion":null}],"signedAt":"2026-01-02T03:04:05.000Z","seal":"092a6b453a3f0f408319d83ad739f750f02bee9cef04873c46f55ac848bf727b"}},{"op":"verifySeal","row":{"id":"q\"uote\\back/slash","applicationId":"ctl\u0000\u0001\u001f\u007f\b\f\n\r\t","signerName":"line\u2028sep\u2029 lone \ud83d","signerEmail":"<script>&amp;","method":"drawn","image":"","codeVerified":1,"ip":"203.0.113.9","documents":null,"signedAt":"1999-12-31T23:59:59.999Z","seal":"be2a525a8cccfbd021965cf6fc6330e4fc1871c19003bb2b22e2604be3a8219d"}},{"op":"verifySeal","row":{"id":"nums","applicationId":"x","signerName":"n","signerEmail":"e","method":"typed","image":null,"codeVerified":"yes","capturedBy":null,"ip":null,"documents":[{"kind":1.5e+21,"documentId":1e-06,"sha256":0,"signedDocumentId":1e-07,"signedSha256":123456789012345680000},{"kind":0.1,"documentId":100,"sha256":9007199254740994,"signedDocumentId":true,"signedSha256":false}],"signedAt":"2026-12-03T10:15:42.001Z","seal":"81513e62c0053d0b0375e35c928a0337106f5e220fcd8a62438e976c6e4c3b81"}},{"op":"verifySeal","row":{"id":"empty-doc","applicationId":"x","signerName":"","signerEmail":"","method":"","image":"not a data url","codeVerified":0,"capturedBy":null,"ip":"","documents":[{}],"signedAt":"0001-01-01T00:00:00.000Z","seal":"7bffbb2947507157dc5448fb4bccb487fe44dd137d89ee767eaae0504393771b"}},{"op":"hashSubject","email":" Py@Example.com "},{"op":"matchTotp","secret":"JBSWY3DPEHPK3PXP","code":"558687","now":1764763200123}],"output":[{"ok":true},{"ok":true},{"ok":false},{"ok":"py-secret"},{"ok":"\u00fcn\u00ef \ud83d\ude00"},{"ok":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},{"ok":true},{"ok":true},{"ok":true},{"ok":true},{"ok":true},{"ok":"53694e0fcfb1ac76af37883a2f234568ae304d19ee049433158011330d35d37d"},{"ok":58825441}]}
+  ]
+}

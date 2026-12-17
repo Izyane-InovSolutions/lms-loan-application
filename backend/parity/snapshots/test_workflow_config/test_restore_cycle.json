@@ -1,0 +1,668 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/workflow/restore",
+      "body": {
+        "version": 857780
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "draft": {
+        "definition": {
+          "checklist": [
+            {
+              "hint": "NRC matches the applicant and the photo.",
+              "key": "identity",
+              "label": "Identity verified",
+              "requiredToApprove": false
+            },
+            {
+              "hint": "Every document is present, genuine and current.",
+              "key": "documents",
+              "label": "Documents reviewed",
+              "requiredToApprove": false
+            },
+            {
+              "hint": "Payslips or bank statements support the repayment.",
+              "key": "income",
+              "label": "Income or cash flow verified",
+              "requiredToApprove": false
+            },
+            {
+              "hint": "No adverse listings, or they are explained.",
+              "key": "crb",
+              "label": "Credit bureau reviewed",
+              "requiredToApprove": false
+            },
+            {
+              "hint": "Business premises or residence visited.",
+              "key": "site_visit",
+              "label": "Site visit",
+              "requiredToApprove": false
+            }
+          ],
+          "start": "submitted",
+          "states": [
+            {
+              "actions": [
+                {
+                  "id": "start_review",
+                  "kind": "move",
+                  "label": "Start the review",
+                  "options": {
+                    "checks": [],
+                    "claim": true
+                  },
+                  "to": "appraisal"
+                }
+              ],
+              "appraisal": false,
+              "askApplicant": true,
+              "description": "",
+              "handToLms": false,
+              "id": "submitted",
+              "label": "Pre-screening",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "work"
+            },
+            {
+              "actions": [
+                {
+                  "id": "appraised",
+                  "kind": "move",
+                  "label": "Approve",
+                  "options": {
+                    "checks": []
+                  },
+                  "permission": "cases.work",
+                  "to": "in_review"
+                }
+              ],
+              "appraisal": false,
+              "askApplicant": true,
+              "description": "",
+              "handToLms": false,
+              "id": "appraisal",
+              "label": "Appraisal",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "work",
+              "work": "terms"
+            },
+            {
+              "actions": [
+                {
+                  "id": "underwritten",
+                  "kind": "move",
+                  "label": "Approve",
+                  "options": {
+                    "checks": []
+                  },
+                  "permission": "cases.work",
+                  "to": "decision"
+                }
+              ],
+              "appraisal": false,
+              "askApplicant": true,
+              "description": "",
+              "handToLms": false,
+              "id": "in_review",
+              "label": "Underwriting",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "work",
+              "work": "underwriting"
+            },
+            {
+              "actions": [
+                {
+                  "id": "recommend",
+                  "kind": "recommend",
+                  "label": "Recommend",
+                  "options": {
+                    "checks": []
+                  },
+                  "to": "pending_approval"
+                }
+              ],
+              "appraisal": false,
+              "askApplicant": true,
+              "description": "",
+              "handToLms": false,
+              "id": "decision",
+              "label": "Credit decision",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "work"
+            },
+            {
+              "actions": [
+                {
+                  "id": "approve",
+                  "kind": "approve",
+                  "label": "Approve",
+                  "options": {
+                    "checks": [],
+                    "fourEyes": true
+                  },
+                  "to": "approved"
+                },
+                {
+                  "id": "reject",
+                  "kind": "reject",
+                  "label": "Decline",
+                  "options": {
+                    "checks": [],
+                    "fourEyes": true
+                  },
+                  "to": "declined"
+                },
+                {
+                  "id": "return",
+                  "kind": "return",
+                  "label": "Send back",
+                  "options": {
+                    "checks": [],
+                    "fourEyes": true,
+                    "requireNote": true
+                  },
+                  "permission": "cases.decide",
+                  "to": "in_review"
+                }
+              ],
+              "appraisal": false,
+              "askApplicant": true,
+              "description": "",
+              "handToLms": false,
+              "id": "pending_approval",
+              "label": "Underwriting: approval",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "work"
+            },
+            {
+              "actions": [],
+              "appraisal": false,
+              "askApplicant": false,
+              "description": "",
+              "handToLms": false,
+              "id": "approved",
+              "label": "Offer Issuance",
+              "offer": {
+                "onAccept": "accepted"
+              },
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "offer"
+            },
+            {
+              "actions": [
+                {
+                  "id": "pay_out",
+                  "kind": "pay_out",
+                  "label": "Mark as paid out",
+                  "options": {
+                    "checks": []
+                  },
+                  "to": "paid_out"
+                }
+              ],
+              "appraisal": false,
+              "askApplicant": false,
+              "description": "",
+              "handToLms": true,
+              "id": "accepted",
+              "label": "Loan Booking",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "work"
+            },
+            {
+              "actions": [],
+              "appraisal": false,
+              "askApplicant": false,
+              "description": "",
+              "handToLms": false,
+              "id": "paid_out",
+              "label": "Paid out",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "final"
+            },
+            {
+              "actions": [],
+              "appraisal": false,
+              "askApplicant": false,
+              "description": "",
+              "handToLms": false,
+              "id": "declined",
+              "label": "Declined",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "final"
+            },
+            {
+              "actions": [],
+              "appraisal": false,
+              "askApplicant": false,
+              "description": "",
+              "handToLms": false,
+              "id": "withdrawn",
+              "label": "Withdrawn",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "final"
+            },
+            {
+              "actions": [],
+              "appraisal": false,
+              "askApplicant": false,
+              "description": "",
+              "handToLms": false,
+              "id": "expired",
+              "label": "Offer expired",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "final"
+            }
+          ]
+        },
+        "note": "Restored from version 857780",
+        "updatedAt": "<timestamp>"
+      },
+      "validation": {
+        "categories": {
+          "accepted": "accepted",
+          "appraisal": "in_review",
+          "approved": "approved",
+          "decision": "in_review",
+          "declined": "declined",
+          "expired": "expired",
+          "in_review": "in_review",
+          "paid_out": "disbursed",
+          "pending_approval": "pending_approval",
+          "submitted": "submitted",
+          "withdrawn": "withdrawn"
+        },
+        "errors": [],
+        "order": [
+          "submitted",
+          "appraisal",
+          "in_review",
+          "decision",
+          "pending_approval",
+          "approved",
+          "accepted",
+          "expired",
+          "withdrawn",
+          "declined",
+          "paid_out"
+        ],
+        "phases": {
+          "accepted": "accepted",
+          "appraisal": "review",
+          "approved": "decided",
+          "decision": "review",
+          "in_review": "review",
+          "pending_approval": "review",
+          "submitted": "review"
+        },
+        "warnings": []
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/workflow/restore",
+      "body": {
+        "version": 857782
+      }
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "That version does not exist."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/workflow/publish",
+      "body": {}
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "published": {
+        "definition": {
+          "checklist": [
+            {
+              "hint": "NRC matches the applicant and the photo.",
+              "key": "identity",
+              "label": "Identity verified",
+              "requiredToApprove": false
+            },
+            {
+              "hint": "Every document is present, genuine and current.",
+              "key": "documents",
+              "label": "Documents reviewed",
+              "requiredToApprove": false
+            },
+            {
+              "hint": "Payslips or bank statements support the repayment.",
+              "key": "income",
+              "label": "Income or cash flow verified",
+              "requiredToApprove": false
+            },
+            {
+              "hint": "No adverse listings, or they are explained.",
+              "key": "crb",
+              "label": "Credit bureau reviewed",
+              "requiredToApprove": false
+            },
+            {
+              "hint": "Business premises or residence visited.",
+              "key": "site_visit",
+              "label": "Site visit",
+              "requiredToApprove": false
+            }
+          ],
+          "start": "submitted",
+          "states": [
+            {
+              "actions": [
+                {
+                  "id": "start_review",
+                  "kind": "move",
+                  "label": "Start the review",
+                  "options": {
+                    "checks": [],
+                    "claim": true
+                  },
+                  "to": "appraisal"
+                }
+              ],
+              "appraisal": false,
+              "askApplicant": true,
+              "description": "",
+              "handToLms": false,
+              "id": "submitted",
+              "label": "Pre-screening",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "work"
+            },
+            {
+              "actions": [
+                {
+                  "id": "appraised",
+                  "kind": "move",
+                  "label": "Approve",
+                  "options": {
+                    "checks": []
+                  },
+                  "permission": "cases.work",
+                  "to": "in_review"
+                }
+              ],
+              "appraisal": false,
+              "askApplicant": true,
+              "description": "",
+              "handToLms": false,
+              "id": "appraisal",
+              "label": "Appraisal",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "work",
+              "work": "terms"
+            },
+            {
+              "actions": [
+                {
+                  "id": "underwritten",
+                  "kind": "move",
+                  "label": "Approve",
+                  "options": {
+                    "checks": []
+                  },
+                  "permission": "cases.work",
+                  "to": "decision"
+                }
+              ],
+              "appraisal": false,
+              "askApplicant": true,
+              "description": "",
+              "handToLms": false,
+              "id": "in_review",
+              "label": "Underwriting",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "work",
+              "work": "underwriting"
+            },
+            {
+              "actions": [
+                {
+                  "id": "recommend",
+                  "kind": "recommend",
+                  "label": "Recommend",
+                  "options": {
+                    "checks": []
+                  },
+                  "to": "pending_approval"
+                }
+              ],
+              "appraisal": false,
+              "askApplicant": true,
+              "description": "",
+              "handToLms": false,
+              "id": "decision",
+              "label": "Credit decision",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "work"
+            },
+            {
+              "actions": [
+                {
+                  "id": "approve",
+                  "kind": "approve",
+                  "label": "Approve",
+                  "options": {
+                    "checks": [],
+                    "fourEyes": true
+                  },
+                  "to": "approved"
+                },
+                {
+                  "id": "reject",
+                  "kind": "reject",
+                  "label": "Decline",
+                  "options": {
+                    "checks": [],
+                    "fourEyes": true
+                  },
+                  "to": "declined"
+                },
+                {
+                  "id": "return",
+                  "kind": "return",
+                  "label": "Send back",
+                  "options": {
+                    "checks": [],
+                    "fourEyes": true,
+                    "requireNote": true
+                  },
+                  "permission": "cases.decide",
+                  "to": "in_review"
+                }
+              ],
+              "appraisal": false,
+              "askApplicant": true,
+              "description": "",
+              "handToLms": false,
+              "id": "pending_approval",
+              "label": "Underwriting: approval",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "work"
+            },
+            {
+              "actions": [],
+              "appraisal": false,
+              "askApplicant": false,
+              "description": "",
+              "handToLms": false,
+              "id": "approved",
+              "label": "Offer Issuance",
+              "offer": {
+                "onAccept": "accepted"
+              },
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "offer"
+            },
+            {
+              "actions": [
+                {
+                  "id": "pay_out",
+                  "kind": "pay_out",
+                  "label": "Mark as paid out",
+                  "options": {
+                    "checks": []
+                  },
+                  "to": "paid_out"
+                }
+              ],
+              "appraisal": false,
+              "askApplicant": false,
+              "description": "",
+              "handToLms": true,
+              "id": "accepted",
+              "label": "Loan Booking",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "work"
+            },
+            {
+              "actions": [],
+              "appraisal": false,
+              "askApplicant": false,
+              "description": "",
+              "handToLms": false,
+              "id": "paid_out",
+              "label": "Paid out",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "final"
+            },
+            {
+              "actions": [],
+              "appraisal": false,
+              "askApplicant": false,
+              "description": "",
+              "handToLms": false,
+              "id": "declined",
+              "label": "Declined",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "final"
+            },
+            {
+              "actions": [],
+              "appraisal": false,
+              "askApplicant": false,
+              "description": "",
+              "handToLms": false,
+              "id": "withdrawn",
+              "label": "Withdrawn",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "final"
+            },
+            {
+              "actions": [],
+              "appraisal": false,
+              "askApplicant": false,
+              "description": "",
+              "handToLms": false,
+              "id": "expired",
+              "label": "Offer expired",
+              "products": [],
+              "requiredChecks": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "final"
+            }
+          ]
+        },
+        "legacy": false,
+        "publishedAt": "<timestamp>",
+        "version": 857782
+      }
+    }
+  }
+]

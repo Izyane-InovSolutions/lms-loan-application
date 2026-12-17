@@ -1,0 +1,19 @@
+[
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people/<id:1>"
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "Your role does not have access to this."
+    }
+  }
+]

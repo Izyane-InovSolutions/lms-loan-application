@@ -1,0 +1,17 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/zra/docs"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "content-security-policy": "default-src 'none'; script-src 'self' 'nonce-<nonce>'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"
+    },
+    "cookies": [],
+    "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>ZRA UAT Lookup API</title>\n  <link rel=\"stylesheet\" href=\"/api/v1/zra/assets/swagger-ui.css\">\n</head>\n<body>\n  <div id=\"swagger-ui\"></div>\n  <script src=\"/api/v1/zra/assets/swagger-ui-bundle.js\" nonce=\"<nonce>\"></script>\n  <script nonce=\"<nonce>\">\n    window.onload = () => SwaggerUIBundle({\n      url: '/api/v1/zra/openapi.json',\n      dom_id: '#swagger-ui',\n      persistAuthorization: false,\n      requestInterceptor: (request) => { request.credentials = 'same-origin'; return request; },\n    });\n  </script>\n</body>\n</html>"
+  }
+]

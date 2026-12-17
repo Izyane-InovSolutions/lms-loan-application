@@ -1,0 +1,52 @@
+[
+  {
+    "actor": "customer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/me/applications/<id:1>/stage-documents/<id:2>/sign",
+      "body": {
+        "agreed": true,
+        "signature": {
+          "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgAAACAAFUok9dAAAAAElFTkSuQmCC",
+          "method": "drawn",
+          "name": "Chipo Customer"
+        }
+      }
+    },
+    "status": 409,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "document_changed",
+      "message": "The facility letter has changed since it was issued. Ask us to send it again."
+    }
+  },
+  {
+    "actor": "customer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/me/applications/<id:1>/stage-documents/<id:2>/sign",
+      "body": {
+        "agreed": true,
+        "signature": {
+          "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgAAACAAFUok9dAAAAAElFTkSuQmCC",
+          "method": "drawn",
+          "name": "Chipo Customer"
+        }
+      }
+    },
+    "status": 410,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "gone",
+      "message": "The facility letter is missing from storage. Ask us to send it again."
+    }
+  }
+]

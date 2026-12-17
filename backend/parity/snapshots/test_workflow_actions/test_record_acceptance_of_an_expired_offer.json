@@ -1,0 +1,29 @@
+[
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/applications/<id:1>/actions",
+      "body": {
+        "action": "record_acceptance",
+        "code": "<code>",
+        "signature": {
+          "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgAAACAAFUok9dAAAAAElFTkSuQmCC",
+          "method": "drawn",
+          "name": "Chipo Customer"
+        },
+        "version": 6
+      }
+    },
+    "status": 409,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "offer_expired",
+      "message": "This offer has expired."
+    }
+  }
+]

@@ -1,0 +1,162 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "body": {
+        "email": "admin@parity.test",
+        "password": "not-the-password"
+      }
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_credentials",
+      "message": "That email and password don’t match an active staff account."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "body": {
+        "email": "nobody@parity.test",
+        "password": "not-the-password"
+      }
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_credentials",
+      "message": "That email and password don’t match an active staff account."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "body": {
+        "email": "admin@parity.test",
+        "password": "parity-password-123"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [
+      "los_session=<value>; HttpOnly; Max-Age=43200; Path=/; SameSite=Lax"
+    ],
+    "body": {
+      "user": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "admin@parity.test",
+        "id": "<id:1>",
+        "isDemo": false,
+        "lastLoginAt": "<timestamp>",
+        "managerId": null,
+        "name": "Ada Admin",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "phone": null,
+        "referralCode": null,
+        "role": "admin",
+        "status": "active",
+        "twoFactorEnabled": false
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=auth."
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "auth.login",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {},
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 5,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.login",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {},
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 4,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.login_failed",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {},
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 3,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.logout",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {},
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 2,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.login",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {},
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 1,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

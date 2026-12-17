@@ -1,0 +1,99 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/users/<id:1>",
+      "body": {
+        "resetTwoFactor": true
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "self_change",
+      "message": "Turn off your own two-step sign-in from your profile."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/users/<id:1>",
+      "body": {
+        "role": "loan_officer"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "self_change",
+      "message": "You can’t change your own role."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/users/<id:1>",
+      "body": {
+        "status": "disabled"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "self_change",
+      "message": "You can’t disable your own account."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/users/<id:1>",
+      "body": {
+        "approvalMax": 1000000
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "user": {
+        "approvalMax": 1000000,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "admin@parity.test",
+        "id": "<id:1>",
+        "isDemo": false,
+        "lastLoginAt": "<timestamp>",
+        "managerId": null,
+        "name": "Ada Admin",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "phone": null,
+        "referralCode": null,
+        "role": "admin",
+        "status": "active",
+        "twoFactorEnabled": false
+      }
+    }
+  }
+]

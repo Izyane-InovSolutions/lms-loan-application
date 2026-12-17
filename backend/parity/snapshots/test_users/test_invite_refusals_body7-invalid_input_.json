@@ -1,0 +1,26 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/users",
+      "body": {
+        "approvalMax": 100,
+        "approvalMin": 500,
+        "email": "n@parity.test",
+        "name": "Nora New",
+        "role": "loan_officer"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "The maximum approval amount cannot be less than the minimum."
+    }
+  }
+]

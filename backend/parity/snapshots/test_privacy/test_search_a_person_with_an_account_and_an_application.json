@@ -1,0 +1,70 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests?email=CUSTOMER%40PARITY.TEST"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "account": {
+        "createdAt": "<timestamp>",
+        "id": "<id:1>",
+        "lastLoginAt": "<timestamp>"
+      },
+      "applications": [
+        {
+          "amount": 5000,
+          "id": "<id:2>",
+          "loanType": "personal",
+          "reference": "LOS-<year>-000001",
+          "status": "submitted",
+          "submittedAt": "<timestamp>"
+        }
+      ],
+      "blockedBy": [],
+      "canErase": true,
+      "documents": 5,
+      "email": "customer@parity.test",
+      "hasDraft": false,
+      "keptDetails": []
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=privacy.searched"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "privacy.searched",
+          "actorId": "<id:3>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "email": "customer@parity.test"
+          },
+          "entityId": null,
+          "entityType": null,
+          "id": 8,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

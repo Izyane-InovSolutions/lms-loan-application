@@ -1,0 +1,149 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/draft/documents"
+    },
+    "status": 405,
+    "headers": {
+      "content-type": "application/json",
+      "allow": "POST"
+    },
+    "cookies": [],
+    "body": {
+      "message": "Method not allowed"
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/draft/documents",
+      "body": "<multipart 345 bytes>"
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_token",
+      "message": "Missing or invalid draft token."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/draft/documents",
+      "body": "<multipart 130 bytes>"
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "fieldKey and file are required."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/draft/documents",
+      "body": "<multipart 225 bytes>"
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "fieldKey and file are required."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/draft/documents",
+      "body": "<multipart 8 bytes>"
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "Could not read the uploaded file."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/draft/documents",
+      "body": "<multipart 334 bytes>"
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "code": "unsupported_type",
+      "message": "Upload this document as a PDF."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/draft/documents",
+      "body": "<multipart 284 bytes>"
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "code": "unsupported_type",
+      "message": "This file isn’t a PDF or a photo we can accept. Upload a PDF, JPG or PNG."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/draft/documents",
+      "body": "<multipart 4718938 bytes>"
+    },
+    "status": 413,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "That file is too large. Upload a file of 4 MB or less."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/draft/documents",
+      "body": "<multipart 345 bytes>"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "Draft not found."
+    }
+  }
+]

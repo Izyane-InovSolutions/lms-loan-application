@@ -1,0 +1,455 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/client-errors",
+      "body": {
+        "message": "First"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "ok": true
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/client-errors",
+      "body": {
+        "message": "Second"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "ok": true
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/health"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "checks": {
+        "ai": {
+          "kind": null,
+          "ok": false
+        },
+        "crb": {
+          "kind": "demo",
+          "missing": [],
+          "ok": true,
+          "source": "environment"
+        },
+        "database": {
+          "kind": "postgres",
+          "milliseconds": "<milliseconds>",
+          "ok": true
+        },
+        "email": {
+          "ok": true
+        },
+        "lms": {
+          "connected": false,
+          "source": null
+        },
+        "redis": {
+          "kind": "Redis",
+          "ok": true
+        },
+        "secretsKey": {
+          "ok": true
+        },
+        "sms": {
+          "ok": false
+        },
+        "storage": {
+          "kind": "local folder",
+          "ok": true
+        },
+        "virusScan": {
+          "ok": false
+        }
+      },
+      "cron": null,
+      "errors": [
+        {
+          "count": 1,
+          "detail": {
+            "userAgent": "python-httpx/0.28.1"
+          },
+          "fingerprint": "<id:1>",
+          "firstSeenAt": "<timestamp>",
+          "id": 2,
+          "lastSeenAt": "<timestamp>",
+          "message": "Second",
+          "resolvedAt": null,
+          "route": null,
+          "source": "browser",
+          "stack": null
+        },
+        {
+          "count": 1,
+          "detail": {
+            "userAgent": "python-httpx/0.28.1"
+          },
+          "fingerprint": "<id:2>",
+          "firstSeenAt": "<timestamp>",
+          "id": 1,
+          "lastSeenAt": "<timestamp>",
+          "message": "First",
+          "resolvedAt": null,
+          "route": null,
+          "source": "browser",
+          "stack": null
+        }
+      ],
+      "openErrors": 2
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/health/errors/1/resolve"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "ok": true
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/health"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "checks": {
+        "ai": {
+          "kind": null,
+          "ok": false
+        },
+        "crb": {
+          "kind": "demo",
+          "missing": [],
+          "ok": true,
+          "source": "environment"
+        },
+        "database": {
+          "kind": "postgres",
+          "milliseconds": "<milliseconds>",
+          "ok": true
+        },
+        "email": {
+          "ok": true
+        },
+        "lms": {
+          "connected": false,
+          "source": null
+        },
+        "redis": {
+          "kind": "Redis",
+          "ok": true
+        },
+        "secretsKey": {
+          "ok": true
+        },
+        "sms": {
+          "ok": false
+        },
+        "storage": {
+          "kind": "local folder",
+          "ok": true
+        },
+        "virusScan": {
+          "ok": false
+        }
+      },
+      "cron": null,
+      "errors": [
+        {
+          "count": 1,
+          "detail": {
+            "userAgent": "python-httpx/0.28.1"
+          },
+          "fingerprint": "<id:1>",
+          "firstSeenAt": "<timestamp>",
+          "id": 2,
+          "lastSeenAt": "<timestamp>",
+          "message": "Second",
+          "resolvedAt": null,
+          "route": null,
+          "source": "browser",
+          "stack": null
+        }
+      ],
+      "openErrors": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/health?resolved=1"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "checks": {
+        "ai": {
+          "kind": null,
+          "ok": false
+        },
+        "crb": {
+          "kind": "demo",
+          "missing": [],
+          "ok": true,
+          "source": "environment"
+        },
+        "database": {
+          "kind": "postgres",
+          "milliseconds": "<milliseconds>",
+          "ok": true
+        },
+        "email": {
+          "ok": true
+        },
+        "lms": {
+          "connected": false,
+          "source": null
+        },
+        "redis": {
+          "kind": "Redis",
+          "ok": true
+        },
+        "secretsKey": {
+          "ok": true
+        },
+        "sms": {
+          "ok": false
+        },
+        "storage": {
+          "kind": "local folder",
+          "ok": true
+        },
+        "virusScan": {
+          "ok": false
+        }
+      },
+      "cron": null,
+      "errors": [
+        {
+          "count": 1,
+          "detail": {
+            "userAgent": "python-httpx/0.28.1"
+          },
+          "fingerprint": "<id:1>",
+          "firstSeenAt": "<timestamp>",
+          "id": 2,
+          "lastSeenAt": "<timestamp>",
+          "message": "Second",
+          "resolvedAt": null,
+          "route": null,
+          "source": "browser",
+          "stack": null
+        },
+        {
+          "count": 1,
+          "detail": {
+            "resolvedBy": "Ada Admin",
+            "userAgent": "python-httpx/0.28.1"
+          },
+          "fingerprint": "<id:2>",
+          "firstSeenAt": "<timestamp>",
+          "id": 1,
+          "lastSeenAt": "<timestamp>",
+          "message": "First",
+          "resolvedAt": "<timestamp>",
+          "route": null,
+          "source": "browser",
+          "stack": null
+        }
+      ],
+      "openErrors": 1
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/client-errors",
+      "body": {
+        "message": "First"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "ok": true
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/health"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "checks": {
+        "ai": {
+          "kind": null,
+          "ok": false
+        },
+        "crb": {
+          "kind": "demo",
+          "missing": [],
+          "ok": true,
+          "source": "environment"
+        },
+        "database": {
+          "kind": "postgres",
+          "milliseconds": "<milliseconds>",
+          "ok": true
+        },
+        "email": {
+          "ok": true
+        },
+        "lms": {
+          "connected": false,
+          "source": null
+        },
+        "redis": {
+          "kind": "Redis",
+          "ok": true
+        },
+        "secretsKey": {
+          "ok": true
+        },
+        "sms": {
+          "ok": false
+        },
+        "storage": {
+          "kind": "local folder",
+          "ok": true
+        },
+        "virusScan": {
+          "ok": false
+        }
+      },
+      "cron": null,
+      "errors": [
+        {
+          "count": 2,
+          "detail": {
+            "resolvedBy": "Ada Admin",
+            "userAgent": "python-httpx/0.28.1"
+          },
+          "fingerprint": "<id:2>",
+          "firstSeenAt": "<timestamp>",
+          "id": 1,
+          "lastSeenAt": "<timestamp>",
+          "message": "First",
+          "resolvedAt": null,
+          "route": null,
+          "source": "browser",
+          "stack": null
+        },
+        {
+          "count": 1,
+          "detail": {
+            "userAgent": "python-httpx/0.28.1"
+          },
+          "fingerprint": "<id:1>",
+          "firstSeenAt": "<timestamp>",
+          "id": 2,
+          "lastSeenAt": "<timestamp>",
+          "message": "Second",
+          "resolvedAt": null,
+          "route": null,
+          "source": "browser",
+          "stack": null
+        }
+      ],
+      "openErrors": 2
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/health/errors/999999/resolve"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "ok": true
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=system."
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [],
+      "nextCursor": null
+    }
+  }
+]

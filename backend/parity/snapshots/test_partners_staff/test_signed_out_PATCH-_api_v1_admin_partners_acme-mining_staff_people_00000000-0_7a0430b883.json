@@ -1,0 +1,22 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people/<id:1>",
+      "body": {
+        "name": "x"
+      }
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "unauthenticated",
+      "message": "Please sign in to continue."
+    }
+  }
+]

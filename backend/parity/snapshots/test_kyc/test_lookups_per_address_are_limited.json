@@ -1,0 +1,89 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup",
+      "body": {
+        "id": "999990/99/9",
+        "idType": "nrc"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "found": false,
+      "id": "999990/99/9",
+      "reference": "<id:1>"
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup",
+      "body": {
+        "id": "999991/99/9",
+        "idType": "nrc"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "found": false,
+      "id": "999991/99/9",
+      "reference": "<id:2>"
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup",
+      "body": {
+        "id": "999992/99/9",
+        "idType": "nrc"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "found": false,
+      "id": "999992/99/9",
+      "reference": "<id:3>"
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup",
+      "body": {
+        "id": "999990/99/9",
+        "idType": "nrc"
+      }
+    },
+    "status": 429,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "rate_limited",
+      "message": "Too many lookups. Please try again later, or fill the form in yourself."
+    }
+  }
+]

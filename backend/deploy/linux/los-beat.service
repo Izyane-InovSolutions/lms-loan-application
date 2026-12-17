@@ -1,0 +1,23 @@
+# Celery beat: every 10 minutes it asks whether today's maintenance is due (after
+# LOS_MAINTENANCE_HOUR, default 03:00 local) and queues it once under los:cron:daily:<date>.
+# It replaces /etc/cron.d/los (deploy/los-cron). Run exactly one beat per installation.
+# Install as /etc/systemd/system/los-beat.service (install-django.sh).
+[Unit]
+Description=Loan Origination scheduler (Celery beat)
+After=network.target redis-server.service
+Requires=redis-server.service
+
+[Service]
+User=los
+WorkingDirectory=/opt/los/app/backend
+EnvironmentFile=/etc/los.env
+Environment=DJANGO_SETTINGS_MODULE=los.settings PYTHONUNBUFFERED=1
+ExecStart=/opt/los/app/backend/.venv/bin/celery -A los beat --loglevel INFO --schedule /var/lib/los/celerybeat-schedule
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/los
+
+[Install]
+WantedBy=multi-user.target

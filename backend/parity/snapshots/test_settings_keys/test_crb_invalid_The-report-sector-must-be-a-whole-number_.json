@@ -1,0 +1,32 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/crb",
+      "body": {
+        "askConsent": true,
+        "code": "<code>",
+        "infinityCode": "INF01",
+        "messageUsername": "message",
+        "provider": "product109",
+        "reportReason": "3",
+        "reportSector": 100,
+        "testIdentity": "",
+        "timeoutSeconds": 40,
+        "transportUsername": " transport ",
+        "wsdlUrl": "https://crb.example.test/service?wsdl"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "The report sector must be a whole number from 1 to 99."
+    }
+  }
+]

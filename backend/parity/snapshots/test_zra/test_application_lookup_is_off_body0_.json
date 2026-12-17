@@ -1,0 +1,24 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/zra/application-lookup",
+      "body": {
+        "consent": true,
+        "lookupType": "NRC",
+        "lookupValue": "123456/10/1"
+      }
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "ZRA application lookup is not enabled."
+    }
+  }
+]

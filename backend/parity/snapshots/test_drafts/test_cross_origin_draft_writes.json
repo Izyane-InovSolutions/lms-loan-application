@@ -1,0 +1,21 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/draft",
+      "body": {
+        "email": "applicant@parity.test"
+      }
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "code": "verification_required",
+      "message": "Confirm your email address or phone number with the code we send you before your application is saved."
+    }
+  }
+]

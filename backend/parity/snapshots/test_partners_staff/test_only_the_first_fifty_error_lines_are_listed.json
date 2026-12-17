@@ -1,0 +1,80 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/partners/acme-mining/staff",
+      "body": {
+        "csv": "nrc\n145131/10/1\nbad-0\nbad-1\nbad-2\nbad-3\nbad-4\nbad-5\nbad-6\nbad-7\nbad-8\nbad-9\nbad-10\nbad-11\nbad-12\nbad-13\nbad-14\nbad-15\nbad-16\nbad-17\nbad-18\nbad-19\nbad-20\nbad-21\nbad-22\nbad-23\nbad-24\nbad-25\nbad-26\nbad-27\nbad-28\nbad-29\nbad-30\nbad-31\nbad-32\nbad-33\nbad-34\nbad-35\nbad-36\nbad-37\nbad-38\nbad-39\nbad-40\nbad-41\nbad-42\nbad-43\nbad-44\nbad-45\nbad-46\nbad-47\nbad-48\nbad-49\nbad-50\nbad-51\nbad-52\nbad-53\nbad-54\nbad-55\nbad-56\nbad-57\nbad-58\nbad-59"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "count": 1,
+      "errors": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52
+      ],
+      "skipped": 60,
+      "staffList": {
+        "count": 1,
+        "uploadedAt": "<timestamp>",
+        "uploadedByName": "Ada Admin",
+        "version": 1
+      }
+    }
+  }
+]

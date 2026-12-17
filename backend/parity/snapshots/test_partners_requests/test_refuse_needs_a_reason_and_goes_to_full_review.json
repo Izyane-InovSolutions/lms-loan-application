@@ -1,0 +1,179 @@
+[
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/partner/requests/<id:1>",
+      "body": {
+        "decision": "refuse",
+        "version": 1
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "note_required",
+      "message": "Say why you can’t confirm this person."
+    }
+  },
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/partner/requests/<id:1>",
+      "body": {
+        "decision": "refuse",
+        "note": "  ab  ",
+        "version": 1
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "note_required",
+      "message": "Say why you can’t confirm this person."
+    }
+  },
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/partner/requests/<id:1>",
+      "body": {
+        "decision": "refuse",
+        "employeeNumber": "X-1",
+        "note": "Not on our payroll",
+        "version": 1
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "request": {
+        "amount": 5000,
+        "applicantName": "Thandiwe Banda",
+        "employerName": "Acme Mining",
+        "id": "<id:1>",
+        "monthlyInstalment": 904.17,
+        "nrc": "123456/10/1",
+        "overLimit": null,
+        "partnerDecision": {
+          "at": "<timestamp>",
+          "by": "<id:2>",
+          "byName": "Hilda Acme-HR",
+          "confirmed": false,
+          "employeeNumber": null,
+          "note": "Not on our payroll"
+        },
+        "partnerId": "acme-mining",
+        "partnerName": "Acme Mining",
+        "passportNumber": null,
+        "reference": "LOS-<year>-000001",
+        "staffMatch": {
+          "employeeNumber": "EMP-0001",
+          "listVersion": 1,
+          "name": "Thandiwe Banda",
+          "onList": true
+        },
+        "stage": "review",
+        "submittedAt": "<timestamp>",
+        "tenure": 6,
+        "version": 2
+      }
+    }
+  },
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/partner/requests?view=recent"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "requests": [
+        {
+          "amount": 5000,
+          "applicantName": "Thandiwe Banda",
+          "employerName": "Acme Mining",
+          "id": "<id:1>",
+          "monthlyInstalment": 904.17,
+          "nrc": "123456/10/1",
+          "overLimit": null,
+          "partnerDecision": {
+            "at": "<timestamp>",
+            "by": "<id:2>",
+            "byName": "Hilda Acme-HR",
+            "confirmed": false,
+            "employeeNumber": null,
+            "note": "Not on our payroll"
+          },
+          "partnerId": "acme-mining",
+          "partnerName": "Acme Mining",
+          "passportNumber": null,
+          "reference": "LOS-<year>-000001",
+          "staffMatch": {
+            "employeeNumber": "EMP-0001",
+            "listVersion": 1,
+            "name": "Thandiwe Banda",
+            "onList": true
+          },
+          "stage": "review",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "version": 2
+        }
+      ]
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=partner.employment_refused"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "partner.employment_refused",
+          "actorId": "<id:2>",
+          "actorLabel": "Hilda Acme-HR <hr@acme.parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "partner": "acme-mining",
+            "partnerName": "Acme Mining",
+            "reference": "LOS-<year>-000001"
+          },
+          "entityId": "<id:1>",
+          "entityType": "application",
+          "id": 11,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

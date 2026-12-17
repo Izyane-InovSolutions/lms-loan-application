@@ -1,0 +1,20 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/templates/offer_letter/upload",
+      "body": "<multipart 183 bytes>"
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "unsupported_type",
+      "message": "This file isn’t a PDF or a photo we can accept. Upload a PDF, JPG or PNG."
+    }
+  }
+]

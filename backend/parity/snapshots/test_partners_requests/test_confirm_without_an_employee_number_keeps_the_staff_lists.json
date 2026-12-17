@@ -1,0 +1,52 @@
+[
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/partner/requests/<id:1>",
+      "body": {
+        "decision": "confirm",
+        "version": 1
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "request": {
+        "amount": 5000,
+        "applicantName": "Thandiwe Banda",
+        "employerName": "Acme Mining",
+        "id": "<id:1>",
+        "monthlyInstalment": 904.17,
+        "nrc": "123456/10/1",
+        "overLimit": null,
+        "partnerDecision": {
+          "at": "<timestamp>",
+          "by": "<id:2>",
+          "byName": "Hilda Acme-HR",
+          "confirmed": true,
+          "employeeNumber": "EMP-0001",
+          "note": null
+        },
+        "partnerId": "acme-mining",
+        "partnerName": "Acme Mining",
+        "passportNumber": null,
+        "reference": "LOS-<year>-000001",
+        "staffMatch": {
+          "employeeNumber": "EMP-0001",
+          "listVersion": 1,
+          "name": "Thandiwe Banda",
+          "onList": true
+        },
+        "stage": "issue",
+        "submittedAt": "<timestamp>",
+        "tenure": 6,
+        "version": 2
+      }
+    }
+  }
+]

@@ -1,0 +1,78 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/legal/terms"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "draft": null,
+      "history": [
+        {
+          "id": "<id:1>",
+          "publishedAt": "<timestamp>",
+          "status": "published",
+          "title": "Loan terms and conditions",
+          "version": 1
+        }
+      ],
+      "placeholder": true,
+      "published": {
+        "body": "These terms apply to your application and to any loan offered to you.\n\n## Your application\n- The information and documents you give must be true and complete. Giving false information may lead to your application being declined or any loan being recalled.\n- Submitting an application does not mean it will be approved. We assess every application against our lending policy.\n\n## If we make you an offer\n- The offer states the amount, tenure, interest, facility fee, total repayable and monthly instalment. Nothing is paid out until you accept it.\n- The offer lapses if you do not accept it within the time stated.\n\n## Repayment\n- You agree to repay the total amount in the monthly instalments shown in your offer, on the dates agreed.\n- Tell us straight away if you expect to have difficulty repaying, so we can discuss your options.\n\n## Contact\n- We will contact you about your application by email, and by phone or text message where you have given a number.",
+        "createdAt": "<timestamp>",
+        "id": "<id:1>",
+        "kind": "terms",
+        "publishedAt": "<timestamp>",
+        "publishedBy": null,
+        "status": "published",
+        "title": "Loan terms and conditions",
+        "updatedAt": "<timestamp>",
+        "version": 1
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/legal/terms"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "draft": null,
+      "history": [
+        {
+          "id": "<id:1>",
+          "publishedAt": "<timestamp>",
+          "status": "published",
+          "title": "Loan terms and conditions",
+          "version": 1
+        }
+      ],
+      "placeholder": true,
+      "published": {
+        "body": "These terms apply to your application and to any loan offered to you.\n\n## Your application\n- The information and documents you give must be true and complete. Giving false information may lead to your application being declined or any loan being recalled.\n- Submitting an application does not mean it will be approved. We assess every application against our lending policy.\n\n## If we make you an offer\n- The offer states the amount, tenure, interest, facility fee, total repayable and monthly instalment. Nothing is paid out until you accept it.\n- The offer lapses if you do not accept it within the time stated.\n\n## Repayment\n- You agree to repay the total amount in the monthly instalments shown in your offer, on the dates agreed.\n- Tell us straight away if you expect to have difficulty repaying, so we can discuss your options.\n\n## Contact\n- We will contact you about your application by email, and by phone or text message where you have given a number.",
+        "createdAt": "<timestamp>",
+        "id": "<id:1>",
+        "kind": "terms",
+        "publishedAt": "<timestamp>",
+        "publishedBy": null,
+        "status": "published",
+        "title": "Loan terms and conditions",
+        "updatedAt": "<timestamp>",
+        "version": 1
+      }
+    }
+  }
+]

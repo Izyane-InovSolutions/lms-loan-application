@@ -1,0 +1,44 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup",
+      "body": {
+        "id": "111111111",
+        "idType": "nrc"
+      }
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "kyc_off",
+      "message": "Customer lookups aren’t available."
+    }
+  },
+  {
+    "actor": "dsa",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup/assisted",
+      "body": {
+        "id": "111111111",
+        "idType": "nrc"
+      }
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "kyc_off",
+      "message": "Customer lookups aren’t available."
+    }
+  }
+]

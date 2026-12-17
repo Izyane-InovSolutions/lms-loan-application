@@ -1,0 +1,27 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/wipe",
+      "body": {
+        "categories": [
+          "notifications"
+        ],
+        "confirm": "  WIPE  ",
+        "password": "parity-password-123"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "removed": {
+        "notifications": 0
+      }
+    }
+  }
+]

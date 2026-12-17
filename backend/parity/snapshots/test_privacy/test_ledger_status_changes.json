@@ -1,0 +1,211 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/admin/data-requests/ledger/<id:3>",
+      "body": {
+        "status": "in_progress"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "completedAt": null,
+      "dueAt": "<timestamp>",
+      "emailHash": "<id:1>",
+      "handledBy": "<id:2>",
+      "id": "<id:3>",
+      "outcome": null,
+      "receivedAt": "<timestamp>",
+      "status": "in_progress",
+      "type": "access"
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/admin/data-requests/ledger/<id:3>",
+      "body": {
+        "outcome": "Sent the export.",
+        "status": "completed"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "completedAt": "<timestamp>",
+      "dueAt": "<timestamp>",
+      "emailHash": "<id:1>",
+      "handledBy": "<id:2>",
+      "id": "<id:3>",
+      "outcome": "Sent the export.",
+      "receivedAt": "<timestamp>",
+      "status": "completed",
+      "type": "access"
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/admin/data-requests/ledger/<id:3>",
+      "body": {
+        "outcome": "  ",
+        "status": "open"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "completedAt": null,
+      "dueAt": "<timestamp>",
+      "emailHash": "<id:1>",
+      "handledBy": "<id:2>",
+      "id": "<id:3>",
+      "outcome": "Sent the export.",
+      "receivedAt": "<timestamp>",
+      "status": "open",
+      "type": "access"
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/admin/data-requests/ledger/<id:3>",
+      "body": {
+        "status": "rejected"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Say why the request was rejected."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/admin/data-requests/ledger/<id:3>",
+      "body": {
+        "outcome": "Could not verify identity.",
+        "status": "rejected"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "completedAt": "<timestamp>",
+      "dueAt": "<timestamp>",
+      "emailHash": "<id:1>",
+      "handledBy": "<id:2>",
+      "id": "<id:3>",
+      "outcome": "Could not verify identity.",
+      "receivedAt": "<timestamp>",
+      "status": "rejected",
+      "type": "access"
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=privacy.request_updated"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "privacy.request_updated",
+          "actorId": "<id:2>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "from": "open",
+            "to": "rejected"
+          },
+          "entityId": "<id:3>",
+          "entityType": "data_request",
+          "id": 8,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "privacy.request_updated",
+          "actorId": "<id:2>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "from": "completed",
+            "to": "open"
+          },
+          "entityId": "<id:3>",
+          "entityType": "data_request",
+          "id": 7,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "privacy.request_updated",
+          "actorId": "<id:2>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "from": "in_progress",
+            "to": "completed"
+          },
+          "entityId": "<id:3>",
+          "entityType": "data_request",
+          "id": 6,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "privacy.request_updated",
+          "actorId": "<id:2>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "from": "open",
+            "to": "in_progress"
+          },
+          "entityId": "<id:3>",
+          "entityType": "data_request",
+          "id": 5,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

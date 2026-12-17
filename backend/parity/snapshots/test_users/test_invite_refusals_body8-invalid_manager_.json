@@ -1,0 +1,25 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/users",
+      "body": {
+        "email": "n@parity.test",
+        "managerId": "<id:1>",
+        "name": "Nora New",
+        "role": "dsa"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_manager",
+      "message": "Choose an active relationship manager."
+    }
+  }
+]

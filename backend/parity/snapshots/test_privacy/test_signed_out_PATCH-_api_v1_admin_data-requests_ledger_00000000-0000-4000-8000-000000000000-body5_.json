@@ -1,0 +1,22 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/admin/data-requests/ledger/<id:1>",
+      "body": {
+        "status": "open"
+      }
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "unauthenticated",
+      "message": "Please sign in to continue."
+    }
+  }
+]

@@ -1,0 +1,70 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/partners/acme-mining/staff",
+      "body": {
+        "csv": "﻿Employee No; Full Name ;NRC Number\r\nE-1;\"Banda, Mwila\";145131/10/1\r\nE-2;Chanda;224 324/47/1\r\n\r\nE-3;Bad Row;12345/1/1\r\nE-4;Duplicate;145131/10/1\r\nE-5;No NRC;\r\n\"E-6\";\"Quote \"\"Q\"\" Person\";303517/84/1\n"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "count": 3,
+      "errors": [
+        5,
+        7
+      ],
+      "skipped": 2,
+      "staffList": {
+        "count": 3,
+        "uploadedAt": "<timestamp>",
+        "uploadedByName": "Ada Admin",
+        "version": 1
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "page": 1,
+      "pageSize": 25,
+      "people": [
+        {
+          "employeeNumber": "E-1",
+          "id": "<id:1>",
+          "name": "Banda, Mwila",
+          "nrc": "145131/10/1"
+        },
+        {
+          "employeeNumber": "E-2",
+          "id": "<id:2>",
+          "name": "Chanda",
+          "nrc": "224324/47/1"
+        },
+        {
+          "employeeNumber": "E-6",
+          "id": "<id:3>",
+          "name": "Quote \"Q\" Person",
+          "nrc": "303517/84/1"
+        }
+      ],
+      "total": 3
+    }
+  }
+]

@@ -1,0 +1,93 @@
+[
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/partner/requests"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "requests": [
+        {
+          "amount": 25000,
+          "applicantName": "Mwansa Kunda",
+          "employerName": "Acme Mining",
+          "id": "<id:1>",
+          "monthlyInstalment": 4404.17,
+          "nrc": "654321/20/1",
+          "overLimit": "K25,000 was asked for, above the pre-approved limit of K20,000.",
+          "partnerDecision": null,
+          "partnerId": "acme-mining",
+          "partnerName": "Acme Mining",
+          "passportNumber": null,
+          "reference": "LOS-<year>-000001",
+          "staffMatch": {
+            "employeeNumber": null,
+            "listVersion": 1,
+            "name": null,
+            "onList": false
+          },
+          "stage": "partner",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "version": 1
+        }
+      ]
+    }
+  },
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/partner/requests/<id:1>",
+      "body": {
+        "decision": "confirm",
+        "version": 1
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "request": {
+        "amount": 25000,
+        "applicantName": "Mwansa Kunda",
+        "employerName": "Acme Mining",
+        "id": "<id:1>",
+        "monthlyInstalment": 4404.17,
+        "nrc": "654321/20/1",
+        "overLimit": "K25,000 was asked for, above the pre-approved limit of K20,000.",
+        "partnerDecision": {
+          "at": "<timestamp>",
+          "by": "<id:2>",
+          "byName": "Hilda Acme-HR",
+          "confirmed": true,
+          "employeeNumber": null,
+          "note": null
+        },
+        "partnerId": "acme-mining",
+        "partnerName": "Acme Mining",
+        "passportNumber": null,
+        "reference": "LOS-<year>-000001",
+        "staffMatch": {
+          "employeeNumber": null,
+          "listVersion": 1,
+          "name": null,
+          "onList": false
+        },
+        "stage": "review",
+        "submittedAt": "<timestamp>",
+        "tenure": 6,
+        "version": 2
+      }
+    }
+  }
+]
