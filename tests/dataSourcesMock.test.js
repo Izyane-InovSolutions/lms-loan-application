@@ -43,10 +43,19 @@ describe('data sources (sample data)', () => {
     }
   })
 
+  it('starts every list typed in here, never synced', () => {
+    expect(Object.values(MOCK_SETTINGS).map((settings) => [settings.kind, settings.lastSync])).toEqual([
+      ['workspace', null],
+      ['workspace', null],
+      ['workspace', null],
+    ])
+  })
+
   it('says what a source lacks before it can sync', () => {
     expect(settingsGaps(MOCK_SETTINGS.collateralTypes, sourceById('collateralTypes'))).toEqual([])
     expect(settingsGaps(MOCK_SETTINGS.products, products)).toEqual([])
-    expect(settingsGaps({ ...MOCK_SETTINGS.products, path: ' ' }, products)).toEqual(['the LMS path'])
+    expect(settingsGaps({ ...MOCK_SETTINGS.products, kind: 'lms' }, products)).toEqual([])
+    expect(settingsGaps({ ...MOCK_SETTINGS.products, kind: 'lms', path: ' ' }, products)).toEqual(['the LMS path'])
     expect(settingsGaps({ ...MOCK_SETTINGS.products, kind: 'api', baseUrl: 'http://x', apiKeySet: false, mapping: { ...MOCK_SETTINGS.products.mapping, name: '' } }, products)).toEqual([
       'an https address',
       'an API key',

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, ArrowDownToLine, ArrowRight, Check, FlaskConical, Loader2, RefreshCw } from 'lucide-react'
+import { AlertTriangle, ArrowDownToLine, ArrowRight, Check, Loader2, RefreshCw } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -53,11 +53,6 @@ export function DataSourcesTab({ notify }) {
 
   return (
     <div className="space-y-6">
-      <p role="note" className="flex items-start gap-2 rounded-md bg-warning/10 px-3 py-2.5 text-sm text-warning">
-        <FlaskConical className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        Sample data. These sources, records and sync results are made up to show how data sources will work. Changes stay on this page until you reload it, and nothing is read from or sent to another system.
-      </p>
-
       <div className="flex gap-1 overflow-x-auto border-b" role="tablist" aria-label="Data sources">
         {DATA_SOURCES.map((entry) => {
           const kind = settings[entry.id].kind
