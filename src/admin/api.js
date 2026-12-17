@@ -6,14 +6,16 @@
  * branch on the reason ("invalid_token", "email_taken", …) and show `message` as-is.
  */
 export async function api(path, { method = 'GET', body, signal } = {}) {
+  // A form with a file goes as it is; the browser writes its own headers for one.
+  const form = typeof FormData !== 'undefined' && body instanceof FormData
   let response
   try {
     response = await fetch(`/api/v1${path}`, {
       method,
       credentials: 'same-origin',
       signal,
-      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      headers: body !== undefined && !form ? { 'Content-Type': 'application/json' } : undefined,
+      body: form ? body : body !== undefined ? JSON.stringify(body) : undefined,
     })
   } catch (error) {
     if (error.name === 'AbortError') throw error
@@ -30,6 +32,8 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
       code: data.code,
       // Field-by-field messages, where the server gives them (invalid_terms).
       errors: data.errors,
+      // The whole answer, for a refusal that says more (evidence_reused, not_ready).
+      data,
     })
   }
   return data

@@ -11,6 +11,8 @@ const PORT = 4317
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  // The loan buyout scenarios need Django and a disposable stack, so they have a configuration of their own.
+  testIgnore: '**/buyouts/**',
   timeout: 90000,
   expect: { timeout: 15000 },
   fullyParallel: false,
