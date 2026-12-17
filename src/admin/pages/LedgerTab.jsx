@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { AlertTriangle, BookOpen, Check, ChevronRight, FlaskConical, Loader2, PlugZap, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { AlertTriangle, BookOpen, Check, ChevronRight, Loader2, PlugZap, Plus, RefreshCw, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -76,11 +76,6 @@ export function LedgerTab({ notify }) {
 
   return (
     <div className="space-y-6">
-      <p role="note" className="flex items-start gap-2 rounded-md bg-warning/10 px-3 py-2.5 text-sm text-warning">
-        <FlaskConical className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        Sample data. These ledgers, accounts and postings are made up to show how ledger connections will work. Changes stay on this page until you reload it, and nothing is sent anywhere.
-      </p>
-
       <LedgerList connections={connections} journals={journals} selectedId={selectedId} onSelect={setSelectedId} onAdd={addConnection} />
 
       {selected ? <ConnectionPanel key={selected.id} connection={selected} onSave={saveConnection} onRemove={() => removeConnection(selected.id)} /> : null}

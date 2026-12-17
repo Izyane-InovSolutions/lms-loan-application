@@ -9,8 +9,6 @@
 
 import { DEFAULT_COLLATERAL_ITEMS, DEFAULT_COLLATERAL_TYPES } from '@/config/collateral'
 
-const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60000).toISOString()
-
 export const SOURCE_KINDS = {
   workspace: { label: 'This workspace', hint: 'Typed in by hand under Settings → Loan products.' },
   lms: { label: 'The LMS', hint: 'Read over the LMS connection (Settings → LMS connection).' },
@@ -86,10 +84,13 @@ export const sourceById = (id) => DATA_SOURCES.find((source) => source.id === id
 
 const defaultMapping = (id) => Object.fromEntries(sourceById(id).fields.map((field) => [field.key, field.theirs]))
 
-/** Each list's settings, as saved. */
+/**
+ * Each list's settings, as saved. Every list starts typed in here (This workspace); the LMS
+ * path and API address are filled in so switching a list over can be tried at once.
+ */
 export const MOCK_SETTINGS = {
   products: {
-    kind: 'lms',
+    kind: 'workspace',
     path: '/api/resource/Loan Product',
     baseUrl: '',
     apiKeySet: false,
@@ -97,7 +98,7 @@ export const MOCK_SETTINGS = {
     schedule: 'hourly',
     onMissing: 'retire',
     mapping: defaultMapping('products'),
-    lastSync: { at: minutesAgo(52), ok: true, message: '5 products read: 1 updated, 4 unchanged.' },
+    lastSync: null,
   },
   collateralTypes: {
     kind: 'workspace',
@@ -111,7 +112,7 @@ export const MOCK_SETTINGS = {
     lastSync: null,
   },
   collateralItems: {
-    kind: 'api',
+    kind: 'workspace',
     path: '',
     baseUrl: 'https://core.izyane-finance.example/api/v1/collateral-items',
     apiKeySet: true,
@@ -119,7 +120,7 @@ export const MOCK_SETTINGS = {
     schedule: 'daily',
     onMissing: 'keep',
     mapping: defaultMapping('collateralItems'),
-    lastSync: { at: minutesAgo(60 * 9), ok: false, message: 'The core banking API answered 503 Service Unavailable. The list here was left as it was.' },
+    lastSync: null,
   },
 }
 
