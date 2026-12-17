@@ -72,7 +72,7 @@ const uploadSignedCopy = async (req, res, { params }) => {
   const { file } = await readSingleUpload(req)
   if (!SIGNED_COPY_TYPES.includes(file.contentType)) fail(400, 'Upload the signed copy as a PDF, JPG or PNG.', 'unsupported_type')
   const db = await getDb()
-  const slot = `${slotFor(document.kind)}.upload`
+  const slot = `${document.offer ? slotFor(document.kind) : `stage.${document.kind}`}.upload`
   const stored = await putBlob(`applications/${application.id}/${slot}-${Date.now()}-${file.filename}`, file.data, { contentType: file.contentType })
   await db.insert(applicationDocuments).values({
     applicationId: application.id,

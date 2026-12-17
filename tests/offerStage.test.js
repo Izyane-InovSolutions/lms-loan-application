@@ -185,10 +185,8 @@ describe('choosing where each document goes, from Settings → Documents', () =>
 
   it('sends a document at the stages chosen, publishing the workflow, and says what it can’t do', async () => {
     expect((await officer.put('/admin/workflow/documents/loan_offer', { stages: [] })).status).toBe(403)
-    // The offer letter is made from the approved terms: not before approval.
-    const early = await admin.put('/admin/workflow/documents/offer_letter', { stages: [{ stateId: 'prescreening', required: false }] })
-    expect(early.status).toBe(400)
-    expect(early.body.message).toMatch(/approved/)
+    // A stage that isn't in the workflow is refused.
+    expect((await admin.put('/admin/workflow/documents/offer_letter', { stages: [{ stateId: 'nowhere', required: false }] })).status).toBe(400)
 
     const saved = await admin.put('/admin/workflow/documents/loan_offer', { stages: [{ stateId: 'prescreening', required: true }] })
     expect(saved.status, JSON.stringify(saved.body)).toBe(200)
@@ -208,3 +206,31 @@ describe('choosing where each document goes, from Settings → Documents', () =>
     await admin.del('/admin/workflow/draft')
   })
 })
+
+describe('the offer letter sent at prescreening', () => {
+  it('is made there on the requested terms, signed there, and stands at the offer: Approve, nothing sent again', async () => {
+    // Prescreening sends the offer letter; the offer stage keeps its default (the offer letter).
+    const definition = { ...FLOW, states: FLOW.states.map((state) => (state.id === 'prescreening' ? { ...state, documents: [{ kind: 'offer_letter', required: false }] } : state.id === 'offer' ? (({ documents: _d, ...rest }) => rest)(state) : state)) }
+    await saveDraftWorkflow(definition, 'Offer letter early', { id: null })
+    await publishDraftWorkflow({ id: null }, 'Offer letter early')
+
+    const email = 'letter-early@example.com'
+    const { id, reference } = await submit(email)
+    expect((await move(officer, id, 'prescreen')).status).toBe(200)
+    await act(officer, id, 'check', { check: 'identity', done: true, note: 'NRC seen' })
+    const customer = await customerFor(email)
+    const letter = await waitFor(async () => (await customer.get(`/me/applications/${id}`)).body.stageDocuments?.find((document) => document.kind === 'offer_letter'))
+    expect(letter).toMatchObject({ requiresSignature: true, stageLabel: 'Prescreening' })
+    expect((await customer.post(`/me/applications/${id}/stage-documents/${letter.id}/sign`, { agreed: true, signature: signature() })).status).toBe(200)
+
+    sent.length = 0
+    await approve(id)
+    const body = await caseOf(id)
+    expect(body.application.state).toBe('offer')
+    expect(offerLetterEmailed(reference)).toBe(false)
+    expect(body.earlyOffer).toMatchObject({ matches: true })
+    expect((await officer.post(`/applications/${id}/offer/accept-signed`, {})).status).toBe(200)
+    expect((await caseOf(id)).application.state).toBe('disbursement')
+  })
+})
+

@@ -13,6 +13,7 @@ __pycache__/
 .e2e/
 test-results/
 playwright-report/
+**/.turbo/
 
 # Docker deployment: database and document backups
 deploy/docker/backups/

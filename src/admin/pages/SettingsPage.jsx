@@ -3,8 +3,10 @@ import { Link, useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
   Archive,
+  BookOpen,
   Check,
   Database,
+  DatabaseZap,
   FileText,
   Gauge,
   Handshake,
@@ -56,6 +58,8 @@ import { KycTab } from "./KycTab";
 import { ProductsTab } from "./ProductsTab";
 import { PartnersTab } from "./PartnersTab";
 import { DangerZoneTab } from "./DangerZoneTab";
+import { LedgerTab } from "./LedgerTab";
+import { DataSourcesTab } from "./DataSourcesTab";
 
 /*
  * The settings sections, in groups. On larger screens the groups are line tabs with the
@@ -85,6 +89,8 @@ const TAB_GROUPS = [
     label: "Connections",
     tabs: [
       { id: "lms", label: "LMS connection", icon: PlugZap, hint: "Handing approved applications to the loan management system." },
+      { id: "ledger", label: "Ledger connections", icon: BookOpen, hint: "Posting loan payouts, fees and insurance to your accounting ledgers." },
+      { id: "dataSources", label: "Data sources", icon: DatabaseZap, hint: "Where loan products, collateral types and collateral items come from." },
       { id: "notifications", label: "Notifications and SMS", icon: MessageSquare, hint: "Emails and texts to applicants and staff." },
     ],
   },
@@ -325,6 +331,8 @@ export function SettingsPage() {
               onSaved={load}
             />
           ) : null}
+          {tab === "ledger" ? <LedgerTab notify={notify} /> : null}
+          {tab === "dataSources" ? <DataSourcesTab notify={notify} /> : null}
           {tab === "zra" ? (
             <ZraTab
               settings={state.settings}

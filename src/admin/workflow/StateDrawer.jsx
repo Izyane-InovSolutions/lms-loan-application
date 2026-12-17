@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { registeredRoles } from '@/config/roles'
-import { ACTION_KINDS, STAGE_WORK, STATE_TYPES, SYSTEM_FINALS, isOfferDocument, missingForState, needsApproval, stateById, stateDocuments } from '@/config/workflow'
+import { ACTION_KINDS, STAGE_WORK, STATE_TYPES, SYSTEM_FINALS, missingForState, needsApproval, stateById, stateDocuments } from '@/config/workflow'
 import { addAction, changeAction, changeState, removeAction, removeState, setStateEnabled } from './editing'
 
 /*
@@ -142,8 +142,8 @@ function StateDocuments({ state, definition, documentKinds, onChange }) {
       <ul className="space-y-2">
         {kinds.map((kind) => {
           const entry = entryFor(kind.key)
-          // The offer letter belongs to the offer; the built-in documents are made from the approved terms.
-          const note = isOfferDocument(kind.key) ? (state.type !== 'offer' ? ' Signed by accepting the offer, so it belongs on the offer stage.' : '') : needsApproval(kind.key) ? ' Only after approval.' : ''
+          // Any document at any stage; before approval, the built-in ones show the requested amount and tenure.
+          const note = needsApproval(kind.key) && state.type !== 'offer' ? ' Before approval it shows the requested amount and tenure.' : ''
           return (
             <li key={kind.key} className="rounded-md border px-3 py-2 text-sm">
               <label className="flex items-start gap-2">
