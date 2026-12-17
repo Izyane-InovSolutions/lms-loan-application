@@ -9,6 +9,16 @@
 
 The sections after "Final state" are history. Where they disagree, "Final state" wins.
 
+## Loan buyouts and non-performing accounts (17 December 2026)
+
+Built with its applicant, staff and settings pages, tested on disposable databases, and committed to `feat/django-backend` on 17 December 2026 (not merged). It is switched off by default, and runs on Django only. Start with [docs/loan-buyouts.md](docs/loan-buyouts.md).
+
+- **Adds:** migrations `db/0002_loan_buyouts` and `db/0003_buyout_controls` (eleven tables and one trigger on `applications`, reversible), 37 operations, the permission `obligations.verify`, the setting `loanPurposes`, the scheduled task `los.maintenance.obligations` and the report `GET /reports/obligations`.
+- **Done and tested, requirement by requirement:** [docs/LOAN_BUYOUT_COMPLETION_MATRIX.md](docs/LOAN_BUYOUT_COMPLETION_MATRIX.md). Results are in the guide's Tests section.
+- **Waiting for people:** [docs/LOAN_BUYOUT_OUTSTANDING_DECISIONS.md](docs/LOAN_BUYOUT_OUTSTANDING_DECISIONS.md). No credit rule has been approved by anybody.
+- **Before switching on:** [docs/LOAN_BUYOUT_RELEASE_CHECKLIST.md](docs/LOAN_BUYOUT_RELEASE_CHECKLIST.md). The system refuses while Node answers any route or runs background work, and the database refuses to let Node approve, book or pay out such a case.
+- **Not part of this work:** `ai/engine.py` has an unfinished local change (`checkDocs`, `checkOcr`) that uses names the file doesn't define. It was there before and is left as it was.
+
 ## Final state (14 December 2026)
 
 | Check | Result on the final code |
