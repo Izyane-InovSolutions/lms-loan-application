@@ -310,6 +310,19 @@ export function OutcomeMark({ outcome, className }) {
   )
 }
 
+const PILL_TONES = {
+  success: 'bg-success/15 text-success',
+  warning: 'bg-warning/15 text-warning',
+  destructive: 'bg-destructive/10 text-destructive',
+  info: 'bg-primary/10 text-primary',
+  muted: 'bg-muted text-muted-foreground',
+}
+
+/** A short status word on a tinted chip, in one of PILL_TONES. */
+export function Pill({ tone = 'muted', children, className }) {
+  return <span className={cn('inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium', PILL_TONES[tone], className)}>{children}</span>
+}
+
 export const money = (value) =>
   value === null || value === undefined ? '—' : `K${Number(value).toLocaleString('en-ZM', { maximumFractionDigits: 0 })}`
 
