@@ -6,11 +6,12 @@ from core.security._js import js_truthy
 from core.settings_store import get_setting
 from staff.inputs import text
 from staff.views.users import js_to_number
+from integrations.effective import today
 from .document_checks import find_form_mismatches
 from .eligibility import affordability_error
 from .facts import compute_facts, expected_for
 from .product_eligibility import INCOME_FACTS, check_rules, income_for, match_products, only_document_issues, with_income
-from .products import build_loan_types, build_products, defaults, obj
+from .products import build_loan_types, defaults, obj
 from .rulesets import eligibility_rules, get_published_ruleset
 
 
@@ -32,8 +33,8 @@ def document_problems(form, data, documents):
     return [entry for entry in problems if entry["problems"]]
 
 
-def eligibility_facts(form, data, documents):
-    return compute_facts({"loanType": form, "data": data, "checks": {}, "amount": None, "tenure": None, "monthlyInstalment": None}, documents)
+def eligibility_facts(form, data, documents, catalog=None):
+    return compute_facts({"loanType": form, "data": data, "checks": {}, "amount": None, "tenure": None, "monthlyInstalment": None}, documents, catalog=catalog)
 
 
 def match_draft(email, loan_type_key, data, stated=None):
@@ -45,15 +46,16 @@ def match_draft(email, loan_type_key, data, stated=None):
     if number < 0:
         # Approved fix #12: Node lets a negative figure raise the budget; submission already refuses it.
         fail(400, "Commitments must be a non-negative amount.", "invalid_amount")
-    products = [product for product in build_products(get_setting("products")) if not product["deleted"] and product["enabled"] and product["loanType"] == loan_type["key"]]
+    configuration = today()
+    products = [product for product in configuration.products if not product["deleted"] and product["enabled"] and product["loanType"] == loan_type["key"]]
     documents = draft_documents(email, loan_type["form"]) if email else []
-    facts = eligibility_facts(loan_type["form"], data, documents)
+    facts = eligibility_facts(loan_type["form"], data, documents, configuration.valuing_drafts())
     rules = eligibility_rules(get_published_ruleset())
     return {**match_products(products, rules, facts, form=loan_type["form"], stated_income=stated.get("income"), commitments=number if js_truthy(number) else 0), "documentProblems": document_problems(loan_type["form"], data, documents)}
 
 
-def check_submission(product, *, route, data, documents, stated, amount, tenure, accept_document_issues=False):
-    facts = eligibility_facts(product["form"], data, documents)
+def check_submission(product, *, route, data, documents, stated, amount, tenure, accept_document_issues=False, catalog=None):
+    facts = eligibility_facts(product["form"], data, documents, catalog)
     rules = eligibility_rules(get_published_ruleset())
     income = income_for(product["form"], facts, stated.get("income"))
     document_income = facts.get(INCOME_FACTS[product["form"]])

@@ -14,7 +14,7 @@ parity test passes against both backends (`Parity test` column).
 | | Count | Where |
 |---|---|---|
 | HTTP operations | **169** (158 routed under `/api/v1` + 11 methods on 8 standalone endpoints) | `endpoints-*.md`, `../../contract/openapi.node.yaml` |
-| HTTP operations only Django has | 38: #20, and 37 for loan buyouts ([loan-buyouts.md](../loan-buyouts.md)) | `../../contract/openapi.django.yaml` |
+| HTTP operations only Django has | 83: #20, 37 for loan buyouts ([loan-buyouts.md](../loan-buyouts.md)) and 45 for configuration from other systems ([integrations](../integrations/README.md)) | `../../contract/openapi.django.yaml`, `../../contract/openapi.integrations.yaml` |
 | Schemas in the contract | 357 | `../../contract/openapi.node.yaml` |
 | Database tables | 24 (304 columns, 49 indexes, 22 FKs; no drift between `schema.js` and migrations 0000–0022) | `platform.md` §1 |
 | Database tables only Django adds | 11, for loan buyouts, and one trigger on `applications` | `../loan-buyouts.md` |

@@ -20,6 +20,7 @@ from .catalogue_validators import VALIDATORS as CATALOGUE_VALIDATORS
 from core.security._js import js_truthy
 from .legal import get_published_legal, is_placeholder
 from applications.loan_policy import SETTING as LOAN_PURPOSES, save_draft as save_loan_policy
+from integrations.sources import check_settings
 from staff.integrations import describe_ai, describe_crb, describe_lms, sms_configured
 
 
@@ -114,6 +115,7 @@ def save(request, key):
         value = validate(data if isinstance(data, dict) else {})
     except Exception as error:
         fail(400, str(error), "invalid_input")
+    check_settings(key, value)
     before = get_public_setting(key)
     try:
         saved = set_setting(key, value, actor)

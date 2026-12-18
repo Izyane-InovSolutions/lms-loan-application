@@ -10,10 +10,11 @@ from applications.collateral import collateral_items
 from applications.conditions import open_conditions
 from applications.crb_usable import credit_report_check
 from applications.offer_documents import date_value
-from applications.products import build_collateral_catalog, build_products, product_for
+from applications.products import product_for
 from applications.records import application_row
 from applications.stage_documents import is_offer_document, outstanding_documents
 from applications.terms import terms_hold
+from integrations.effective import configuration_for, products_in_force
 from .definition import KINDS, applies_to, forward_edges, obj, resolve_return, resolve_state, state_by_id, state_documents
 from .runtime import action_permission, case_workflow, works_on, works_on_stage
 
@@ -114,9 +115,10 @@ def blocked_reason(viewer, application, state, action, recommendation, role_name
 
 def appraisal_for(application, state, definition, settings):
     from applications.obligations import obligations_hold, payments_waiting  # it imports the bureau modules, which import this one
-    catalog = build_collateral_catalog(get_setting("collateral"))
+    configuration = configuration_for(application)
+    catalog = configuration.catalog
     documents = [application_row(row) for row in fetch_all("SELECT * FROM application_documents WHERE application_id=%s", [application["id"]])]
-    product = product_for(application, build_products(get_setting("products")))
+    product = product_for(application, configuration.products)
     underwriting = any(entry.get("work") == "underwriting" for entry in definition.get("states") or [])
     return {"legalRequired": settings.get("requireLegalReview") is not False and bool(collateral_items(application.get("data"))),
         "valuation": asset_hold(application, catalog, settings, only="valuation") if underwriting else valuation_hold(application, catalog, settings),
@@ -145,7 +147,7 @@ def workflow_view(viewer, application, *, recommendation=None):
     appraisal = {"legalRequired": False, "valuation": None, "approval": None, "terms": None, "underwriting": None} if state["type"] == "final" else appraisal_for(application, state, definition, settings)
     pre_approval = None
     if js_truthy(application.get("preApproval")):
-        product = product_for(application, build_products(get_setting("products")))
+        product = product_for(application, products_in_force(application))
         pre_approval = {**application["preApproval"], "issueBlocked": "Your role can’t issue offers." if "offers.issue" not in (viewer.get("permissions") or []) else issue_blocker(viewer, application, flow), "maxAmount": obj(product.get("preApproval")).get("maxAmount")}
     on_accept = resolve_state(definition, obj(state.get("offer")).get("onAccept"), subject) if state["type"] == "offer" else None
     progress = obj(application.get("stageProgress"))

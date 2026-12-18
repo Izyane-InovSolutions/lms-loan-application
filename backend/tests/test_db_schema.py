@@ -36,9 +36,13 @@ FRESH_DB = "los_schema_fresh"
 DRIZZLE_MIGRATIONS = 23
 # 0002_loan_buyouts and 0003_buyout_controls (docs/loan-buyouts.md). Node knows nothing of them.
 DJANGO_TABLES = ("application_purposes", "non_performing_accounts", "clearance_letters", "loan_buyouts", "loan_settlements", "obligation_reviews", "affordability_assessments",
-    "loan_policy_versions", "loan_reapprovals", "lms_manual_bookings", "obligation_reminders")
+    "loan_policy_versions", "loan_reapprovals", "lms_manual_bookings", "obligation_reminders",
+    # integrations.0001_initial (docs/integrations/)
+    "integration_connections", "integration_mappings", "configuration_sources", "configuration_records", "configuration_record_versions", "configuration_overrides", "configuration_conflicts", "integration_sync_states",
+    "integration_sync_runs", "integration_sync_items", "integration_changes", "integration_governance", "configuration_snapshots", "application_configurations")
 # What they bring besides tables. Only the guard is on a table of Node's.
-TRIGGERS = {"los_added_only ON affordability_assessments", "los_added_only ON obligation_reviews", "los_obligations_guard ON applications", "los_payment_fixed ON loan_settlements", "los_policy_fixed ON loan_policy_versions"}
+TRIGGERS = {"los_added_only ON application_configurations", "los_configuration_fixed ON configuration_record_versions", "los_configuration_fixed ON configuration_snapshots", "los_configuration_fixed ON integration_changes",
+    "los_configuration_fixed ON integration_mappings", "los_added_only ON affordability_assessments", "los_added_only ON obligation_reviews", "los_obligations_guard ON applications", "los_payment_fixed ON loan_settlements", "los_policy_fixed ON loan_policy_versions"}
 MIGRATIONS = [("0001_initial",), ("0002_loan_buyouts",), ("0003_buyout_controls",)]
 
 
@@ -188,7 +192,7 @@ def test_the_django_tables_are_the_same_on_both_paths_and_can_be_taken_out(serve
     added = schema_statements(pg_dump(FRESH_DB), django_tables=True)
     assert added == schema_statements(pg_dump(NODE_DB), django_tables=True)
     assert {s.split("public.")[1].split(" ")[0] for s in added if s.startswith("CREATE TABLE")} == set(DJANGO_TABLES)
-    assert sum("FOREIGN KEY" in s for s in added) == 20
+    assert sum("FOREIGN KEY" in s for s in added) == 36  # 20 before the integrations (docs/integrations/), which add 16
     assert {" ON ".join(re.match(r"CREATE TRIGGER (\w+) .* ON public\.(\w+) ", s).groups()) for s in added if s.startswith("CREATE TRIGGER")} == TRIGGERS
     run_django_migrate(FRESH_DB, "db", "0001")
     assert schema_statements(pg_dump(FRESH_DB), django_tables=True) == [] and schema_statements(pg_dump(FRESH_DB)) == node_reference

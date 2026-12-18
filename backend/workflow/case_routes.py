@@ -10,7 +10,6 @@ from core.json import dumps
 from core.rbac import can, require_user
 from core.roles import roles_with
 from core.security._js import iso_string, js_string, js_truthy
-from core.settings_store import get_setting
 from staff.db import execute, fetch_all, fetch_one, is_uuid, now
 from staff.inputs import text
 from staff.views.users import js_to_number
@@ -24,8 +23,9 @@ from applications.fact_reasons import MANUAL_FIGURES
 from applications.facts import compute_facts
 from applications.preapproval import assert_not_held
 from applications.prescreen import load_fact_inputs, run_prescreen
-from applications.products import build_collateral_catalog, build_products, obj, product_for
+from applications.products import obj, product_for
 from applications.records import add_event, application_row, find_visible_application
+from integrations.effective import collateral_in_force, products_in_force
 from .action_helpers import stage_assignees, step_name
 from .runtime import claiming_branch
 
@@ -40,7 +40,7 @@ def verification_target(application, value):
         if not math.isfinite(index) or not index.is_integer() or index < 0 or index >= len(items):
             fail(404, "That collateral item isn’t on this application.", "not_found")
         index = int(index)
-        return {"group": "collateral", "key": str(index), "label": f"collateral item {index + 1} ({item_label(items[index], build_collateral_catalog(get_setting('collateral')))})"}
+        return {"group": "collateral", "key": str(index), "label": f"collateral item {index + 1} ({item_label(items[index], collateral_in_force(application))})"}
     if target == "document":
         document_id = js_string(id if js_truthy(id) else "")
         document = fetch_one("SELECT id,label FROM application_documents WHERE id=%s AND application_id=%s LIMIT 1", [document_id, application["id"]]) if re.fullmatch(r"[0-9a-f-]{36}", document_id, re.I) else None
@@ -65,7 +65,7 @@ def verify(request, id):
     group, key, label = (target[key] for key in ("group", "key", "label"))
     if not can(viewer, "legal.verify"):
         documents = [application_row(row) for row in fetch_all("SELECT * FROM application_documents WHERE application_id=%s", [id])]
-        product = product_for(application, build_products(get_setting("products")))
+        product = product_for(application, products_in_force(application))
         required = group == "documents" and any(document["id"] == key for document in required_documents_for(application, documents, product))
         if not required:
             fail(403, "Your role does not have access to this.", "forbidden")

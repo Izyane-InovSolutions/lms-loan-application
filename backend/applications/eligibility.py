@@ -56,7 +56,9 @@ def read_figures(figures):
 
 
 def monthly_budget(product, figures):
-    return math.floor(figures["income"] * product["eligibility"]["repaymentShare"] - figures["commitments"])
+    share = figures["income"] * product["eligibility"]["repaymentShare"]
+    left = product["eligibility"].get("minimumDisposableIncome")  # only where an integration supplies an affordability rule
+    return math.floor((share if left is None else min(share, figures["income"] - left)) - figures["commitments"])
 
 
 def largest_affordable(product, budget, tenure=None):

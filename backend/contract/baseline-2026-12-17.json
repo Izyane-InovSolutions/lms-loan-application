@@ -1,0 +1,841 @@
+{
+ "taken": "2026-12-17",
+ "commit": "693c580",
+ "operations": {
+  "DELETE /api/draft": {
+   "operationId": "deleteOwnDraft",
+   "fingerprint": "88625e6008e07185169aedfd3629c0ee8329c99993b857aba49c8e9aa4db525d"
+  },
+  "DELETE /api/v1/admin/branding/logo": {
+   "operationId": "brandingRemoveLogo",
+   "fingerprint": "152df96ba4ecbd706ad11c79eebd5c15af1a234b60929323536bc551a3c70ae9"
+  },
+  "DELETE /api/v1/admin/legal/{kind}/draft": {
+   "operationId": "legalDiscardDraft",
+   "fingerprint": "9d4d2d0f0b833ad5fe6f21a83e2347a580634abd7d28d7ab045672c7c23b567a"
+  },
+  "DELETE /api/v1/admin/partners/{id}/staff/people/{personId}": {
+   "operationId": "partnerStaffRemove",
+   "fingerprint": "9aca329062f8147dd1f9c322e135054c38420532034f4c1d4c92350df9e7d3bf"
+  },
+  "DELETE /api/v1/admin/templates/{kind}/draft": {
+   "operationId": "templatesDiscardDraft",
+   "fingerprint": "8f4214850153fdfe881918169cd1a6aa7cdf3b2cb0d3943c9fb71cc6d71829d1"
+  },
+  "DELETE /api/v1/admin/workflow/draft": {
+   "operationId": "workflowConfigDiscardDraft",
+   "fingerprint": "5399bda04aa8b68fb197291548a7545e7c0a75f727ac10030bef0763bfbc20e6"
+  },
+  "DELETE /api/v1/roles/{key}": {
+   "operationId": "rolesDelete",
+   "fingerprint": "deb3ac5537ae3ee1ffd89c6819b41612d12419e2a6442aa736659120ec0d31bb"
+  },
+  "DELETE /api/v1/rules/draft": {
+   "operationId": "rulesDiscardDraft",
+   "fingerprint": "8a44a749e890438b01024eb19d8c47f540c18298d034f3cdfcbe72a3aec8ed96"
+  },
+  "DELETE /api/v1/settings/products/{id}": {
+   "operationId": "settingsDeleteProduct",
+   "fingerprint": "8cbd851fa554a43b6cd7cd4a3cb6e22afb94a2b6fcef82732a261dcb178f54dc"
+  },
+  "DELETE /api/v1/users/{id}": {
+   "operationId": "usersDelete",
+   "fingerprint": "0284528376a88cc81968e6cf39600a62ba79b57868eb48dfedd85f9a832ec703"
+  },
+  "GET /api/cron/purge-expired-drafts": {
+   "operationId": "cronDailyMaintenance",
+   "fingerprint": "94257e075758ff3ab7d987c589ba30b1e59e055110e5c1146d6644b85ab25a86"
+  },
+  "GET /api/draft": {
+   "operationId": "getOwnDraft",
+   "fingerprint": "264eb1f9ffc4da79f8f9f53d982f08c9b70e901ba50af22cc1956d6f52a32bca"
+  },
+  "GET /api/v1/admin/data-requests": {
+   "operationId": "privacySearch",
+   "fingerprint": "258568f6316717d3266b60c894c945147e1fd885d6a24d1a1e52fdb6de117e27"
+  },
+  "GET /api/v1/admin/data-requests/export": {
+   "operationId": "privacyExport",
+   "fingerprint": "b04c8dc5cbc3d86c7e20eb5d07769baf561a0770c5c1b215b78036ded0041101"
+  },
+  "GET /api/v1/admin/data-requests/ledger": {
+   "operationId": "privacyLedgerList",
+   "fingerprint": "ff5c1525ccf704af879e64b04fd2683f12e245b1b86a28267b590540485c67ea"
+  },
+  "GET /api/v1/admin/data-requests/preview": {
+   "operationId": "privacyErasePreview",
+   "fingerprint": "c881a71234a028a0ebaed9f8015ec2ff2da8126b4c947b1fe962bd542422b916"
+  },
+  "GET /api/v1/admin/health": {
+   "operationId": "healthGet",
+   "fingerprint": "804da333d9b5082934c9ccf0f966bd4d0f57d24412c62afc6ee1ec97f50a41e0"
+  },
+  "GET /api/v1/admin/legal/{kind}": {
+   "operationId": "legalGetAdmin",
+   "fingerprint": "5493c8c8bbcd0a6946ff9dc344d21ccda403971708109589fc7ddb9dcd20d281"
+  },
+  "GET /api/v1/admin/partners/{id}/staff": {
+   "operationId": "partnerStaffLookup",
+   "fingerprint": "028fd4eb736f18d6660874eb2738e8690826b9e56323547702c727e656abc2a2"
+  },
+  "GET /api/v1/admin/partners/{id}/staff/people": {
+   "operationId": "partnerStaffListPage",
+   "fingerprint": "f66d4010d8d1099c58885208862c8c3bf4de8d669855b31619ea0a8ed46b47dc"
+  },
+  "GET /api/v1/admin/templates": {
+   "operationId": "templatesOverview",
+   "fingerprint": "f39487812c38ac28d1d5bc1761d94350300a0b79838177e7ef08ee1cc1e2287a"
+  },
+  "GET /api/v1/admin/templates/{kind}/preview": {
+   "operationId": "templatesPreview",
+   "fingerprint": "fc90a0249d506c32af7daf9c1d51bf506d32e7d2489ba38a738ace74ad022117"
+  },
+  "GET /api/v1/admin/wipe": {
+   "operationId": "dataWipeSummary",
+   "fingerprint": "3132cc942321bf111ae9d8f6b0beb3df2d45920d1628fcd25e6844a501f85b1c"
+  },
+  "GET /api/v1/admin/workflow": {
+   "operationId": "workflowConfigGetEditor",
+   "fingerprint": "caf39cf9e5ff36b0996072b325f1cc0526811874714854c8fc2179feef3fbb07"
+  },
+  "GET /api/v1/admin/workflow/documents": {
+   "operationId": "workflowConfigGetDocumentStages",
+   "fingerprint": "04c63bba67f8cb88b1655ff9f9e1b9f68e56e65fb8be81938bb6dcbfa5285f16"
+  },
+  "GET /api/v1/applications": {
+   "operationId": "listApplications",
+   "fingerprint": "27c7054e2ad94e8a474c8d2274f300e32d760dadcf3676fc7dfb1ac9e3d96779"
+  },
+  "GET /api/v1/applications/{id}": {
+   "operationId": "getApplication",
+   "fingerprint": "633c658635a1c301097422654c27bfd4e8e6d3017f5aa8babae9f9246d80ff55"
+  },
+  "GET /api/v1/applications/{id}/affordability": {
+   "operationId": "caseAffordability",
+   "fingerprint": "bdc8b5a53486f5b9e9639bb0abe3fe3c15936de98ef48316a4a737ccdbb76abb"
+  },
+  "GET /api/v1/applications/{id}/assignees": {
+   "operationId": "workflowListAssignees",
+   "fingerprint": "085c939c72fa5db83b6eda308465692dcc3ea788a3cb37f1d8e3c738ef1a20ba"
+  },
+  "GET /api/v1/applications/{id}/crb": {
+   "operationId": "caseCreditReport",
+   "fingerprint": "b7e1f742e2f5329b63335d26f8d345bdc8ceeca8cded41dd728f4abbf02169b9"
+  },
+  "GET /api/v1/applications/{id}/documents/{documentId}": {
+   "operationId": "getApplicationDocument",
+   "fingerprint": "8f0b188147633da9e41518ab87d82d6356b2e4312b196c02d4fe6c29d601e95b"
+  },
+  "GET /api/v1/applications/{id}/facts": {
+   "operationId": "casePreviewFacts",
+   "fingerprint": "9b8a021e7cf65c7d001d2998085621330ad7b3135ffac8f4d540b514375418d3"
+  },
+  "GET /api/v1/applications/{id}/obligations": {
+   "operationId": "caseObligations",
+   "fingerprint": "10c87e712802809ac58f5f472cf3347aafd5fef333622c69d5c853d3d897f485"
+  },
+  "GET /api/v1/applications/{id}/own-loans": {
+   "operationId": "caseOwnLoans",
+   "fingerprint": "426f5f5ad307f8b37b0a5003a9bc75311003b1bf50e85e454d5f64e3b61c5464"
+  },
+  "GET /api/v1/audit": {
+   "operationId": "auditList",
+   "fingerprint": "26723d2d2c7f3ac6525e0e455afc1c51ffdf4d6ace25be59865e5725aa1bbb2a"
+  },
+  "GET /api/v1/audit/actions": {
+   "operationId": "auditListActions",
+   "fingerprint": "15da4317f6f3c636c505bcec6210ddaf4918e72c17cea1e8d000f3016bb4f979"
+  },
+  "GET /api/v1/auth/me": {
+   "operationId": "authMe",
+   "fingerprint": "65d08fa34a278d170af1ab4f9f1cb669a3c4b1ec8eedcbfbb967f7154b3bd772"
+  },
+  "GET /api/v1/auth/password/token": {
+   "operationId": "authDescribePasswordToken",
+   "fingerprint": "092c5a07f073ac44b46b9f707644313e320d3cc154bc68884ae69e2b9246fa07"
+  },
+  "GET /api/v1/auth/sessions": {
+   "operationId": "authListSessions",
+   "fingerprint": "9b07240dc69f58fd835596ab67024d2ad38bb135d706f4dc225494816e75c73a"
+  },
+  "GET /api/v1/branding": {
+   "operationId": "brandingGetPublic",
+   "fingerprint": "18e2939b032fc00ddb3710990a3b54f00ec0736297f3e3a7d99a01ad8825dd72"
+  },
+  "GET /api/v1/branding/logo": {
+   "operationId": "brandingGetLogo",
+   "fingerprint": "ea0d712c2afbde583471868332e456c51736cfa564dd3c7ee0d723a0295b318b"
+  },
+  "GET /api/v1/customer-options": {
+   "operationId": "brandingGetCustomerOptions",
+   "fingerprint": "28259031a2361562186d9561917a7d7d624b61c7b18d700dbd934608da5091c5"
+  },
+  "GET /api/v1/dashboard": {
+   "operationId": "getDashboard",
+   "fingerprint": "934eef54e3c11622dab1ad42c719d3c0892f8582b23468e5b268760af543a349"
+  },
+  "GET /api/v1/drafts": {
+   "operationId": "listDrafts",
+   "fingerprint": "14c1dbefbe158b6da28b66a507951506e62dfee4df273266c6b1e8b2b80db7dc"
+  },
+  "GET /api/v1/drafts/file": {
+   "operationId": "getDraftFile",
+   "fingerprint": "ab4dfc74c33c0296d3e20eb9da1a8ba36a5258015fe11c990c30e0413c65ee90"
+  },
+  "GET /api/v1/drafts/{id}": {
+   "operationId": "getDraft",
+   "fingerprint": "052d1e9e4798a1a5561c294263004532a466f49e88818bbe56e5601737ebc518"
+  },
+  "GET /api/v1/legal/{kind}": {
+   "operationId": "legalGetPublished",
+   "fingerprint": "6be6d5b02a47f47a2a6360ab22dbc5ec1cfe508b591bb8e3f07855c1c162e0a8"
+  },
+  "GET /api/v1/loan-purposes": {
+   "operationId": "loanPurposes",
+   "fingerprint": "c87ad64a199b2554a10e3fa3bef33fd686936396f3b86a107b718015ea15dfd9"
+  },
+  "GET /api/v1/me/applications": {
+   "operationId": "myApplications",
+   "fingerprint": "15f0a362a4a438a6fa199c56343cc56507ec01e254b8cd9b5897379b79aedda2"
+  },
+  "GET /api/v1/me/applications/{id}": {
+   "operationId": "myApplication",
+   "fingerprint": "f9026e64d9589396c038e6671ec3a2ae67398dc23291b310f66ff77a8ec67f23"
+  },
+  "GET /api/v1/me/applications/{id}/obligations": {
+   "operationId": "myObligations",
+   "fingerprint": "70a62d01d00459cb1f34bba63fe7c7295c6354fff3c6388ee1c1ba4b4b2113d7"
+  },
+  "GET /api/v1/notifications": {
+   "operationId": "notificationsList",
+   "fingerprint": "d339460fb13b6c0697bb9c5a480b877ad1d8b2d194f75e7bb1b8a6437c84cdbe"
+  },
+  "GET /api/v1/officers": {
+   "operationId": "workflowListOfficers",
+   "fingerprint": "835300500db8f7e3bca50b33648c27567d0269f587c45bfdcc5b5f717fd2674c"
+  },
+  "GET /api/v1/overview": {
+   "operationId": "getOverview",
+   "fingerprint": "07c97c004c30b57f9b53ed3189358fd6a749f82044eb0222188092d4af5239ae"
+  },
+  "GET /api/v1/own-loans": {
+   "operationId": "ownLoans",
+   "fingerprint": "f5d6ad58691d84182a504f50318105ff590b5ace0ac6fd0ec69c7829a1c61f50"
+  },
+  "GET /api/v1/partner/requests": {
+   "operationId": "partnerRequestList",
+   "fingerprint": "3c5acd2586df09bca62f2aa3e075e2e1eae0fcdf8da41cfd8667335860b5c3d6"
+  },
+  "GET /api/v1/partner/requests/{id}": {
+   "operationId": "partnerRequestGet",
+   "fingerprint": "c59692d4a42aca15f81ac2c45ba2b1599c872c281800ecfbe399ff1f158b64e4"
+  },
+  "GET /api/v1/partner/requests/{id}/documents/{documentId}": {
+   "operationId": "partnerRequestDocument",
+   "fingerprint": "d60b11b95e180aacb1990ec57ca7f2f5714303a7753976f8fc8d682dfe1339dd"
+  },
+  "GET /api/v1/partners": {
+   "operationId": "partnerNameList",
+   "fingerprint": "23ab81445a2c1286fd245493438238a68aa1f8f5949a4114d7d47b9fefd2c240"
+  },
+  "GET /api/v1/prefill": {
+   "operationId": "prefillFromLastLoan",
+   "fingerprint": "a8612bdac319d6f4f236301246eb6940b112aa8f5b48eb58a439335c222045f0"
+  },
+  "GET /api/v1/products": {
+   "operationId": "listProducts",
+   "fingerprint": "9fc99f47dea0b81c6f2ef393060ad1b5f210237610e9e4344da8e228606a5a74"
+  },
+  "GET /api/v1/referrals/{code}": {
+   "operationId": "getReferral",
+   "fingerprint": "01df176823e56af5f38a59f0abf5ddd88597c24a7378e7f32bb796fd84ac92c7"
+  },
+  "GET /api/v1/reports/agents": {
+   "operationId": "getAgentReport",
+   "fingerprint": "afdc64b9c9cded0088a1fcf01688e073eb18cebfb68c7a4899f2e7ec8dbeb0d6"
+  },
+  "GET /api/v1/reports/agents/{id}": {
+   "operationId": "getAgentDetail",
+   "fingerprint": "c92d8711dce968dfc805c9e25e53e232512603f9d28b8e33d9aa63ef66fe554c"
+  },
+  "GET /api/v1/reports/branches": {
+   "operationId": "getBranchReport",
+   "fingerprint": "2a67e3e19d3da7583ed69de8a708e5531014ea4c91fce92038085d7b84d59f93"
+  },
+  "GET /api/v1/reports/branches/{id}": {
+   "operationId": "getBranchDetail",
+   "fingerprint": "f06fd42083ad929eaea731edd3e2cc6738d68732adf2e8d3484018b587b7cade"
+  },
+  "GET /api/v1/reports/obligations": {
+   "operationId": "reportObligations",
+   "fingerprint": "687fe8ec31a7221e246a7e22d5484b9d365e4cbd696ad47d9287f8257b8a52fe"
+  },
+  "GET /api/v1/roles": {
+   "operationId": "rolesList",
+   "fingerprint": "642237009171cfbfec6424dcedfb2b789d623c800e68b73951f1f8ff755e6be3"
+  },
+  "GET /api/v1/rules": {
+   "operationId": "rulesGet",
+   "fingerprint": "891b0df459b1f76810d1c169442bacb6b67ba992ab7d77a4be203badffe2d4f5"
+  },
+  "GET /api/v1/rules/versions": {
+   "operationId": "rulesListVersions",
+   "fingerprint": "976f2d96d28e7c1dc5dfda829542cca86366097e0d74d34cb1945e308f6ea020"
+  },
+  "GET /api/v1/settings": {
+   "operationId": "settingsGetAll",
+   "fingerprint": "84eea0e63218912e240e4eafdf1ee894085aeaca05c08e081951ff7f2b903968"
+  },
+  "GET /api/v1/settings/loanPurposes": {
+   "operationId": "settingsLoanPurposes",
+   "fingerprint": "c49f98a721cf50c678808fcae0485759cecd5579e8c7e5eab8a96a2cfd996de3"
+  },
+  "GET /api/v1/settings/loanPurposes/readiness": {
+   "operationId": "settingsLoanPurposesReadiness",
+   "fingerprint": "9ac032f8882ec7f9b3774618449b6887e068dbdb6c3c07ffd57cb8d5bea93947"
+  },
+  "GET /api/v1/stages": {
+   "operationId": "settingsGetStagesForStaff",
+   "fingerprint": "2cd286c6febab6b3ddf846f6aadef6f3d90609e3318a8d0c4d7e377cc01e0f41"
+  },
+  "GET /api/v1/users": {
+   "operationId": "usersList",
+   "fingerprint": "ef4d9e0b58c0cb77d9a21dcee8f3092c9b146b927600c543b2e937f3d146bd2e"
+  },
+  "GET /api/v1/users/managers": {
+   "operationId": "usersListManagers",
+   "fingerprint": "782d466c6b776fd2a0fa249712edb81018e3b14039d0df643116ee5fc8143321"
+  },
+  "GET /api/v1/workflow": {
+   "operationId": "workflowConfigForStaff",
+   "fingerprint": "404f078f074d1a476a8d042957cd15a66bcfddfc06a37abcf1945ea4c36e431d"
+  },
+  "GET /api/v1/zra/assets/{asset}": {
+   "operationId": "zraUatSwaggerAsset",
+   "fingerprint": "12a56a33f3eb3d539096ab49d27fd3d9c671167f1370e5645b74841327c4f1e0"
+  },
+  "GET /api/v1/zra/docs": {
+   "operationId": "zraUatSwaggerUi",
+   "fingerprint": "7239ef9431ce13fa9996c7d57986e26fcec28c37386bef8bb05af3f65cb60098"
+  },
+  "GET /api/v1/zra/openapi.json": {
+   "operationId": "zraUatOpenApi",
+   "fingerprint": "20af7951e20931537aff50ed009aa498889156254336b0916790b9b7ca7c053b"
+  },
+  "PATCH /api/v1/admin/data-requests/ledger/{id}": {
+   "operationId": "privacyLedgerUpdate",
+   "fingerprint": "59aede257d7cc3029981b2cfaaa36b497e429d818ad8014fe6ac7ff21889e9f0"
+  },
+  "PATCH /api/v1/admin/partners/{id}/staff/people/{personId}": {
+   "operationId": "partnerStaffEdit",
+   "fingerprint": "bdd5577d679a4b3cf10dbdc204a3719e90019b5e2fd0a38c6d072afb542cfcd6"
+  },
+  "PATCH /api/v1/roles/{key}": {
+   "operationId": "rolesUpdate",
+   "fingerprint": "a804e44287e90d7f454e72c0ed26ecfabf56029e64181a247b31ed68b997134d"
+  },
+  "PATCH /api/v1/users/{id}": {
+   "operationId": "usersUpdate",
+   "fingerprint": "d7c2d23b19b9ef771232108aecdcf2648ca7d7267add5696702e599cf87513f2"
+  },
+  "POST /api/ai/analyze-document": {
+   "operationId": "aiAnalyzeDocument",
+   "fingerprint": "6c970f11c9ef378d8ef5ae0658119e7f15a34229a039537af374d21d16f2fb93"
+  },
+  "POST /api/ai/prescreen": {
+   "operationId": "aiPrescreen",
+   "fingerprint": "52bebe6bd784d55fb56e1f209747411ec2f66af3fef677969e5b26abc876d476"
+  },
+  "POST /api/draft": {
+   "operationId": "createDraft",
+   "fingerprint": "f2d8523f336d99dfc9c954a9d0d317b101954ced242c7b52c985fa29fbab7d09"
+  },
+  "POST /api/draft/documents": {
+   "operationId": "uploadDraftDocument",
+   "fingerprint": "a70fde23b4780f2eddf168ef35cde530a40d67c20f848d0d2d99852850ec0a82"
+  },
+  "POST /api/otp/request": {
+   "operationId": "otpRequest",
+   "fingerprint": "e514e66c59c0bfc4062fe40e8a18b786e969b04acc3c0868867e86422f6b6268"
+  },
+  "POST /api/otp/verify": {
+   "operationId": "otpVerify",
+   "fingerprint": "34b44be0a675f90c50b75c52f1d2c08ab0fcd202ae6c73c6e59da4be6c873c9c"
+  },
+  "POST /api/otp/verify-email": {
+   "operationId": "otpVerifyEmail",
+   "fingerprint": "1694d02ac73f303777316d4e00e102c288711e016a37d64a3482ccd72e3e5fb4"
+  },
+  "POST /api/v1/admin/branding/logo": {
+   "operationId": "brandingUploadLogo",
+   "fingerprint": "7fd0370fb2e61e64f9779887e1e3770ab908f7fac6cb7b2c7236a3936ecbd7e9"
+  },
+  "POST /api/v1/admin/data-requests/erase": {
+   "operationId": "privacyErase",
+   "fingerprint": "8e8e5759547d69dbc7f45bf7e64fb8dee953584e0d502e724d2b20bd4aea1a8b"
+  },
+  "POST /api/v1/admin/data-requests/ledger": {
+   "operationId": "privacyLedgerCreate",
+   "fingerprint": "c3ceaf6eee200cc8e89891326aa404348830d71aa12c161c7d57c7937c705ecc"
+  },
+  "POST /api/v1/admin/health/errors/{id}/resolve": {
+   "operationId": "healthResolveError",
+   "fingerprint": "de6ff5cd77d3b91a6c86e6a8208da5cbf2be1fdc72b711b7b3d4548c7d314299"
+  },
+  "POST /api/v1/admin/health/run-maintenance": {
+   "operationId": "healthRunMaintenance",
+   "fingerprint": "e1bdfb62e9dff15306c6b2e825b7995a5f0c6d9a6fe7d6f59e83d00c1f69e14b"
+  },
+  "POST /api/v1/admin/legal/{kind}/publish": {
+   "operationId": "legalPublish",
+   "fingerprint": "40c87ee70193d1424056ea5959ab89bea844c569c0887c8d9ab6f7ed0d9f79ce"
+  },
+  "POST /api/v1/admin/partners/{id}/staff": {
+   "operationId": "partnerStaffListUpload",
+   "fingerprint": "e39a3a8bdc0741e1d2efbc1a7db6c5d3d8caf83fbac0105d0a2a9d9d6e732b90"
+  },
+  "POST /api/v1/admin/partners/{id}/staff/people": {
+   "operationId": "partnerStaffAdd",
+   "fingerprint": "876de3d646c0941c28cd0bdaca1d847bfdfef8d28aa34c0d56733b17f11d4f0f"
+  },
+  "POST /api/v1/admin/templates/{kind}/publish": {
+   "operationId": "templatesPublish",
+   "fingerprint": "d8a24bce54cba5f99c59b46732f6c632e756ddc6baa4ad72e633f3444fe5ed8e"
+  },
+  "POST /api/v1/admin/templates/{kind}/upload": {
+   "operationId": "templatesUploadPdf",
+   "fingerprint": "153998a1243c08ff0da24c5e907522e1207e088c3a14296d354bd39d82792166"
+  },
+  "POST /api/v1/admin/wipe": {
+   "operationId": "dataWipeRun",
+   "fingerprint": "9546a0b5ac1a3d372bf2bc423d55a3b8ce6c8e4f66f37c3776f8f6b5d42f232e"
+  },
+  "POST /api/v1/admin/workflow/move-cases": {
+   "operationId": "workflowConfigMoveCases",
+   "fingerprint": "c1fa7e900126e20a80cac2cef09266a8e5cd0d5f2c12f8e6edbd1b6e9bcc0ea0"
+  },
+  "POST /api/v1/admin/workflow/publish": {
+   "operationId": "workflowConfigPublish",
+   "fingerprint": "d9001535b9a7b0e9f58ee2c777938163fd136a053f1afce7e609fe128ee503bc"
+  },
+  "POST /api/v1/admin/workflow/restore": {
+   "operationId": "workflowConfigRestore",
+   "fingerprint": "7a3bdaac1b9917261488d1b3934ee14ffad88be61814d5c1afdd4c0c8c340213"
+  },
+  "POST /api/v1/applications": {
+   "operationId": "submitApplication",
+   "fingerprint": "980439415756e295db854f0c8c8bdcb5a3c8fd93444ce56ebda1d50c00f347af"
+  },
+  "POST /api/v1/applications/{id}/actions": {
+   "operationId": "workflowApplyAction",
+   "fingerprint": "b5325aa7cde11c679180fa2c6f359f83445c1f398329a5003ebe3fb181dd75bd"
+  },
+  "POST /api/v1/applications/{id}/buyouts": {
+   "operationId": "caseAddBuyout",
+   "fingerprint": "68812e136c17c1a891c6285d9fe291dde712d589accdf1b403c9bcbae3d6e181"
+  },
+  "POST /api/v1/applications/{id}/buyouts/{buyoutId}/close": {
+   "operationId": "caseBuyoutClose",
+   "fingerprint": "8064cd1e840967f7c4a642fe215d051d768c69dd6d7e3431d634c59cb04ed681"
+  },
+  "POST /api/v1/applications/{id}/buyouts/{buyoutId}/decision": {
+   "operationId": "caseBuyoutDecision",
+   "fingerprint": "b5871eae1e7b3e0a19194ffcaa9b8790dcc37213db74db6a611cb50817d8e13f"
+  },
+  "POST /api/v1/applications/{id}/buyouts/{buyoutId}/quotation": {
+   "operationId": "caseQuotation",
+   "fingerprint": "130c43a0db7dd6e838a2bf619776e6d1593865fd7d52c434fab235d71e1603c4"
+  },
+  "POST /api/v1/applications/{id}/buyouts/{buyoutId}/release": {
+   "operationId": "caseBuyoutRelease",
+   "fingerprint": "e55a79531e3a9ad15ff5b2ac9a912222bd0e7b466edbae324e3d578cab290283"
+  },
+  "POST /api/v1/applications/{id}/clearance-letters/{letterId}/decision": {
+   "operationId": "caseLetterDecision",
+   "fingerprint": "dbdc0ff88dc8dd5bfad3719a0b319ca2a493300d63a153b83640e68daff4f5e3"
+  },
+  "POST /api/v1/applications/{id}/conditions/{conditionId}": {
+   "operationId": "caseSetCondition",
+   "fingerprint": "54dd88774cd33f2343a76129d00d88a05c39bd3bb6914029e873cffdafa2dece"
+  },
+  "POST /api/v1/applications/{id}/crb": {
+   "operationId": "caseRunCreditCheck",
+   "fingerprint": "37e5aa9ecbc6b890c39131bc47dfebba974bdac26866481e3ed10ef52438df05"
+  },
+  "POST /api/v1/applications/{id}/documents": {
+   "operationId": "caseAddStaffDocument",
+   "fingerprint": "56f2fb72e1874076de8680bdc5b4baa81d0f8e4280fdbc233eeeb9b5f9a2b312"
+  },
+  "POST /api/v1/applications/{id}/figures": {
+   "operationId": "caseSetFigures",
+   "fingerprint": "296c43116ed224039fb106fa0760c9e3be71f23dedf132cfe5067e5e4f0a95f8"
+  },
+  "POST /api/v1/applications/{id}/legal/{index}/documents/{slot}": {
+   "operationId": "caseUploadLegalDocument",
+   "fingerprint": "2831deecfb2109b41d5537e2f80ca6092bf381c0f1ed452fc48610ac48cb4d99"
+  },
+  "POST /api/v1/applications/{id}/lms/bookings": {
+   "operationId": "caseRecordBooking",
+   "fingerprint": "064577ac9e0759987d6f932b9e9f59fca33767ec32f65cd05cea5a69638f0b2b"
+  },
+  "POST /api/v1/applications/{id}/lms/bookings/{bookingId}/decision": {
+   "operationId": "caseDecideBooking",
+   "fingerprint": "c841dcd0bd5cdc1e37626d034b9c0d77b3c2fe7954ff2aa52a663684fc8fca58"
+  },
+  "POST /api/v1/applications/{id}/lms/reconcile": {
+   "operationId": "reconcileApplicationLms",
+   "fingerprint": "33e37d2d7778bf65370f7c5181786cbddaec56e595aff3c1f1733334b6ca3fef"
+  },
+  "POST /api/v1/applications/{id}/lms/send": {
+   "operationId": "sendApplicationToLms",
+   "fingerprint": "0960d4c811820aeffa17f153bbfe4f6d6b52a572e0ec76dd1d2935d6a13ca65c"
+  },
+  "POST /api/v1/applications/{id}/non-performing-accounts": {
+   "operationId": "caseBureauAccounts",
+   "fingerprint": "2862f365f91728b04d21733a0d8f3169849d7bdb1a62dc3e736837c0d5ddd45a"
+  },
+  "POST /api/v1/applications/{id}/non-performing-accounts/{accountId}/assessment": {
+   "operationId": "caseAccountAssessment",
+   "fingerprint": "60f389990abff89bb1711ba086a310a8d9c503c84bce7d3f24662b7bfbffb46f"
+  },
+  "POST /api/v1/applications/{id}/non-performing-accounts/{accountId}/letters": {
+   "operationId": "caseClearanceLetter",
+   "fingerprint": "013180bad9a551cf289a4c0e8cef9ff07646429dc3d28ca10f1c2f27442e4ef3"
+  },
+  "POST /api/v1/applications/{id}/offer/accept-signed": {
+   "operationId": "workflowAcceptFromSignedOffer",
+   "fingerprint": "e989ac0150ef38837ce6cefa5882b1699decab784cb83b8252199a55eca7d8cc"
+  },
+  "POST /api/v1/applications/{id}/policy": {
+   "operationId": "casePolicy",
+   "fingerprint": "1ea10d0d2ed4edcdf37624efaf2959cb15efa763c267ce1b451a4d08d3e312c1"
+  },
+  "POST /api/v1/applications/{id}/prescreen": {
+   "operationId": "caseRerunPrescreen",
+   "fingerprint": "9cc2a6ccbe884d4f9b331ed8174dc57368797afed613fc44fa766c6a2a285158"
+  },
+  "POST /api/v1/applications/{id}/reapprovals": {
+   "operationId": "caseAskReapproval",
+   "fingerprint": "5742c2045e278e3d6afbef10c5d554670efdd996f7db780781f19b536d110a4e"
+  },
+  "POST /api/v1/applications/{id}/reapprovals/{reapprovalId}/decision": {
+   "operationId": "caseDecideReapproval",
+   "fingerprint": "22928baaa553243f19ce8d7ad140b1161878b9a05a7d08f71983534fe85ddea0"
+  },
+  "POST /api/v1/applications/{id}/reopen-approval": {
+   "operationId": "caseReopenApproval",
+   "fingerprint": "39f5756a71c66571f65aa01a87d5eed7818bef5c3971ec0df91b10a0a80a15f4"
+  },
+  "POST /api/v1/applications/{id}/settlements": {
+   "operationId": "caseStartPayment",
+   "fingerprint": "37fce659456f9fe23f5c1b949462cbe01f51f17d3b711bcc9fc892fd697550e1"
+  },
+  "POST /api/v1/applications/{id}/settlements/{settlementId}/confirm": {
+   "operationId": "caseConfirmPayment",
+   "fingerprint": "099a6a01cf54b07e183764fd26209ee6e00903cc7388494f6ac5fbba86991732"
+  },
+  "POST /api/v1/applications/{id}/settlements/{settlementId}/documents": {
+   "operationId": "casePaymentEvidence",
+   "fingerprint": "e6808ffbf90757de17660637f6cc0ed4a8e0c6ea32ae9fb1ef18ad42554b5af9"
+  },
+  "POST /api/v1/applications/{id}/settlements/{settlementId}/fail": {
+   "operationId": "caseFailPayment",
+   "fingerprint": "29d02dc8a35c4352f86ef75468d47944456d1c74b25c119d6de491da85ec3a78"
+  },
+  "POST /api/v1/applications/{id}/settlements/{settlementId}/reconcile": {
+   "operationId": "caseReconcilePayment",
+   "fingerprint": "18c08abbff54714b1e32a749266c96ad9d3ab126928b49646382c2ef75b15069"
+  },
+  "POST /api/v1/applications/{id}/stage-documents/send": {
+   "operationId": "stageDocumentsResend",
+   "fingerprint": "5218cb00a70293a67c202a50961553e5f2036cbcb529849e1de5e4e02a56559e"
+  },
+  "POST /api/v1/applications/{id}/stage-documents/{documentId}/received": {
+   "operationId": "stageDocumentsMarkReceived",
+   "fingerprint": "81f35c7e0e7a355339322982b0ab2237f45276a8b79d5db31f865fd71637f81f"
+  },
+  "POST /api/v1/applications/{id}/valuations/{index}/report": {
+   "operationId": "caseUploadValuationReport",
+   "fingerprint": "07190c700d278507dbcd315dae904b8ff6cd55926b64e5cf461c03cab58876f6"
+  },
+  "POST /api/v1/applications/{id}/verifications": {
+   "operationId": "caseSetVerification",
+   "fingerprint": "60e46d9691ea20130a9aa92b7339aa85637ac010a3ca175ec639ba3a9a5e6182"
+  },
+  "POST /api/v1/applications/{id}/verifications/comments": {
+   "operationId": "caseCommentOnVerification",
+   "fingerprint": "57e43a715319d3668fb3cb14e52aec47f43a82725b97b8f058530ddbc33db64d"
+  },
+  "POST /api/v1/applications/{id}/visits": {
+   "operationId": "caseLogVisit",
+   "fingerprint": "0dcde317a94d234493133966bb7199451229bcd4b8a48a48b51bd28b6dd624f3"
+  },
+  "POST /api/v1/auth/2fa/disable": {
+   "operationId": "authTwoFactorDisable",
+   "fingerprint": "f866fbb5b8886fa715f17ab03fb2f0c70e502a13ad3c64dd5c74d4c54abc4a0e"
+  },
+  "POST /api/v1/auth/2fa/enable": {
+   "operationId": "authTwoFactorEnable",
+   "fingerprint": "64fa4731b91e188aeb4308faea3da34234cf96108d8366e474fb345f436efc79"
+  },
+  "POST /api/v1/auth/2fa/setup": {
+   "operationId": "authTwoFactorSetup",
+   "fingerprint": "4adcfc75ac3a8099b4b6e1756fbc5582dc85ec814ba2378241a9210c2fced3ef"
+  },
+  "POST /api/v1/auth/customer": {
+   "operationId": "authCustomerSignIn",
+   "fingerprint": "c91a2c114c580c5d575eeba3c88f9f9d7d19ca37b707848bd93a273630f03dc5"
+  },
+  "POST /api/v1/auth/demo": {
+   "operationId": "authDemoSignIn",
+   "fingerprint": "351f474f6461311cd5427e0f3d2ad13a65845e12d02466810654da9d370f63b4"
+  },
+  "POST /api/v1/auth/login": {
+   "operationId": "authLogin",
+   "fingerprint": "1ad3cf90c295ec7c9d1ee8cdcbc4caf3e7dfe84480346a17589b4b5539d03099"
+  },
+  "POST /api/v1/auth/login/verify": {
+   "operationId": "authLoginVerify",
+   "fingerprint": "357693b4cd73ce54cf89d7532019223de345d0825935cf55fe18cd691869a548"
+  },
+  "POST /api/v1/auth/logout": {
+   "operationId": "authLogout",
+   "fingerprint": "f00a7d6532d9986bb12b09070874006326fcba2599a5cf79e22ecc53129ba1d6"
+  },
+  "POST /api/v1/auth/password/forgot": {
+   "operationId": "authForgotPassword",
+   "fingerprint": "77eb317bb065456c938d8a57e6d36870ab8ef20cbc75836b7e06d9548566e453"
+  },
+  "POST /api/v1/auth/password/set": {
+   "operationId": "authSetPassword",
+   "fingerprint": "f74870941186b503812453a2d082a78b8897bd263ffad849c7bfc581e0b1767d"
+  },
+  "POST /api/v1/auth/sessions/revoke": {
+   "operationId": "authRevokeSessions",
+   "fingerprint": "3ee5c256fc102f4793d17aa4027452e984b68215807fd8d6fdea495cad1aca44"
+  },
+  "POST /api/v1/client-errors": {
+   "operationId": "healthReportClientError",
+   "fingerprint": "a506f0e23825396b9f0a378b45a479ce15f05ac3f2146ef13469f3425e702722"
+  },
+  "POST /api/v1/demo/clear": {
+   "operationId": "demoClear",
+   "fingerprint": "df70d327c1133fabe78b89dfc1bce7cca0c01dba9100dd1dacd64b9fc6c449c2"
+  },
+  "POST /api/v1/demo/seed": {
+   "operationId": "demoSeed",
+   "fingerprint": "95b0f2b7b73f949f9a49c8a092a70688c932c00be128c75cc3b23044b001bba2"
+  },
+  "POST /api/v1/drafts/{id}/remind": {
+   "operationId": "remindDraftApplicant",
+   "fingerprint": "e65e6cef02e30dc0529928b736ca8b280a397d3364132580c78b1321718de50f"
+  },
+  "POST /api/v1/drafts/{id}/resume": {
+   "operationId": "resumeDraft",
+   "fingerprint": "91dd82427b03bec18c55dbb08d16296a4ac763fccc16b5cc9776f8a058747f07"
+  },
+  "POST /api/v1/kyc/lookup": {
+   "operationId": "kycLookup",
+   "fingerprint": "c6d1a1fccaaad123948e031f324a726266b3ad131c94b994ca09e52e5ab75a87"
+  },
+  "POST /api/v1/kyc/lookup/assisted": {
+   "operationId": "kycAssistedLookup",
+   "fingerprint": "baae28e72ee821df84835c9aaf31c03e425efb3d846f7b6045ef83942e5b60c6"
+  },
+  "POST /api/v1/loan-purposes/estimate": {
+   "operationId": "loanPurposeEstimate",
+   "fingerprint": "eba3a1f677cf081b434edac6092c362bec815328ed6aead3f7897534726249e3"
+  },
+  "POST /api/v1/match": {
+   "operationId": "matchProducts",
+   "fingerprint": "6a533aec15ed668ead5028b2796ad8570b556e02cb8bd0b0e929140c03253591"
+  },
+  "POST /api/v1/me/applications/{id}/accept": {
+   "operationId": "caseCustomerAcceptOffer",
+   "fingerprint": "593f3953b3a2116eef46d9b472eaf75ce3fd1173a04056a4d7165de48a8701c3"
+  },
+  "POST /api/v1/me/applications/{id}/buyouts/{buyoutId}/quotation": {
+   "operationId": "myQuotation",
+   "fingerprint": "59dd0e63afbd5aa6f1fc745fa2074587b10d4003efb43167f322106c05800df8"
+  },
+  "POST /api/v1/me/applications/{id}/documents": {
+   "operationId": "caseCustomerAddDocument",
+   "fingerprint": "d66eb774440d4f4b0496135e93b771ada57480512a6e50cdd6ecb76fddc3fd33"
+  },
+  "POST /api/v1/me/applications/{id}/non-performing-accounts/{accountId}/letters": {
+   "operationId": "myClearanceLetter",
+   "fingerprint": "4008d56be25882a47b2c1e75270c85a3916731b0c640d0d25e28ddd38c68f253"
+  },
+  "POST /api/v1/me/applications/{id}/reapprovals/{reapprovalId}/answer": {
+   "operationId": "myReapprovalAnswer",
+   "fingerprint": "ad82f8bccbf6ccbf2665ff645d187602fc1b32046c3217e04a98dfc73ee9449e"
+  },
+  "POST /api/v1/me/applications/{id}/respond": {
+   "operationId": "caseCustomerRespond",
+   "fingerprint": "d87e4f00c7fd9eb611970086c101a8069d440d11a4bcbdb996a44a35e759c107"
+  },
+  "POST /api/v1/me/applications/{id}/stage-documents/{documentId}/sign": {
+   "operationId": "stageDocumentsCustomerSign",
+   "fingerprint": "9685a9aeff082c620f1b58ad0d8fbedaa591be47bff39eedd1a494983fd670fa"
+  },
+  "POST /api/v1/me/applications/{id}/stage-documents/{documentId}/upload": {
+   "operationId": "stageDocumentsCustomerUpload",
+   "fingerprint": "f8220ec15d7936c6d69b37db7c263a586092cfea436f93178a613551e4809387"
+  },
+  "POST /api/v1/me/applications/{id}/withdraw": {
+   "operationId": "caseCustomerWithdraw",
+   "fingerprint": "1eb64afdf00aa7134430385124dbb1595efc92a38dc8ba230df0e7bab69f99e8"
+  },
+  "POST /api/v1/notifications/read": {
+   "operationId": "notificationsMarkRead",
+   "fingerprint": "6c3ef2aa8ebe3e56d2cf6f685c75c57259d508a16a86927825c4618bff390e4e"
+  },
+  "POST /api/v1/partner/requests/{id}": {
+   "operationId": "partnerRequestAnswer",
+   "fingerprint": "d7c06960bbc3680791dc308f827c6c6b164759e3d816e032f6b9019b7cd38df3"
+  },
+  "POST /api/v1/roles": {
+   "operationId": "rolesCreate",
+   "fingerprint": "924b2c3fc871dc030599114b4f8c9a5d5cff6d92cba84d7087c1dcf557aefa92"
+  },
+  "POST /api/v1/roles/{key}/reset": {
+   "operationId": "rolesReset",
+   "fingerprint": "1ee70f686b6a8616e997470d83e00f04eeb3c2298e6089e61c299cbaef55379c"
+  },
+  "POST /api/v1/roles/{key}/restore": {
+   "operationId": "rolesRestore",
+   "fingerprint": "d89488ca41c2b5faef4f285803cfde83da10b995e079de78db96e4c8ea2560e7"
+  },
+  "POST /api/v1/rules/publish": {
+   "operationId": "rulesPublish",
+   "fingerprint": "5ab331edd2c1ca232bfb2140e6cc599835c50f863a1e01cd0051c18cc7280910"
+  },
+  "POST /api/v1/rules/restore": {
+   "operationId": "rulesRestoreVersion",
+   "fingerprint": "a0db343da917f4fd2a0d7df0ef094432e68b1aea2b6a068f040d83312ca5a181"
+  },
+  "POST /api/v1/rules/simulate": {
+   "operationId": "rulesSimulate",
+   "fingerprint": "a4afd241d9d3b75eb97d578ea456aaab8539221749796a335dfed0021e1579a1"
+  },
+  "POST /api/v1/settings/ai/test": {
+   "operationId": "settingsTestAi",
+   "fingerprint": "a4e7d946006f2b1c9bb43caee6f3b577ae4446735584dbfff0e6981171d1d9a6"
+  },
+  "POST /api/v1/settings/crb/test": {
+   "operationId": "settingsTestCrb",
+   "fingerprint": "44b243643c7200881d13bf32a2cc91fe85af80d1040e00c36e69a661bc53db1e"
+  },
+  "POST /api/v1/settings/kyc/test": {
+   "operationId": "settingsTestKyc",
+   "fingerprint": "344dc9ffda552ed44e617a9ad43e1ed7e273ecfd1fdbfedf479330403e99503a"
+  },
+  "POST /api/v1/settings/lms/test": {
+   "operationId": "settingsTestLms",
+   "fingerprint": "750b0db146977406e7feb98911d24e4ca5cda3bb0f452f03c94fec0919258e7a"
+  },
+  "POST /api/v1/settings/loanPurposes/activation": {
+   "operationId": "settingsLoanPurposesActivation",
+   "fingerprint": "c33710057817a0513cca3cd5bd436ce2740b15d80005f0d5f3916ea55f207aca"
+  },
+  "POST /api/v1/settings/loanPurposes/versions/{version}/decision": {
+   "operationId": "settingsLoanPurposesDecision",
+   "fingerprint": "48387906218896d1f68b147862f6bbbb731d7d92993755656c0bcb455b63d6b3"
+  },
+  "POST /api/v1/settings/sms/test": {
+   "operationId": "settingsTestSms",
+   "fingerprint": "589aa27b182cd2f0e284be56dcb8ebba0fd0656a7aad900ef4d8d71995248e00"
+  },
+  "POST /api/v1/settings/zra/test": {
+   "operationId": "settingsTestZra",
+   "fingerprint": "9b947613783aeae4d1dc0d360c6d8dfcb60ccc190973b9e9a81c89a88c2d3dfa"
+  },
+  "POST /api/v1/users": {
+   "operationId": "usersInvite",
+   "fingerprint": "f7ae73406cc2c6f8a1da0816141c31f42aa26486de6a2f7d219940508124aa86"
+  },
+  "POST /api/v1/users/{id}/password-link": {
+   "operationId": "usersSendPasswordLink",
+   "fingerprint": "ba2ebb2728993ebbff690b10df90789cc1d04b4506ecfe28f8f7c895a6c4ec33"
+  },
+  "POST /api/v1/verification/check": {
+   "operationId": "verificationCheck",
+   "fingerprint": "fa5337b9ab38469da70897288870946faba49b30ccf249cf57fce0e43b8d81cd"
+  },
+  "POST /api/v1/verification/start": {
+   "operationId": "verificationStart",
+   "fingerprint": "ac54237317d3243fa587f92dd16a733b02f1ce75dc4ff134a27200d060a08435"
+  },
+  "POST /api/v1/zra/application-lookup": {
+   "operationId": "zraApplicantLookup",
+   "fingerprint": "1119a2629bd40bdb314bba7009a18762b742f2a8b794e306aa77cdd4ae3142c2"
+  },
+  "POST /api/v1/zra/authenticate": {
+   "operationId": "zraUatAuthenticate",
+   "fingerprint": "e9d1bd5fb9585f4957a59b2776614c229b52930d19780d6ea2f51f9aae3573cb"
+  },
+  "POST /api/v1/zra/lookup": {
+   "operationId": "zraUatLookup",
+   "fingerprint": "d05e2095548ae413364dae418d1f2dcbc60b6f91f01ae1c1069241d35b3ba50e"
+  },
+  "PUT /api/draft": {
+   "operationId": "updateDraft",
+   "fingerprint": "d02e9ebf842694a610830570d3b398b81d1108b346c8addfaa056b28a5733fb7"
+  },
+  "PUT /api/v1/admin/legal/{kind}/draft": {
+   "operationId": "legalSaveDraft",
+   "fingerprint": "914a6db45371fe979e88da90517840a87431c5d08dccd1ffe969cd47bf5e40e4"
+  },
+  "PUT /api/v1/admin/templates/{kind}/draft": {
+   "operationId": "templatesSaveTextDraft",
+   "fingerprint": "39e3b431e1fe0fc279b5aa2f106a10c014a6c3928dd1abb0dedd4f2123b44a62"
+  },
+  "PUT /api/v1/admin/workflow/documents/{kind}": {
+   "operationId": "workflowConfigSaveDocumentStages",
+   "fingerprint": "c02c80da4fb20cbf352525d027ad7cd7ccc7712ca88bca244c14f698bb969668"
+  },
+  "PUT /api/v1/admin/workflow/draft": {
+   "operationId": "workflowConfigSaveDraft",
+   "fingerprint": "1000d52d7f7a2e0d844b4b4cb244f1e6f2e173f32784689e439cf21c818fcf6a"
+  },
+  "PUT /api/v1/applications/{id}/branch": {
+   "operationId": "moveApplicationBranch",
+   "fingerprint": "051e0635c7e93d0f711eb3f8d6e5a1805fc432497e349bdb5fdb32055822b2a4"
+  },
+  "PUT /api/v1/applications/{id}/buyouts/{buyoutId}/figures": {
+   "operationId": "caseBuyoutFigures",
+   "fingerprint": "71d1e51823ae1d6c49866be56a311de12f0c6e34566d2ee2b5b002d7a0640743"
+  },
+  "PUT /api/v1/applications/{id}/legal/{index}": {
+   "operationId": "caseSaveLegal",
+   "fingerprint": "c2d6141c139709d63b8cf4b09a828cc292ed7bf16d2e516245447573b91550cf"
+  },
+  "PUT /api/v1/applications/{id}/purpose": {
+   "operationId": "casePurpose",
+   "fingerprint": "1740405ae479160ed1a8af5f9bac64b113416ea0b33a0cb4118f7120f0a571dc"
+  },
+  "PUT /api/v1/applications/{id}/valuations/{index}": {
+   "operationId": "caseSaveValuation",
+   "fingerprint": "ce17bd7f518a90e1cd42299200acb5724ce604fc96a9ff9eba39ea199b722a1d"
+  },
+  "PUT /api/v1/me/preferences": {
+   "operationId": "notificationsSavePreferences",
+   "fingerprint": "0bb69fa34c6f1fd0e77166299ba9abc9cd0aeaa9fb482847ced0213e9ad7514b"
+  },
+  "PUT /api/v1/rules/draft": {
+   "operationId": "rulesSaveDraft",
+   "fingerprint": "b45c2bae2438470e2162fd53570d462b2abcf39694bb9c23a6229d278b28539e"
+  },
+  "PUT /api/v1/settings/{key}": {
+   "operationId": "settingsPutKey",
+   "fingerprint": "7f1cd10cc705617a0b23c39cb0701489e6607ba20defb4dc147d9ba9476e4362"
+  }
+ },
+ "approved": {
+  "PUT /api/v1/settings/{key}": {
+   "on": "2026-12-18",
+   "was": "844f4cdde121c808822eb82fb6965d222e5e5d3cf61a11792b150ab45ef92bd1",
+   "why": "Owner-approved: 400 externally_owned for products and collateral when another system is the source of the figure (docs/integrations/API-PRESERVATION.md). Only the operation's description and its 400 description changed."
+  }
+ }
+}

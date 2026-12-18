@@ -9,8 +9,10 @@ from staff.db import fetch_one, now
 from staff.views.users import js_to_number
 from applications.draft_store import get_branches
 from applications.partners import held_for_partner, held_reason, may_act_on_held_case
-from applications.products import build_collateral_catalog, build_products, obj
+from applications.products import obj
 from applications.records import add_event, application_row, find_application
+from integrations.effective import configuration_for
+from integrations.snapshots import at_approval
 from .action_helpers import resolve_legacy_action
 from .graph_actions import run_transition
 from .runtime import case_workflow, claiming_branch, release_if_closed_unpaid, require_holds_case
@@ -19,12 +21,13 @@ from .utility_actions import UTILITY
 JSON_COLUMNS = {"checks", "stage_progress", "pre_approval", "terms", "info_request"}
 
 
-def load_settings():
-    return {"workflow": get_setting("workflow"), "offers": get_setting("offers"), "products": build_products(get_setting("products")), "collateralCatalog": build_collateral_catalog(get_setting("collateral")), "documentKinds": document_kinds(include_retired=True), "branches": get_branches()}
+def load_settings(application):
+    configuration = configuration_for(application)
+    return {"workflow": get_setting("workflow"), "offers": get_setting("offers"), "configuration": configuration, "products": configuration.products, "collateralCatalog": configuration.catalog, "documentKinds": document_kinds(include_retired=True), "branches": get_branches()}
 
 
 def apply_action(viewer, application_id, input, context=None):
-    settings, context = load_settings(), context or {}
+    context = context or {}
     with transaction.atomic():
         application = find_application(application_id)
         if not application:
@@ -35,7 +38,7 @@ def apply_action(viewer, application_id, input, context=None):
         selected = input.get("action")
         if selected != "note" and viewer["role"] != "customer" and held_for_partner(application) and not may_act_on_held_case(viewer):
             fail(409, held_reason(application), "held_for_partner")
-        located = case_workflow(application)
+        settings, located = load_settings(application), case_workflow(application)
         flow, state = located["flow"], located["state"]
         ctx = {"flow": flow, "state": state, "settings": settings}
         agent_withdrawing = selected == "withdraw" and application.get("sourcedBy") == viewer["id"]
@@ -64,6 +67,8 @@ def apply_action(viewer, application_id, input, context=None):
         updated = application_row(row)
         detail = {**({"customerMessage": event["customerMessage"]} if event.get("customerMessage") else {}), **({"fromState": application["state"], "toState": updated["state"]} if updated["state"] != application["state"] else {})}
         add_event(application_id=application_id, actor=viewer, from_status=application["status"] if updated["status"] != application["status"] else None, to_status=updated["status"] if updated["status"] != application["status"] else None, **{key: value for key, value in event.items() if key != "customerMessage"}, detail=detail)
+        if updated["approvedAmount"] is not None and application["approvedAmount"] is None:
+            at_approval(application, viewer, settings["configuration"])
         if updated["state"] != application["state"]:
             release_if_closed_unpaid(updated)
         if claim:

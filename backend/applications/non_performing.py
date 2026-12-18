@@ -13,10 +13,10 @@ from django.db import transaction
 from core.http import fail
 from core.json import camelize
 from core.security._js import iso_string
-from core.settings_store import get_setting
 from staff.db import fetch_one, is_uuid, now
 from staff.inputs import text
 from staff.views.users import js_to_number
+from integrations.effective import products_in_force
 from .buyout_math import money
 from .buyouts import DECISIONS, amount_field, confirmation_of, day_field, insert, lock_case, record_review, require_another_person, rows, short, today, update, why
 from .credit_report import account_row, entries, performs, unique
@@ -25,7 +25,7 @@ from .crb_outcome import outcome_of
 from .evidence import accept_concerns, file_uses
 from .loan_policy import CATEGORIES, policy_of, treatment_of_category
 from .loan_purposes import keep_policy, purpose_row
-from .products import build_products, obj, product_for
+from .products import obj, product_for
 from .records import add_event
 
 SETTLED_STATUSES = ("ACCOUNT CLOSED", "ACCOUNT CLOSED STATUS", "CLOSED", "SETTLED", "EARLY SETTLEMENT", "PAID UP")
@@ -98,7 +98,7 @@ def record_reported(application, policy):
         return []
     chosen = purpose_row(application["id"])
     policy = policy_of(application["id"]) if chosen else policy  # the rules the case was filed under, if it has any
-    product_id = product_for(application, build_products(get_setting("products")))["id"]
+    product_id = product_for(application, products_in_force(application))["id"]
     reported, found = [{**account, "category": category_of(account, policy)} for account in reported_accounts(row["report"])], []
     if not reported and not accounts_of(application["id"]):
         return []

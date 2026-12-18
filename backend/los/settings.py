@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     "accounts",
     "configuration",
     "applications",
+    "integrations",
 ]
 
 MIDDLEWARE = [
@@ -75,6 +76,8 @@ MIDDLEWARE = [
     # server.js parses the JSON body before routing (bad JSON is a 400 even on an unknown route).
     "core.middleware.JsonBodyMiddleware",
     "core.middleware.SameOriginMiddleware",
+    # Innermost: one reading of the products and collateral rules for each request (integrations/effective.py).
+    "integrations.middleware.OneReading",
 ]
 
 # Node-style route tables (core/routing.py), concatenated in Node's order. Node's order
@@ -133,6 +136,8 @@ LOS_V1_ROUTES = [
     "workflow.routes.ROUTES",
     "applications.zra_routes.ROUTES",
     "applications.partner_routes.ROUTES",
+    # configuration from other systems (Django only, docs/integrations/README.md)
+    "integrations.routes.ROUTES",
 ]
 # Called before every /api/v1 request, errors ignored (Node: refreshCrb()).
 LOS_V1_BEFORE = []
@@ -274,7 +279,7 @@ CELERY_WORKER_HIJACK_ROOT_LOGGER = False
 CELERY_WORKER_CANCEL_LONG_RUNNING_TASKS_ON_CONNECTION_LOSS = True
 CELERY_TASK_DEFAULT_QUEUE = "los"
 # Task modules outside INSTALLED_APPS (autodiscovery covers applications/tasks.py).
-CELERY_IMPORTS = ["applications.tasks", "staff.tasks"]
+CELERY_IMPORTS = ["applications.tasks", "staff.tasks", "integrations.tasks"]
 CELERY_TASK_ROUTES = {"los.maintenance.*": {"queue": "los-maintenance"}}
 # After-response jobs: generous limits (document generation, LMS calls with their own timeouts).
 CELERY_TASK_SOFT_TIME_LIMIT = 10 * 60
@@ -287,11 +292,14 @@ CELERY_TASK_ANNOTATIONS = {
 # Celery rehearsal shortens it; production keeps the default.
 LOS_MAINTENANCE_CHECK_SECONDS = max(env.int("LOS_MAINTENANCE_CHECK_SECONDS", default=600), 5)
 LOS_OBLIGATIONS_SECONDS = max(env.int("LOS_OBLIGATIONS_SECONDS", default=1800), 5)
+LOS_INTEGRATIONS_SECONDS = max(env.int("LOS_INTEGRATIONS_SECONDS", default=60), 5)
 CELERY_BEAT_SCHEDULE = {
     "los-daily-maintenance-check": {"task": "los.maintenance.daily_check", "schedule": float(LOS_MAINTENANCE_CHECK_SECONDS),
         "options": {"expires": LOS_MAINTENANCE_CHECK_SECONDS * 0.9}},
     # Reminders and checks for loan buyouts (applications/obligation_schedule.py). It does nothing while no case has any.
     "los-obligations": {"task": "los.maintenance.obligations", "schedule": float(LOS_OBLIGATIONS_SECONDS), "options": {"expires": LOS_OBLIGATIONS_SECONDS * 0.9}},
+    # Retrieving configuration from other systems, when that is due (integrations/sync.py). It does nothing while the LOS is its own source.
+    "los-integrations": {"task": "los.integrations.tick", "schedule": float(LOS_INTEGRATIONS_SECONDS), "options": {"expires": LOS_INTEGRATIONS_SECONDS * 0.9}},
 }
 
 # Preserve the existing SMTP deployment variables (Node/nodemailer).
@@ -303,6 +311,13 @@ EMAIL_USE_SSL = env("EMAIL_USE_SSL", default="").lower() == "true"
 EMAIL_USE_TLS = not EMAIL_USE_SSL and env("EMAIL_USE_TLS", default="").lower() == "true"
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="") or EMAIL_HOST_USER
 EMAIL_TIMEOUT = 30
+
+# Configuration from other systems (integrations/). The currency this LOS lends in: a product in any other is never offered.
+LOS_CURRENCY = env("LOS_CURRENCY", default="ZMW")
+# Hosts on a private network that a connection may use, separated by commas. An administrator can't allow one: whoever runs the server does.
+LOS_INTEGRATION_PRIVATE_HOSTS = env.list("LOS_INTEGRATION_PRIVATE_HOSTS", default=[])
+# The protocols a connection can speak. A deployment adds the class of its own adapter here (integrations/providers/base.py).
+LOS_INTEGRATION_ADAPTERS = ["integrations.providers.rest_json.RestJson", "integrations.providers.soap_xml.SoapXml"] + env.list("LOS_INTEGRATION_EXTRA_ADAPTERS", default=[])
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

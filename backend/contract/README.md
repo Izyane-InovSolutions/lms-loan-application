@@ -10,6 +10,8 @@ Every statement is taken from the Node code and cites `file:line`.
 | `fragments/<group>.openapi.yaml` | `paths` (and their `components.schemas`) for one group of handlers. |
 | `openapi.node.yaml` | The merged spec (base + every fragment). Generated; don't edit by hand. |
 | `openapi.django.yaml` | Operations Django serves and Node never had, each added at the owner's request. Written by hand. `manage.py contract_diff` checks Django against both files. |
+| `openapi.integrations.yaml` | The 45 operations for configuration from other systems ([../docs/integrations/](../docs/integrations/README.md)), only Django has. Merged into the served schema like `openapi.django.yaml`, and checked by `contract_diff` and `tests/test_api_docs.py`. |
+| `baseline-2026-12-17.json` | Every operation served before the integrations were added, with a fingerprint of what it takes and answers. `tests/test_api_preserved.py` fails if one is removed, renamed or changed ([API-PRESERVATION.md](../docs/integrations/API-PRESERVATION.md)). |
 | `../docs/coverage/*.md` | The coverage table: one row per endpoint, table, setting, job and integration. |
 
 ## Conventions every fragment follows

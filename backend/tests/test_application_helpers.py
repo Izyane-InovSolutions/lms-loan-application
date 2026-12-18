@@ -106,6 +106,7 @@ def test_customer_list_scopes_by_owner_or_email_and_keeps_numeric_money(monkeypa
     from django.utils import timezone
     from applications import customer
     from core.json import dumps
+    from integrations import effective
     from db.models import Application, User
 
     owner = User.objects.create(email="owner@parity.test", name="Owner", role="customer")
@@ -119,6 +120,7 @@ def test_customer_list_scopes_by_owner_or_email_and_keeps_numeric_money(monkeypa
     monkeypatch.setattr(customer, "require_user", lambda *args, **kwargs: {"id": str(owner.id), "email": owner.email})
     monkeypatch.setattr(customer, "get_lms", lambda: None)
     monkeypatch.setattr(customer, "get_setting", lambda key: {"personal": {"name": "Renamed salary"}})
+    monkeypatch.setattr(effective, "get_setting", lambda key: {"personal": {"name": "Renamed salary"}})  # product names come through integrations/effective.py
     with CaptureQueriesContext(connection) as queries:
         result = json.loads(dumps(customer.list_mine(object())))
     assert [row["id"] for row in result["applications"]] == [str(row.id) for row in rows[:2]]

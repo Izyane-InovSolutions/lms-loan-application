@@ -8,9 +8,9 @@ from decimal import Decimal, ROUND_CEILING
 
 from core.contract import documented
 from core.http import body, fail
-from core.settings_store import get_setting
 from staff.inputs import text
 from staff.views.users import js_to_number
+from integrations.effective import products_in_force
 from .buyout_math import ZERO, assess, deductions_of, money, split_loan, total
 from .eligibility import amount_of, kwacha, price_loan
 from .lms import LmsError
@@ -18,7 +18,7 @@ from .loan_policy import get_policy
 from .loan_purposes import CLEARANCE, NORMAL, SETTLES, allows_top_up, purposes_for
 from .obligations import split_problem
 from .own_loans import lms_figures, loans_of_request
-from .products import build_products, obj
+from .products import obj
 from .terms import default_terms
 
 
@@ -59,7 +59,7 @@ def read_entries(request, entries, kinds, policy):
 @documented("POST", "/api/v1/loan-purposes/estimate")
 def estimate(request):
     value, policy = body(request), get_policy()
-    product = next((product for product in build_products(get_setting("products")) if product["id"] == text(value.get("productId"), 40) and product["enabled"]), None)
+    product = next((product for product in products_in_force() if product["id"] == text(value.get("productId"), 40) and product["enabled"]), None)
     purpose, amount, tenure = value.get("purpose"), js_to_number(value.get("amount")), js_to_number(value.get("tenure"))
     if not product or purpose == NORMAL or purpose not in purposes_for(product, policy):
         fail(400, "That loan purpose isn’t available for this loan.", "purpose_unavailable")

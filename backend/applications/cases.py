@@ -16,13 +16,14 @@ from staff.inputs import text
 from staff.views.users import js_to_number
 from workflow.case_view import workflow_view
 from workflow.runtime import queue_condition
+from integrations.effective import configuration_for, products_in_force
 from .crb_provider import get_crb
 from .customer import vocabulary
 from .documents import superseded_documents
 from .draft_store import get_branches
 from .early_offer import early_offer_check
 from .lms import get_lms
-from .products import build_collateral_catalog, build_products, obj, product_for
+from .products import obj, product_for
 from .records import application_row, find_visible_application
 from .stage_documents import stage_documents_of
 from .visibility import scope_for
@@ -58,14 +59,14 @@ def load_case(application_id, viewer=None):
     def rows(table, order=""):
         return [application_row(entry) for entry in fetch_all(f"SELECT * FROM {table} WHERE application_id=%s {order}", [application_id])]
     events, screening, appraisals = rows("application_events", "ORDER BY id DESC"), rows("prescreens", "LIMIT 1"), rows("appraisals", "ORDER BY created_at DESC")
-    early, offers, provider = early_offer_check(application_id), get_setting("offers"), get_crb()
+    early, offers, provider, configuration = early_offer_check(application_id), get_setting("offers"), get_crb(), configuration_for(row)
     return {"application": {**row, "branchName": branch_label(get_branches(), row["branchId"])}, "documents": [{**public_document(document), "supersededBy": replaced.get(document["id"])} for document in documents],
         "events": events, "prescreen": screening[0] if screening else None, "appraisals": appraisals, "consents": rows("consents"), "locations": rows("locations", "ORDER BY captured_at ASC"),
         "crbReports": [crb_report_for(viewer, entry, index) for index, entry in enumerate(rows("crb_reports", "ORDER BY created_at DESC"))], "lmsConfigured": bool(get_lms()), "aiInsights": insights_enabled(), "offersRequireAcceptance": offers["requireAcceptance"],
         "stages": get_setting("stages"), "offersRequireSignature": offers["requireSignature"], "signatures": signatures_of(application_id), "stageDocuments": stage_documents_of(application_id),
         "earlyOffer": {"label": early["document"]["label"], "matches": early["matches"], "reason": early["reason"]} if early else None,
         "workflow": workflow_view(viewer, row, recommendation=next((entry for entry in appraisals if entry["kind"] == "recommendation"), None)) if viewer else None,
-        "crbProvider": provider.name if provider else None, "product": product_for(row, build_products(get_setting("products"))), "collateralCatalog": build_collateral_catalog(get_setting("collateral"))}
+        "crbProvider": provider.name if provider else None, "product": product_for(row, configuration.products), "collateralCatalog": configuration.catalog}
 
 
 def record_view(request, viewer, application, id):
@@ -144,7 +145,7 @@ def list_cases(request):
     rows = fetch_all(f'''SELECT applications.*,s.name AS "sourcedByName",o.name AS "assignedOfficerName",p.outcome AS "prescreenOutcome"
         FROM applications LEFT JOIN users s ON s.id=applications.sourced_by LEFT JOIN users o ON o.id=applications.assigned_officer
         LEFT JOIN prescreens p ON p.application_id=applications.id WHERE {where} ORDER BY applications.{order} LIMIT %s OFFSET %s''', [*params, int(page_size), int((page - 1) * page_size)])
-    products, branches, applications = build_products(get_setting("products")), get_branches(), []
+    products, branches, applications = products_in_force(), get_branches(), []
     for row in rows:
         row = application_row(row)
         for key in ("data", "submissionKey"):

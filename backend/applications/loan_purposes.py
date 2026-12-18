@@ -5,11 +5,11 @@ exactly as before. What was started while it was on keeps its checks if it is sw
 case's own rows, not on the switch."""
 from core.contract import documented
 from core.json import dumps
-from core.settings_store import get_setting
 from db.models import LOAN_PURPOSES
 from staff.db import execute, fetch_one, now
+from integrations.effective import products_in_force
 from .loan_policy import CLEARANCE, CONSOLIDATION, EXTERNAL, INTERNAL, NORMAL, NPA_BUYOUT, PURPOSES, SETTING, TOP_UP, current_version, get_policy, switched_on  # noqa: F401 - re-exported
-from .products import build_products, obj
+from .products import obj
 
 # The kinds of loan each purpose settles. One that settles nothing isn't here.
 SETTLES = {INTERNAL: ("internal",), EXTERNAL: ("external",), TOP_UP: ("internal", "external"), CONSOLIDATION: ("internal", "external"), NPA_BUYOUT: ("non_performing",)}
@@ -53,7 +53,7 @@ def keep_policy(application_id):
 def list_purposes(request):
     """The purposes an applicant can choose for each product, and what each asks for."""
     policy = get_policy()
-    products = [product for product in build_products(get_setting("products")) if product["enabled"]]
+    products = [product for product in products_in_force() if product["enabled"]]
     letters = policy["clearanceLetters"]
     return {"enabled": switched_on(policy),
         "purposes": [{"key": key, **PURPOSES[key], "settles": list(SETTLES.get(key, ())), "products": [product["id"] for product in products if key in purposes_for(product, policy)]}

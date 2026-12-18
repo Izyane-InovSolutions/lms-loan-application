@@ -13,7 +13,8 @@ the Django schema says exactly what the contract says:
 then copies every component those operations reference (`#/components/...`) from the contract
 into the generated schema, transitively.
 
-An operation Node never had is documented the same way, from contract/openapi.django.yaml.
+An operation Node never had is documented the same way, from contract/openapi.django.yaml and
+contract/openapi.integrations.yaml.
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from drf_spectacular.utils import extend_schema
 
 CONTRACT_PATH = Path(__file__).resolve().parent.parent / "contract" / "openapi.node.yaml"
 ADDITIONS_PATH = CONTRACT_PATH.with_name("openapi.django.yaml")
+INTEGRATIONS_PATH = CONTRACT_PATH.with_name("openapi.integrations.yaml")
 _REF_PREFIX = "#/components/"
 
 
@@ -38,9 +40,18 @@ def contract() -> dict:
 
 @functools.lru_cache(maxsize=1)
 def additions() -> dict:
-    """The operations only Django serves, each approved by the owner."""
+    """The operations only Django serves, each approved by the owner: those of openapi.django.yaml, and those for
+    configuration from other systems in openapi.integrations.yaml. A name or a path in both is an error."""
     with open(ADDITIONS_PATH, encoding="utf-8") as handle:
-        return yaml.safe_load(handle)
+        found = yaml.safe_load(handle)
+    with open(INTEGRATIONS_PATH, encoding="utf-8") as handle:
+        more = yaml.safe_load(handle)
+    for mine, theirs in ((found["paths"], more["paths"]), (found["components"]["schemas"], more["components"]["schemas"])):
+        if repeated := set(mine) & set(theirs):
+            raise ValueError(f"openapi.integrations.yaml repeats {sorted(repeated)[0]}, which openapi.django.yaml has.")
+        mine.update(theirs)
+    found["tags"] += more["tags"]
+    return found
 
 
 def contract_operation(method: str, path: str) -> dict:
@@ -57,6 +68,8 @@ def contract_operation(method: str, path: str) -> dict:
         operation["description"] = operation.get("description", "") + "\n\nDjango keep-or-fix #13: branding colour whitespace is trimmed before normalization and saving (owner-approved)."
         operation["description"] += "\n\nDjango fix #15: legacy workflow publications triggered by workflow/offers/stages/lms saves always identify the saving admin in publishedBy. First-read workflow setup runs during migration/startup (#3), never on a GET."
         operation["description"] += "\n\nDjango addition: `key` can be `loanPurposes`, with a LoanPurposePolicy, or part of one, as its value. It is saved as a draft, which changes nothing until somebody else approves it (POST /api/v1/settings/loanPurposes/versions/{version}/decision), and the answer is a LoanPurposeSetting. `enabled` can't be changed here: see POST /api/v1/settings/loanPurposes/activation. It adds 400 `unchanged`."
+        operation["description"] += "\n\nDjango addition (owner-approved 18 December 2026): for `products` and `collateral`, 400 `externally_owned` when the value would change a figure another system is the source of (GET /api/v1/integrations/sources), which a save here couldn't put in force. The error also has `category`, `field` and `connection`, the key of that system's connection. Nothing is saved. A value equal to the one in force, and every field another system isn't the source of, still saves; every other key is unaffected. See docs/integrations/API-PRESERVATION.md."
+        operation["responses"]["400"]["description"] += "; `externally_owned` (Django, for `products` and `collateral`: the figure comes from another system; with `category`, `field` and `connection`)"
     if method.upper() == "POST" and path == "/api/v1/applications":
         operation["description"] = operation.get("description", "") + "\n\nDjango addition: the body can have a `purpose` (ApplicationPurposeRequest), for a loan that settles others or comes with a clearance letter. Without one, or with NORMAL_LOAN, nothing differs. It adds these errors. 400: `purpose_unavailable`, `loans_required`, `accounts_required`, `too_many_loans`, `too_many_accounts`, `invalid_loan`, `invalid_account`, `invalid_letter`, `invalid_date`, `loan_not_found`, `duplicate_loan`, `duplicate_account`, `quotation_expired`, `settlement_shortfall`, `unsupported_type`. 409: `loan_in_use`. An application with a purpose is answered with that `purpose` as well."
         operation["x-purpose"] = {"$ref": "#/components/schemas/ApplicationPurposeRequest"}

@@ -1,0 +1,1906 @@
+# Operations for configuration that comes from other systems (docs/integrations/). Django only, like those in
+# openapi.django.yaml, and read together with them: core/contract.py `additions()`. Neither repeats a path or a name of
+# the other, or of openapi.node.yaml. `manage.py contract_diff` checks what Django serves against all three.
+openapi: 3.0.3
+info: {title: 'Loan Origination System API, configuration from other systems', version: 1.0.0}
+tags:
+- {name: Integrations, description: 'Connections to other systems, and the mappings that turn their configuration into ours.'}
+- {name: Configuration sources, description: 'Where each category of configuration comes from, and changing it.'}
+- {name: Configuration records, description: 'What was retrieved or kept here, its versions, and what is used in place of it.'}
+- {name: Integration governance, description: 'Proposals and decisions, who may make them, and health.'}
+paths:
+  /api/v1/integrations/catalogue:
+    get:
+      operationId: integrationCatalogue
+      tags: [Integrations]
+      summary: What connections and mappings can be made of
+      description: 'The categories with our own fields, the adapters this deployment has, and the transforms a mapping can use. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.view]
+      x-source: backend/integrations/routes.py
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationCatalogue'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/connections:
+    get:
+      operationId: integrationConnections
+      tags: [Integrations]
+      summary: List connections
+      description: 'Every connection, without anything secret. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.view]
+      x-source: backend/integrations/connections.py
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationConnections'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/ServerError'}
+    post:
+      operationId: createIntegrationConnection
+      tags: [Integrations]
+      summary: Add a connection
+      description: 'Makes a draft. It is used for nothing until its credentials are given, it has been tested, and somebody else has put it into service. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.manage]
+      x-source: backend/integrations/connections.py
+      x-side-effects: [Audit integrations.connection_created]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationConnectionRequest'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationConnection'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {description: '`already_exists`: the key is taken.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/connections/{id}:
+    get:
+      operationId: integrationConnection
+      tags: [Integrations]
+      summary: Read a connection
+      description: 'One connection, without anything secret. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.view]
+      x-source: backend/integrations/connections.py
+      parameters: [{name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}]
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationConnection'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/ServerError'}
+    patch:
+      operationId: updateIntegrationConnection
+      tags: [Integrations]
+      summary: Change a connection
+      description: 'Anything but its name, limits and capabilities takes it out of service until it is tested and approved again. An address on another host also clears its credentials, so they can’t be
+        sent somewhere else. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.manage]
+      x-source: backend/integrations/connections.py
+      x-side-effects: [Audit integrations.connection_changed]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationConnectionChange'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationConnection'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong; `unchanged`.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {description: '`in_use`: a category removed from the capabilities comes from this connection.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/connections/{id}/credentials:
+    put:
+      operationId: saveIntegrationCredentials
+      tags: [Integrations]
+      summary: Set or clear credentials
+      description: 'They are encrypted at rest and never shown again: an answer names which ones are set, and the audit trail which ones changed. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.manage]
+      x-source: backend/integrations/connections.py
+      x-side-effects: [Audit integrations.connection_credentials_changed (names only)]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationCredentials'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationConnection'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/connections/{id}/test:
+    post:
+      operationId: testIntegrationConnection
+      tags: [Integrations]
+      summary: Test a connection
+      description: 'Makes one request with the connection’s own address and credentials. The answer says what happened in our words, never what the system sent back. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.manage]
+      x-source: backend/integrations/connections.py
+      x-side-effects: [One request to the other system, Audit integrations.connection_tested]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}]
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationTestResult'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {description: '`credentials_missing`, or `stale` when it was changed meanwhile.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/connections/{id}/activation:
+    post:
+      operationId: activateIntegrationConnection
+      tags: [Integrations]
+      summary: Put a connection into service, or take it out
+      description: 'Into service needs a successful test of the connection as it is now, and somebody else’s approval. Out of service is at once, and stops its synchronisations; what was approved stays
+        in use until it is too old. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.manage]
+      x-source: backend/integrations/connections.py
+      x-side-effects: ['Audit integrations.change_proposed, or integrations.connection_deactivated', Notifies whoever can approve]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationActivationRequest'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationActivation'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {description: '`unchanged`, `not_tested`, or `change_pending`: one is already waiting for a decision.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/connections/{id}/mappings/{category}:
+    get:
+      operationId: integrationMappings
+      tags: [Integrations]
+      summary: Read the mapping of a category
+      description: 'The mapping in use, the draft and the earlier versions, with the fields of ours there are to fill. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.view]
+      x-source: backend/integrations/mappings.py
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}
+      - {name: category, in: path, required: true, schema: {$ref: '#/components/schemas/IntegrationCategoryKey'}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationMappings'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/ServerError'}
+    put:
+      operationId: saveIntegrationMapping
+      tags: [Integrations]
+      summary: Save a draft mapping
+      description: 'Checks every path, transform and value, and saves a new draft in place of the last. It is used for nothing until it is published. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.manage]
+      x-source: backend/integrations/mappings.py
+      x-side-effects: [Audit integrations.mapping_drafted]
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}
+      - {name: category, in: path, required: true, schema: {$ref: '#/components/schemas/IntegrationCategoryKey'}}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationMappingRequest'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationMappings'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong; `unchanged`.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: '`not_offered`: the connection’s capabilities don’t have the category. `stale`. `adapter_missing`.'
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/connections/{id}/mappings/{category}/preview:
+    post:
+      operationId: previewIntegrationMapping
+      tags: [Integrations]
+      summary: Try a mapping
+      description: 'What a mapping makes of a sample, or of the first page the system gives. Nothing is saved, and their records are never shown: only our fields, and what is wrong. Django only: Node has
+        no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.manage]
+      x-source: backend/integrations/mappings.py
+      x-side-effects: ['Without a sample, one request to the other system', Audit integrations.mapping_tried]
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}
+      - {name: category, in: path, required: true, schema: {$ref: '#/components/schemas/IntegrationCategoryKey'}}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationPreviewRequest'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationPreview'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {description: '`not_tested`: test the connection first.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '502': {description: 'The system couldn’t be asked: the code says why, as in a test.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/connections/{id}/mappings/{category}/publication:
+    post:
+      operationId: publishIntegrationMapping
+      tags: [Integrations]
+      summary: Publish a draft mapping
+      description: 'Somebody else than its author has to approve it. What was retrieved before doesn’t change: the next full synchronisation reads everything with the new mapping. Django only: Node has
+        no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.manage]
+      x-source: backend/integrations/mappings.py
+      x-side-effects: [Audit integrations.change_proposed, Notifies whoever can approve]
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}
+      - {name: category, in: path, required: true, schema: {$ref: '#/components/schemas/IntegrationCategoryKey'}}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationReason'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationProposal'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {description: '`no_draft`, or `change_pending`: one is already waiting for a decision.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/sources:
+    get:
+      operationId: configurationSources
+      tags: [Configuration sources]
+      summary: Where every category comes from
+      description: 'Each category with its source, its policy and how fresh it is. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.view]
+      x-source: backend/integrations/sources.py
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationSources'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/sources/{category}:
+    get:
+      operationId: configurationSource
+      tags: [Configuration sources]
+      summary: Where one category comes from
+      description: 'One category with its source, its policy and how fresh it is. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.view]
+      x-source: backend/integrations/sources.py
+      parameters: [{name: category, in: path, required: true, schema: {$ref: '#/components/schemas/IntegrationCategoryKey'}}]
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationSource'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/sources/assessment:
+    post:
+      operationId: assessSourceChange
+      tags: [Configuration sources]
+      summary: See what a change of source would do
+      description: 'Makes every check a switch has to pass and compares what would be offered before and after. It changes nothing. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.manage]
+      x-source: backend/integrations/sources.py
+      x-side-effects: ['Asks this site’s own routes, to be sure no other backend answers them']
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationAssessmentRequest'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationAssessment'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {description: '`not_found`: no such connection.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/sources/changes:
+    post:
+      operationId: changeSources
+      tags: [Configuration sources]
+      summary: Change where categories come from
+      description: 'For one category or several together. Refused while a check fails, when it is proposed and again when it is approved. Every application already filed is first given today’s configuration
+        to keep. Buyout and consolidation rules are filed as a draft of the loan buyout rules, which keep their own approval. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.manage]
+      x-source: backend/integrations/sources.py
+      x-side-effects: [Audit integrations.change_proposed, Notifies whoever can approve]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationSourceChangeRequest'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationProposal'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {description: '`not_found`: no such connection.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '409':
+          description: '`not_ready`, with the `checks`. `unchanged`, or `change_pending`: one is already waiting for a decision.'
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/sources/{category}/policy:
+    put:
+      operationId: changeSourcePolicy
+      tags: [Configuration sources]
+      summary: Change the policy of a category
+      description: 'For a category that comes from another system. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.manage]
+      x-source: backend/integrations/sources.py
+      x-side-effects: [Audit integrations.change_proposed]
+      parameters: [{name: category, in: path, required: true, schema: {$ref: '#/components/schemas/IntegrationCategoryKey'}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationPolicyRequest'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationProposal'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong; `unchanged`.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: '`not_external`, `overrides_active`, or `change_pending`: one is already waiting for a decision.'
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/sources/{category}/rollback:
+    post:
+      operationId: rollBackSource
+      tags: [Configuration sources]
+      summary: Go back to the source before
+      description: 'Proposes the arrangement there was before the last change, with the same checks as any other change of source. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.manage]
+      x-source: backend/integrations/sources.py
+      x-side-effects: [Audit integrations.change_proposed]
+      parameters: [{name: category, in: path, required: true, schema: {$ref: '#/components/schemas/IntegrationCategoryKey'}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationReason'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationProposal'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: '`nothing_to_roll_back`, `not_ready`, `stale`, or `change_pending`: one is already waiting for a decision.'
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/sources/{category}/suspension:
+    post:
+      operationId: suspendSource
+      tags: [Configuration sources]
+      summary: Suspend a category, or bring it back
+      description: 'Suspending is at once: products that need it stop being offered to new applicants. Bringing it back needs approval. Applications already filed aren’t affected. Django only: Node has
+        no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.manage]
+      x-source: backend/integrations/sources.py
+      x-side-effects: ['Audit integrations.source_suspended, or integrations.change_proposed']
+      parameters: [{name: category, in: path, required: true, schema: {$ref: '#/components/schemas/IntegrationCategoryKey'}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationSuspensionRequest'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationProposal'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {description: '`invalid_state`, or `change_pending`: one is already waiting for a decision.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/syncs:
+    get:
+      operationId: integrationSyncs
+      tags: [Configuration sources]
+      summary: The history of synchronisations
+      description: 'Newest first. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.view]
+      x-source: backend/integrations/selectors.py
+      parameters:
+      - {name: connectionId, in: query, description: Only this connection., schema: {type: string, format: uuid}}
+      - {name: category, in: query, description: Only this category., schema: {$ref: '#/components/schemas/IntegrationCategoryKey'}}
+      - {name: status, in: query, description: Only these., schema: {type: string, enum: [queued, running, retrying, succeeded, partial, failed, cancelled, all]}}
+      - {name: page, in: query, description: The page., schema: {type: integer, minimum: 1, default: 1}}
+      - {name: pageSize, in: query, description: How many on a page., schema: {type: integer, minimum: 1, maximum: 200, default: 25}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationSyncs'}}}}
+        '400': {description: '`invalid_input`.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/ServerError'}
+    post:
+      operationId: startIntegrationSync
+      tags: [Configuration sources]
+      summary: Start a synchronisation
+      description: 'Queues it and answers at once: read it to see how it goes. New and changed records wait for approval unless the category’s policy activates them. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.sync]
+      x-source: backend/integrations/sync.py
+      x-side-effects: ['Requests to the other system, in the background', 'Audit integrations.sync_requested, then integrations.sync_finished or integrations.sync_failed']
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationSyncRequest'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationSync'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {description: '`not_found`: no such connection.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '409':
+          description: '`sync_in_progress`, with its `runId`. `connection_inactive`, `mapping_missing`, `not_supported`, `request_key_reused`.'
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/syncs/{id}:
+    get:
+      operationId: integrationSync
+      tags: [Configuration sources]
+      summary: Read a synchronisation
+      description: 'What it found, record by record. Unchanged records are only counted. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.view]
+      x-source: backend/integrations/selectors.py
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}
+      - {name: outcome, in: query, description: Only these., schema: {type: string, enum: [new, modified, reinstated, discontinued, missing, invalid, conflict, all]}}
+      - {name: page, in: query, description: The page., schema: {type: integer, minimum: 1, default: 1}}
+      - {name: pageSize, in: query, description: How many on a page., schema: {type: integer, minimum: 1, maximum: 200, default: 25}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationSyncDetail'}}}}
+        '400': {description: '`invalid_input`.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/syncs/{id}/cancellation:
+    post:
+      operationId: cancelIntegrationSync
+      tags: [Configuration sources]
+      summary: Stop a synchronisation
+      description: 'It writes nothing more. One that is already being written finishes first. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.sync]
+      x-source: backend/integrations/sync.py
+      x-side-effects: [Audit integrations.sync_cancelled]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}]
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationSync'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {description: '`stale`: it has finished.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/records:
+    get:
+      operationId: configurationRecords
+      tags: [Configuration records]
+      summary: List records
+      description: 'What was retrieved, and what is kept here for categories no setting holds. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.view]
+      x-source: backend/integrations/selectors.py
+      parameters:
+      - {name: category, in: query, description: Only this category., schema: {$ref: '#/components/schemas/IntegrationCategoryKey'}}
+      - {name: connectionId, in: query, description: Only this connection., schema: {type: string, format: uuid}}
+      - {name: status, in: query, description: Only these., schema: {type: string, enum: [active, missing, discontinued, all]}}
+      - {name: syncStatus, in: query, description: Only these., schema: {type: string, enum: [never, synced, invalid, missing, conflict, all]}}
+      - {name: matched, in: query, description: Whether it is matched to one of ours., schema: {type: string, enum: ['yes', 'no', ignored, all]}}
+      - {name: internalKey, in: query, description: Only those matched to this., schema: {type: string}}
+      - {name: q, in: query, description: 'In the label, the identifiers and our key.', schema: {type: string}}
+      - {name: page, in: query, description: The page., schema: {type: integer, minimum: 1, default: 1}}
+      - {name: pageSize, in: query, description: How many on a page., schema: {type: integer, minimum: 1, maximum: 200, default: 25}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationRecords'}}}}
+        '400': {description: '`invalid_input`.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/records/{id}:
+    get:
+      operationId: configurationRecord
+      tags: [Configuration records]
+      summary: Read a record
+      description: 'A record with its last 50 versions, overrides and conflicts, and what is in force of it. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.view]
+      x-source: backend/integrations/selectors.py
+      parameters: [{name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}]
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationRecordDetail'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/internal-records/{category}/{key}:
+    put:
+      operationId: saveInternalRecord
+      tags: [Configuration records]
+      summary: Set values of our own
+      description: 'For a category no setting holds, such as penalties or repayment frequencies, while it comes from the LOS. `key` is the product, the collateral type, or `default`. Django only: Node has
+        no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.manage]
+      x-source: backend/integrations/records.py
+      x-side-effects: [Audit integrations.version_proposed]
+      parameters: [{name: category, in: path, required: true, schema: {$ref: '#/components/schemas/IntegrationCategoryKey'}}, {name: key, in: path, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationInternalRecordRequest'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationInternalRecord'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong; `unchanged`.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {description: '`managed_elsewhere`: Settings holds it. `externally_owned`: another system is its source.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/records/{id}/match:
+    post:
+      operationId: matchRecord
+      tags: [Configuration records]
+      summary: Say which of ours a record is
+      description: 'Nothing is matched by its name. A record that is approved can only be moved with approval. Records of the same code in the connection’s other categories are matched along with it. Django
+        only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.manage]
+      x-source: backend/integrations/records.py
+      x-side-effects: ['Audit integrations.record_matched, or integrations.change_proposed']
+      parameters: [{name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationMatchRequest'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationRecordChange'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong; `unknown_key`, `unchanged`.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: '`already_matched`, `already_exists`, `invalid_state`, or `change_pending`: one is already waiting for a decision.'
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/records/{id}/suspension:
+    post:
+      operationId: suspendRecord
+      tags: [Configuration records]
+      summary: Suspend a record, or bring it back
+      description: 'Suspending is at once: a product that needs it stops being offered to new applicants. Bringing it back needs approval. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.manage]
+      x-source: backend/integrations/records.py
+      x-side-effects: ['Audit integrations.record_suspended, or integrations.change_proposed']
+      parameters: [{name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationSuspensionRequest'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationRecordChange'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {description: '`invalid_state`, or `change_pending`: one is already waiting for a decision.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/records/{id}/overrides:
+    post:
+      operationId: overrideRecord
+      tags: [Configuration records]
+      summary: Use a value of ours in place of theirs
+      description: 'Only where the category’s policy allows it. Theirs is kept beside it. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.manage]
+      x-source: backend/integrations/records.py
+      x-side-effects: [Audit integrations.change_proposed]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationOverrideRequest'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationProposal'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong; `unchanged`.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: '`externally_owned`, `not_overridable` (the policy''s `overridableFields` leaves this field out), `not_in_force`, `not_approved`, or `change_pending`: one is already waiting for a decision.'
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/versions:
+    get:
+      operationId: configurationVersions
+      tags: [Configuration records]
+      summary: List versions
+      description: 'Those waiting for approval, unless `status`, `recordId` or `syncId` says otherwise. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.view]
+      x-source: backend/integrations/selectors.py
+      parameters:
+      - {name: status, in: query, description: Only these., schema: {type: string, enum: [pending, approved, rejected, replaced, all], default: pending}}
+      - {name: category, in: query, description: Only this category., schema: {$ref: '#/components/schemas/IntegrationCategoryKey'}}
+      - {name: connectionId, in: query, description: Only this connection., schema: {type: string, format: uuid}}
+      - {name: recordId, in: query, description: Only this record’s., schema: {type: string, format: uuid}}
+      - {name: syncId, in: query, description: Only this synchronisation’s., schema: {type: string, format: uuid}}
+      - {name: page, in: query, description: The page., schema: {type: integer, minimum: 1, default: 1}}
+      - {name: pageSize, in: query, description: How many on a page., schema: {type: integer, minimum: 1, maximum: 200, default: 25}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationVersions'}}}}
+        '400': {description: '`invalid_input`.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/versions/decisions:
+    post:
+      operationId: decideVersions
+      tags: [Configuration records]
+      summary: Approve or reject versions
+      description: 'All of them, or none. Not by whoever entered them, started the synchronisation that brought them, or wrote its mapping. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.approve]
+      x-source: backend/integrations/versions.py
+      x-side-effects: ['Audit integrations.version_approved or integrations.version_rejected, for each', 'Buyout and consolidation rules: a draft of the loan buyout rules']
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationVersionDecision'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationDecidedVersions'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {description: '`forbidden`, or `four_eyes`: a different person must approve.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '404': {description: '`not_found`.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '409': {description: '`stale`, `not_matched`, or `rules_refused`: the loan buyout rules don’t accept it.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/overrides:
+    get:
+      operationId: configurationOverrides
+      tags: [Configuration records]
+      summary: List overrides
+      description: 'Those in use, unless `status` says otherwise. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.view]
+      x-source: backend/integrations/selectors.py
+      parameters:
+      - {name: status, in: query, description: Only these., schema: {type: string, enum: [active, ended, all], default: active}}
+      - {name: category, in: query, description: Only this category., schema: {$ref: '#/components/schemas/IntegrationCategoryKey'}}
+      - {name: connectionId, in: query, description: Only this connection., schema: {type: string, format: uuid}}
+      - {name: recordId, in: query, description: Only this record’s., schema: {type: string, format: uuid}}
+      - {name: page, in: query, description: The page., schema: {type: integer, minimum: 1, default: 1}}
+      - {name: pageSize, in: query, description: How many on a page., schema: {type: integer, minimum: 1, maximum: 200, default: 25}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationOverrides'}}}}
+        '400': {description: '`invalid_input`.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/overrides/{id}/withdrawal:
+    post:
+      operationId: withdrawOverride
+      tags: [Configuration records]
+      summary: Go back to the source’s value
+      description: 'Needs approval, as making the override did. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.manage]
+      x-source: backend/integrations/records.py
+      x-side-effects: [Audit integrations.change_proposed]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationReason'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationProposal'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {description: '`stale`, or `change_pending`: one is already waiting for a decision.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/conflicts:
+    get:
+      operationId: configurationConflicts
+      tags: [Configuration records]
+      summary: List conflicts
+      description: 'Those to settle, unless `status` says otherwise. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.view]
+      x-source: backend/integrations/selectors.py
+      parameters:
+      - {name: status, in: query, description: Only these., schema: {type: string, enum: [open, resolved, all], default: open}}
+      - {name: category, in: query, description: Only this category., schema: {$ref: '#/components/schemas/IntegrationCategoryKey'}}
+      - {name: connectionId, in: query, description: Only this connection., schema: {type: string, format: uuid}}
+      - {name: recordId, in: query, description: Only this record’s., schema: {type: string, format: uuid}}
+      - {name: page, in: query, description: The page., schema: {type: integer, minimum: 1, default: 1}}
+      - {name: pageSize, in: query, description: How many on a page., schema: {type: integer, minimum: 1, maximum: 200, default: 25}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationConflicts'}}}}
+        '400': {description: '`invalid_input`.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/conflicts/{id}/resolution:
+    post:
+      operationId: resolveConflict
+      tags: [Configuration records]
+      summary: Settle a conflict
+      description: '`keep_ours` or `use_theirs` for an override whose source moved; `keep_both` for two records with one code. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.approve]
+      x-source: backend/integrations/records.py
+      x-side-effects: [Audit integrations.record_conflict_settled]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationResolutionRequest'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationConflict'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {description: '`forbidden`, or `four_eyes`: the override is yours.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {description: '`stale`.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/changes:
+    get:
+      operationId: integrationChanges
+      tags: [Integration governance]
+      summary: List proposed changes
+      description: 'Newest first. Somebody who only decides about cases sees the amendments of the cases they can see. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: ['integrations.view, or cases.decide for amendments']
+      x-source: backend/integrations/selectors.py
+      parameters:
+      - {name: status, in: query, description: Only these., schema: {type: string, enum: [pending, applied, rejected, withdrawn, all]}}
+      - {name: kind, in: query, description: Only this kind., schema: {type: string}}
+      - {name: page, in: query, description: The page., schema: {type: integer, minimum: 1, default: 1}}
+      - {name: pageSize, in: query, description: How many on a page., schema: {type: integer, minimum: 1, maximum: 200, default: 25}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationChanges'}}}}
+        '400': {description: '`invalid_input`.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/changes/{id}:
+    get:
+      operationId: integrationChange
+      tags: [Integration governance]
+      summary: Read a proposed change
+      description: 'With what it was, what it would be, and the checks made when it was proposed. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: ['integrations.view, or cases.decide for an amendment']
+      x-source: backend/integrations/selectors.py
+      parameters: [{name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}]
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationChange'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/changes/{id}/decision:
+    post:
+      operationId: decideIntegrationChange
+      tags: [Integration governance]
+      summary: Approve, reject or withdraw a change
+      description: 'Approving does it, after checking everything again. Only its proposer can withdraw a change, and nobody can approve what they proposed or wrote part of. Django only: Node has no such
+        endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: ['integrations.approve, or cases.decide for an amendment']
+      x-source: backend/integrations/changes.py
+      x-side-effects: ['Audit integrations.change_applied, integrations.change_rejected or integrations.change_withdrawn']
+      parameters: [{name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationDecisionRequest'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationChange'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {description: '`forbidden`, or `four_eyes`: a different person must approve.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {description: '`stale`, or what the kind of change refuses, such as `not_ready`.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/governance:
+    get:
+      operationId: integrationGovernance
+      tags: [Integration governance]
+      summary: Read the rules about changes
+      description: 'Who may do what, and which changes need a second person. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.view]
+      x-source: backend/integrations/governance.py
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationGovernance'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/ServerError'}
+    put:
+      operationId: changeIntegrationGovernance
+      tags: [Integration governance]
+      summary: Change the rules about changes
+      description: 'Always needs a second person, whatever the rules say. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.manage]
+      x-source: backend/integrations/changes.py
+      x-side-effects: [Audit integrations.change_proposed]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationGovernanceRequest'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationProposal'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong; `unchanged`.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {description: '`change_pending`: one is already waiting for a decision.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/health:
+    get:
+      operationId: integrationHealth
+      tags: [Integration governance]
+      summary: Whether configuration is arriving
+      description: 'Connections, categories, the schedule and the work waiting, with every product that isn’t offered because of them. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.view]
+      x-source: backend/integrations/health.py
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationHealth'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/integrations/products/{id}:
+    get:
+      operationId: integrationProduct
+      tags: [Configuration records]
+      summary: Read a product with its sources and history
+      description: 'The product as it is in force, which system each part came from, and every version there has been. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: [integrations.view]
+      x-source: backend/integrations/selectors.py
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+      - {name: page, in: query, description: The page., schema: {type: integer, minimum: 1, default: 1}}
+      - {name: pageSize, in: query, description: How many on a page., schema: {type: integer, minimum: 1, maximum: 200, default: 25}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationProduct'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/products/{id}/configuration:
+    get:
+      operationId: productRules
+      tags: [Configuration records]
+      summary: Read what else applies to a product
+      description: 'Repayment frequencies, calculation methods, penalties, grace period, insurance, ways to repay, and terms and conditions, where they are set. Only for a product that is offered. Django
+        only: Node has no such endpoint.'
+      security: []
+      x-permission: [public]
+      x-source: backend/integrations/selectors.py
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/ProductRules'}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/configuration:
+    get:
+      operationId: applicationConfiguration
+      tags: [Configuration records]
+      summary: Read what an application is worked from
+      description: 'Its product, collateral rules and other rules, where each came from, how they have changed, and how today’s differ. Django only: Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: ['staff, for a case they can see']
+      x-source: backend/integrations/snapshots.py
+      parameters: [{name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}]
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/ApplicationConfiguration'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/applications/{id}/configuration/amendments:
+    post:
+      operationId: amendApplicationConfiguration
+      tags: [Configuration records]
+      summary: Propose moving an application to today’s configuration
+      description: 'Before a decision only: agreed terms are changed by the workflow’s own steps. Somebody with cases.decide, who isn’t the proposer, approves it under /integrations/changes. Django only:
+        Node has no such endpoint.'
+      security: [{sessionCookie: []}]
+      x-permission: ['cases.work, for a case they hold']
+      x-source: backend/integrations/snapshots.py
+      x-side-effects: [Audit integrations.change_proposed, Notifies whoever can decide the case]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F-]{36}$'}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationReason'}}}}
+      responses:
+        '200': {description: The answer., content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationProposal'}}}}
+        '400': {description: '`invalid_input`, with `errors` by field where the shape is wrong.', content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: '`invalid_state`, `unchanged`, `product_unavailable`, or `change_pending`: one is already waiting for a decision.'
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+        '500': {$ref: '#/components/responses/ServerError'}
+components:
+  schemas:
+    IntegrationCategoryKey:
+      type: string
+      enum:
+      - loan_products
+      - interest_rates
+      - interest_methods
+      - amount_limits
+      - tenures
+      - repayment_frequencies
+      - fees
+      - penalties
+      - grace_periods
+      - eligibility_criteria
+      - affordability_rules
+      - debt_service_ratios
+      - repayment_methods
+      - insurance_requirements
+      - currencies
+      - product_requirements
+      - terms_and_conditions
+      - collateral_types
+      - collateral_valuation_rules
+      - haircuts
+      - ltv_ratios
+      - loan_buyout_rules
+      - consolidation_rules
+      - restructuring_rules
+      description: A kind of configuration that has a source of its own.
+    IntegrationField:
+      type: object
+      additionalProperties: false
+      description: One of our own fields, which a mapping fills.
+      required: [name, type, label, required, minimum, maximum, choices]
+      properties:
+        name: {type: string}
+        type: {type: string, enum: [text, long_text, boolean, integer, amount, rate, choice, choices, texts]}
+        label: {type: string}
+        required: {type: boolean}
+        minimum: {type: string, nullable: true}
+        maximum: {type: string, nullable: true}
+        choices: {type: array, items: {type: string}}
+    IntegrationCategory:
+      type: object
+      additionalProperties: false
+      description: 'A category and its fields. `effect` says what the LOS does with it today: `applied` in products, prices and checks; `proposed` as a draft of the loan buyout rules; or only `recorded`,
+        kept and shown without a calculation using it.'
+      required: [key, label, appliesTo, effect, managedIn, fields]
+      properties:
+        key: {$ref: '#/components/schemas/IntegrationCategoryKey'}
+        label: {type: string}
+        appliesTo: {type: string, enum: [product, collateral, institution]}
+        effect: {type: string, enum: [applied, proposed, recorded]}
+        managedIn: {type: string, description: 'The setting that holds it while the LOS is its source, or `integrations`.'}
+        fields: {type: array, items: {$ref: '#/components/schemas/IntegrationField'}}
+    IntegrationChoice: {type: object, additionalProperties: false, required: [key, label], properties: {key: {type: string}, label: {type: string}}}
+    IntegrationCatalogue:
+      type: object
+      additionalProperties: false
+      description: Everything the forms for connections and mappings can offer.
+      required: [categories, adapters, transforms, rounding, dateFormats, transactions, permissions]
+      properties:
+        categories: {type: array, items: {$ref: '#/components/schemas/IntegrationCategory'}}
+        adapters: {type: array, items: {$ref: '#/components/schemas/IntegrationChoice'}}
+        transforms: {type: array, items: {$ref: '#/components/schemas/IntegrationChoice'}}
+        rounding: {type: array, items: {type: string}}
+        dateFormats: {type: array, items: {type: string}}
+        transactions:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [operation, label, financial, enabled]
+            properties: {operation: {type: string}, label: {type: string}, financial: {type: boolean}, enabled: {type: boolean}}
+          description: Operations with another system that this version defines and doesn’t perform. `enabled` is always false.
+        permissions: {type: array, items: {type: string, enum: [integrations.view, integrations.manage, integrations.sync, integrations.approve]}, description: What the viewer may do.}
+    IntegrationTest:
+      type: object
+      additionalProperties: false
+      required: [ok, at, detail, current]
+      properties:
+        ok: {type: boolean, nullable: true}
+        at: {type: string, format: date-time}
+        detail: {type: string, nullable: true}
+        current: {type: boolean, description: False when the connection has changed since.}
+    IntegrationConnection:
+      type: object
+      additionalProperties: false
+      description: 'How another system is reached. What is secret is never in it: `credentialsSet` and `secretHeaders` only name what is stored.'
+      required:
+      - id
+      - key
+      - name
+      - adapter
+      - systemType
+      - environment
+      - baseUrl
+      - apiVersion
+      - testPath
+      - authType
+      - authSettings
+      - headers
+      - hasCaCertificate
+      - limits
+      - capabilities
+      - status
+      - version
+      - credentialsSet
+      - secretHeaders
+      - credentialsMissing
+      - test
+      - sourceFor
+      - createdByName
+      - createdAt
+      - updatedByName
+      - updatedAt
+      properties:
+        id: {type: string, format: uuid}
+        key: {type: string}
+        name: {type: string}
+        adapter: {type: string}
+        systemType: {type: string, enum: [lms, core_banking, other]}
+        environment: {type: string, enum: [production, uat, test, development]}
+        baseUrl: {type: string}
+        apiVersion: {type: string, nullable: true}
+        testPath: {type: string, nullable: true}
+        authType: {type: string, enum: [none, basic, bearer, api_key, oauth2_client_credentials]}
+        authSettings: {type: object, additionalProperties: true, description: 'What isn’t secret about signing in: `username`, `header`, `tokenUrl`, `clientId`, `scope`, `clientAuth`.'}
+        headers: {type: object, additionalProperties: true, description: Headers sent with every request.}
+        hasCaCertificate: {type: boolean}
+        limits: {$ref: '#/components/schemas/IntegrationLimits'}
+        capabilities: {type: array, items: {$ref: '#/components/schemas/IntegrationCategoryKey'}}
+        status: {type: string, enum: [draft, active, inactive]}
+        version: {type: integer, description: Goes up when anything changes that decides where or as whom we connect.}
+        credentialsSet: {type: array, items: {type: string}}
+        secretHeaders: {type: array, items: {type: string}}
+        credentialsMissing: {type: array, items: {type: string}}
+        test: {nullable: true, allOf: [{$ref: '#/components/schemas/IntegrationTest'}]}
+        sourceFor: {type: array, items: {$ref: '#/components/schemas/IntegrationCategoryKey'}, description: The categories that come from it.}
+        createdByName: {type: string, description: 'Who, by name.', nullable: true}
+        createdAt: {type: string, format: date-time}
+        updatedByName: {type: string, description: 'Who, by name.', nullable: true}
+        updatedAt: {type: string, format: date-time}
+    IntegrationLimits:
+      type: object
+      additionalProperties: false
+      description: How patiently and how much this connection is asked.
+      properties:
+        connectTimeoutMs: {type: integer, minimum: 500, maximum: 30000, default: 5000}
+        readTimeoutMs: {type: integer, minimum: 1000, maximum: 120000, default: 30000}
+        maxAttempts: {type: integer, minimum: 1, maximum: 5, default: 3}
+        backoffMs: {type: integer, minimum: 100, maximum: 10000, default: 500}
+        requestsPerMinute: {type: integer, minimum: 1, maximum: 600, default: 60}
+        maxResponseKb: {type: integer, minimum: 16, maximum: 20480, default: 5120}
+        maxPages: {type: integer, minimum: 1, maximum: 1000, default: 200}
+        maxRecords: {type: integer, minimum: 1, maximum: 20000, default: 5000}
+        circuitFailures: {type: integer, minimum: 2, maximum: 20, default: 5}
+        circuitOpenSeconds: {type: integer, minimum: 10, maximum: 3600, default: 300}
+    IntegrationConnections: {type: object, additionalProperties: false, required: [connections], properties: {connections: {type: array, items: {$ref: '#/components/schemas/IntegrationConnection'}}}}
+    IntegrationConnectionRequest:
+      type: object
+      additionalProperties: false
+      required: [key, adapter, name, systemType, environment, baseUrl]
+      properties:
+        key: {type: string, pattern: '^[a-z][a-z0-9-]{1,39}$', description: Can’t be changed later.}
+        adapter: {type: string, description: One of the catalogue’s. Can’t be changed later.}
+        name: {type: string, maxLength: 80}
+        systemType: {type: string, enum: [lms, core_banking, other]}
+        environment: {type: string, enum: [production, uat, test, development]}
+        baseUrl: {type: string, maxLength: 300, description: https only. A host on a private network has to be allowed by whoever runs the server.}
+        apiVersion: {type: string, maxLength: 40, nullable: true}
+        testPath: {type: string, maxLength: 300, description: What a test asks for. The adapter has a usual one., nullable: true}
+        authType: {type: string, enum: [none, basic, bearer, api_key, oauth2_client_credentials]}
+        authSettings: {type: object, additionalProperties: true, description: 'As in IntegrationConnection. `tokenUrl` and `clientId` are needed for oauth2_client_credentials, `username` for basic.'}
+        headers: {type: object, additionalProperties: true, description: 'Up to 20. One whose name looks like a credential is refused: send it with the credentials.'}
+        caCertificate: {type: string, description: PEM. Only certificates it signed are then trusted., nullable: true}
+        limits: {$ref: '#/components/schemas/IntegrationLimits'}
+        capabilities: {type: array, items: {$ref: '#/components/schemas/IntegrationCategoryKey'}}
+    IntegrationConnectionChange:
+      type: object
+      additionalProperties: false
+      description: Only what is sent changes.
+      properties:
+        name: {type: string, maxLength: 80}
+        systemType: {type: string, enum: [lms, core_banking, other]}
+        environment: {type: string, enum: [production, uat, test, development]}
+        baseUrl: {type: string, maxLength: 300, description: https only. A host on a private network has to be allowed by whoever runs the server.}
+        apiVersion: {type: string, maxLength: 40, nullable: true}
+        testPath: {type: string, maxLength: 300, description: What a test asks for. The adapter has a usual one., nullable: true}
+        authType: {type: string, enum: [none, basic, bearer, api_key, oauth2_client_credentials]}
+        authSettings: {type: object, additionalProperties: true, description: 'As in IntegrationConnection. `tokenUrl` and `clientId` are needed for oauth2_client_credentials, `username` for basic.'}
+        headers: {type: object, additionalProperties: true, description: 'Up to 20. One whose name looks like a credential is refused: send it with the credentials.'}
+        caCertificate: {type: string, description: PEM. Only certificates it signed are then trusted., nullable: true}
+        limits: {$ref: '#/components/schemas/IntegrationLimits'}
+        capabilities: {type: array, items: {$ref: '#/components/schemas/IntegrationCategoryKey'}}
+    IntegrationCredentials:
+      type: object
+      additionalProperties: false
+      description: Each one sent replaces what is stored, null clears it, and one left out stays. They are stored encrypted and never shown again.
+      properties:
+        password: {type: string, nullable: true}
+        token: {type: string, nullable: true}
+        apiKey: {type: string, nullable: true}
+        clientSecret: {type: string, nullable: true}
+        clientCertificate: {type: string, description: 'PEM, for mutual TLS. `clientKey` goes with it.', nullable: true}
+        clientKey: {type: string, nullable: true}
+        clientKeyPassword: {type: string, nullable: true}
+        headers: {type: object, additionalProperties: true, description: Secret headers by name; null for one clears it., nullable: true}
+      minProperties: 1
+    IntegrationReason: {type: object, additionalProperties: false, required: [reason], properties: {reason: {type: string, minLength: 3, maxLength: 1000}}}
+    IntegrationActivationRequest: {type: object, additionalProperties: false, required: [active, reason], properties: {active: {type: boolean}, reason: {type: string, minLength: 3, maxLength: 1000}}}
+    IntegrationTestResult:
+      type: object
+      additionalProperties: false
+      required: [ok, code, detail, connection]
+      properties:
+        ok: {type: boolean}
+        code: {type: string, description: 'Why not, such as `not_authorised`, `timeout`, `certificate_not_trusted` or `address_not_allowed`.', nullable: true}
+        detail: {type: string}
+        connection: {$ref: '#/components/schemas/IntegrationConnection'}
+    IntegrationCheck:
+      type: object
+      additionalProperties: false
+      required: [key, label, ok, blocking, detail]
+      properties:
+        key: {type: string}
+        label: {type: string}
+        category: {nullable: true, allOf: [{$ref: '#/components/schemas/IntegrationCategoryKey'}]}
+        ok: {type: boolean}
+        blocking: {type: boolean}
+        detail: {type: string}
+        other: {type: array, items: {type: string}}
+        unanswered: {type: array, items: {type: string}}
+    IntegrationChange:
+      type: object
+      additionalProperties: false
+      description: Something one person proposed and another decides. `before`, `after` and `checks` are only in an answer about one change.
+      required: [id, kind, kindLabel, subject, title, reason, status, createdBy, createdByName, createdAt, decidedByName, decidedAt, decisionNote]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string}
+        kindLabel: {type: string}
+        subject: {type: string}
+        title: {type: string}
+        reason: {type: string}
+        status: {type: string, enum: [pending, applied, rejected, withdrawn]}
+        createdBy: {type: string, format: uuid, nullable: true}
+        createdByName: {type: string, description: 'Who, by name.', nullable: true}
+        createdAt: {type: string, format: date-time}
+        decidedByName: {type: string, description: 'Who, by name.', nullable: true}
+        decidedAt: {type: string, format: date-time, nullable: true}
+        decisionNote: {type: string, nullable: true}
+        before: {type: object, additionalProperties: true, description: What it was., nullable: true}
+        after: {type: object, additionalProperties: true, description: What it would be., nullable: true}
+        checks: {type: array, items: {$ref: '#/components/schemas/IntegrationCheck'}, nullable: true}
+    IntegrationChanges:
+      type: object
+      additionalProperties: false
+      required: [changes, total, page, pageSize]
+      properties: {changes: {type: array, items: {$ref: '#/components/schemas/IntegrationChange'}}, total: {type: integer}, page: {type: integer}, pageSize: {type: integer}}
+    IntegrationProposal:
+      type: object
+      additionalProperties: false
+      description: '`waiting` is false when the governance rules let one person do it, or when nothing needed approval (then `change` is null).'
+      required: [change, waiting]
+      properties: {change: {nullable: true, allOf: [{$ref: '#/components/schemas/IntegrationChange'}]}, waiting: {type: boolean}}
+    IntegrationActivation:
+      type: object
+      additionalProperties: false
+      required: [connection, change, waiting]
+      properties: {connection: {$ref: '#/components/schemas/IntegrationConnection'}, change: {nullable: true, allOf: [{$ref: '#/components/schemas/IntegrationChange'}]}, waiting: {type: boolean}}
+    IntegrationMappingVersion:
+      type: object
+      additionalProperties: false
+      description: 'A mapping is never edited: each save is a new version.'
+      required: [id, category, number, status, request, record, fields, note, createdByName, createdAt, activatedByName, activatedAt]
+      properties:
+        id: {type: string, format: uuid}
+        category: {$ref: '#/components/schemas/IntegrationCategoryKey'}
+        number: {type: integer}
+        status: {type: string, enum: [draft, active, replaced, withdrawn]}
+        request: {type: object, additionalProperties: true, description: 'What to ask the system for, in its adapter’s terms.'}
+        record: {type: object, additionalProperties: true, description: 'Where a record’s identifier, code, label, status and dates are.'}
+        fields: {type: array, items: {$ref: '#/components/schemas/IntegrationMappingLine'}}
+        note: {type: string, nullable: true}
+        createdByName: {type: string, description: 'Who, by name.', nullable: true}
+        createdAt: {type: string, format: date-time}
+        activatedByName: {type: string, description: 'Who, by name.', nullable: true}
+        activatedAt: {type: string, format: date-time, nullable: true}
+    IntegrationMappingLine:
+      type: object
+      additionalProperties: false
+      description: 'Where one of our fields comes from: a `source` path in their record, or a `constant`. There are no expressions.'
+      required: [target]
+      properties:
+        target: {type: string}
+        source: {type: string, example: 'pricing.rates[0].value', description: 'Names separated by dots, [0] for a position, [code=FEE] to choose from a list.'}
+        constant: {description: Any JSON value.}
+        default: {description: Any JSON value.}
+        transform: {type: string, description: One of the catalogue’s `transforms`.}
+        values: {type: object, additionalProperties: true, description: 'Their words, each with ours. One that isn’t listed makes the record invalid.'}
+        round: {type: string, enum: [refuse, half_up]}
+    IntegrationMappings:
+      type: object
+      additionalProperties: false
+      required: [category, active, draft, history]
+      properties:
+        category: {$ref: '#/components/schemas/IntegrationCategory'}
+        active: {nullable: true, allOf: [{$ref: '#/components/schemas/IntegrationMappingVersion'}]}
+        draft: {nullable: true, allOf: [{$ref: '#/components/schemas/IntegrationMappingVersion'}]}
+        history: {type: array, items: {$ref: '#/components/schemas/IntegrationMappingVersion'}}
+    IntegrationMappingRequest:
+      type: object
+      additionalProperties: false
+      required: [request, record, fields]
+      properties:
+        request:
+          type: object
+          additionalProperties: true
+          description: 'For `rest_json`: `method`, `path`, `params`, `body`, `records`, `pagination`, `since`, `single`. For `soap_xml`: `path`, `operation`, `namespace`, `action`, `version`, `qualified`,
+            `parameters`, `records`, `pagination`, `since`, `single`.'
+        record: {type: object, additionalProperties: true, description: '`id` (required), `code`, `label`, `version`, `status` with `discontinued`, `effectiveFrom`, `effectiveTo`, `dateFormat`.'}
+        fields: {type: array, items: {$ref: '#/components/schemas/IntegrationMappingLine'}, maxItems: 100}
+        note: {type: string, maxLength: 500, nullable: true}
+    IntegrationPreviewRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        mapping: {type: string, enum: [draft, active], default: draft}
+        records:
+          type: array
+          items: {type: object, additionalProperties: true, description: One of their records.}
+          minItems: 1
+          maxItems: 20
+          description: A sample. Without one, the system’s own first page is asked for.
+          nullable: true
+    IntegrationPreview:
+      type: object
+      additionalProperties: false
+      description: What the mapping makes of some records. Their records themselves are never shown.
+      required: [mapping, from, records, valid, shown]
+      properties:
+        mapping: {type: object, additionalProperties: false, required: [number, status], properties: {number: {type: integer}, status: {type: string}}}
+        from: {type: string, enum: [sample, system]}
+        records: {type: integer}
+        valid: {type: integer}
+        shown:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [externalId, externalCode, label, sourceVersion, effectiveFrom, effectiveTo, discontinued, values, errors]
+            properties:
+              externalId: {type: string, nullable: true}
+              externalCode: {type: string, nullable: true}
+              label: {type: string, nullable: true}
+              sourceVersion: {type: string, nullable: true}
+              effectiveFrom: {type: string, format: date-time, nullable: true}
+              effectiveTo: {type: string, format: date-time, nullable: true}
+              discontinued: {type: boolean}
+              values: {type: object, additionalProperties: true, description: Our fields.}
+              errors: {type: object, additionalProperties: true, description: 'What is wrong, by field.'}
+    IntegrationSourcePolicy:
+      type: object
+      additionalProperties: false
+      description: What is agreed about a category that comes from another system.
+      required: [ownership, activation, conflicts, whenUnavailable, internalRecords, maxAgeMinutes, syncEveryMinutes, fullEveryHours, missingAfter, maxLossShare, overridableFields]
+      properties:
+        ownership: {type: string, enum: [external_read_only, local_override]}
+        overridableFields: {type: array, items: {type: string}, minItems: 1, nullable: true, description: 'With `local_override`, the fields of the category that a value of ours may replace (409 `not_overridable` for another). Null: any of its fields. A narrower list is refused with 409 `overrides_active` while an override of a field it leaves out is in use.'}
+        activation: {type: string, enum: [approval_required, automatic]}
+        conflicts: {type: string, enum: [manual, external_wins, local_wins]}
+        whenUnavailable: {type: string, enum: [suspend, use_internal], description: 'What happens once what the source said is too old or has expired: new applications stop, or the LOS’s own figures are
+            used.'}
+        internalRecords: {type: string, enum: [keep, withdraw], description: Whether our products that the source doesn’t have stay on offer.}
+        maxAgeMinutes: {type: integer, description: How long what the source said can be relied on without hearing from it again.}
+        syncEveryMinutes: {type: integer, nullable: true}
+        fullEveryHours: {type: integer}
+        missingAfter: {type: integer, description: 'How many complete lists in a row must leave a record out before it counts as discontinued. Null: never.', nullable: true}
+        maxLossShare: {type: integer, description: 'The share of records, in percent, one synchronisation may discontinue without somebody accepting it.'}
+    IntegrationConnectionBrief:
+      type: object
+      additionalProperties: false
+      required: [id, key, name, systemType, environment, status]
+      properties:
+        id: {type: string, format: uuid}
+        key: {type: string}
+        name: {type: string}
+        systemType: {type: string, enum: [lms, core_banking, other]}
+        environment: {type: string, enum: [production, uat, test, development]}
+        status: {type: string}
+    IntegrationSource:
+      type: object
+      additionalProperties: false
+      description: Where one category comes from.
+      required:
+      - category
+      - label
+      - appliesTo
+      - effect
+      - managedIn
+      - source
+      - connection
+      - policy
+      - suspended
+      - suspendedReason
+      - switchedAt
+      - switchedByName
+      - canRollBack
+      - lastSuccessAt
+      - lastFullAt
+      - failures
+      - counts
+      properties:
+        category: {$ref: '#/components/schemas/IntegrationCategoryKey'}
+        label: {type: string}
+        appliesTo: {type: string}
+        effect: {type: string}
+        managedIn: {type: string}
+        source: {type: string, enum: [internal, external]}
+        connection: {nullable: true, allOf: [{$ref: '#/components/schemas/IntegrationConnectionBrief'}]}
+        policy: {nullable: true, allOf: [{$ref: '#/components/schemas/IntegrationSourcePolicy'}]}
+        suspended: {type: boolean}
+        suspendedReason: {type: string, nullable: true}
+        switchedAt: {type: string, format: date-time, nullable: true}
+        switchedByName: {type: string, description: 'Who, by name.', nullable: true}
+        canRollBack: {type: boolean}
+        lastSuccessAt: {type: string, format: date-time, nullable: true}
+        lastFullAt: {type: string, format: date-time, nullable: true}
+        failures: {type: integer}
+        counts:
+          type: object
+          additionalProperties: false
+          description: Empty while the LOS is the source.
+          properties: {records: {type: integer}, notMatched: {type: integer}, stale: {type: integer}, pending: {type: integer}, openConflicts: {type: integer}, overrides: {type: integer}}
+    IntegrationSources:
+      type: object
+      additionalProperties: false
+      required: [mode, sources]
+      properties:
+        mode: {type: string, enum: [internal, lms, core_banking, hybrid], description: What the arrangement amounts to.}
+        sources: {type: array, items: {$ref: '#/components/schemas/IntegrationSource'}}
+    IntegrationAssessmentRequest:
+      type: object
+      additionalProperties: false
+      required: [categories, connectionId]
+      properties:
+        categories: {type: array, items: {$ref: '#/components/schemas/IntegrationCategoryKey'}, minItems: 1}
+        connectionId: {type: string, format: uuid, description: 'Null: the LOS itself.', nullable: true}
+        policy: {type: object, additionalProperties: true, description: Only with a connection., nullable: true}
+    IntegrationSourceChangeRequest:
+      type: object
+      additionalProperties: false
+      required: [categories, connectionId, reason]
+      properties:
+        categories: {type: array, items: {$ref: '#/components/schemas/IntegrationCategoryKey'}, minItems: 1}
+        connectionId: {type: string, format: uuid, description: 'Null: the LOS itself.', nullable: true}
+        policy: {type: object, additionalProperties: true, description: Only with a connection., nullable: true}
+        reason: {type: string, minLength: 3, maxLength: 1000}
+    IntegrationProblem:
+      type: object
+      additionalProperties: false
+      description: Why something can’t be offered.
+      required: [category, problem, detail]
+      properties:
+        category: {$ref: '#/components/schemas/IntegrationCategoryKey'}
+        problem: {type: string, enum: [suspended, missing, discontinued, not_approved, expired, stale, incomplete, currency, unavailable, not_in_force, inconsistent]}
+        detail: {type: string}
+        missing: {type: array, items: {type: string}}
+    IntegrationAssessment:
+      type: object
+      additionalProperties: false
+      description: Whether a switch could be made, and what it would do. Nothing is changed by asking.
+      required: [ready, checks, impact]
+      properties:
+        ready: {type: boolean}
+        checks: {type: array, items: {$ref: '#/components/schemas/IntegrationCheck'}}
+        impact:
+          type: object
+          additionalProperties: false
+          required: [products, collateralTypes, applicationsToPin, openApplicationsToPin]
+          properties:
+            products:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, name, new, offeredNow, offeredAfter, changes, problems]
+                properties:
+                  id: {type: string}
+                  name: {type: string}
+                  new: {type: boolean}
+                  offeredNow: {type: boolean}
+                  offeredAfter: {type: boolean}
+                  changes: {type: object, additionalProperties: true, description: '{path: {from, to}} for each value that differs.'}
+                  problems: {type: array, items: {$ref: '#/components/schemas/IntegrationProblem'}}
+            collateralTypes:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [key, label, changes]
+                properties: {key: {type: string}, label: {type: string}, changes: {type: object, additionalProperties: true, description: '{path: {from, to}} for each value that differs.'}}
+            applicationsToPin: {type: integer, description: 'Applications already filed, which would keep today’s configuration.'}
+            openApplicationsToPin: {type: integer}
+    IntegrationPolicyRequest:
+      type: object
+      additionalProperties: false
+      required: [policy, reason]
+      properties: {policy: {type: object, additionalProperties: true, description: The fields of IntegrationSourcePolicy to change.}, reason: {type: string, minLength: 3, maxLength: 1000}}
+    IntegrationSuspensionRequest: {type: object, additionalProperties: false, required: [suspended, reason], properties: {suspended: {type: boolean}, reason: {type: string, minLength: 3, maxLength: 1000}}}
+    IntegrationSync:
+      type: object
+      additionalProperties: false
+      description: One retrieval.
+      required:
+      - id
+      - connectionId
+      - connection
+      - category
+      - kind
+      - trigger
+      - externalId
+      - status
+      - attempt
+      - nextAttemptAt
+      - acceptLosses
+      - counts
+      - errorCode
+      - errorMessage
+      - requestedByName
+      - createdAt
+      - startedAt
+      - finishedAt
+      properties:
+        id: {type: string, format: uuid}
+        connectionId: {type: string, format: uuid}
+        connection: {type: string}
+        category: {$ref: '#/components/schemas/IntegrationCategoryKey'}
+        kind: {type: string, enum: [full, incremental, single]}
+        trigger: {type: string, enum: [manual, schedule]}
+        externalId: {type: string, nullable: true}
+        status: {type: string, enum: [queued, running, retrying, succeeded, partial, failed, cancelled]}
+        attempt: {type: integer}
+        nextAttemptAt: {type: string, format: date-time, nullable: true}
+        acceptLosses: {type: boolean}
+        counts:
+          type: object
+          additionalProperties: false
+          description: Empty until it has finished.
+          properties:
+            received: {type: integer}
+            new: {type: integer}
+            modified: {type: integer}
+            reinstated: {type: integer}
+            discontinued: {type: integer}
+            missing: {type: integer}
+            invalid: {type: integer}
+            conflict: {type: integer}
+            unchanged: {type: integer}
+            skipped: {type: integer}
+        errorCode: {type: string, nullable: true}
+        errorMessage: {type: string, nullable: true}
+        requestedByName: {type: string, description: 'Who, by name.', nullable: true}
+        createdAt: {type: string, format: date-time}
+        startedAt: {type: string, format: date-time, nullable: true}
+        finishedAt: {type: string, format: date-time, nullable: true}
+    IntegrationSyncs:
+      type: object
+      additionalProperties: false
+      required: [syncs, total, page, pageSize]
+      properties: {syncs: {type: array, items: {$ref: '#/components/schemas/IntegrationSync'}}, total: {type: integer}, page: {type: integer}, pageSize: {type: integer}}
+    IntegrationSyncRequest:
+      type: object
+      additionalProperties: false
+      required: [connectionId, category]
+      properties:
+        connectionId: {type: string, format: uuid}
+        category: {$ref: '#/components/schemas/IntegrationCategoryKey'}
+        kind: {type: string, enum: [full, incremental, single], default: full}
+        externalId: {type: string, maxLength: 200, description: For `single`., nullable: true}
+        requestKey: {type: string, pattern: '^[A-Za-z0-9._:-]{8,100}$', description: A key of your own. Sending it again gives back the same synchronisation., nullable: true}
+        acceptLosses: {type: boolean, default: false, description: Somebody has checked that a source really has that much less. Needs integrations.approve.}
+    IntegrationSyncDetail:
+      type: object
+      additionalProperties: false
+      required: [sync, items, total, page, pageSize]
+      properties:
+        sync: {$ref: '#/components/schemas/IntegrationSync'}
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [recordId, externalId, outcome, detail, at]
+            properties:
+              recordId: {type: string, format: uuid, nullable: true}
+              externalId: {type: string, nullable: true}
+              outcome: {type: string, enum: [new, modified, reinstated, discontinued, missing, invalid, conflict]}
+              detail: {type: object, additionalProperties: true, description: 'What was found: the changes, the errors by field, or why it was discontinued.'}
+              at: {type: string, format: date-time}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    IntegrationRecord:
+      type: object
+      additionalProperties: false
+      description: One product, collateral type or set of rules, as one source has it. `internalKey` is ours and `externalId` theirs; neither stands in for the other.
+      required:
+      - id
+      - category
+      - connectionId
+      - externalId
+      - externalCode
+      - label
+      - internalKey
+      - ignored
+      - status
+      - syncStatus
+      - syncErrors
+      - sourceVersion
+      - checksum
+      - missingCount
+      - lastSyncAt
+      - confirmedAt
+      - suspended
+      - suspendedReason
+      - createdAt
+      - updatedAt
+      properties:
+        id: {type: string, format: uuid}
+        category: {$ref: '#/components/schemas/IntegrationCategoryKey'}
+        connectionId: {type: string, format: uuid, nullable: true}
+        externalId: {type: string, nullable: true}
+        externalCode: {type: string, nullable: true}
+        label: {type: string, nullable: true}
+        internalKey: {type: string, nullable: true}
+        ignored: {type: boolean}
+        status: {type: string, enum: [active, missing, discontinued]}
+        syncStatus: {type: string, enum: [never, synced, invalid, missing, conflict]}
+        syncErrors: {type: object, additionalProperties: true, description: By field., nullable: true}
+        sourceVersion: {type: string, nullable: true}
+        checksum: {type: string, nullable: true}
+        missingCount: {type: integer}
+        lastSyncAt: {type: string, format: date-time, nullable: true}
+        confirmedAt: {type: string, format: date-time, description: 'When the source last said what is in force, or somebody chose to keep it.', nullable: true}
+        suspended: {type: boolean}
+        suspendedReason: {type: string, nullable: true}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    IntegrationRecords:
+      type: object
+      additionalProperties: false
+      required: [records, total, page, pageSize]
+      properties: {records: {type: array, items: {$ref: '#/components/schemas/IntegrationRecord'}}, total: {type: integer}, page: {type: integer}, pageSize: {type: integer}}
+    IntegrationRecordVersion:
+      type: object
+      additionalProperties: false
+      description: What a record said at one time. Never edited.
+      required:
+      - id
+      - recordId
+      - category
+      - connectionId
+      - externalId
+      - externalCode
+      - label
+      - internalKey
+      - number
+      - status
+      - values
+      - changes
+      - sourceVersion
+      - effectiveFrom
+      - effectiveTo
+      - createdByName
+      - createdAt
+      - decidedByName
+      - decidedAt
+      - decisionNote
+      properties:
+        id: {type: string, format: uuid}
+        recordId: {type: string, format: uuid}
+        category: {$ref: '#/components/schemas/IntegrationCategoryKey'}
+        connectionId: {type: string, format: uuid, nullable: true}
+        externalId: {type: string, nullable: true}
+        externalCode: {type: string, nullable: true}
+        label: {type: string, nullable: true}
+        internalKey: {type: string, nullable: true}
+        number: {type: integer}
+        status: {type: string, enum: [pending, approved, rejected, replaced]}
+        values: {type: object, additionalProperties: true, description: 'Our fields. Amounts and rates are text, exactly as approved; a rate is a fraction (0.18 is 18%).'}
+        changes: {type: object, additionalProperties: true, description: '{path: {from, to}} for each value that differs.'}
+        sourceVersion: {type: string, nullable: true}
+        effectiveFrom: {type: string, format: date-time, nullable: true}
+        effectiveTo: {type: string, format: date-time, nullable: true}
+        createdByName: {type: string, description: 'Who, by name.', nullable: true}
+        createdAt: {type: string, format: date-time}
+        decidedByName: {type: string, description: 'Who, by name.', nullable: true}
+        decidedAt: {type: string, format: date-time, nullable: true}
+        decisionNote: {type: string, nullable: true}
+    IntegrationVersions:
+      type: object
+      additionalProperties: false
+      required: [versions, total, page, pageSize]
+      properties: {versions: {type: array, items: {$ref: '#/components/schemas/IntegrationRecordVersion'}}, total: {type: integer}, page: {type: integer}, pageSize: {type: integer}}
+    IntegrationProvenance:
+      type: object
+      additionalProperties: false
+      description: Which system said something, and which of its records.
+      required: [source]
+      properties:
+        source: {type: string, enum: [internal, external, internal_fallback]}
+        connection: {type: string}
+        connectionName: {type: string}
+        systemType: {type: string}
+        problem: {type: string, enum: [suspended, missing, discontinued, not_approved, expired, stale, incomplete, currency, unavailable, not_in_force, inconsistent], nullable: true}
+        recordId: {type: string, format: uuid}
+        externalId: {type: string, nullable: true}
+        externalCode: {type: string, nullable: true}
+        confirmedAt: {type: string, format: date-time, nullable: true}
+        version: {type: integer}
+        versionId: {type: string, format: uuid}
+        sourceVersion: {type: string, nullable: true}
+        approvedByName: {type: string, description: 'Who, by name.', nullable: true}
+        overridden: {type: object, additionalProperties: true, description: 'Our values in place of theirs, by field: {value, externalValue, reason, approvedByName}.'}
+    IntegrationOverride:
+      type: object
+      additionalProperties: false
+      description: A value of ours used in place of theirs.
+      required: [id, recordId, category, internalKey, field, value, externalValue, reason, status, expiresAt, createdByName, approvedByName, createdAt, endedAt, endedByName, endedReason]
+      properties:
+        id: {type: string, format: uuid}
+        recordId: {type: string, format: uuid}
+        category: {$ref: '#/components/schemas/IntegrationCategoryKey'}
+        internalKey: {type: string, nullable: true}
+        field: {type: string}
+        value: {description: Any JSON value.}
+        externalValue: {description: Any JSON value.}
+        reason: {type: string}
+        status: {type: string, enum: [active, ended]}
+        expiresAt: {type: string, format: date-time, nullable: true}
+        createdByName: {type: string, description: 'Who, by name.', nullable: true}
+        approvedByName: {type: string, description: 'Who, by name.', nullable: true}
+        createdAt: {type: string, format: date-time}
+        endedAt: {type: string, format: date-time, nullable: true}
+        endedByName: {type: string, description: 'Who, by name.', nullable: true}
+        endedReason: {type: string, nullable: true}
+    IntegrationOverrides:
+      type: object
+      additionalProperties: false
+      required: [overrides, total, page, pageSize]
+      properties: {overrides: {type: array, items: {$ref: '#/components/schemas/IntegrationOverride'}}, total: {type: integer}, page: {type: integer}, pageSize: {type: integer}}
+    IntegrationConflict:
+      type: object
+      additionalProperties: false
+      description: Their value moved under ours, or two of their records claim one code.
+      required: [id, recordId, category, internalKey, externalId, kind, field, externalValue, localValue, status, resolution, note, resolvedByName, resolvedAt, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        recordId: {type: string, format: uuid}
+        category: {$ref: '#/components/schemas/IntegrationCategoryKey'}
+        internalKey: {type: string, nullable: true}
+        externalId: {type: string, nullable: true}
+        kind: {type: string, enum: [override, duplicate_code]}
+        field: {type: string, nullable: true}
+        externalValue: {description: Any JSON value.}
+        localValue: {description: Any JSON value.}
+        status: {type: string, enum: [open, resolved]}
+        resolution: {type: string, nullable: true}
+        note: {type: string, nullable: true}
+        resolvedByName: {type: string, description: 'Who, by name.', nullable: true}
+        resolvedAt: {type: string, format: date-time, nullable: true}
+        createdAt: {type: string, format: date-time}
+    IntegrationConflicts:
+      type: object
+      additionalProperties: false
+      required: [conflicts, total, page, pageSize]
+      properties: {conflicts: {type: array, items: {$ref: '#/components/schemas/IntegrationConflict'}}, total: {type: integer}, page: {type: integer}, pageSize: {type: integer}}
+    IntegrationRecordDetail:
+      type: object
+      additionalProperties: false
+      required: [record, inForce, versions, overrides, conflicts]
+      properties:
+        record: {$ref: '#/components/schemas/IntegrationRecord'}
+        inForce:
+          type: object
+          additionalProperties: false
+          description: Null when this record isn’t the one in use.
+          required: [values, problem, detail, source]
+          properties:
+            values: {type: object, additionalProperties: true, description: 'Our fields, overrides included.', nullable: true}
+            problem: {type: string, enum: [suspended, missing, discontinued, not_approved, expired, stale, incomplete, currency, unavailable, not_in_force, inconsistent], nullable: true}
+            detail: {type: string, nullable: true}
+            source: {$ref: '#/components/schemas/IntegrationProvenance'}
+          nullable: true
+        versions: {type: array, items: {$ref: '#/components/schemas/IntegrationRecordVersion'}}
+        overrides: {type: array, items: {$ref: '#/components/schemas/IntegrationOverride'}}
+        conflicts: {type: array, items: {$ref: '#/components/schemas/IntegrationConflict'}}
+    IntegrationInternalRecordRequest:
+      type: object
+      additionalProperties: false
+      required: [values, reason]
+      properties:
+        values: {type: object, additionalProperties: true, description: 'The fields of the category, all of them.'}
+        effectiveFrom: {type: string, description: A date or a time., nullable: true}
+        effectiveTo: {type: string, nullable: true}
+        reason: {type: string, minLength: 3, maxLength: 1000}
+    IntegrationInternalRecord: {type: object, additionalProperties: false, required: [version, waiting], properties: {version: {$ref: '#/components/schemas/IntegrationRecordVersion'}, waiting: {type: boolean}}}
+    IntegrationMatchRequest:
+      type: object
+      additionalProperties: false
+      description: One of `internalKey`, `newProduct` or `ignored`.
+      properties:
+        internalKey: {type: string, description: One of our product ids or collateral types; null matches it to nothing., nullable: true}
+        newProduct: {type: string, description: The id a product we don’t have yet would get.}
+        ignored: {type: boolean, default: false}
+        reason: {type: string, nullable: true}
+    IntegrationRecordChange:
+      type: object
+      additionalProperties: false
+      required: [record, change, waiting]
+      properties: {record: {$ref: '#/components/schemas/IntegrationRecord'}, change: {nullable: true, allOf: [{$ref: '#/components/schemas/IntegrationChange'}]}, waiting: {type: boolean}}
+    IntegrationOverrideRequest:
+      type: object
+      additionalProperties: false
+      required: [field, value, reason]
+      properties: {field: {type: string}, value: {description: Any JSON value.}, reason: {type: string, minLength: 3, maxLength: 1000}, expiresAt: {type: string, nullable: true}}
+    IntegrationVersionDecision:
+      type: object
+      additionalProperties: false
+      required: [versionIds, decision, note]
+      properties:
+        versionIds: {type: array, items: {type: string, format: uuid}, minItems: 1, maxItems: 500}
+        decision: {type: string, enum: [approve, reject]}
+        note: {type: string, minLength: 3, maxLength: 1000}
+    IntegrationDecidedVersions: {type: object, additionalProperties: false, required: [versions], properties: {versions: {type: array, items: {$ref: '#/components/schemas/IntegrationRecordVersion'}}}}
+    IntegrationResolutionRequest:
+      type: object
+      additionalProperties: false
+      required: [resolution, note]
+      properties: {resolution: {type: string, enum: [keep_ours, use_theirs, keep_both]}, note: {type: string, minLength: 3, maxLength: 1000}}
+    IntegrationDecisionRequest:
+      type: object
+      additionalProperties: false
+      required: [decision, note]
+      properties: {decision: {type: string, enum: [approve, reject, withdraw]}, note: {type: string, minLength: 3, maxLength: 1000}}
+    IntegrationGovernancePolicy:
+      type: object
+      additionalProperties: false
+      description: Who may do what, and what needs a second person.
+      required: [approvals, access, applications, notifications, history]
+      properties:
+        approvals:
+          type: object
+          additionalProperties: false
+          required: [connections, mappings, sources, overrides, records]
+          properties: {connections: {type: boolean}, mappings: {type: boolean}, sources: {type: boolean}, overrides: {type: boolean}, records: {type: boolean}}
+        access: {type: object, additionalProperties: true, description: Which other roles may do what.}
+        applications:
+          type: object
+          additionalProperties: false
+          required: [submitted, internalConfiguration]
+          properties: {submitted: {type: string, enum: [keep, follow_until_approval]}, internalConfiguration: {type: string, enum: [follow, keep]}}
+        notifications: {type: object, additionalProperties: false, required: [repeatHours], properties: {repeatHours: {type: integer}}}
+        history: {type: object, additionalProperties: false, required: [itemDays], properties: {itemDays: {type: integer}}}
+    IntegrationGovernance:
+      type: object
+      additionalProperties: false
+      required: [policy, version, updatedAt, updatedByName, permissions, areas]
+      properties:
+        policy: {$ref: '#/components/schemas/IntegrationGovernancePolicy'}
+        version: {type: integer}
+        updatedAt: {type: string, format: date-time, nullable: true}
+        updatedByName: {type: string, description: 'Who, by name.', nullable: true}
+        permissions: {type: array, items: {$ref: '#/components/schemas/IntegrationChoice'}}
+        areas: {type: array, items: {$ref: '#/components/schemas/IntegrationChoice'}}
+    IntegrationGovernanceRequest:
+      type: object
+      additionalProperties: false
+      required: [policy, reason]
+      properties:
+        policy: {type: object, additionalProperties: true, description: The sections of IntegrationGovernancePolicy to change. `access` is sent whole.}
+        reason: {type: string, minLength: 3, maxLength: 1000}
+    IntegrationStoppedProduct:
+      type: object
+      additionalProperties: false
+      required: [id, name, problems]
+      properties: {id: {type: string}, name: {type: string}, problems: {type: array, items: {$ref: '#/components/schemas/IntegrationProblem'}}}
+    IntegrationHealth:
+      type: object
+      additionalProperties: false
+      description: Statuses, times and counts. Never an answer of the other system, or anything that is a credential.
+      required: [status, checkedAt, mode, connections, categories, scheduler, work, productsNotOffered, unrecordedApplications]
+      properties:
+        status: {type: string, enum: [ok, attention, failing]}
+        checkedAt: {type: string, format: date-time}
+        mode: {type: string}
+        connections:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, key, name, environment, status, circuit, recentFailures, lastTestOk, lastTestAt, certificateExpiresAt, state, problems]
+            properties:
+              id: {type: string, format: uuid}
+              key: {type: string}
+              name: {type: string}
+              environment: {type: string}
+              status: {type: string}
+              circuit: {type: string, enum: [open, closed]}
+              recentFailures: {type: integer}
+              lastTestOk: {type: boolean, nullable: true}
+              lastTestAt: {type: string, format: date-time, nullable: true}
+              certificateExpiresAt: {type: string, format: date-time, nullable: true}
+              state: {type: string}
+              problems: {type: array, items: {type: string}}
+        categories:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [category, label, connection, lastSuccessAt, ageMinutes, maxAgeMinutes, nextDueAt, running, staleRecords, failures, whenUnavailable, state, problems]
+            properties:
+              category: {$ref: '#/components/schemas/IntegrationCategoryKey'}
+              label: {type: string}
+              connection: {type: string}
+              lastSuccessAt: {type: string, format: date-time, nullable: true}
+              ageMinutes: {type: integer, nullable: true}
+              maxAgeMinutes: {type: integer, nullable: true}
+              nextDueAt: {type: string, format: date-time, nullable: true}
+              running: {type: boolean}
+              staleRecords: {type: integer}
+              failures: {type: integer}
+              whenUnavailable: {type: string}
+              state: {type: string}
+              problems: {type: array, items: {type: string}}
+        scheduler:
+          type: object
+          additionalProperties: false
+          required: [lastRunAt, state, problems]
+          properties: {lastRunAt: {type: string, format: date-time, nullable: true}, state: {type: string}, problems: {type: array, items: {type: string}}}
+        work:
+          type: object
+          additionalProperties: false
+          required: [runsLastDay, averageSeconds, versionsToApprove, changesToDecide, openConflicts, recordsToMatch, invalidRecords]
+          properties:
+            runsLastDay:
+              type: object
+              additionalProperties: false
+              required: [queued, running, retrying, succeeded, partial, failed, cancelled]
+              properties: {queued: {type: integer}, running: {type: integer}, retrying: {type: integer}, succeeded: {type: integer}, partial: {type: integer}, failed: {type: integer}, cancelled: {type: integer}}
+            averageSeconds: {type: number, nullable: true}
+            versionsToApprove: {type: integer}
+            changesToDecide: {type: integer}
+            openConflicts: {type: integer}
+            recordsToMatch: {type: integer}
+            invalidRecords: {type: integer}
+        productsNotOffered: {type: array, items: {$ref: '#/components/schemas/IntegrationStoppedProduct'}}
+        unrecordedApplications:
+          type: object
+          additionalProperties: false
+          description: Applications filed, since a product or collateral category first came from another system, without the configuration this backend keeps for every application it files. Something else filed them, most likely the previous backend (docs/integrations/CUTOVER.md).
+          required: [count, firstReference, state, problems]
+          properties:
+            count: {type: integer}
+            firstReference: {type: string, nullable: true}
+            state: {type: string, enum: [ok, failing]}
+            problems: {type: array, items: {type: string}}
+    IntegrationProduct:
+      type: object
+      additionalProperties: false
+      description: One product as it is in force, where each part came from, and its history.
+      required: [product, rules, sources, problems, inSettings, history]
+      properties:
+        product: {type: object, additionalProperties: true, description: 'As GET /products gives it, with what staff see of it.'}
+        rules: {type: object, additionalProperties: true, description: '{category: values} for what no setting holds.'}
+        sources: {type: object, additionalProperties: {$ref: '#/components/schemas/IntegrationProvenance'}}
+        problems: {type: array, items: {$ref: '#/components/schemas/IntegrationProblem'}}
+        inSettings: {type: boolean}
+        history: {$ref: '#/components/schemas/IntegrationVersions'}
+    ProductRules:
+      type: object
+      additionalProperties: false
+      description: What an applicant can know about a product beyond GET /products. Null where nothing is set.
+      required: [id, name, currency, frequencies, calculations, penalties, gracePeriod, insurance, repaymentMethods, terms]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        currency: {type: string}
+        frequencies: {type: array, items: {type: string}, nullable: true}
+        calculations: {type: array, items: {type: string}, nullable: true}
+        penalties: {type: object, additionalProperties: true, description: '`lateFee`, `lateFeeType`, `afterDays`, `description`.', nullable: true}
+        gracePeriod: {type: object, additionalProperties: true, description: '`graceMonths`, `interestAccrues`, `description`.', nullable: true}
+        insurance: {type: object, additionalProperties: true, description: '`required`, `kind`, `premium`, `description`.', nullable: true}
+        repaymentMethods: {type: object, additionalProperties: true, description: '`methods`, `description`.', nullable: true}
+        terms: {type: object, additionalProperties: true, description: '`title`, `version`, `body`.', nullable: true}
+    ApplicationConfigurationEntry:
+      type: object
+      additionalProperties: false
+      required: [number, reason, pinned, note, createdByName, createdAt, checksum]
+      properties:
+        number: {type: integer}
+        reason: {type: string, enum: [submitted, switched, approved, amended]}
+        pinned: {type: boolean}
+        note: {type: string, nullable: true}
+        createdByName: {type: string, description: 'Who, by name.', nullable: true}
+        createdAt: {type: string, format: date-time}
+        checksum: {type: string}
+    ApplicationConfiguration:
+      type: object
+      additionalProperties: false
+      description: What a case is worked from.
+      required: [applicationId, followsToday, product, collateral, rules, sources, legal, history, differsFromToday]
+      properties:
+        applicationId: {type: string, format: uuid}
+        followsToday: {type: boolean, description: True when it isn’t kept to a copy of its own.}
+        product: {type: object, additionalProperties: true, description: The product.}
+        collateral: {type: object, additionalProperties: true, description: The collateral catalogue.}
+        rules: {type: object, additionalProperties: true, description: '{category: values}.'}
+        sources: {type: object, additionalProperties: true, description: 'Which system each part came from, and which of its records.'}
+        legal: {type: object, additionalProperties: true, description: The consent version., nullable: true}
+        history: {type: array, items: {$ref: '#/components/schemas/ApplicationConfigurationEntry'}}
+        differsFromToday: {type: object, additionalProperties: true, description: '{path: {from, to}} for each value that differs.'}

@@ -10,6 +10,8 @@ from core.security._js import js_string, js_truthy
 from staff.inputs import js_slice
 
 FREQUENCIES = {"monthly": 12, "fortnightly": 26, "weekly": 52, "quarterly": 4}
+CALCULATIONS = {"flat": "a flat rate", "reducing": "a reducing balance"}
+# A product lists the `frequencies` and `calculations` it allows only where an integration says so (integrations/categories.py).
 
 
 def check_terms(input, product):
@@ -40,8 +42,12 @@ def check_terms(input, product):
         errors["frequency"] = "Choose how often the loan is repaid."
     elif terms["frequency"] == "quarterly" and "tenure" not in errors and terms["tenure"] % 3:
         errors["frequency"] = "Quarterly repayments need a tenure in whole quarters (3, 6, 9… months)."
-    if terms["calculation"] not in ("flat", "reducing"):
+    elif terms["frequency"] not in product.get("frequencies", FREQUENCIES):
+        errors["frequency"] = f"This product is repaid {' or '.join(product['frequencies'])}."
+    if not isinstance(terms["calculation"], str) or terms["calculation"] not in CALCULATIONS:
         errors["calculation"] = "Choose how interest is calculated."
+    elif terms["calculation"] not in product.get("calculations", CALCULATIONS):
+        errors["calculation"] = f"Interest on this product is calculated as {' or '.join(CALCULATIONS[key] for key in product['calculations'])}."
     if terms["interestType"] not in ("fixed", "variable"):
         errors["interestType"] = "Choose an interest type."
     try:
@@ -68,8 +74,10 @@ def default_terms(product, application, today=None):
     from .lms_payload import lusaka_date
     tenure = js_to_number(application.get("tenure")) or product.get("defaultTenure") or product.get("minTenure") or 1
     percent = product.get("facilityFeeType") == "percent"
-    return {"amount": js_to_number(application.get("amount")) or 0, "tenure": tenure, "frequency": "monthly", "annualRate": math.floor(1e4 * product["interestRate"] * 100 * (12 if product.get("interestBasis") == "month" else 12 / tenure) + .5) / 1e4,
-            "interestType": product.get("interestType") or "fixed", "calculation": "flat", "effectiveDate": today or lusaka_date(), "charges": [{"name": "Facility fee", "type": "percent" if percent else "fixed", "value": round2(product["facilityFee"] * 100) if percent else product["facilityFee"]}]}
+    def usual(key, value):
+        return value if value in product.get(key, [value]) else product[key][0]
+    return {"amount": js_to_number(application.get("amount")) or 0, "tenure": tenure, "frequency": usual("frequencies", "monthly"), "annualRate": math.floor(1e4 * product["interestRate"] * 100 * (12 if product.get("interestBasis") == "month" else 12 / tenure) + .5) / 1e4,
+            "interestType": product.get("interestType") or "fixed", "calculation": usual("calculations", "flat"), "effectiveDate": today or lusaka_date(), "charges": [{"name": "Facility fee", "type": "percent" if percent else "fixed", "value": round2(product["facilityFee"] * 100) if percent else product["facilityFee"]}]}
 
 
 def round2(value):

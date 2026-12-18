@@ -16,7 +16,6 @@ from core.http import body, fail
 from core.json import dumps
 from core.rbac import require_permission, require_user
 from core.security._js import iso_string, js_date_parse, js_string, js_trim, js_truthy
-from core.settings_store import get_setting
 from core.task_payload import request_context
 from staff.db import execute, fetch_one, now
 from staff.inputs import text
@@ -31,11 +30,12 @@ from applications.early_offer import accept_through_early_offer
 from applications.eligibility import format_number
 from applications.preapproval import assert_not_held
 from applications.prescreen import run_prescreen
-from applications.products import build_collateral_catalog, obj
+from applications.products import obj
 from applications.records import add_event, application_row, find_visible_application
 from applications.tasks import notify_staff, send_stage_documents
 from configuration.blob import put_blob
 from configuration.upload import read_single_upload
+from integrations.effective import collateral_in_force
 from .action_routes import hand_to_lms
 from .runtime import case_workflow
 
@@ -43,10 +43,6 @@ from .runtime import case_workflow
 LEGAL_ROLES = [("advocate", "Advocate"), ("conveyancer", "Conveyancer"), ("legal_officer", "Legal officer"), ("other", "Other")]
 VALUATION_METHODS = [("market", "Market comparison"), ("income", "Income"), ("cost", "Cost"), ("other", "Other")]
 LEGAL_SLOT_PATTERN = re.compile(r"(?:title_deed|search_report|legal_opinion|other_[0-9]{1,2})\Z")
-
-
-def collateral_catalog():
-    return build_collateral_catalog(get_setting("collateral"))
 
 
 def js_entries(value):
@@ -212,7 +208,7 @@ def save_valuation(request, id, index):
     if method and not any(key == method for key, _ in VALUATION_METHODS):
         fail(400, "Choose how it was valued: market comparison, income, cost or other.", "invalid_input")
     given = plain_object(value.get("asset"))
-    catalog = collateral_catalog()
+    catalog = collateral_in_force(application)
     # The asset as the application describes it, unless the valuer's details say otherwise.
     asset = {
         "type": text(given.get("type"), 120) or obj(previous.get("asset")).get("type") or item_label(item, catalog),
@@ -344,7 +340,7 @@ def save_legal(request, id, index):
     }
     write_legal(application["id"], position, record)
     done = sum(1 for key, _ in LEGAL_CHECKS if record["checks"][key]["done"])
-    add_event(application_id=application["id"], actor=viewer, type="verification", message=f"Saved the legal verification of collateral item {position + 1} ({item_label(item, collateral_catalog())}): {done} of {len(LEGAL_CHECKS)} checks done")
+    add_event(application_id=application["id"], actor=viewer, type="verification", message=f"Saved the legal verification of collateral item {position + 1} ({item_label(item, collateral_in_force(application))}): {done} of {len(LEGAL_CHECKS)} checks done")
     record_audit(request=request, actor=viewer, action="application.legal_saved", entity_type="application", entity_id=application["id"], detail={"reference": application["reference"], "item": position, "checksDone": done})
     return load_case(application["id"], viewer)
 

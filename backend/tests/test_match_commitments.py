@@ -10,7 +10,7 @@ from core.http import HttpError
 def test_negative_commitments_are_refused(monkeypatch, value):
     monkeypatch.setattr(matching, "get_setting", lambda key: None)
     monkeypatch.setattr(matching, "build_loan_types", lambda raw: [{"key": "salary", "form": "personal"}])
-    monkeypatch.setattr(matching, "build_products", lambda raw: pytest.fail("checked before any product lookup"))
+    monkeypatch.setattr(matching, "today", lambda: pytest.fail("checked before any product lookup"))
     with pytest.raises(HttpError) as caught:
         matching.match_draft(None, "salary", {}, {"commitments": value})
     assert caught.value.status == 400

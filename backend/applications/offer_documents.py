@@ -13,13 +13,13 @@ from configuration.rendering import lender_name, render_template
 from configuration.templates import published, vocabulary
 from core.json import dumps
 from core.security._js import js_string, js_truthy
-from core.settings_store import get_setting
 from staff.db import fetch_all, fetch_one, now
 from staff.views.users import js_to_number
+from integrations.effective import configuration_for
 from .collateral import describe_collateral
 from .eligibility import price_loan, round2
 from .guarantors import describe_guarantors
-from .products import build_collateral_catalog, build_products, obj, product_for
+from .products import obj, product_for
 from .records import add_event, application_row, find_application
 from .terms import charge_amount, schedule_for, summarize_terms
 
@@ -125,7 +125,8 @@ def merge_values_data(application, *, approval, product, catalog, lender, at):
 
 def merge_values_for(application):
     approval = application_row(fetch_one("SELECT * FROM appraisals WHERE application_id=%s AND verdict='approve' ORDER BY created_at DESC LIMIT 1", [application["id"]]))
-    return merge_values_data(application, approval=approval, product=product_for(application, build_products(get_setting("products"))), catalog=build_collateral_catalog(get_setting("collateral")), lender=lender_name(), at=now())
+    configuration = configuration_for(application)
+    return merge_values_data(application, approval=approval, product=product_for(application, configuration.products), catalog=configuration.catalog, lender=lender_name(), at=now())
 
 
 def offer_documents_of(application_id):

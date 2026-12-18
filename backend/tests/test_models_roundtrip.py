@@ -65,15 +65,18 @@ def assert_recent(value):
 
 
 def test_all_tables_are_modelled():
-    """Node's 24 and the 11 of 0002_loan_buyouts and 0003_buyout_controls, which only Django has."""
+    """Node's 24 and the 11 of 0002_loan_buyouts and 0003_buyout_controls, which only Django has, and the 14 of the
+    integrations (docs/integrations/), modelled in their own app."""
     tables = {model._meta.db_table for model in apps.get_app_config("db").get_models()}
     assert len(tables) == 35
+    added = {model._meta.db_table for model in apps.get_app_config("integrations").get_models()}
+    assert len(added) == 14 and not added & tables
     with connection.cursor() as cursor:
         cursor.execute(
             "select table_name from information_schema.tables where table_schema = 'public'"
             " and table_name not like 'django\\_%'"
         )
-        assert {row[0] for row in cursor.fetchall()} == tables
+        assert {row[0] for row in cursor.fetchall()} == tables | added
 
 
 def test_every_model_column_exists_with_its_nullability():

@@ -13,12 +13,12 @@ from staff.inputs import js_slice
 from staff.integrations import get_lms_config
 from staff.notify import credit_staff_ids, notify_users
 from workflow.runtime import system_transition
+from integrations.effective import collateral_in_force
 from .buyouts import lock_case
 from .documents import current_documents
 from .lms import LmsError, get_lms
 from .lms_payload import add_product_extras, build_payload, lusaka_date
 from .obligations import checked, lms_hold, lms_split, payments_waiting
-from .products import build_collateral_catalog
 from .records import add_event, application_row
 
 log = logging.getLogger(__name__)
@@ -62,7 +62,7 @@ def sync_application(application_id, *, actor=None):
                 execute("UPDATE application_documents SET lms_file_url=%s WHERE id=%s", [url, document["id"]])
                 document["lmsFileUrl"] = url
             urls[document["slot"]] = document["lmsFileUrl"]
-        payload = add_product_extras(build_payload(claimed, urls), claimed, documents, urls, build_collateral_catalog(get_setting("collateral")), send_security=bool((get_lms_config() or {}).get("sendSecurity")))
+        payload = add_product_extras(build_payload(claimed, urls), claimed, documents, urls, collateral_in_force(claimed), send_security=bool((get_lms_config() or {}).get("sendSecurity")))
         payload.update(lms_split(claimed))
         if lms.config.get("referenceField"):
             payload[lms.config["referenceField"]] = claimed["reference"]

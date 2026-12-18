@@ -23,7 +23,7 @@ def test_served_schema_matches_the_contract():
     text = out.getvalue()
     assert "Operations: contract 169, Django 169, matched 169" in text
     listed = next(line for line in text.splitlines() if line.startswith("Django only (contract/openapi.django.yaml): "))
-    assert f"GET {READ_REPORT}" in listed and listed.count("/api/v1/") == 38
+    assert f"GET {READ_REPORT}" in listed and listed.count("/api/v1/") == 83  # 38 before the integrations, which add 45
     assert "The served schema matches the contract." in text
 
 
