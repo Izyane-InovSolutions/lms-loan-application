@@ -6,7 +6,7 @@ import time
 
 import httpx
 
-from . import branding_fix, config, contract, report_dates
+from . import branding_fix, config, contract, demo_fix, report_dates
 from .normalise import Normaliser
 
 # Headers that are part of the contract. Everything else (Date, Content-Length, …) is noise.
@@ -48,6 +48,7 @@ class Recorder:
         if "json" in content_type:
             raw = report_dates.checked(_json_or_text(response.content), response)
             raw = branding_fix.checked(request.method, request.url.path, response.status_code, raw, headers)
+            raw = demo_fix.checked(request.method, request.url.path, response.status_code, raw)
             body = n.value(raw, mask=mask)
         elif content_type.startswith("text/"):
             body = n.text(response.text)

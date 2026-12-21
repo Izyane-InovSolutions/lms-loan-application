@@ -33,6 +33,20 @@ Run Django unit tests from `backend/` with a separate service slot. The compatib
 Redis default is slot 3 (`LOS_COMPAT_REDIS_URL` overrides it); pair it with slot 3 Postgres via
 `DATABASE_URL`. Do not run parity on that same service slot concurrently.
 
+## Swagger on a slot
+
+The stacks run as production, where Django has no API documentation and no demo sign-in. Start Django
+as a test environment instead to browse it and use "Try it out" (sign in with
+`POST /api/v1/auth/demo` and `{"role":"admin"}`):
+
+```bash
+PARITY_ZRA_UAT=1 bash backend/parity/stack.sh up 0    # http://127.0.0.1:53002/api/docs
+```
+
+The tests marked `demo` need demo sign-in, so they are skipped on an ordinary slot and
+run on one started this way: `PARITY_ZRA_UAT=1 bash backend/parity/stack.sh test 0 -m demo`.
+`test_demo_production.py` is the reverse: it checks that production refuses sample users.
+
 ## How a test works
 
 - **Baseline.** On a fresh stack, the session seeds one user per built-in role plus a customer
@@ -70,6 +84,9 @@ Redis default is slot 3 (`LOS_COMPAT_REDIS_URL` overrides it); pair it with slot
    Django; behaviour changed on purpose is an owner-approved keep-or-fix item, marked `fixed`.
 2. A test without a snapshot cannot get one any more (recording needed the Node backend): it
    asserts Django's answers itself, and is marked `fixed` so no snapshot is looked for.
+   A list whose query has no `ORDER BY` has no fixed order: it is named in `UNORDERED`
+   (`harness/snapshots.py`), and its entries are compared in any order. `userCounts` on the overview
+   is the only one.
 3. Cover every operation: the main success path, refusal when signed out and with the wrong role,
    every error `code` reachable without exotic setup, and the side effects (audit entries via
    `GET /api/v1/audit`, emails via Mailpit, rows via the API).

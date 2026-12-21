@@ -461,6 +461,13 @@ sudo tar czf /backups/los_files_$(date +%F).tgz /var/lib/los /etc/los.env
 
 Copy the backups off the server.
 
+## Environment, API documentation and demo sign-in
+
+- **Environment:** Django starts only when `NODE_ENV` in `/etc/los.env` is exactly `production`, `test` or `development`. Use `production`, or `test` on a server that only testers use. `DJANGO_ENV` isn't needed; if it's there, it must say the same. `install.sh` and `update.sh` check this before they change anything, then run `manage.py check`. Otherwise the reason is in `journalctl -u los-api`.
+- **API documentation:** `/api/docs`, `/api/redoc` and `/api/schema` answer 404 in production. `LOS_API_DOCS_ENABLED=true` in `/etc/los.env` shows them to signed-in administrators only. Their files come from this server, not from another site.
+- **Demo sign-in:** Django refuses it in production, even with `LOS_DEMO_ENABLED=true`. Sample users' existing sessions and passwords stop working too.
+- **On a `test` server with a real address:** both are off until `LOS_API_DOCS_ENABLED=true` or `LOS_DEMO_ENABLED=true` turns them on, and then they're open to anyone who can reach the server.
+
 ## Logs
 
 | What | Where |

@@ -1,9 +1,11 @@
-"""Sample data: POST /demo/seed and /demo/clear (demo access is on in the parity stack,
-LOS_DEMO_ENABLED=true)."""
+"""Sample data: POST /demo/seed and /demo/clear, where demo access is on (the `demo` marker).
+Django's refusal in production is in test_demo_production.py."""
 
 import pytest
 
 from _settings_helpers import API, own_workflow_versions, scrub_stub_urls  # noqa: F401
+
+pytestmark = pytest.mark.demo
 
 
 def demo_counts(conn):

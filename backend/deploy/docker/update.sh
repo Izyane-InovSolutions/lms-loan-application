@@ -15,8 +15,8 @@ echo "== Backing up"
 docker compose run --rm backup now
 
 echo "== Building"
-# django-migrate builds los-api (api, worker and beat run it); app builds los-site.
-docker compose build django-migrate app
+# api builds los-api (django-migrate, worker and beat run it too); app builds los-site.
+docker compose build api app
 
 # On its own first: if a migration fails, the services still running are left alone.
 # (`up` alone would remove them before finding out.)

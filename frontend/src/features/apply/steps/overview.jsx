@@ -10,6 +10,8 @@ import { ApplicationSummary, AttachmentList, SummaryHighlights, SummarySection }
 import { PrescreenGuidance } from '../components/PrescreenGuidance'
 import { SubmitConsents } from '../components/SubmitConsents'
 import { CRB_ENABLED } from '../formDefaults'
+import { PurposeSummary } from '../components/LoanEstimate'
+import { NORMAL, purposeType } from '@/domain/loanPurposes'
 
 /**
  * The Overview step: the summary of the application, its consents and the AI guidance.
@@ -20,7 +22,7 @@ export function makeOverview(ctx) {
     allowCrb, crb, applicantEmail, assistedBy, businessData, collateralCatalog, consentCode, consentCodeState, stepAt, goToStep, personalData,
     prescreen, prescreenView, product, retryPrescreen, sendConsentCode, setAllowCrb, setConsentCode, setPreviewAttachment, consentCodeRequired,
     agentConfirmed, onAgentConfirmed, renderSummaryRow, renderSummarySection, summaryHighlights, loanTermRows, activeData, collateralRule, people,
-    isZambianApplicant, collateralItems, personalAttachments, businessAttachments,
+    isZambianApplicant, collateralItems, personalAttachments, businessAttachments, purposeCatalog, purpose, ownLoans, estimate,
   } = ctx
 
   const collateralSummaryRows = collateralItems.map((item, index) =>
@@ -83,6 +85,11 @@ export function makeOverview(ctx) {
 
   const generatedOn = dayjs().format('D MMMM YYYY')
 
+  const purposeSummary =
+    purposeType(purpose) === NORMAL ? null : (
+      <PurposeSummary catalog={purposeCatalog} purpose={purpose} ownLoans={ownLoans.loans} estimate={estimate} stepIndex={stepAt('loan-type')} onEdit={goToStep} />
+    )
+
   const renderPersonalOverview = () => (
     <div className="grid gap-6">
       {overviewIntro}
@@ -114,6 +121,7 @@ export function makeOverview(ctx) {
             <AttachmentList attachments={personalAttachments} onPreview={setPreviewAttachment} />
           </SummarySection>
 
+          {purposeSummary}
           {renderSummarySection('Loan terms', loanTermRows, stepAt('loan-terms'))}
           {renderCollateralSummary()}
           {renderGuarantorSummary()}
@@ -164,6 +172,7 @@ export function makeOverview(ctx) {
             <AttachmentList attachments={businessAttachments} onPreview={setPreviewAttachment} />
           </SummarySection>
 
+          {purposeSummary}
           {renderSummarySection('Loan terms', loanTermRows, stepAt('loan-terms'))}
           {renderCollateralSummary()}
           {renderGuarantorSummary()}

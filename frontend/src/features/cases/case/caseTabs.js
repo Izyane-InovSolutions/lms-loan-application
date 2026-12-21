@@ -16,7 +16,7 @@ export const scrollToPanel = (id) => requestAnimationFrame(() => document.getEle
  * on workflow versions without those stages. The stage's own work opens by default (a legal
  * officer, who only verifies, starts on the collateral).
  */
-export const caseTabs = ({ application, documents, workflow, user }) => {
+export const caseTabs = ({ application, documents, workflow, user, showSettlements = false }) => {
   const stages = workflow?.workStages || {}
   // Pre-screening's figures get their own tab while the case is at that stage, like Loan terms and Underwriting.
   const atPrescreening = application.status === 'submitted'
@@ -32,13 +32,17 @@ export const caseTabs = ({ application, documents, workflow, user }) => {
     ['details', 'Details'],
     ['documents', `Documents (${documents.length})`],
     ...(showTerms ? [['terms', 'Loan terms']] : []),
+    ...(showSettlements ? [['settlements', 'Settlements']] : []),
     ...(showUnderwriting ? [['underwriting', 'Underwriting']] : []),
     ...(oldFlow ? [['legal', 'Collateral']] : []),
     ['workflow', 'Workflow'],
   ]
   const verifierOnly = hasPermission(user, 'legal.verify') && !hasPermission(user, 'cases.work')
-  const initial =
-    stages.terms === 'current' && showTerms && !verifierOnly
+  // Whoever only verifies settlements and clearance letters has nothing to do on the other tabs.
+  const settlementsOnly = showSettlements && hasPermission(user, 'obligations.verify') && !['cases.work', 'cases.decide', 'legal.verify'].some((permission) => hasPermission(user, permission))
+  const initial = settlementsOnly
+    ? 'settlements'
+    : stages.terms === 'current' && showTerms && !verifierOnly
       ? 'terms'
       : stages.underwriting === 'current'
         ? 'underwriting'

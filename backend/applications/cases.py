@@ -68,14 +68,19 @@ def load_case(application_id, viewer=None):
         "crbProvider": provider.name if provider else None, "product": product_for(row, build_products(get_setting("products"))), "collateralCatalog": build_collateral_catalog(get_setting("collateral"))}
 
 
-@documented("GET", "/api/v1/applications/{id}")
-def get_case(request, id):
-    viewer = require_user(request, staff=True)
-    application = find_visible_application(viewer, id)
+def record_view(request, viewer, application, id):
+    """One audit entry per viewer and case in 30 minutes."""
     key = f"los:viewed:{viewer['id']}:{application['id']}"
     if not kv.get(key):
         kv.set(key, 1, ex=1800)
         record_audit(request=request, actor=viewer, action="application.viewed", entity_type="application", entity_id=id, detail={"reference": application["reference"]})
+
+
+@documented("GET", "/api/v1/applications/{id}")
+def get_case(request, id):
+    viewer = require_user(request, staff=True)
+    application = find_visible_application(viewer, id)
+    record_view(request, viewer, application, id)
     return load_case(application["id"], viewer)
 
 

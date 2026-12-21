@@ -11,7 +11,11 @@ from staff.inputs import js_slice, text
 from staff.links import app_origin
 from applications.cases import load_case
 from applications.conditions import open_conditions
+from applications.crb_usable import UnusableCreditReport
+from applications.lms import get_lms
 from applications.lms_sync import queue_sync
+from applications.obligation_notices import note_bureau_accounts
+from applications.obligations import lms_hold
 from applications.offer_documents import date_value
 from applications.products import obj
 from applications.records import add_event, find_visible_application
@@ -29,8 +33,18 @@ def hand_to_lms(application, actor=None):
         execute("UPDATE applications SET checks=%s::jsonb WHERE id=%s", [dumps({**obj(application.get("checks")), "lmsWaitsForConditions": True}), application["id"]])
         add_event(application_id=application["id"], type="lms", message="Booking in the LMS waits for the offer’s conditions: " + "; ".join(condition["text"] for condition in conditions))
         return
+    waiting = lms_hold(application) if get_lms() else None
+    if waiting:
+        add_event(application_id=application["id"], type="lms", message=waiting)
+        return
     if queue_sync(application):
         enqueue(send_to_lms, application["id"], actor_ref(actor))
+
+
+def audit_blocked_offer(request, viewer, application, check):
+    """A pre-approved offer refused for its credit report (crb_usable.py): the refusal rolled back, so it is recorded here."""
+    record_audit(request=request, actor=viewer, action="application.pre_approval_blocked", entity_type="application", entity_id=application["id"],
+        detail={"reference": application["reference"], "creditReport": check["refusal"], "creditReportId": check["reportId"], "message": check["message"]})
 
 
 @documented("POST", "/api/v1/applications/{id}/actions")
@@ -62,8 +76,12 @@ def act(request, id):
             input["signatureId"] = signed["id"]
     try:
         outcome = apply_action(viewer, application["id"], input, {"codeVerified": verified})
-    except Exception:
+    except Exception as error:
         discard_signature(signed)
+        if isinstance(error, UnusableCreditReport):
+            audit_blocked_offer(request, viewer, application, error.check)
+        if getattr(error, "code", None) == "obligations_open":
+            note_bureau_accounts(application, request)  # what the refusal found on the report rolled back with it
         raise
     updated, result = outcome["application"], outcome["result"]
     try:

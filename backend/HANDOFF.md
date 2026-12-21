@@ -16,6 +16,16 @@
 
 The sections after "Final state" are history. Where they disagree, "Final state" wins.
 
+## Loan buyouts and non-performing accounts (17 December 2026)
+
+Built with its applicant, staff and settings pages, tested on disposable databases, and committed to `feat/django-backend` on 17 December 2026 (not merged). It is switched off by default, and runs on Django only. Start with [docs/loan-buyouts.md](docs/loan-buyouts.md).
+
+- **Adds:** migrations `db/0002_loan_buyouts` and `db/0003_buyout_controls` (eleven tables and one trigger on `applications`, reversible), 37 operations, the permission `obligations.verify`, the setting `loanPurposes`, the scheduled task `los.maintenance.obligations` and the report `GET /reports/obligations`.
+- **Done and tested, requirement by requirement:** [docs/LOAN_BUYOUT_COMPLETION_MATRIX.md](docs/LOAN_BUYOUT_COMPLETION_MATRIX.md). Results are in the guide's Tests section.
+- **Waiting for people:** [docs/LOAN_BUYOUT_OUTSTANDING_DECISIONS.md](docs/LOAN_BUYOUT_OUTSTANDING_DECISIONS.md). No credit rule has been approved by anybody.
+- **Before switching on:** [docs/LOAN_BUYOUT_RELEASE_CHECKLIST.md](docs/LOAN_BUYOUT_RELEASE_CHECKLIST.md). The system refuses while Node answers any route or runs background work, and the database refuses to let Node approve, book or pay out such a case.
+- **Not part of this work:** `ai/engine.py` has an unfinished local change (`checkDocs`, `checkOcr`) that uses names the file doesn't define. It was there before and is left as it was.
+
 ## Final state (14 December 2026)
 
 | Check | Result on the final code |
@@ -57,7 +67,7 @@ Still open for the owner:
 |---|---|
 | Parity, Django vs Node snapshots | **963 normal tests passed twice** (slot groups 138 + 340 + 264 + 221) and **64 ZRA UAT passed twice** |
 | Django unit and golden suite | **716 passed**, 0 failed, 0 skipped |
-| Schema | `spectacular --validate --fail-on-warn` clean; `manage.py contract_diff`: 169/169 operations match the contract (approved overlays #4, #14, #17) |
+| Schema | `spectacular --validate --fail-on-warn` clean; `manage.py contract_diff`: 169/169 operations match the contract (approved overlays #4, #14, #17), and the one only Django has (#20) |
 | Coverage tables | every row in `docs/coverage/endpoints-*.md` is Django-green x2 |
 | Takeover | `deploy/rehearsal/takeover.sh` passed: only Django bookkeeping added, 0 LOS rows changed, Drizzle 23 rows unchanged |
 | Production-copy rehearsal tooling | `deploy/rehearsal/sanitize.sql` and `production_copy.sh`, both tested on a disposable copy (both refuse non-rehearsal databases) |
@@ -242,7 +252,35 @@ resend/receipt state, token refresh/lock contention and whole-call timeout cance
 2. **Production-copy rehearsal:** run on a fresh dump of the real database (DEPLOY-CUTOVER.md step 2), then follow steps 3–5.
 3. **After two stable weeks:** Node retirement, in the order of NODE-RETIREMENT.md. First convert the 16 unit tests that use Node as an oracle to recorded results.
 4. **Cleanup:** there are two ports of V8's Date parsing, the privacy module's `js_date` and core's `js_date_parse`. Merge them.
-5. **Known untested-over-HTTP gaps:** see the README's Django coverage table (ClamAV, SMS, AI 504, ZRA 504 and others). Each has unit coverage where it is reachable.
+5. **Credit bureau, open since 15 December 2026:**
+   - **The case page's totals differ** from those of `GET /applications/{id}/crb`, on Node and on Django. The page shows
+     the figures stored with the report by Node's rule (`extractCommitments`): written-off and disputed debts are left
+     out, a closed account's old instalment is counted, and all currencies are added together as kwacha. The owner's
+     sample shows K138 a month and K0 owed there, against K1,845.00 and K7,388.00. The automatic credit rules use only
+     the score. Whether the page changes is the owner's decision.
+   - **Product109 returned no credit profile for the bureau's test person, and the reason is unconfirmed.** Product109 is
+     the credit profile, the bureau product this system asks for. The one live answer so far had only `responseCode` 109.
+     The field may simply repeat the product number, but one answer isn't enough to tell, and the bureau's schema doesn't
+     say what it means. It doesn't show that the person has no credit record. Question for the bureau: "We requested
+     Product109 (the credit profile) for your test person and received only `responseCode` 109, with no credit profile.
+     Why was no profile returned, and does `responseCode` always carry the product number?"
+     `GET /applications/{id}/crb` gives such an answer as `found: null` and `unconfirmed`. Don't change how answers are
+     classified until the bureau has explained both. Don't add 109 to `NO_RECORD_CODES` in `applications/crb_outcome.py`:
+     if the field repeats the product number, every answer without a profile would then be called "no record".
+   - **The case page still says "No record at the bureau"** for every answer without a credit profile, on
+     Node and on Django. Nothing from the bureau confirms that. The owner kept the page's wording out of the totals
+     change of 15 December 2026: it is a separate decision, as new wording on Django would differ from Node.
+   - **A pre-approved offer needs a usable latest credit report.** A stored answer is not enough: the newest one must
+     hold a credit profile about the applicant (`applications/crb_usable.py`, and the same rule in Node's
+     `api/_lib/crb/usable.js`: change both together). Otherwise the case goes to full review. It follows that no
+     pre-approved offer can be issued where no bureau is connected, or to a passport holder.
+   - **Is `scheduledPaymentAmount` always a month's payment?** Monthly commitments add it as sent. The bureau's schema
+     doesn't say, and has the frequency in another field (`repaymentTerm`). Every account of the sample is "Monthly".
+     To ask the bureau with the question above.
+   - **Nine lists of the bureau's report aren't stored**, by Node or Django (`SECTIONS` in `crb_normalize.py`): other
+     names, collateral, credit applications, direct debits, dispute statements, emails, employment, fraud and
+     guarantors. Keeping them means holding more personal data, so it is the owner's decision.
+6. **Known untested-over-HTTP gaps:** see the README's Django coverage table (ClamAV, SMS, AI 504, ZRA 504 and others). Each has unit coverage where it is reachable.
 
 ## Test commands and isolation
 
@@ -272,6 +310,7 @@ Set-Location backend
 $env:DATABASE_URL = 'postgres://los:parity@127.0.0.1:55482/los_parity'
 $env:REDIS_URL = 'redis://127.0.0.1:56429'
 $env:LOS_COMPAT_REDIS_URL = $env:REDIS_URL
+$env:DJANGO_ENV = 'test'   # manage.py needs a named environment; pytest sets its own
 & .venv/Scripts/python.exe -m pytest -q --maxfail=1
 & .venv/Scripts/python.exe manage.py spectacular --validate --fail-on-warn --file parity/.run/schema-django.yaml
 Set-Location ..

@@ -5,7 +5,7 @@
 #
 #   createdb los_rehearsal && pg_restore --no-owner -d los_rehearsal los-YYYYMMDD.dump
 #   psql -v ON_ERROR_STOP=1 -d los_rehearsal -f backend/deploy/rehearsal/sanitize.sql
-#   set -a; . ./rehearsal.env; set +a        # a NON-production env file (own secrets key etc.)
+#   set -a; . ./rehearsal.env; set +a        # NODE_ENV=production, own APP_URL and secrets key; no real credentials
 #   bash backend/deploy/rehearsal/production_copy.sh postgres://los:...@127.0.0.1:5432/los_rehearsal
 #
 # Optional:
@@ -13,7 +13,8 @@
 #   PG_URL     the URL psql/pg_dump use inside that wrapper (default: the URL given).
 #   MANAGE     how to run Django (default: backend/.venv python manage.py).
 #
-# Checks: `migrate --plan`, `migrate --fake-initial`, only Django bookkeeping added to the schema,
+# Checks: `migrate --plan`, `migrate --fake-initial`, only Django bookkeeping and the loan buyout
+# tables (db 0002, 0003) added to the schema,
 # no LOS row changed outside Django's one-time setup tables (those are listed for review),
 # `makemigrations --check`, a second migrate does nothing, Drizzle untouched.
 # Evidence goes to backend/deploy/rehearsal/.run/<timestamp>/ (contains no personal data, the copy
@@ -75,8 +76,12 @@ objects "$out/after-schema.sql" > "$out/after-objects.txt"
 comm -13 "$out/before-objects.txt" "$out/after-objects.txt" > "$out/added-objects.txt" || true
 comm -23 "$out/before-objects.txt" "$out/after-objects.txt" > "$out/removed-objects.txt" || true
 if [ -s "$out/removed-objects.txt" ]; then echo "FAIL: schema objects removed or changed:"; cat "$out/removed-objects.txt"; exit 1; fi
-if grep -vE 'django_|auth_' "$out/added-objects.txt" | grep -q .; then echo "FAIL: non-Django schema added:"; grep -vE 'django_|auth_' "$out/added-objects.txt"; exit 1; fi
-echo "Schema statements added: $(wc -l < "$out/added-objects.txt") (Django bookkeeping only); removed or changed: 0"
+# Django adds its own bookkeeping and the loan buyout tables (db 0002, 0003) with the functions and triggers that
+# guard them. A table Node made gains nothing but one trigger, on applications.
+buyout_tables='application_purposes|non_performing_accounts|clearance_letters|loan_buyouts|loan_settlements|obligation_reviews|affordability_assessments|loan_policy_versions|loan_reapprovals|lms_manual_bookings|obligation_reminders'
+expected="django_|auth_|^CREATE TABLE public\.($buyout_tables) |^ALTER TABLE ONLY public\.($buyout_tables)\$|^    ADD CONSTRAINT ($buyout_tables)_|^CREATE (UNIQUE )?INDEX .* ON public\.($buyout_tables) |^CREATE FUNCTION public\.los_[a-z_]+\(|^CREATE TRIGGER los_added_only .* ON public\.(obligation_reviews|affordability_assessments) |^CREATE TRIGGER los_payment_fixed .* ON public\.loan_settlements |^CREATE TRIGGER los_policy_fixed .* ON public\.loan_policy_versions |^CREATE TRIGGER los_obligations_guard .* ON public\.applications "
+if grep -vE "$expected" "$out/added-objects.txt" | grep -q .; then echo "FAIL: unexpected schema added:"; grep -vE "$expected" "$out/added-objects.txt"; exit 1; fi
+echo "Schema statements added: $(wc -l < "$out/added-objects.txt") (Django bookkeeping and the loan buyout tables only); removed or changed: 0"
 comm -23 "$out/before-data.sql" "$out/after-data.sql" > "$out/rows-before-only.sql" || true
 comm -13 "$out/before-data.sql" "$out/after-data.sql" > "$out/rows-after-only.sql" || true
 # Django's setup migrations (configuration 0001-0004) do, once, what Node does on its first reads:

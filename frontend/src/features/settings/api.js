@@ -9,6 +9,8 @@ export const keys = {
   templateStages: ['settings', 'templateStages'],
   legal: (kind) => ['settings', 'legal', kind],
   wipe: ['settings', 'wipe'],
+  loanPolicies: ['settings', 'loanPurposes'],
+  loanPolicyReadiness: ['settings', 'loanPurposes', 'readiness'],
 }
 
 /** The whole /settings payload: { settings, integrations, legalPlaceholders, ... }. */
@@ -190,4 +192,41 @@ export function useWipeInfo(open) {
 
 export function useWipe() {
   return useMutation({ mutationFn: (body) => api('/admin/wipe', { method: 'POST', body }) })
+}
+
+// --- Buyouts and clearance (the loan purposes' rules) ---
+
+const LOAN_POLICIES = '/settings/loanPurposes'
+
+/** The rules for buyouts and clearance letters, with their versions; null on a server without them (or for a role that can't read them). */
+export function useLoanPolicies() {
+  return useQuery({
+    queryKey: keys.loanPolicies,
+    queryFn: ({ signal }) =>
+      api(LOAN_POLICIES, { signal }).catch((error) => {
+        if ([403, 404].includes(error.status)) return null
+        throw error
+      }),
+  })
+}
+
+/** Whether the feature can be switched on, read only when `asked` and afresh each time ({ ready, checks }). */
+export function useLoanPolicyReadiness(asked) {
+  return useQuery({
+    queryKey: keys.loanPolicyReadiness,
+    queryFn: ({ signal }) => api(`${LOAN_POLICIES}/readiness`, { signal }),
+    enabled: Boolean(asked),
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  })
+}
+
+/** Saves the rules as a draft (PUT, body from bodyOf) or runs one step of their life ({ path, body }, POST); the answer is the new overview. */
+export function useLoanPolicyChange() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ path = LOAN_POLICIES, method = 'POST', body }) => api(path, { method, body }),
+    onSuccess: (overview) => queryClient.setQueryData(keys.loanPolicies, overview),
+  })
 }

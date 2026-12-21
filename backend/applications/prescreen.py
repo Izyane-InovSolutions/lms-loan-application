@@ -13,6 +13,7 @@ from .documents import current_documents
 from .facts import compute_facts, expected_for
 from .fact_reasons import fact_reason_details, fact_sources, reason_text
 from .geo import address_distance
+from .obligations import reviewed_by_hand
 from .policy import evaluate_rules
 from .records import add_event, application_row, find_application
 from .rulesets import flat_rules, get_published_ruleset
@@ -71,6 +72,10 @@ def run_prescreen(application_id, *, actor=None):
     add_event(application_id=application_id, actor=actor, type="prescreen", message=message, detail={"outcome": outcome, "rulesetVersion": ruleset["version"]})
     if get_setting("prescreen").get("autoDecline") and outcome == "decline" and application["status"] == "submitted":
         current = find_application(application_id)
+        if reviewed_by_hand(application_id):
+            # Settling loans, or explaining a reported account, is what this case is for: an officer decides it.
+            add_event(application_id=application_id, type="prescreen", message="The credit rules recommend a decline. This case is kept for an officer, as its rules say")
+            return application_row(row)
         flow = case_workflow(current)["flow"]
         system_transition(current, "declined", expect_state=flow["definition"]["start"], changes={"decided_at": now()}, event={"type": "status", "message": "Declined automatically by the credit rules", "visible_to_customer": True})
     return application_row(row)

@@ -7,6 +7,7 @@ import { useBranding } from '@/shared/brand/BrandingProvider'
 import { cn } from '@/shared/lib/utils'
 import { ROLES, roleLabel } from '@/domain/roles'
 import { useAuth } from '@/features/auth'
+import { useLoanPurposes } from '@/features/apply'
 import { navFor } from './navigation'
 import { useWorkspaceTheme } from './theme'
 import { Initials, PageErrorBoundary, roleTone, useToast } from '../../shared/ui/workspace'
@@ -105,7 +106,8 @@ function Sidebar({ user, demoEnabled, theme, onToggleTheme }) {
   const { name } = useBranding()
   const { signOut } = useAuth()
   const navigate = useNavigate()
-  const sections = navFor(user)
+  const { available } = useLoanPurposes()
+  const sections = navFor(user, { settlements: available })
 
   const handleSignOut = async () => {
     await signOut()

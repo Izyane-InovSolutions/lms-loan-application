@@ -9,24 +9,36 @@ import { findFormMismatches } from '@/domain/documentChecks'
 import { isVerificationRequired } from '../api/draftApi'
 import { currentPosition } from '../lib/currentPosition'
 import { newSubmissionKey } from '../lib/submissionKey'
+import { amountOf, purposeBody } from '@/domain/loanPurposes'
 
 /**
  * Continue, Back and Save & exit, the AI prescreen on Overview, and submitting the application.
  * Split out of pages/ApplyPage.jsx with its statements unchanged.
  */
-export function useApplySubmit(flow, form, documents, prefill) {
-  const { navigate, branches, assistedConsentCode, branchId, product, selectedLoanType, stepTitles, currentStep, navigateToStep } = flow
+export function useApplySubmit(flow, form, documents, prefill, purpose) {
+  const { navigate, branches, assistedConsentCode, branchId, product, selectedLoanType, selectedProductId, stepTitles, currentStep, step, navigateToStep } = flow
   const {
-    personalData, businessData, loanData, loanDataWithProduct, setShowTerms, setShowSuccess, setSubmitting, setSubmitError, setSubmittedApplication,
+    personalData, businessData, loanData, plainLoanData, chosenPurpose, purposeOpen, settling, setShowTerms, setShowSuccess, setSubmitting, setSubmitError, setSubmittedApplication,
     allowCrb, submissionKeyRef, assistedBy, consentCode, setConsentCodeState, agentConfirmed, draftFilingBranch, clearDraft, invalidateDraftToken,
     ensureDocumentsUploaded, flushLocalDraft, flushRemoteDraft, canSyncRemotely, syncConflictMessage, draftToken, needsVerification, price,
     activeData, crb, collateralAsked,
   } = form
   const { analysisSlots, documentAnalyses, aiChecksPaused, retryDocumentChecks, validateCurrentStep, revealValidationErrors } = documents
   const { setVerifyDialog, confirmFirst } = prefill
+  const { estimate, checkPurpose } = purpose
+  // What the loan is for, for the step checks (validation.js).
+  const purposeState = () => ({ purposeCheck: checkPurpose(), purposeOpen, settling, estimate })
+
+  // Continue pressed while the server still works out what the loan settles: the form waits for the answer, then goes on.
+  const [awaitingEstimate, setAwaitingEstimate] = useState(false)
+  const estimating = step === 'loan-terms' && settling && amountOf(loanData.income) > 0 && !['ready', 'error'].includes(estimate.status)
 
   const handleNext = () => {
-    if (!validateCurrentStep()) {
+    if (estimating) {
+      setAwaitingEstimate(true)
+      return
+    }
+    if (!validateCurrentStep(purposeState())) {
       revealValidationErrors()
       return
     }
@@ -46,6 +58,14 @@ export function useApplySubmit(flow, form, documents, prefill) {
       navigateToStep(product, currentStep + 1)
     }
   }
+
+  const goOn = useRef(handleNext)
+  goOn.current = handleNext
+  useEffect(() => {
+    if (!awaitingEstimate || estimating) return
+    setAwaitingEstimate(false)
+    if (step === 'loan-terms') goOn.current()
+  }, [awaitingEstimate, estimating, step])
 
   const handleBack = () => {
     if (currentStep > 0) {
@@ -103,7 +123,7 @@ export function useApplySubmit(flow, form, documents, prefill) {
   }
 
   const handleSubmitApplication = () => {
-    if (!validateCurrentStep()) {
+    if (!validateCurrentStep(purposeState())) {
       revealValidationErrors()
       return
     }
@@ -135,7 +155,8 @@ export function useApplySubmit(flow, form, documents, prefill) {
       // Pledged kinds and values; the server drops the descriptions before the model sees them.
       ...(collateralAsked ? { collateral: activeData.collateral } : {}),
     },
-    loan: { ...loanData, monthlyInstalment: price.monthly, totalRepayable: price.total },
+    // Without the loans it settles: other institutions' account numbers and contacts are nobody else's business.
+    loan: { ...plainLoanData, monthlyInstalment: price.monthly, totalRepayable: price.total },
     documents: analysisSlots.map(({ fieldKey, docType, slot, required, file, expected }) => {
       const entry = documentAnalyses[fieldKey]
       const analysis = entry?.status === 'done' ? entry.analysis : null
@@ -260,11 +281,13 @@ export function useApplySubmit(flow, form, documents, prefill) {
       await ensureDocumentsUploaded(token)
 
       const scope = selectedLoanType === 'personal' ? 'personal' : 'business'
+      const asked = purposeBody(chosenPurpose)
       const result = await submitApplication(token, {
         submissionKey: submissionKeyRef.current,
         loanType: selectedLoanType,
         data: extractFiles(activeData, scope).sanitized,
-        loanData: loanDataWithProduct,
+        loanData: { ...plainLoanData, productId: selectedProductId },
+        ...(asked ? { purpose: asked } : {}),
         referralCode: assistedBy ? null : readReferral(),
         consents: { dataProcessing: true, location: true, crb: crb.enabled && crb.askConsent && allowCrb, ...(assistedBy && !assistedConsentCode ? { agentConfirmed } : {}) },
         location,
@@ -275,7 +298,8 @@ export function useApplySubmit(flow, form, documents, prefill) {
         branchId: !(assistedBy ? assistedBy.branchId : draftFilingBranch) && branches.some((branch) => branch.id === branchId) ? branchId : undefined,
       })
 
-      setSubmittedApplication(result)
+      // A server that doesn't know loan purposes files a new loan and says nothing of it; the applicant has to know.
+      setSubmittedApplication(asked && result.purpose !== asked.type ? { ...result, purposeMissed: true } : result)
       setShowSuccess(true)
       submissionKeyRef.current = newSubmissionKey()
       clearDraft({ remote: false })
@@ -295,6 +319,6 @@ export function useApplySubmit(flow, form, documents, prefill) {
 
   return {
     handleBack, goToStep, exiting, handleSaveAndExit, handleResumeExisting, isFinalStep, prescreen, retryPrescreen, prescreenView, handleFormSubmit,
-    applicantEmail, sendConsentCode, onAcceptTerms,
+    applicantEmail, sendConsentCode, onAcceptTerms, awaitingEstimate,
   }
 }

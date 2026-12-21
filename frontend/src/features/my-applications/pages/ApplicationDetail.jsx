@@ -10,6 +10,7 @@ import { Progress, StatusPill } from './ApplicationList'
 import { OfferDocuments, OfferPanel } from './OfferPanel'
 import { StageDocuments } from './StageDocuments'
 import { RespondToRequest, WithdrawLink } from './Requests'
+import { MyObligations } from '../components/MyObligations'
 
 export function ApplicationDetail({ id, onBack }) {
   const { data, isError, error } = useMyApplication(id)
@@ -45,6 +46,7 @@ export function ApplicationDetail({ id, onBack }) {
           {!data.application.offer && data.offerDocuments?.length ? <OfferDocuments documents={data.offerDocuments} applicationId={data.application.id} title="Your loan documents" /> : null}
           {data.stageDocuments?.length ? <StageDocuments application={data.application} documents={data.stageDocuments}  /> : null}
           {data.application.infoRequest ? <RespondToRequest application={data.application} /> : null}
+          <MyObligations application={data.application} events={data.events.length} />
 
           <section className="mt-10">
             <h2 className="text-base font-semibold">What’s happened</h2>

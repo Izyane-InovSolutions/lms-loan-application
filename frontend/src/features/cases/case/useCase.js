@@ -5,6 +5,7 @@ import { caseOwnership } from './ownership'
 import { allowsCreditCheck } from '@/domain/consent'
 import { heldForPartner, mayActOnHeldCase } from '@/domain/partners'
 import { CRB_FRESH_HOURS } from './caseTabs'
+import { useObligations } from './useObligations'
 
 export function useCase(id, user, notify) {
   const query = useCaseQuery(id)
@@ -73,6 +74,8 @@ export function useCase(id, user, notify) {
   const caseKey = state.status === 'ready' ? `${state.application.id}:${state.application.state}:${state.application.version}` : null
   // Who the case can be assigned to at its stage ({ stage, people }); null until loaded.
   const assignees = useAssignees(id, caseKey, may.assign).data ?? null
+  // The loans this one settles and the accounts it has to clear, read again whenever the case moves on.
+  const obligations = useObligations({ applicationId: id, user, version: caseKey })
 
   /** Posts a workflow action against the version on screen; a stale screen is read again (useCaseAction). */
   const act = useCallback(
@@ -145,5 +148,5 @@ export function useCase(id, user, notify) {
     if (!fresh) pullCrb()
   }, [state, may.work, id, pullCrb])
 
-  return { state, tab, setTab, documentId, setDocumentId, tabs, dialog, setDialog, handoff, setHandoff, figureRequest, setFigureRequest, assignees, held, readOnly, may, act, post, put, upload, crbPull, pullCrb }
+  return { state, tab, setTab, documentId, setDocumentId, tabs, dialog, setDialog, handoff, setHandoff, figureRequest, setFigureRequest, assignees, held, readOnly, may, act, post, put, upload, crbPull, pullCrb, obligations, refresh }
 }

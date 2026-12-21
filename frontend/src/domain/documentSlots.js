@@ -6,12 +6,17 @@
  * collateral.0.1 is item 1's second file → documents.collateral[0][1]). A removed file leaves
  * a gap, so the others keep their slots (and their checks). Drafts from before held one file
  * per item (documents.collateral[0], slot collateral.0): it reads as that item's first file.
+ *
+ * The papers of a loan being settled are in documents.buyout (slot buyout.0.quotation →
+ * documents.buyout[0].quotation) and those of a reported account in documents.npa (slot
+ * npa.0.letter), one entry per loan or account (src/domain/loanPurposes.js).
  * These paths are what api/_lib/drafts and slotFromDraftPath (src/domain/applications.js)
  * turn back into slots.
  */
 
 const COLLATERAL_SLOT = /^collateral\.(\d+)(?:\.(\d+))?$/
 const CUSTOM_PREFIX = 'custom.'
+const PURPOSE_SLOT = /^(buyout|npa)\.(\d+)\.([a-z0-9]+)$/
 
 // An item's proof files (with gaps), whether stored as a list or, from before, one file.
 const proofsOf = (documents, index) => {
@@ -33,6 +38,8 @@ export const readDocument = (documents, slot) => {
   if (slot.startsWith(CUSTOM_PREFIX)) return documents?.custom?.[slot.slice(CUSTOM_PREFIX.length)] ?? null
   const collateral = COLLATERAL_SLOT.exec(slot)
   if (collateral) return proofsOf(documents, Number(collateral[1]))[Number(collateral[2] ?? 0)] ?? null
+  const purpose = PURPOSE_SLOT.exec(slot)
+  if (purpose) return documents?.[purpose[1]]?.[Number(purpose[2])]?.[purpose[3]] ?? null
   return documents?.[slot] ?? null
 }
 
@@ -52,6 +59,14 @@ export const writeDocument = (documents, slot, file) => {
     items[index] = files
     return { ...current, collateral: items }
   }
+  const purpose = PURPOSE_SLOT.exec(slot)
+  if (purpose) {
+    const [, group, index, name] = purpose
+    const entries = [...(current[group] || [])]
+    while (entries.length <= Number(index)) entries.push({})
+    entries[Number(index)] = { ...(entries[Number(index)] || {}), [name]: file }
+    return { ...current, [group]: entries }
+  }
   return { ...current, [slot]: file }
 }
 
@@ -61,5 +76,11 @@ export const removeCollateralProof = (documents, index) => ({
   collateral: (documents?.collateral || []).filter((_, proofIndex) => proofIndex !== index),
 })
 
-/** Slots that take a photo as well as a PDF: the passport photo, collateral proofs and a product's own documents. */
-export const acceptsPhotos = (slot) => slot === 'passportPhoto' || slot.startsWith(CUSTOM_PREFIX) || COLLATERAL_SLOT.test(slot)
+/** `documents` without the papers of the loan (`buyout`) or account (`npa`) at `index`; later ones move up one, like their entries. */
+export const removePurposeEntry = (documents, group, index) => ({
+  ...(documents || {}),
+  [group]: (documents?.[group] || []).filter((_, position) => position !== index),
+})
+
+/** Slots that take a photo as well as a PDF: the passport photo, collateral proofs, a product's own documents and the papers of a loan being settled. */
+export const acceptsPhotos = (slot) => slot === 'passportPhoto' || slot.startsWith(CUSTOM_PREFIX) || COLLATERAL_SLOT.test(slot) || PURPOSE_SLOT.test(slot)

@@ -3,6 +3,7 @@ import { formatKwacha } from '@/domain/loanProducts'
 import { asksForGuarantors } from '@/domain/guarantors'
 import { FieldGroup } from '@/shared/form/FieldGroup'
 import { SummaryRow } from '../components/ApplicationSummary'
+import { LoanEstimate } from '../components/LoanEstimate'
 
 /**
  * The Loan terms step.
@@ -12,6 +13,7 @@ export function makeLoanTerms(ctx) {
   const {
     matchType, choosingProduct, interestLabel, loanData, maxAmount, maxTenure, minAmount, minTenure, monthlyRepayment, price, product, setLoanData,
     totalRepayable, renderField, collateralRule, collateralFrom, renderCollateral, renderIncome, renderMatch, renderGuarantors, renderDocumentCheck,
+    settling, estimate,
   } = ctx
 
   const renderLoanTerms = () => (
@@ -95,6 +97,12 @@ export function makeLoanTerms(ctx) {
               <span className="text-lg font-bold tabular-nums">K{totalRepayable.toFixed(2)}</span>
             </div>
           </div>
+
+          {settling ? (
+            <div id="field-purpose-estimate" tabIndex={-1}>
+              <LoanEstimate estimate={estimate} amount={loanData.amount} minimum={minAmount} maximum={maxAmount} onAmount={(amount) => setLoanData((prev) => ({ ...prev, amount }))} />
+            </div>
+          ) : null}
         </div>
       )}
 

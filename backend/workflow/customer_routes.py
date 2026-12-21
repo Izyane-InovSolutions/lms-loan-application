@@ -14,6 +14,7 @@ from staff.inputs import text
 from staff.links import app_origin
 from staff.notify import credit_staff_ids, follower_ids
 from applications.customer import vocabulary
+from applications.obligations import require_no_payment
 from applications.offer_documents import date_value
 from applications.records import add_event, find_visible_application
 from applications.signing import discard_signature, parse_signature, sign_offer_documents
@@ -104,7 +105,9 @@ def withdraw(request, id):
     if application["status"] not in vocabulary()["withdrawable"]:
         fail(409, "This application can no longer be withdrawn.", "invalid_state")
     why = text(body(request).get("reason"), 500) or ("Turned down the offer" if application["status"] == "approved" else "Withdrawn by the applicant")
-    moved = system_transition(application, "withdrawn", actor=viewer, changes={"withdrawn_at": now(), "closed_reason": why}, event={"type": "status", "message": ("Offer turned down: " if application["status"] == "approved" else "Withdrawn: ") + why, "visible_to_customer": True})
+    with transaction.atomic():
+        require_no_payment(application)
+        moved = system_transition(application, "withdrawn", actor=viewer, changes={"withdrawn_at": now(), "closed_reason": why}, event={"type": "status", "message": ("Offer turned down: " if application["status"] == "approved" else "Withdrawn: ") + why, "visible_to_customer": True})
     if not moved:
         fail(409, "This application changed a moment ago. Refresh the page to see where it stands.", "stale")
     record_audit(request=request, actor=viewer, action="application.withdrawn", entity_type="application", entity_id=id, detail={"reference": application["reference"]})

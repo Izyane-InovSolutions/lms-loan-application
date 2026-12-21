@@ -13,7 +13,7 @@ from applications.products import build_collateral_catalog, build_products, obj
 from applications.records import add_event, application_row, find_application
 from .action_helpers import resolve_legacy_action
 from .graph_actions import run_transition
-from .runtime import case_workflow, claiming_branch, require_holds_case
+from .runtime import case_workflow, claiming_branch, release_if_closed_unpaid, require_holds_case
 from .utility_actions import UTILITY
 
 JSON_COLUMNS = {"checks", "stage_progress", "pre_approval", "terms", "info_request"}
@@ -64,6 +64,8 @@ def apply_action(viewer, application_id, input, context=None):
         updated = application_row(row)
         detail = {**({"customerMessage": event["customerMessage"]} if event.get("customerMessage") else {}), **({"fromState": application["state"], "toState": updated["state"]} if updated["state"] != application["state"] else {})}
         add_event(application_id=application_id, actor=viewer, from_status=application["status"] if updated["status"] != application["status"] else None, to_status=updated["status"] if updated["status"] != application["status"] else None, **{key: value for key, value in event.items() if key != "customerMessage"}, detail=detail)
+        if updated["state"] != application["state"]:
+            release_if_closed_unpaid(updated)
         if claim:
             from applications.cases import branch_label
             add_event(application_id=application_id, actor=viewer, type="branch", message=f"Picked up by {branch_label(settings['branches'], claim)}", detail={"from": None, "to": claim})

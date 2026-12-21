@@ -1,0 +1,1 @@
+const s="los_assisted",t=()=>{try{sessionStorage.setItem(s,"1")}catch{}},e=()=>{try{return sessionStorage.getItem(s)==="1"}catch{return!1}},a=()=>{try{sessionStorage.removeItem(s)}catch{}};export{a as c,e as i,t as s};

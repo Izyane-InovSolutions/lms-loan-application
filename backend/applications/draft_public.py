@@ -1,4 +1,5 @@
 """Applicant draft/token endpoints, with approved standalone security/error fixes (#4)."""
+
 import logging
 import re
 import uuid
@@ -17,6 +18,8 @@ from core.security.tokens import generate_token, normalize_email
 from core.settings_store import get_setting
 from workflow.definition import obj
 from .customer import vocabulary
+from .evidence import hash_of
+from .loan_policy import FILE_TYPES
 from .draft_store import TTL, attribution_for, draft_lock, filing_branch_of, index, resolve_referral, slot_lock, unindex, with_current_documents
 
 FIELDS = ("loanType", "currentStep", "personalData", "businessData", "loanData")
@@ -221,8 +224,9 @@ def upload(request):
     data = file.read()
     slot = re.match(r"^(?:personal|business)\.documents\.(.+)$", field)
     slot = slot[1] if slot else ""
-    photos = field.endswith("passportPhoto") or slot.startswith("custom.") or re.fullmatch(r"collateral\.[0-9]+(?:\.[0-9]+)?", slot)
-    detected = check_upload(data, allowed=None if photos else ["application/pdf"])
+    loan_paper = re.fullmatch(r"(?:buyout|npa)\.[0-9]{1,2}\.[a-z0-9]{1,20}", slot)  # for a loan being settled or a reported account (purpose_submission.py)
+    photos = loan_paper or field.endswith("passportPhoto") or slot.startswith("custom.") or re.fullmatch(r"collateral\.[0-9]+(?:\.[0-9]+)?", slot)
+    detected = check_upload(data, allowed=list(FILE_TYPES) if loan_paper else None if photos else ["application/pdf"])
     email, key = auth["email"], f'draft:{auth["email"]}'
     pathname = f"drafts/{email}/{field}-{filename}"
     with locked():
@@ -233,7 +237,7 @@ def upload(request):
             replaced = isinstance(previous, dict) and blob_pathname(previous) == sanitize_pathname(pathname)
             backup = read_blob(previous) if replaced else None
             stored = put_blob(pathname, data, contentType=detected)
-            ref = {**stored, "filename": filename, "contentType": detected, "size": file.size, "uploadedAt": now_ms()}
+            ref = {**stored, "filename": filename, "contentType": detected, "size": file.size, "uploadedAt": now_ms(), **({"sha256": hash_of(data)} if loan_paper else {})}
 
             def register(read):
                 current = read(key)

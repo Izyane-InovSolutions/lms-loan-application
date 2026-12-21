@@ -210,6 +210,8 @@ def get_session_user(request: Any, *, using: str = "default") -> dict | None:
     permissions (Node's ``withPermissions``) are not resolved here. A malformed cookie header
     raises ``UriError`` (Node answers 500).
     """
+    from django.conf import settings
+
     token = session_token(request)
     if not token:
         return None
@@ -229,7 +231,9 @@ def get_session_user(request: Any, *, using: str = "default") -> dict | None:
         now = now_ms()
         idle_ms = limits_for(record.get("role"))["idle_ms"]
         expired = expires_at <= now or last_seen + idle_ms <= now
-        if expired or record.get("status") != "active":
+        # Fix #19: a sample user is never signed in in production, not even by a session Node made.
+        demo = settings.IS_PRODUCTION and record.get("is_demo")
+        if expired or demo or record.get("status") != "active":
             cursor.execute("DELETE FROM sessions WHERE id = %s", [session_id])
             return None
         if now - last_seen > TOUCH_INTERVAL_MS:

@@ -4,6 +4,7 @@ import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { FieldGroup } from '@/shared/form/FieldGroup'
 import { MouBadge, isMouProduct } from '@/shared/ui/MouBadge'
+import { LoanPurpose } from '../components/LoanPurpose'
 
 /**
  * The Loan type step: the loans to choose from, or the one chosen on the landing page.
@@ -11,12 +12,31 @@ import { MouBadge, isMouProduct } from '@/shared/ui/MouBadge'
  */
 export function makeLoanType(ctx) {
   const { onSelectProduct, onExploreProducts, product, selectedLoanType, products, loanTypes, confirmChosenProduct } = ctx
+  const { purposeCatalog, purpose, activeData, ownLoans, validationErrors, getUploadStatus, purposeActions } = ctx
 
   /**
    * The Loan type step: the loans of this form, by loan type, and each type's "we'll match
    * you" application. The next step asks for the documents of the loan chosen here.
    */
-  const renderLoanType = () => {
+  const renderLoanType = () => (
+    <div className="grid gap-6">
+      {renderLoanChoice()}
+      {purposeActions ? (
+        <LoanPurpose
+          catalog={purposeCatalog}
+          purpose={purpose}
+          product={product}
+          documents={activeData.documents}
+          ownLoans={ownLoans}
+          errors={validationErrors}
+          getUploadStatus={getUploadStatus}
+          actions={purposeActions}
+        />
+      ) : null}
+    </div>
+  )
+
+  const renderLoanChoice = () => {
     // Picked on the landing page: that loan to confirm, and the rest only if they ask.
     if (confirmChosenProduct && products.some((entry) => entry.id === product.id)) return renderChosenProduct()
     const types = loanTypes.filter((type) => type.form === selectedLoanType && products.some((entry) => !entry.matching && entry.loanType === type.key))

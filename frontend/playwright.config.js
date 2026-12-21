@@ -22,6 +22,8 @@ const VITE = 'tests/e2e/vite.config.js'
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  // The loan buyout scenarios need a disposable stack, so they have a configuration of their own (tests/e2e/buyouts).
+  testIgnore: '**/buyouts/**',
   timeout: 90000,
   expect: { timeout: 15000 },
   fullyParallel: false,

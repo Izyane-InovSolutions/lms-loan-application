@@ -13,7 +13,7 @@ import { FieldGroup } from '@/shared/form/FieldGroup'
 export function makeIncome(ctx) {
   const {
     eligibility, documentIncome, loanData, selectedLoanType, setLoanData, validationErrors, documentIncomeValid, documentIncomeProblem, incomeManual,
-    setIncomeManual,
+    setIncomeManual, settling,
   } = ctx
 
   /**
@@ -87,7 +87,7 @@ export function makeIncome(ctx) {
             {(field) => <Input {...field} inputMode="numeric" value={loanData.income || ''} placeholder="e.g. 12000" onChange={setFigure('income')} />}
           </FormField>
         )}
-        <FormField name="loanData.commitments" label="Other loan repayments a month (K)" hint="What you already repay on other loans. Leave blank if none.">
+        <FormField name="loanData.commitments" label="Other loan repayments a month (K)" hint={settling ? 'Everything you repay on other loans today, including the ones this loan settles.' : 'What you already repay on other loans. Leave blank if none.'}>
           {(field) => <Input {...field} inputMode="numeric" value={loanData.commitments || ''} placeholder="0" onChange={setFigure('commitments')} />}
         </FormField>
         {documentIncomeValid && !incomeManual ? null : renderIncomeCheck()}

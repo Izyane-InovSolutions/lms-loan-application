@@ -8,6 +8,9 @@ export const keys = {
   applications: (query) => ['cases', 'applications', query],
   drafts: ['cases', 'drafts'],
   draft: (id) => ['cases', 'draft', id],
+  obligations: (id, caseKey) => ['cases', 'obligations', id, caseKey],
+  ownLoans: (id) => ['cases', 'own-loans', id],
+  affordability: (id, query) => ['cases', 'affordability', id, query],
 }
 
 // ---- One case -------------------------------------------------------------------------------
@@ -100,6 +103,56 @@ export function useRequestOfferCode() {
   return useMutation({
     mutationFn: (body) => api('/otp/request', { method: 'POST', body, base: '/api' }),
   })
+}
+
+// ---- Loans it settles and accounts it clears (the Settlements tab) ----------------------------
+
+/**
+ * The case's loans to settle, reported accounts and payments, read again whenever the case moves on
+ * (`caseKey`), with the last answer on screen meanwhile. A server without the feature, or a case this
+ * person can't read it for, answers 403 or 404.
+ */
+export function useObligationsQuery(id, caseKey, enabled) {
+  return useQuery({
+    queryKey: keys.obligations(id, caseKey),
+    queryFn: ({ signal }) => api(`/applications/${id}/obligations`, { signal }),
+    enabled: Boolean(enabled && caseKey),
+    staleTime: 0,
+    placeholderData: keepPreviousData,
+  })
+}
+
+/**
+ * One change to them ({ path, method, body }, the path in full as obligationActions.js gives it). The
+ * answer is the new view, without the purposes to choose from: those stay as they were.
+ */
+export function useObligationWrite(id, caseKey) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ path, method = 'POST', body }) => api(path, { method, body }),
+    onSuccess: (view) => queryClient.setQueryData(keys.obligations(id, caseKey), (before) => ({ ...before, ...view })),
+  })
+}
+
+/** The applicant's other loans with us, read afresh each time it is called; resolves to { loans }. */
+export function useFindOwnLoans(id) {
+  const queryClient = useQueryClient()
+  return useCallback(
+    () => queryClient.fetchQuery({ queryKey: keys.ownLoans(id), queryFn: ({ signal }) => api(`/applications/${id}/own-loans`, { signal }), staleTime: 0, gcTime: 0 }),
+    [queryClient, id]
+  )
+}
+
+/** The case's affordability worked out for another amount or tenure; nothing is saved. Resolves to the figures. */
+export function useTryAffordability(id) {
+  const queryClient = useQueryClient()
+  return useCallback(
+    (params) => {
+      const query = toQuery(params)
+      return queryClient.fetchQuery({ queryKey: keys.affordability(id, query), queryFn: ({ signal }) => api(`/applications/${id}/affordability${query}`, { signal }), staleTime: 0, gcTime: 0 })
+    },
+    [queryClient, id]
+  )
 }
 
 // ---- The applications list ------------------------------------------------------------------

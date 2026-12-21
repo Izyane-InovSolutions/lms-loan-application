@@ -18,7 +18,7 @@ export function useApplyDocuments(flow, form) {
   const {
     personalData, setPersonalData, businessData, setBusinessData, loanData, setLoanData, setSubmitError, setValidationErrors, errorSummaryRef,
     resumeAutosave, invalidateDraftToken, draftToken, eligibility, normalizeValue, setValidationError, setUploadStatuses, setUploadStatus, activeData,
-    setActiveData, collateralRows, matchType, match,
+    setActiveData, collateralRows, matchType, match, purposeCatalog,
   } = form
 
   // A matched product may need documents the matching application didn't ask for.
@@ -246,13 +246,23 @@ export function useApplyDocuments(flow, form) {
     updateDirectorDocumentField(index, field, file, event.target)
   }
 
+  // The workspace's own rules for clearance letters (Settings → Loan purposes); the server checks them again.
+  const validateLetterFile = (file) => {
+    const rules = purposeCatalog.clearanceLetters
+    const problem = validatePassportFile(file)
+    if (problem || !rules) return problem
+    if (file.type && !rules.fileTypes.includes(file.type)) return 'We don’t accept clearance letters in this format.'
+    if (file.size > rules.maximumFileKb * 1024) return `The letter must be ${rules.maximumFileKb} KB or smaller.`
+    return ''
+  }
+
   // `field` is the document's slot: payslips, custom.title-deed, collateral.0 (src/domain/documentSlots.js).
   const updateDocumentField = (field, file, inputElement = null) => {
     const errorKey = `documents.${field}`
     let validationMessage = ''
 
     if (file) {
-      validationMessage = acceptsPhotos(field) ? validatePassportFile(file) : validatePdfFile(file)
+      validationMessage = /^npa\.\d+\.letter$/.test(field) ? validateLetterFile(file) : acceptsPhotos(field) ? validatePassportFile(file) : validatePdfFile(file)
       if (validationMessage) {
         setValidationError(errorKey, validationMessage)
         setUploadStatus(field, 'error')
@@ -467,8 +477,9 @@ export function useApplyDocuments(flow, form) {
     resumeAutosave()
   }
 
-  const validateCurrentStep = () => {
-    const errors = validateStep(step, { product, loanData, personalData, businessData, match, eligibility, missingDocuments, collateralCatalog })
+  // `purpose`: what the loan is for, from useApplyPurpose ({ purposeCheck, purposeOpen, settling, estimate }).
+  const validateCurrentStep = (purpose = {}) => {
+    const errors = validateStep(step, { product, loanData, personalData, businessData, match, eligibility, missingDocuments, collateralCatalog, ...purpose })
     setValidationErrors(errors)
     return Object.keys(errors).length === 0
   }

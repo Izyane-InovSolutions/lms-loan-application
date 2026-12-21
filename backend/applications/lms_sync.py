@@ -3,6 +3,8 @@ import datetime as dt
 import logging
 import os
 
+from django.db import transaction
+
 from configuration.blob import read_blob
 from core.json import dumps
 from core.settings_store import get_setting
@@ -11,9 +13,11 @@ from staff.inputs import js_slice
 from staff.integrations import get_lms_config
 from staff.notify import credit_staff_ids, notify_users
 from workflow.runtime import system_transition
+from .buyouts import lock_case
 from .documents import current_documents
 from .lms import LmsError, get_lms
 from .lms_payload import add_product_extras, build_payload, lusaka_date
+from .obligations import checked, lms_hold, lms_split, payments_waiting
 from .products import build_collateral_catalog
 from .records import add_event, application_row
 
@@ -26,8 +30,15 @@ def sync_application(application_id, *, actor=None):
     if not lms:
         execute("UPDATE applications SET lms_sync_status='not_configured' WHERE id=%s", [application_id])
         return "not_configured"
-    claimed = application_row(fetch_one("""UPDATE applications SET lms_sync_status='sending',lms_error=NULL,updated_at=%s
-        WHERE id=%s AND lms_sync_status IN ('pending','failed','not_configured') RETURNING *""", [now(), application_id]))
+    with transaction.atomic():
+        lock_case(application_id)  # so no payment is reversed between this check and the claim
+        if lms_hold({"id": application_id}):
+            # Never booked before the loans it settles are paid, however it got into the queue. Confirming the last payment queues it again.
+            execute("UPDATE applications SET lms_sync_status='waiting',updated_at=%s WHERE id=%s AND lms_sync_status IN ('pending','failed','not_configured')", [now(), application_id])
+            return "waiting"
+        checked(application_id)
+        claimed = application_row(fetch_one("""UPDATE applications SET lms_sync_status='sending',lms_error=NULL,updated_at=%s
+            WHERE id=%s AND lms_sync_status IN ('pending','failed','not_configured') RETURNING *""", [now(), application_id]))
     if not claimed:
         return None
     try:
@@ -52,6 +63,7 @@ def sync_application(application_id, *, actor=None):
                 document["lmsFileUrl"] = url
             urls[document["slot"]] = document["lmsFileUrl"]
         payload = add_product_extras(build_payload(claimed, urls), claimed, documents, urls, build_collateral_catalog(get_setting("collateral")), send_security=bool((get_lms_config() or {}).get("sendSecurity")))
+        payload.update(lms_split(claimed))
         if lms.config.get("referenceField"):
             payload[lms.config["referenceField"]] = claimed["reference"]
         if get_setting("lms").get("sendPrescreen"):
@@ -73,7 +85,7 @@ def sync_application(application_id, *, actor=None):
 
 
 def queue_sync(application):
-    if not get_lms():
+    if not get_lms() or lms_hold(application):
         return False
     execute("UPDATE applications SET lms_sync_status='pending' WHERE id=%s", [application["id"]])
     return True
@@ -109,10 +121,27 @@ def pull_disbursements():
         changes = {"terms": {**application["terms"], "paidOutOn": lusaka_date()}} if application.get("terms") else {}
         if "terms" in changes:
             changes["terms"] = dumps(changes["terms"])
-        moved = system_transition(application, "paid_out", changes=changes, event={"type": "status", "message": f"Paid out, as reported by the LMS ({status['status']})", "visible_to_customer": True})
+        with transaction.atomic():
+            lock_case(application["id"])
+            waiting = payments_waiting(application)
+            if not waiting:
+                checked(application["id"])
+                moved = system_transition(application, "paid_out", changes=changes, event={"type": "status", "message": f"Paid out, as reported by the LMS ({status['status']})", "visible_to_customer": True})
+        if waiting:
+            flag_early_payout(application, waiting)
+            continue
         if moved:
             disbursed += 1
     return {"checked": len(candidates), "disbursed": disbursed}
+
+
+def flag_early_payout(application, waiting):
+    """The LMS says the loan is paid out, but not everything it pays for is confirmed here. The case stays where it is,
+    and the people who pay loans out are told once."""
+    if fetch_one("SELECT 1 AS found FROM application_events WHERE application_id=%s AND type='settlement' AND detail->>'problem'='lms_paid_out' LIMIT 1", [application["id"]]):
+        return
+    add_event(application_id=application["id"], type="settlement", message="The LMS reports this loan as paid out, but these aren’t confirmed here: " + " and ".join(waiting), detail={"problem": "lms_paid_out"})
+    notify_users(credit_staff_ids(permission="cases.disburse", branch_id=application["branchId"]), type="settlement_problem", title=f"{application['reference']}: check the payout", body="The LMS reports it as paid out, but these aren’t confirmed: " + " and ".join(waiting) + ".", application_id=application["id"], origin=os.environ.get("APP_URL"))
 
 
 def release_stale_sends():

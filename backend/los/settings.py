@@ -3,6 +3,7 @@ variable names the Node backend uses (see backend/docs/coverage/platform.md §6)
 deployment env file serves both during the cut-over."""
 
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import environ
 
@@ -12,16 +13,38 @@ from django.core.exceptions import ImproperlyConfigured
 BASE_DIR = Path(__file__).resolve().parent.parent
 env = environ.Env()
 
-# NODE_ENV is read too, so the existing deployment env files keep working unchanged.
-ENVIRONMENT = env("DJANGO_ENV", default=env("NODE_ENV", default="development"))
+ENVIRONMENTS = ("production", "test", "development")
+
+
+def _environment():
+    """DJANGO_ENV, or NODE_ENV so the existing deployment env files keep working unchanged.
+
+    Never guessed: a server whose environment is missing, misspelt or contradictory does not start,
+    rather than start with development's demo sign-in, fixed key and open documentation."""
+    named = {name: env(name, default="") for name in ("DJANGO_ENV", "NODE_ENV")}
+    named = {name: value for name, value in named.items() if value}
+    said = " and ".join(f'{name}="{value}"' for name, value in named.items()) or "neither DJANGO_ENV nor NODE_ENV is set"
+    if len(set(named.values())) != 1 or not set(named.values()) <= set(ENVIRONMENTS):
+        raise ImproperlyConfigured(
+            f"Name this server's environment: set NODE_ENV (or DJANGO_ENV; the same if both) to exactly production, test or development. Now: {said}.")
+    return next(iter(named.values()))
+
+
+ENVIRONMENT = _environment()
 IS_PRODUCTION = ENVIRONMENT == "production"
 DEBUG = env.bool("DJANGO_DEBUG", default=False)
+if IS_PRODUCTION and DEBUG:
+    raise ImproperlyConfigured("Remove DJANGO_DEBUG in production: its error pages show settings and code.")
 
 APP_URL = env("APP_URL", default="").rstrip("/")
 # Keep-or-fix #2: emailed links must never be built from the request's Host header in
 # production, so the backend refuses to start without APP_URL there.
 if IS_PRODUCTION and not APP_URL:
     raise ImproperlyConfigured("Set APP_URL to this site's address (it is used in emailed links).")
+# Development or test on this machine: only there are demo sign-in, the API documentation and the
+# admin tools of accounts/auth.py features() on without being asked for. Production has no demo
+# sign-in and no open documentation at all, whatever its address or its other variables say.
+IS_LOCAL = not IS_PRODUCTION and (not APP_URL or urlsplit(APP_URL).hostname in ("localhost", "127.0.0.1", "::1"))
 
 # Django's own signing key (unused for sessions, which are random tokens; see core.security).
 SECRET_KEY = env("DJANGO_SECRET_KEY", default="") or env("LOS_SECRETS_KEY", default="") or "dev-only-not-secret"
@@ -47,6 +70,7 @@ MIDDLEWARE = [
     "core.after.AfterResponseMiddleware",
     # Security headers and Cache-Control on every response, errors included.
     "core.middleware.SecurityHeadersMiddleware",
+    "core.middleware.ProbeMiddleware",
     "core.middleware.ApiExceptionMiddleware",
     # server.js parses the JSON body before routing (bad JSON is a 400 even on an unknown route).
     "core.middleware.JsonBodyMiddleware",
@@ -76,9 +100,17 @@ LOS_V1_ROUTES = [
     "workflow.document_routes.ROUTES",
     "workflow.case_work_routes.ROUTES",
     "workflow.stage_document_routes.ROUTES",
+    # loan purposes, buyouts and clearance letters (Django only)
+    "applications.loan_purposes.ROUTES",
+    "applications.loan_policy.ROUTES",
+    "applications.activation.ROUTES",
+    "applications.own_loans.ROUTES",
+    "applications.buyout_estimate.ROUTES",
+    "applications.obligation_routes.ROUTES",
     # dashboard, then reports (Node's dashboardRoutes, reportRoutes)
     "reports.dashboard.ROUTES",
     "reports.performance.ROUTES",
+    "reports.obligations.ROUTES",
     "staff.views.demo.ROUTES",
     "applications.matching.ROUTES",
     "applications.customer.ROUTES",
@@ -106,6 +138,9 @@ LOS_V1_ROUTES = [
 LOS_V1_BEFORE = []
 # Standalone endpoints (server.js's fixed routes): absolute paths, matched exactly.
 LOS_STANDALONE_ROUTES = ["accounts.otp.ROUTES", "applications.draft_public.ROUTES", "ai.routes.ROUTES", "staff.cron.ROUTES"]
+
+# Only the API documentation pages are templates (core/api_docs.py; drf_spectacular's and core's own).
+TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "APP_DIRS": True}]
 
 ROOT_URLCONF = "los.urls"
 WSGI_APPLICATION = "los.wsgi.application"
@@ -190,6 +225,10 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 
+# /api/docs, /api/redoc, /api/schema and their files (core/api_docs.py). Off (404) unless IS_LOCAL or
+# LOS_API_DOCS_ENABLED=true; production then shows them to signed-in administrators only.
+LOS_API_DOCS_ENABLED = env.bool("LOS_API_DOCS_ENABLED", default=IS_LOCAL)
+
 SPECTACULAR_SETTINGS = {
     "TITLE": "Loan Origination System API",
     "DESCRIPTION": "REST API of the Loan Origination System. Paths and responses match the contract in backend/contract.",
@@ -198,6 +237,13 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "DEFAULT_GENERATOR_CLASS": "core.schema.RouteSchemaGenerator",
     "SCHEMA_PATH_PREFIX": r"/api(/v1)?",
+    # core/api_docs.py serves these from the pinned drf-spectacular-sidecar (requirements.txt). Change
+    # the versions here with it; tests/test_api_docs.py fails if they differ.
+    "SWAGGER_UI_DIST": "/api/docs/assets/swagger-ui-5.33.1",
+    "SWAGGER_UI_FAVICON_HREF": "/api/docs/assets/swagger-ui-5.33.1/favicon-32x32.png",
+    "REDOC_DIST": "/api/docs/assets/redoc-2.5.4",
+    # No validator badge: Swagger UI would send the schema's address to validator.swagger.io.
+    "SWAGGER_UI_SETTINGS": {"deepLinking": True, "validatorUrl": None},
     # The shared Error/Ok schemas, error responses and security schemes of contract/openapi.base.yaml.
     "APPEND_COMPONENTS": OPENAPI_COMPONENTS,
     # Every operation is the contract's own (core.contract.documented), so drf-spectacular's enum
@@ -240,9 +286,12 @@ CELERY_TASK_ANNOTATIONS = {
 # How often beat checks whether the day's maintenance is due (Node: every 10 minutes). Only the
 # Celery rehearsal shortens it; production keeps the default.
 LOS_MAINTENANCE_CHECK_SECONDS = max(env.int("LOS_MAINTENANCE_CHECK_SECONDS", default=600), 5)
+LOS_OBLIGATIONS_SECONDS = max(env.int("LOS_OBLIGATIONS_SECONDS", default=1800), 5)
 CELERY_BEAT_SCHEDULE = {
     "los-daily-maintenance-check": {"task": "los.maintenance.daily_check", "schedule": float(LOS_MAINTENANCE_CHECK_SECONDS),
         "options": {"expires": LOS_MAINTENANCE_CHECK_SECONDS * 0.9}},
+    # Reminders and checks for loan buyouts (applications/obligation_schedule.py). It does nothing while no case has any.
+    "los-obligations": {"task": "los.maintenance.obligations", "schedule": float(LOS_OBLIGATIONS_SECONDS), "options": {"expires": LOS_OBLIGATIONS_SECONDS * 0.9}},
 }
 
 # Preserve the existing SMTP deployment variables (Node/nodemailer).

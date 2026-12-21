@@ -8011,7 +8011,8 @@ paths:
         - >-
           audit_log action `application.<action>` (e.g. application.transition, application.record_acceptance) with
           detail {reference, status, actionLabel?, fromStage?, toStage?, verdict? (first 20 chars), ...auditDetail
-          (save_terms: amount, tenure)}.
+          (save_terms: amount, tenure; issue_offer: creditReportId; leave_pre_approval: creditReport, why the report
+          couldn't support the offer)}.
         - >-
           record_acceptance: KV delete of `otp:offer:<applicantEmail>` (consumeOtp) after commit; with signing on,
           signed PDFs (blob put) + application_documents rows (source system, meta.signed) + a sealed `signatures` row
@@ -14328,6 +14329,7 @@ components:
               - cases.disburse
               - offers.issue
               - legal.verify
+              - obligations.verify
               - partner.confirm
               - pipeline.view
               - reports.team
@@ -19848,8 +19850,16 @@ components:
         waiting for its offer." / "The workflow has no offer to send: approvals here don’t lead to an offer." / "The
         credit rules
 
-        recommend a decline: send it to full review." / "The credit report isn’t in yet: run the credit check first.";
-        403
+        recommend a decline: send it to full review.". Then the case's newest credit report must be usable
+        (crb/usable.js), or 409
+
+        invalid_state with a message ending "send it to full review.": the applicant has no usable NRC and name, no
+        report is in,
+
+        it is test data in production, has no credit profile, is for a different NRC, or is incomplete. That refusal
+        writes the
+
+        audit action `application.pre_approval_blocked` with {reference, creditReport, creditReportId, message}. 403
 
         four_eyes "A different person must issue the offer on a case you brought in.". Terms 400
         invalid_amount/invalid_tenure;

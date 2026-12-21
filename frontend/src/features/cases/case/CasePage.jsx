@@ -4,6 +4,7 @@ import { AlertTriangle, Eye, Loader2 } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { LOAN_TYPE_LABELS, OPEN_STATUSES, channelLabel, statusLabel } from '@/domain/applications'
 import { hasPermission, roleLabel } from '@/domain/roles'
+import { hasObligations } from '@/domain/obligations'
 import { useAuth } from '@/features/auth'
 import { FormError, StatusBadge, dateTime, money, timeAgo, useToast } from '@/shared/ui/workspace'
 import { AffordabilityPanel, AppraisalsPanel, ConditionsPanel, ConsentPanel, CrbPanel, LmsPanel, LocationPanel, SignaturesPanel, StageDocumentsPanel, StagesPanel, QualificationPanel } from './CasePanels'
@@ -16,6 +17,7 @@ import { UnderwritingPanel } from './UnderwritingPanel'
 import { PreApprovalPanel } from './PreApprovalPanel'
 import { KycPanel } from './KycPanel'
 import { PrescreenStats } from './PrescreenStats'
+import { ObligationsPanel } from './ObligationsPanel'
 import { allowsCreditCheck } from '@/domain/consent'
 import { crbApplies } from '@/domain/applicantRules'
 import { MouBadge } from '@/shared/ui/MouBadge'
@@ -32,7 +34,7 @@ export function CasePage() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const notify = useToast()
-  const { state, tab, setTab, documentId, setDocumentId, tabs, dialog, setDialog, handoff, setHandoff, figureRequest, setFigureRequest, assignees, held, readOnly, may, act, post, put, upload, crbPull, pullCrb } = useCase(id, user, notify)
+  const { state, tab, setTab, documentId, setDocumentId, tabs, dialog, setDialog, handoff, setHandoff, figureRequest, setFigureRequest, assignees, held, readOnly, may, act, post, put, upload, crbPull, pullCrb, obligations, refresh } = useCase(id, user, notify)
 
   if (state.status === 'loading') {
     return (
@@ -61,7 +63,10 @@ export function CasePage() {
     tabs.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
   const checklistEditable = may.work && (['submitted', 'in_review', 'info_requested'].includes(application.status) || workflow?.state.checks.length > 0)
-  const { tabs: tabList, initial: initialTab } = caseTabs({ application, documents, workflow, user })
+  // An ordinary case has the tab only while its purpose could still be changed, and only where the feature is on.
+  const changeable = may.work && ['submitted', 'in_review', 'info_requested'].includes(application.status)
+  const showSettlements = obligations.status === 'error' || hasObligations(obligations.view) || Boolean(obligations.view?.enabled && changeable)
+  const { tabs: tabList, initial: initialTab } = caseTabs({ application, documents, workflow, user, showSettlements })
   const currentTab = tab && tabList.some(([value]) => value === tab) ? tab : initialTab
   const caseOpen = OPEN_STATUSES.includes(application.status)
   const terms = application.terms
@@ -297,6 +302,9 @@ export function CasePage() {
             onSave={(values) => act('save_terms', { terms: values }, 'Loan terms saved')}
           />
         ) : null}
+
+        {/* A loan that settles others, or an applicant with reported accounts: the figures, letters and payments. */}
+        {currentTab === 'settlements' ? <ObligationsPanel obligations={obligations} user={user} may={may} held={held} onChanged={refresh} /> : null}
 
         {/* Underwriting: each asset's valuation and legal verification, and the required documents. */}
         {currentTab === 'underwriting' ? (

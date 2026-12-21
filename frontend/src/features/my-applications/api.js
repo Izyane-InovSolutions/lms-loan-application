@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/shared/api/client'
 
 // The applicant signs in with an emailed code; the session is an httpOnly cookie, so the shared
@@ -8,6 +8,7 @@ export const keys = {
   session: ['my-applications', 'session'],
   applications: ['my-applications', 'list'],
   application: (id) => ['my-applications', 'application', id],
+  obligations: (id, version) => ['my-applications', 'obligations', id, version],
 }
 
 /** Keeps the server's message, or this one where the server sent none. */
@@ -142,5 +143,36 @@ export function useRespondToRequest(applicationId) {
   return useMutation({
     mutationFn: (message) => api(`/me/applications/${applicationId}/respond`, { method: 'POST', body: { message } }),
     onSuccess: refresh,
+  })
+}
+
+/**
+ * The loans an application settles and its reported accounts, as the applicant sees them; read again
+ * whenever `version` (what has happened on the case) changes, with the last answer on screen meanwhile.
+ * A server without the feature answers 404.
+ */
+export function useMyObligations(applicationId, version) {
+  return useQuery({
+    queryKey: keys.obligations(applicationId, version),
+    queryFn: ({ signal }) => api(`/me/applications/${applicationId}/obligations`, { signal }),
+    staleTime: 0,
+    retry: false,
+    placeholderData: keepPreviousData,
+  })
+}
+
+/**
+ * Something the applicant sends about those loans ({ path, body }: their answer to a changed split, or a
+ * quotation or letter as a form). The answer is the new view; the application is read again too.
+ */
+export function useSendObligation(applicationId, version) {
+  const queryClient = useQueryClient()
+  const refresh = useRefreshApplication(applicationId)
+  return useMutation({
+    mutationFn: ({ path, body }) => api(`/me/applications/${applicationId}${path}`, { method: 'POST', body }),
+    onSuccess: (view) => {
+      queryClient.setQueryData(keys.obligations(applicationId, version), view)
+      refresh()
+    },
   })
 }

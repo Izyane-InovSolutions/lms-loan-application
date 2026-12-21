@@ -42,6 +42,8 @@ KEPT_STATUSES = ("approved", "accepted", "disbursed")
 REQUEST_TYPES = ("access", "erasure")
 REQUEST_STATUSES = ("open", "in_progress", "completed", "rejected")
 DAY_MS = 24 * 60 * 60 * 1000
+OBLIGATIONS = {"purposes": "application_purposes", "loans": "loan_buyouts", "payments": "loan_settlements", "nonPerformingAccounts": "non_performing_accounts", "clearanceLetters": "clearance_letters",
+    "verifications": "obligation_reviews", "affordability": "affordability_assessments", "reapprovals": "loan_reapprovals", "lmsBookings": "lms_manual_bookings", "reminders": "obligation_reminders"}
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 # Fields never exported: internal keys, storage locations and the account's secrets.
 STRIPPED = ("submissionKey", "url", "pathname", "lmsFileUrl", "passwordHash", "totpSecret", "recoveryCodes")
@@ -118,6 +120,7 @@ def collect(email):
         found["consents"] = node_rows(fetch_all("SELECT * FROM consents WHERE application_id = ANY(%s::uuid[])", [ids]))
         found["locations"] = node_rows(fetch_all("SELECT * FROM locations WHERE application_id = ANY(%s::uuid[])", [ids]))
         found["crbReports"] = node_rows(fetch_all("SELECT * FROM crb_reports WHERE application_id = ANY(%s::uuid[])", [ids]))
+        found["obligations"] = {name: rows for name, table in OBLIGATIONS.items() if (rows := node_rows(fetch_all(f"SELECT * FROM {table} WHERE application_id = ANY(%s::uuid[])", [ids])))}
     found["draft"] = kv.get(f"draft:{email}")
     return found
 
@@ -200,6 +203,8 @@ def export_data(request):
         "consents": found["consents"],
         "locations": found["locations"],
         "creditReports": found["crbReports"],
+        # Only for someone who has any (docs/loan-buyouts.md): everyone else's export is as Node's.
+        **({"loanBuyouts": found["obligations"]} if found.get("obligations") else {}),
         # JSON.stringify leaves out a field the draft doesn't have (undefined).
         "unfinishedDraft": {key: draft[key] for key in ("savedAt", "loanType", "personalData", "businessData") if key in draft} if js_truthy(draft) and isinstance(draft, dict) else (None if not js_truthy(draft) else {}),
     }

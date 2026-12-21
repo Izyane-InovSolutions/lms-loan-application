@@ -357,6 +357,16 @@ minutes. Until it is ready, uploads are accepted and the failure is logged. Set
 - **Client IP:** the edge trusts proxies on private networks, so the visitor's address stays first
   in `X-Forwarded-For` behind the https Caddy, the tunnel or a host proxy.
 - **Time zone:** `TZ` sets the local day for the maintenance run and the backups.
+- **API documentation:** `/api/docs`, `/api/redoc` and `/api/schema` answer 404 in production.
+  `LOS_API_DOCS_ENABLED=true` in `.env` shows them to signed-in administrators only. Their files
+  come from this server, not from another site.
+- **Demo sign-in:** Django refuses it in production, even with `LOS_DEMO_ENABLED=true`. Sample
+  users' existing sessions and passwords stop working too.
+- **Environment:** the compose file runs Django as production. Don't add `NODE_ENV` or `DJANGO_ENV`
+  to `.env`: a different `DJANGO_ENV` there stops Django from starting.
+- **Loan buyouts:** the checks before they are switched on try every route through the edge
+  (`LOS_PROBE_URL`, `http://app:3001` by default), which a container may not reach by the public
+  address. See [loan-buyouts.md](loan-buyouts.md).
 
 ## Logs
 

@@ -16,3 +16,10 @@ from .scheduler import scheduled_check
 def daily_check():
     summary = scheduled_check()
     return None if summary is None else {"ran": True}
+
+
+@shared_task(base=BackgroundTask, name="los.maintenance.obligations", ignore_result=True, acks_late=False)
+def obligations():
+    """Reminders and checks for loan buyouts, every half hour (applications/obligation_schedule.py)."""
+    from applications.obligation_schedule import run  # with the case services, which the worker loads once it needs them
+    run()

@@ -1,6 +1,8 @@
 """Pre-approved partner loans: a case held for its partner (409 held_for_partner), the partner
 confirming employment, then issue_offer — or leave_pre_approval to the usual review."""
 
+import json
+
 import pytest
 
 from harness import db, mail, people
@@ -65,6 +67,16 @@ def test_a_held_case_is_the_partners_until_they_answer(held, signed_in):
     assert r["events"][0]["message"] == "Taken off the pre-approval route for the usual review: The MoU is under review."
 
 
+def _file_credit_profile(cid):
+    """The bureau's report on the applicant, as a Product109 check files it."""
+    report = {"product": "109", "found": True, "band": "Grade BB", "summary": "0 accounts on record, none in arrears.", "responseCode": 200,
+              "identity": {"requestedNrc": h.APPLICANT_NRC, "reportedNrc": h.APPLICANT_NRC, "mismatch": False, "reportedName": "Chipo Customer"},
+              "reportData": {"personalProfile": {"nationalID": h.APPLICANT_NRC, "fullName": "Chipo Customer"}, "scoreOutput": {"positiveScore": "640", "grade": "BB"},
+                             "summary": {"openAccounts": {"mySector": 0, "otherSectors": 0}}, "accountList": []}}
+    with db.connect() as connection:
+        connection.execute("INSERT INTO crb_reports (application_id, provider, score, report) VALUES (%s, 'product109', 640, %s::jsonb)", [cid, json.dumps(report)])
+
+
 def test_issue_the_offer_once_the_partner_confirms(held, signed_in):
     admin, partner, case, cid = held
     officer, dsa = signed_in("loan_officer"), signed_in("dsa")
@@ -75,6 +87,12 @@ def test_issue_the_offer_once_the_partner_confirms(held, signed_in):
     # Issuing changes the case: take it first.
     h.act(officer, cid, "issue_offer", expect=403)
     h.setup_act(officer, cid, "take")
+    # The stacks run as production, where the sample bureau's report can't support an offer.
+    r = h.act(officer, cid, "issue_offer", expect=409).json()
+    assert r == {"code": "invalid_state", "message": "The latest credit report is test data, not the applicant’s: run the credit check again, or send it to full review."}
+    blocked = admin.get("/api/v1/audit?action=application.pre_approval_blocked", record=False, expect=200).json()
+    assert [entry["detail"]["creditReport"] for entry in blocked["entries"]] == ["sample"]
+    _file_credit_profile(cid)
     r = h.act(officer, cid, "issue_offer", expect=400, amount=50000).json()
     assert r == {"code": "invalid_amount", "message": "The pre-approved limit is K20,000."}
     r = h.act(dsa, cid, "issue_offer", expect=404)

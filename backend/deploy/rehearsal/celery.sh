@@ -30,6 +30,7 @@ python="$backend/.venv/Scripts/python"
 redis_container="los-parity-$slot-redis-1"
 pids=()
 
+unset DJANGO_ENV   # stack.env names the environment with NODE_ENV (los/settings.py refuses two names that differ)
 set -a
 # shellcheck disable=SC1091
 source "$backend/parity/stack.env"

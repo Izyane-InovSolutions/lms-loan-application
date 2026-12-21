@@ -19,6 +19,7 @@ from .stages import validate as validate_stages
 from .catalogue_validators import VALIDATORS as CATALOGUE_VALIDATORS
 from core.security._js import js_truthy
 from .legal import get_published_legal, is_placeholder
+from applications.loan_policy import SETTING as LOAN_PURPOSES, save_draft as save_loan_policy
 from staff.integrations import describe_ai, describe_crb, describe_lms, sms_configured
 
 
@@ -98,6 +99,8 @@ VALIDATORS = {**CONNECTION_VALIDATORS, **CATALOGUE_VALIDATORS, "security": secur
 @documented("PUT", "/api/v1/settings/{key}")
 def save(request, key):
     actor = require_user(request, permission="settings.manage")
+    if key == LOAN_PURPOSES:  # a draft, which somebody else approves
+        return save_loan_policy(request, actor, body(request))
     validate = VALIDATORS.get(key)
     from accounts.auth import features
     if validate is None or (key == "retention" and not features()["retentionSettings"]):

@@ -12,8 +12,10 @@
 # Drizzle SQL on the empty database), and runs background tasks inline
 # (CELERY_TASK_ALWAYS_EAGER), as there is no Celery worker in a slot.
 #
-# PARITY_ZRA_UAT=1 (with up / restart-django) opens the ZRA UAT gate, for tests/test_zra_uat.py.
-# It changes NODE_ENV, so compare the other tests on a stack started without it.
+# PARITY_ZRA_UAT=1 (with up / restart-django) starts Django as a test environment (NODE_ENV=test)
+# with the ZRA UAT gate open, for tests/test_zra_uat.py. Only there does Django have demo access
+# (fix #19), so the tests marked `demo` run there too. Compare every other test on a stack started
+# without it, where Django runs as production, as Node did when the snapshots were recorded.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -52,6 +54,10 @@ stop_django() {
 
 # stack.env plus the slot's ports, with Django's own address.
 django_env() {
+  # stack.env names the environment with NODE_ENV; a DJANGO_ENV left in the caller's shell would
+  # contradict it, and Django refuses to start then (los/settings.py). LOS_PROBE_URL and the rest
+  # of the caller's environment pass through.
+  unset DJANGO_ENV
   set -a
   # shellcheck disable=SC1091
   source "$here/stack.env"

@@ -26,6 +26,9 @@ x-django: &django
     REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in backend/deploy/docker/.env}@redis:6379
     LOS_LOCAL_BLOB_DIR: /data/blob
     NODE_ENV: production
+    # Where the checks before loan buyouts are switched on try every route (docs/loan-buyouts.md): the edge,
+    # which a container may not reach by its public address.
+    LOS_PROBE_URL: ${LOS_PROBE_URL:-http://app:3001}
     TZ: ${TZ:-Africa/Lusaka}
   volumes:
     - documents:/data/blob
@@ -76,10 +79,6 @@ services:
   # migration creates the schema; on one Node's Drizzle migrator made, it checks it and records itself.
   django-migrate:
     <<: *django
-    build:
-      context: ../../..
-      dockerfile: backend/deploy/docker/Dockerfile
-      target: api
     command: ["python", "manage.py", "migrate", "--noinput"]
     restart: "no"
     volumes: []
@@ -87,8 +86,14 @@ services:
       postgres:
         condition: service_healthy
 
+  # Builds the image every Django service runs. `build` skips a service without a build section and
+  # doesn't say so, so it has to be here for `build api` to work.
   api:
     <<: *django
+    build:
+      context: ../../..
+      dockerfile: backend/deploy/docker/Dockerfile
+      target: api
     restart: unless-stopped
     stop_grace_period: 30s
 

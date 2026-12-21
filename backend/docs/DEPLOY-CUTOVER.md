@@ -23,7 +23,8 @@ Node stays installed throughout, and for at least two weeks afterwards (see [NOD
   - The groups are `auth`, `cases`, `workflow`, `settings`, `partners`, `cron` and `default`.
   - They move one at a time and can move back one at a time.
   - A move is a proxy reload, so no request is dropped.
-- **No database rollback needed:** Django's migrations add only their own bookkeeping tables (`django_migrations`, `django_content_type`). They change no LOS table, row or Drizzle record.
+- **No database rollback needed:** Django's migrations add only their own bookkeeping tables (`django_migrations`, `django_content_type`) and, for loan buyouts ([loan-buyouts.md](loan-buyouts.md)), eleven empty tables and one trigger on `applications`. The trigger does nothing for a normal loan. They change no existing LOS column, row or Drizzle record.
+- **Keep loan buyouts switched off during the move.** Node doesn't know about their checks. The system refuses to switch them on until every route group, the worker and the schedule are on Django and Node has run no daily work for two days. [LOAN_BUYOUT_RELEASE_CHECKLIST.md](LOAN_BUYOUT_RELEASE_CHECKLIST.md) has the steps.
 - **One daily run:** the daily maintenance run is guarded by a Redis lock for each day (`los:cron:daily:<date>`). During the move, Node's scheduler and Django's beat never both run it.
 
 ## 0. Approval (owner)
@@ -55,23 +56,24 @@ Before approving, the owner reviews this evidence:
 
 | Evidence | Where | Expected |
 |---|---|---|
-| Parity suite, Node vs Django, run twice | `backend/parity` (`stack.sh test`) | 1,027 passed twice: 963 normal and 64 ZRA UAT |
+| Parity suite, Node vs Django, run twice | `backend/parity` (`stack.sh test`) | 1,049 passed and 1 skipped each time: 965 on ordinary stacks, and on a `PARITY_ZRA_UAT=1` stack 20 marked `demo` and 64 ZRA UAT |
 | Django unit suite | `pytest` in `backend` | all passed |
-| API schema | `manage.py spectacular --validate --fail-on-warn` and `manage.py contract_diff` | no warnings; "The served schema matches the contract." (169 operations) |
-| Takeover rehearsal on a database filled by Node | `backend/deploy/rehearsal/takeover.sh` | passed: Django bookkeeping added only, 0 LOS rows changed, Drizzle unchanged |
+| API schema | `manage.py spectacular --validate --fail-on-warn` and `manage.py contract_diff` | no warnings; "The served schema matches the contract." (169 operations, and 38 only Django has: #20 and loan buyouts) |
+| Takeover rehearsal on a database filled by Node | `backend/deploy/rehearsal/takeover.sh` | passed, again on 17 December with the loan buyout tables: only they, their trigger and Django's bookkeeping added, 0 LOS rows changed, Drizzle unchanged |
 | Celery rehearsal | `backend/deploy/rehearsal/celery.sh` | all PASS: 13 follow-ups, unsafe payloads refused, one maintenance run across two workers, fallback without Redis |
-| Docker cut-over rehearsal | `backend/deploy/rehearsal/docker.sh` (disposable `los-rehearsal` project) | passed. Covers: Node stack, then the edge with all groups on Node, then all on Django (ETag/304, page `no-cache`), shared sessions, one maintenance run across Node and beat, a one-group rollback and a full rollback. |
+| Docker cut-over rehearsal | `backend/deploy/rehearsal/docker.sh` (disposable `los-rehearsal` project) | passed. Covers: Node stack, then the edge with all groups on Node, then all on Django (ETag/304, page `no-cache`), shared sessions, one maintenance run across Node and beat, a one-group rollback and a full rollback. Also, with `LOS_DEMO_ENABLED=true`: Django refuses Node's sample administrator, shows the API docs to administrators only, and won't start in an unnamed or contradictory environment. |
 | Production-copy rehearsal (step 2) | `backend/deploy/rehearsal/.run/<time>/` | passed, with every `REVIEW` line explained |
 | CI | the `django` job in `.github/workflows/ci.yml` | green |
 
 The owner also confirms these behaviour decisions. Each is in [coverage/README.md](coverage/README.md) or [coverage/platform.md](coverage/platform.md).
 
-- **Approved fixes:** fixes #1–#4 and #10–#18 change visible behaviour. For example:
+- **Approved fixes:** fixes #1–#4 and #10–#19 change visible behaviour. For example:
   - a malformed id gives 404, not 500;
   - negative amounts are refused;
   - JSON errors carry a `code`;
   - branding carries a `version` and an ETag;
-  - simultaneous draft writes keep every document, and one that waits too long answers 503 `busy` (#18).
+  - simultaneous draft writes keep every document, and one that waits too long answers 503 `busy` (#18);
+  - demo sign-in is refused in production even with `LOS_DEMO_ENABLED=true` (#19).
 - **Privacy decision #5:** unchanged, exactly as previously agreed.
 - **Writes made by GET requests:** platform.md §8.1 lists them. Opening a privacy request's summary or export still marks it `in_progress`, as Node does. This item is flagged for the owner.
 
@@ -87,6 +89,7 @@ The owner also confirms these behaviour decisions. Each is in [coverage/README.m
    - It works unchanged against Node, which sends no version.
    - On Docker the site is built into `los-site`. On Linux it is the usual `npm run build`.
 4. **Plan the window:** about an hour, at a quiet time and not near `LOS_MAINTENANCE_HOUR`. Name who watches the logs.
+5. **Check that the server names its environment.** Django doesn't start without `NODE_ENV=production` (Linux: `/etc/los.env`; on Docker the compose file sets it). Then check whether demo sign-in is on in Node today: [proposals/NODE-FAIL-CLOSED.md](proposals/NODE-FAIL-CLOSED.md), "Checking a live server safely".
 
 ## 2. Rehearse on a copy of production (required)
 
@@ -123,7 +126,8 @@ docker rm -f los-sanitize                          # the unsanitized restore goe
 ```bash
 createdb los_rehearsal
 pg_restore --no-owner --no-privileges -d los_rehearsal los-rehearsal-sanitized-<stamp>.dump
-# An env file made for this machine (its own LOS_SECRETS_KEY, no production credentials).
+# An env file made for this machine: NODE_ENV=production, its own APP_URL and LOS_SECRETS_KEY, no
+# production credentials.
 set -a; . ./rehearsal.env; set +a
 bash backend/deploy/rehearsal/production_copy.sh postgres://<user>:<password>@127.0.0.1:5432/los_rehearsal
 ```
@@ -135,6 +139,7 @@ What `sanitize.sql` does:
 - **Removed:** sessions and password tokens, and encrypted secrets in settings.
 - **Pseudonymised:** each email address gets one salted pseudonym, so a customer's cases still join to their account. The salt exists only during the run.
 - **Replaced:** names, phones, identity data (KYC, checks, verifications, AI output), free text and IP addresses.
+- **Loan buyouts:** institutions, account numbers, references, reasons and officers' names are replaced too. A dump from before the cut-over has no such tables, and that step is skipped.
 
 It was checked on a seeded copy:
 
@@ -150,7 +155,7 @@ The whole sequence above was then run end to end against a simulated production 
 
 - the copy is sanitized;
 - Drizzle is at 0022;
-- `migrate --plan`, then `migrate --fake-initial`, added only Django's bookkeeping to the schema;
+- `migrate --plan`, then `migrate --fake-initial`, added only Django's bookkeeping and the loan buyout tables, functions and triggers to the schema;
 - no LOS row changed outside Django's one-time setup;
 - `makemigrations --check` reports no changes;
 - a second migrate does nothing;
@@ -267,7 +272,11 @@ Move the next group after about 15 minutes of normal traffic with no new errors.
 
 ## 4. Rollback
 
-You can roll back at any time. The database needs nothing, because Node reads the same tables and ignores Django's two bookkeeping tables.
+You can roll back at any time. The database needs nothing, because Node reads the same tables and ignores the ones Django added.
+
+**If loan buyouts have been switched on,** switch them off in Settings → Buyouts and clearance, then finish or close their open cases before going back. Node knows nothing about them. The database refuses if Node tries to approve, book or pay one out, so those cases would be stuck on Node with an error. [loan-buyouts.md](loan-buyouts.md#switching-on-and-rollback) has the query that lists them.
+
+If a rollback can't wait for that, go ahead: nothing is lost, and those cases continue when Django is back. Moving even one group back suspends the feature within the hour.
 
 | What | Docker | Linux |
 |---|---|---|

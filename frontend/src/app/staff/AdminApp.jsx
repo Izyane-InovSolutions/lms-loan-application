@@ -6,7 +6,7 @@ import { hasPermission, isStaffRole } from '@/domain/roles'
 import { AuthProvider, useAuth } from '@/features/auth'
 import { ToastProvider } from '../../shared/ui/workspace'
 import { Shell } from './Shell'
-import { isPartnerStaff } from './navigation'
+import { SETTLEMENT_READERS, isPartnerStaff } from './navigation'
 import { ForgotPasswordPage, LoginPage, SetPasswordPage } from '@/features/auth'
 
 // Each page is its own chunk: charts, maps and the QR library load only where used.
@@ -27,6 +27,7 @@ const AgentsPage = lazy(() => import('@/features/agents').then((module) => ({ de
 const PartnerRequestsPage = lazy(() => import('@/features/partners').then((module) => ({ default: module.PartnerRequestsPage })))
 const BranchesPage = lazy(() => import('@/features/branches').then((module) => ({ default: module.BranchesPage })))
 const BranchDetailPage = lazy(() => import('@/features/branches').then((module) => ({ default: module.BranchDetailPage })))
+const SettlementsPage = lazy(() => import('@/features/settlements').then((module) => ({ default: module.SettlementsPage })))
 const AgentDetailPage = lazy(() => import('@/features/agents').then((module) => ({ default: module.AgentDetailPage })))
 
 /**
@@ -55,6 +56,7 @@ export default function AdminApp() {
             <Route path="branches/:id" element={<RequireAdmin><BranchDetailPage /></RequireAdmin>} />
             <Route path="agents" element={<RequirePermission permission="reports.team"><AgentsPage /></RequirePermission>} />
             <Route path="agents/:id" element={<RequirePermission permission="reports.team"><AgentDetailPage /></RequirePermission>} />
+            <Route path="settlements" element={<PartnerStaffAway><RequirePermission permission={SETTLEMENT_READERS}><SettlementsPage /></RequirePermission></PartnerStaffAway>} />
             <Route path="roles" element={<RequirePermission permission="roles.manage"><RolesPage /></RequirePermission>} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="data-requests" element={<RequirePermission permission="privacy.manage"><DataRequestsPage /></RequirePermission>} />

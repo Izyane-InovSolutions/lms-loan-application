@@ -8,6 +8,7 @@ import time
 from urllib.parse import urlsplit
 
 import requests
+from django.conf import settings
 from requests.adapters import HTTPAdapter
 from zeep import Client, Settings
 from zeep.exceptions import Fault, TransportError
@@ -56,7 +57,7 @@ def test_identity(config):
     if not value:
         return None
     name = "CRB_TEST_IDENTITY" if config.get("source") == "environment" else "The bureau test identity"
-    if os.environ.get("NODE_ENV") == "production" or os.environ.get("VERCEL_ENV") == "production":
+    if settings.IS_PRODUCTION or os.environ.get("VERCEL_ENV") == "production":
         raise CrbError(f"{name} is set on a production deployment. Remove it.", code="crb_not_configured")
     parts = [js_trim(part) for part in value.split("|")]
     if len(parts) < 3 or not all(parts[:3]):

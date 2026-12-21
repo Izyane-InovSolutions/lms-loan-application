@@ -9,6 +9,7 @@ import { collateralErrors, collateralRequirement } from '@/domain/collateral'
 import { acceptsPhotos, collateralProofs, readDocument } from '@/domain/documentSlots'
 import { affordabilityError } from '@/domain/eligibility'
 import { guarantorErrors } from '@/domain/guarantors'
+import { amountOf, estimateProblem } from '@/domain/loanPurposes'
 
 export const isValidNRC = (value) => /^[0-9]{6}\/[0-9]{2}\/[0-9]{1,2}$/.test(value)
 export const isValidPhone = (value) => /^\d{9}$/.test(value)
@@ -47,10 +48,12 @@ export const validatePassportFile = (file) => {
 /**
  * The errors of one step: { [fieldKey]: message }, empty when the step is fine. `state` is what the
  * page holds: product, loanData, personalData, businessData, match (the loan matching result),
- * eligibility, missingDocuments and collateralCatalog.
+ * eligibility, missingDocuments and collateralCatalog; and what the loan is for (src/domain/loanPurposes.js):
+ * purposeCheck (purposeErrors' answer), purposeOpen, settling and the server's estimate.
  */
 export const validateStep = (step, state) => {
   const { product, loanData, personalData, businessData, match, eligibility, missingDocuments, collateralCatalog } = state
+  const { purposeCheck = {}, purposeOpen = true, settling = false, estimate = { status: 'idle', data: null } } = state
   const choosingProduct = Boolean(product.matching)
   const selectedLoanType = product.form
   const onApplicantStep = step === 'personal-information' || step === 'business-information'
@@ -82,8 +85,19 @@ export const validateStep = (step, state) => {
     })
   }
 
+  // What the loan is for: everything about the loans it settles on the step that asks for it, and a last look at the end.
+  if (step === 'loan-type') Object.entries(purposeCheck).forEach(([key, message]) => recordError(key, message))
+  if (step === 'overview') {
+    const [first] = Object.values(purposeCheck)
+    if (first) recordError('purpose', `Go back to the Loan type step: ${first}`)
+  }
+  if (step === 'loan-terms' && !purposeOpen) recordError('purpose.type', purposeCheck['purpose.type'])
+
   // Loan terms: what they earn must qualify them, with an instalment inside their budget.
-  if (step === 'loan-terms' && choosingProduct) {
+  if (step === 'loan-terms' && settling) {
+    if (!(amountOf(loanData.income) > 0)) recordError('loanData.income', 'Enter what you earn so we can check what you can afford.')
+    else recordError('purpose.estimate', estimateProblem(estimate))
+  } else if (step === 'loan-terms' && choosingProduct) {
     const noneFit = match.status === 'ready' && !match.products.some((result) => result.status === 'eligible')
     const canContinue = match.status === 'ready' && match.products.some((result) => result.canContinue)
     recordError(

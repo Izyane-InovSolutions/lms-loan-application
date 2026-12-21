@@ -5,11 +5,10 @@ from core.roles import list_roles
 from core.security._js import js_truthy
 from core.settings_store import get_setting
 from staff.db import fetch_all, fetch_one, now
-from applications.applicant_rules import crb_applies
 from applications.appraisal import approval_hold, asset_hold, underwriting_status, valuation_hold
 from applications.collateral import collateral_items
 from applications.conditions import open_conditions
-from applications.crb_provider import get_crb
+from applications.crb_usable import credit_report_check
 from applications.offer_documents import date_value
 from applications.products import build_collateral_catalog, build_products, product_for
 from applications.records import application_row
@@ -49,7 +48,7 @@ def offer_target_of(definition, application):
     return None
 
 
-def issue_blocker(viewer, application, flow):
+def route_blocker(viewer, application, flow):
     pre_approval = obj(application.get("preApproval"))
     stage = pre_approval.get("stage")
     if stage == "prescreen":
@@ -67,11 +66,16 @@ def issue_blocker(viewer, application, flow):
         return "Pre-screening hasn’t finished yet."
     if prescreen["outcome"] == "decline":
         return "The credit rules recommend a decline: send it to full review."
-    if get_crb() and crb_applies(application["loanType"], application.get("data")):
-        allowed = fetch_one("SELECT id FROM consents WHERE application_id=%s AND type IN ('crb','crb_notice') AND granted=true LIMIT 1", [application["id"]])
-        if allowed and not fetch_one("SELECT id FROM crb_reports WHERE application_id=%s LIMIT 1", [application["id"]]):
-            return "The credit report isn’t in yet: run the credit check first."
     return None
+
+
+def issue_blocker(viewer, application, flow):
+    """Why the offer can't be issued yet: the route's own steps, the latest credit report (crb_usable.py), then
+    anything on that report, or any loan being settled, that approval waits for (obligations.py)."""
+    from applications.obligations import obligations_hold  # it imports the bureau modules, which import this one
+    blocker = route_blocker(viewer, application, flow) or credit_report_check(application)["message"]
+    hold = None if blocker else obligations_hold(application)
+    return blocker or (f"The offer waits for {hold}." if hold else None)
 
 
 def role_cannot(viewer, state, action):
@@ -103,17 +107,21 @@ def blocked_reason(viewer, application, state, action, recommendation, role_name
     conditions = open_conditions(application)
     if kind == "pay_out" and conditions:
         return "Payout waits for the offer’s conditions: " + "; ".join(condition["text"] for condition in conditions) + "."
+    if kind == "pay_out" and holds.get("payments"):
+        return "Payout waits for confirmation of " + " and ".join(holds["payments"]) + "."
     return None
 
 
 def appraisal_for(application, state, definition, settings):
+    from applications.obligations import obligations_hold, payments_waiting  # it imports the bureau modules, which import this one
     catalog = build_collateral_catalog(get_setting("collateral"))
     documents = [application_row(row) for row in fetch_all("SELECT * FROM application_documents WHERE application_id=%s", [application["id"]])]
     product = product_for(application, build_products(get_setting("products")))
     underwriting = any(entry.get("work") == "underwriting" for entry in definition.get("states") or [])
     return {"legalRequired": settings.get("requireLegalReview") is not False and bool(collateral_items(application.get("data"))),
         "valuation": asset_hold(application, catalog, settings, only="valuation") if underwriting else valuation_hold(application, catalog, settings),
-        "approval": asset_hold(application, catalog, settings, documents=documents) if underwriting else approval_hold(application, documents, catalog, settings),
+        "approval": (asset_hold(application, catalog, settings, documents=documents) if underwriting else approval_hold(application, documents, catalog, settings)) or obligations_hold(application),
+        "payments": payments_waiting(application) if any(action.get("kind") == "pay_out" for action in state.get("actions") or []) else [],
         "terms": terms_hold(application, product) if state.get("work") == "terms" else None,
         "underwriting": underwriting_status(application, documents, product, catalog, settings) if state.get("work") == "underwriting" else None}
 

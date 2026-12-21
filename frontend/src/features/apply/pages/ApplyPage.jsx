@@ -23,13 +23,15 @@ import { useApplyForm } from '../hooks/useApplyForm'
 import { useApplyDocuments } from '../hooks/useApplyDocuments'
 import { usePrefill } from '../hooks/usePrefill'
 import { useApplySubmit } from '../hooks/useApplySubmit'
+import { useApplyPurpose } from '../hooks/useApplyPurpose'
 
 function DashboardPage() {
   const flow = useApplyFlow()
   const form = useApplyForm(flow)
   const documents = useApplyDocuments(flow, form)
   const prefill = usePrefill(flow, form)
-  const submit = useApplySubmit(flow, form, documents, prefill)
+  const purpose = useApplyPurpose(flow, form, documents)
+  const submit = useApplySubmit(flow, form, documents, prefill, purpose)
   const {
     confirmChosenProduct, setConfirmChosenProduct, navigate, offered, loanTypes, collateralCatalog, applicantVerification, kycLookups, branches,
     assistedConsentCode, branchId, setBranchId, products, product, awaitingProduct, choosingProduct, selectedLoanType, stepTitles, currentStep, step,
@@ -41,7 +43,7 @@ function DashboardPage() {
     setAllowCrb, assistedBy, consentCode, setConsentCode, consentCodeState, agentConfirmed, setAgentConfirmed, customerAgrees, errorSummaryRef,
     localDraftSummary, resumeLocalDraft, startFreshDraft, draftFilingBranch, remoteSyncError, draftExists, documentSyncError, attachKycReference,
     minAmount, minTenure, maxTenure, eligibility, maxAmount, price, totalRepayable, monthlyRepayment, interestLabel, updateSectionField,
-    getUploadStatus, crb, matchType, match, chooseMatchedProduct, chooseProduct,
+    getUploadStatus, crb, matchType, match, chooseMatchedProduct, chooseProduct, purposeCatalog, chosenPurpose, settling,
   } = form
   const {
     missingDocuments, documentIncome, documentIncomeProblem, documentIncomeValid, incomeManual, setIncomeManual, analysisFor, addCollateralProofs,
@@ -55,8 +57,9 @@ function DashboardPage() {
   } = prefill
   const {
     handleBack, goToStep, exiting, handleSaveAndExit, handleResumeExisting, isFinalStep, prescreen, retryPrescreen, prescreenView, handleFormSubmit,
-    applicantEmail, sendConsentCode, onAcceptTerms,
+    applicantEmail, sendConsentCode, onAcceptTerms, awaitingEstimate,
   } = submit
+  const { ownLoans, estimate, purposeActions } = purpose
 
   // An added product's own URL, before the workspace's products have loaded.
   if (awaitingProduct) {
@@ -308,7 +311,7 @@ function DashboardPage() {
                 interestLabel={interestLabel}
                 loanData={loanData}
                 maxAmount={maxAmount}
-                eligibility={eligibility}
+                eligibility={settling ? null : eligibility}
                 matchType={matchType}
                 match={match}
                 choosingProduct={choosingProduct}
@@ -345,6 +348,12 @@ function DashboardPage() {
                 updateDirectorField={updateDirectorField}
                 updateSectionField={updateSectionField}
                 validationErrors={validationErrors}
+                purposeCatalog={purposeCatalog}
+                purpose={chosenPurpose}
+                settling={settling}
+                ownLoans={ownLoans}
+                estimate={estimate}
+                purposeActions={purposeActions}
               />
 
               {submitError ? (
@@ -367,9 +376,9 @@ function DashboardPage() {
               )}
 
               {!isFinalStep ? (
-                <Button type="submit">
+                <Button type="submit" aria-busy={awaitingEstimate || undefined}>
                   Continue
-                  <ArrowRight />
+                  {awaitingEstimate ? <Loader2 className="animate-spin" aria-hidden="true" /> : <ArrowRight />}
                 </Button>
               ) : (
                 <Button type="submit" disabled={submitting || !customerAgrees}>
@@ -413,6 +422,7 @@ function DashboardPage() {
         open={showSuccess}
         reference={submittedApplication?.reference}
         assisted={Boolean(assistedBy)}
+        notice={submittedApplication?.purposeMissed ? 'This was received as a new loan, without the loans you asked us to settle. Contact us with your reference before you accept an offer.' : ''}
         onClose={() => {
           setShowSuccess(false)
           resetForm()

@@ -1,0 +1,214 @@
+diff --git a/api/_handlers/auth.js b/api/_handlers/auth.js
+index 496b33e..3f1096e 100644
+--- a/api/_handlers/auth.js
++++ b/api/_handlers/auth.js
+@@ -2,6 +2,7 @@ import { and, desc, eq, gt, inArray, isNull, ne } from 'drizzle-orm'
+ import { features } from '../_lib/features.js'
+ import kv from '../_lib/kv.js'
+ import { getDb, schema } from '../_lib/db/client.js'
++import { isDeployed } from '../_lib/runtime.js'
+ import { fail, text, email as parseEmail, parseCookies, secretLinkOrigin } from '../_lib/http.js'
+ import { countAttempt, ipOf, rateKey, underLimit } from '../_lib/rateLimit.js'
+ import { requireUser } from '../_lib/rbac.js'
+@@ -32,11 +33,10 @@ const MAX_LOGIN_FAILURES = 10
+ 
+ /*
+  * Demo sign-in lets anyone try each role without an account — for presenting the
+- * system. On by default only in local development; a deployment must opt in.
++ * system. Only in development and test: a deployment never has it, whatever the flag says,
++ * because it signs anyone in as an administrator.
+  */
+-export const demoEnabled = () =>
+-  process.env.LOS_DEMO_ENABLED === 'true' ||
+-  (!process.env.VERCEL && process.env.NODE_ENV !== 'production' && process.env.LOS_DEMO_ENABLED !== 'false')
++export const demoEnabled = () => !isDeployed() && process.env.LOS_DEMO_ENABLED !== 'false'
+ 
+ /*
+  * Sign-in limits. Failures are counted per account *and address*, so guessing one
+diff --git a/api/_lib/auth/sessions.js b/api/_lib/auth/sessions.js
+index 2970f85..733c6c5 100644
+--- a/api/_lib/auth/sessions.js
++++ b/api/_lib/auth/sessions.js
+@@ -4,6 +4,7 @@ import { parseCookies, clientIp } from '../http.js'
+ import { newToken, hashToken } from './tokens.js'
+ import { isStaffRole } from '../../../src/config/roles.js'
+ import { withPermissions } from '../roles.js'
++import { isDeployed } from '../runtime.js'
+ 
+ const { sessions, users } = schema
+ 
+@@ -25,7 +26,7 @@ const isSecureContext = () => {
+   if (configured === 'true') return true
+   if (configured === 'false') return false
+   if (configured) throw new Error('SESSION_COOKIE_SECURE must be "true" or "false".')
+-  return Boolean(process.env.VERCEL) || process.env.NODE_ENV === 'production'
++  return isDeployed()
+ }
+ 
+ const serializeCookie = (value, maxAgeSeconds) =>
+@@ -101,7 +102,8 @@ export const getSessionUser = async (req) => {
+   const now = Date.now()
+   const { idleMs } = limitsFor(row.user.role)
+   const expired = row.session.expiresAt.getTime() <= now || row.session.lastSeenAt.getTime() + idleMs <= now
+-  if (expired || row.user.status !== 'active') {
++  // A sample user is never signed in on a deployment, not even by a session made before this rule.
++  if (expired || row.user.status !== 'active' || (row.user.isDemo && isDeployed())) {
+     await db.delete(sessions).where(eq(sessions.id, id))
+     return null
+   }
+diff --git a/api/_lib/crb/product109.js b/api/_lib/crb/product109.js
+index c778126..bab0dfc 100644
+--- a/api/_lib/crb/product109.js
++++ b/api/_lib/crb/product109.js
+@@ -4,6 +4,7 @@ import axios from 'axios'
+ import tls from 'node:tls'
+ import https from 'node:https'
+ import { buildStoredReport } from './normalize.js'
++import { isDeployed } from '../runtime.js'
+ 
+ 
+ const OPERATION = 'getProduct109'
+@@ -227,7 +228,7 @@ export const testIdentity = (config = readConfig()) => {
+   const value = (config.testIdentity || '').trim()
+   if (!value) return null
+   const name = config.source === 'environment' ? 'CRB_TEST_IDENTITY' : 'The bureau test identity'
+-  if (process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production') {
++  if (isDeployed() || process.env.VERCEL_ENV === 'production') {
+     throw new CrbError(`${name} is set on a production deployment. Remove it.`, { code: 'crb_not_configured' })
+   }
+   const [nrc, otherNames, surname] = value.split('|').map((part) => part.trim())
+diff --git a/api/_lib/http.js b/api/_lib/http.js
+index 83bf804..a0ad532 100644
+--- a/api/_lib/http.js
++++ b/api/_lib/http.js
+@@ -2,6 +2,7 @@
+  * Request plumbing for the /api/v1 router: errors that carry a status, a tiny path
+  * matcher, and the checks every mutating request goes through.
+  */
++import { isDeployed } from './runtime.js'
+ 
+ export class HttpError extends Error {
+   constructor(status, message, code, extra) {
+@@ -58,7 +59,7 @@ let warnedNoAppUrl = false
+ export const appOrigin = (req) => {
+   const configured = configuredOrigin()
+   if (configured) return configured
+-  if (!warnedNoAppUrl && process.env.NODE_ENV === 'production') {
++  if (!warnedNoAppUrl && isDeployed()) {
+     warnedNoAppUrl = true
+     console.warn('[http] APP_URL is not set; emailed links use the request’s Host header. Set APP_URL.')
+   }
+@@ -75,7 +76,7 @@ export const appOrigin = (req) => {
+ export const secretLinkOrigin = (req) => {
+   const configured = configuredOrigin()
+   if (configured) return configured
+-  if (process.env.NODE_ENV === 'production') {
++  if (isDeployed()) {
+     throw new HttpError(500, 'Set APP_URL to this site’s address before it can email password links.', 'app_url_missing')
+   }
+   return appOrigin(req)
+diff --git a/api/_lib/runtime.js b/api/_lib/runtime.js
+index 3602a7e..f5460e7 100644
+--- a/api/_lib/runtime.js
++++ b/api/_lib/runtime.js
+@@ -3,5 +3,8 @@
+  * rather than a developer's machine or a test run. Development conveniences — the
+  * in-process database, the fixed secrets key, OTP codes in the console — are refused
+  * here, so a missing setting fails loudly instead of half-working.
++ *
++ * Only NODE_ENV=development or test says otherwise: a server whose NODE_ENV is missing or
++ * misspelt counts as deployed.
+  */
+-export const isDeployed = () => Boolean(process.env.VERCEL) || process.env.NODE_ENV === 'production'
++export const isDeployed = () => Boolean(process.env.VERCEL) || !['development', 'test'].includes(process.env.NODE_ENV)
+diff --git a/server.js b/server.js
+index b37774b..6d401ca 100644
+--- a/server.js
++++ b/server.js
+@@ -21,6 +21,12 @@ import { sql } from 'drizzle-orm'
+ import { settleBackgroundTasks } from './api/_lib/after.js'
+ import { startScheduler } from './api/_lib/scheduler.js'
+ 
++// Never guessed: without a named environment nobody can say which protections this server needs.
++if (!['production', 'test', 'development'].includes(process.env.NODE_ENV)) {
++  console.error(`Set NODE_ENV to exactly production, test or development. Now: "${process.env.NODE_ENV ?? ''}".`)
++  process.exit(1)
++}
++
+ const routes = {
+   '/api/otp/request': '/api/otp/request.js',
+   '/api/otp/verify': '/api/otp/verify.js',
+diff --git a/tests/environment.test.js b/tests/environment.test.js
+new file mode 100644
+index 0000000..4d31fa7
+--- /dev/null
++++ b/tests/environment.test.js
+@@ -0,0 +1,68 @@
++import { spawnSync } from 'node:child_process'
++import { afterEach, describe, expect, it, vi } from 'vitest'
++import { createMemoryKv, client } from './helpers.js'
++
++const kv = createMemoryKv()
++vi.mock('../api/_lib/kv.js', () => ({ default: kv }))
++
++const { default: handler } = await import('../api/v1/[...path].js')
++const { demoEnabled } = await import('../api/_handlers/auth.js')
++const { isDeployed } = await import('../api/_lib/runtime.js')
++const { getDb, schema } = await import('../api/_lib/db/client.js')
++
++const DEPLOYED = [undefined, '', ' ', 'Production', 'prod', 'staging', 'dev', 'production']
++
++const env = (nodeEnv, flag, vercel) => {
++  vi.stubEnv('NODE_ENV', nodeEnv)
++  vi.stubEnv('LOS_DEMO_ENABLED', flag)
++  vi.stubEnv('VERCEL', vercel)
++}
++
++afterEach(() => vi.unstubAllEnvs())
++
++describe('the environment', () => {
++  it('is a deployment unless it is named development or test', () => {
++    for (const value of DEPLOYED) {
++      env(value)
++      expect(isDeployed(), `NODE_ENV=${value}`).toBe(true)
++    }
++    for (const value of ['development', 'test']) {
++      env(value)
++      expect(isDeployed(), value).toBe(false)
++      env(value, undefined, '1')
++      expect(isDeployed(), `${value} on Vercel`).toBe(true)
++    }
++  })
++
++  it('never has demo sign-in on a deployment', async () => {
++    for (const value of DEPLOYED) {
++      for (const flag of [undefined, '', 'true', 'TRUE', 'false']) {
++        env(value, flag)
++        expect(demoEnabled(), `NODE_ENV=${value} LOS_DEMO_ENABLED=${flag}`).toBe(false)
++      }
++    }
++    vi.unstubAllEnvs()
++    await getDb() // the test database, opened before this becomes a deployment
++    env('production', 'true')
++    const visitor = client(handler)
++    expect((await visitor.post('/auth/demo', { role: 'admin' })).body.code).toBe('demo_disabled')
++    expect((await visitor.get('/auth/me')).body).toMatchObject({ user: null, demoEnabled: false })
++  })
++
++  it('ends a sample user’s session on a deployment', async () => {
++    const visitor = client(handler)
++    expect((await visitor.post('/auth/demo', { role: 'admin' })).status).toBe(200)
++    expect((await visitor.get('/applications')).status).toBe(200)
++    env('production', 'true')
++    expect((await visitor.get('/applications')).status).toBe(401)
++    expect(await (await getDb()).select().from(schema.sessions)).toHaveLength(0)
++  })
++
++  it('is named before the server starts', () => {
++    for (const value of ['', 'prod', 'Production']) {
++      const run = spawnSync(process.execPath, ['server.js'], { env: { ...process.env, NODE_ENV: value }, encoding: 'utf8', timeout: 20000 })
++      expect(run.status, value).toBe(1)
++      expect(run.stderr).toContain('Set NODE_ENV')
++    }
++  })
++})

@@ -86,10 +86,12 @@ Django needs a real Postgres and Redis. Everything else is optional:
 | Credit bureau | `CRB_PROVIDER` (`product109` plus the `CRB_*` variables in `backend/.env.example`) | Off. `demo` gives sample scores marked as sample data. |
 | Virus scanning | `CLAMAV_HOST` | Off |
 
-On a deployment (`NODE_ENV=production` or `DJANGO_ENV=production`) the development
-switches are off: demo sign-in is off unless set, codes are never logged, and a missing
-`APP_URL` or secret key (`LOS_SECRETS_KEY`, or `DJANGO_SECRET_KEY`) stops the backend with a
-message naming the variable to set.
+Django doesn't start unless `DJANGO_ENV` (or `NODE_ENV`) names the environment: `production`,
+`test` or `development` (`backend/.env.example` sets `development`). In production the
+development switches are off: there is no demo sign-in (even with `LOS_DEMO_ENABLED=true`), the
+API docs answer 404 unless `LOS_API_DOCS_ENABLED=true` (then administrators only), codes are never
+logged, and a missing `APP_URL` or secret key (`LOS_SECRETS_KEY`, or `DJANGO_SECRET_KEY`) stops
+the backend with a message naming the variable to set.
 
 ### Environment files
 

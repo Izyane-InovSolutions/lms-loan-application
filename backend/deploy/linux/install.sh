@@ -16,6 +16,22 @@ APP=/opt/los/app
 BACKEND=$APP/backend
 FRONTEND=$APP/frontend
 LINUX=$BACKEND/deploy/linux
+# Django starts only in a named environment (los/settings.py reads DJANGO_ENV, or NODE_ENV, and the
+# two must agree when both are set). Checked in the file alone, since what this shell has set doesn't
+# reach the services, and before anything changes. A server is production, or test if only testers use it.
+# shellcheck disable=SC1091
+require_environment() {
+  local node django named
+  node=$(unset NODE_ENV; . /etc/los.env; echo "${NODE_ENV:-}")
+  django=$(unset DJANGO_ENV; . /etc/los.env; echo "${DJANGO_ENV:-}")
+  named="${django:-$node}"
+  if { [ "$named" != production ] && [ "$named" != test ]; } || { [ -n "$node" ] && [ "$node" != "$named" ]; }; then
+    echo "Set NODE_ENV=production in /etc/los.env (test on a server only testers use), and DJANGO_ENV to the same or not at all." >&2
+    echo "Now: NODE_ENV=\"$node\" DJANGO_ENV=\"$django\". Nothing was changed." >&2
+    exit 1
+  fi
+}
+[ ! -f /etc/los.env ] || require_environment   # a re-run: before anything changes
 
 echo "== Packages"
 apt-get update
@@ -67,6 +83,7 @@ if [ ! -f /etc/los.env ]; then
   chmod 600 /etc/los.env
   echo "Wrote /etc/los.env - edit the EMAIL_* settings before going live."
 fi
+require_environment
 if [ "${CLAMAV:-}" = "1" ]; then
   # clamd listens on a local TCP port, which the backend's scanner connects to.
   grep -q '^TCPSocket ' /etc/clamav/clamd.conf || printf 'TCPSocket 3310\nTCPAddr 127.0.0.1\n' >> /etc/clamav/clamd.conf
@@ -85,6 +102,7 @@ sudo -u los "$BACKEND/.venv/bin/pip" install -r "$BACKEND/requirements.txt"
 # /etc/los.env exists only on the server.
 # shellcheck disable=SC1091
 manage() { (set -a; . /etc/los.env; set +a; cd "$BACKEND" && sudo -u los --preserve-env "$BACKEND/.venv/bin/python" manage.py "$@"); }
+manage check   # any setting Django refuses to start with, before the schema or the services change
 manage migrate --noinput
 manage check --deploy --fail-level ERROR || true   # shown for review; as before, not fatal
 

@@ -1,10 +1,13 @@
-import { Activity, Columns3, FileStack, Handshake, History, KeyRound, LayoutDashboard, MapPin, Scale, Settings, ShieldCheck, TrendingUp, Users, Workflow } from 'lucide-react'
+import { Activity, Columns3, Combine, FileStack, Handshake, History, KeyRound, LayoutDashboard, MapPin, Scale, Settings, ShieldCheck, TrendingUp, Users, Workflow } from 'lucide-react'
 import { hasPermission, isStaffRole } from '@/domain/roles'
 
 const allowedTo = (permission) => (user) => hasPermission(user, permission)
 
 /** A partner's staff (scope "partner", src/domain/partners.js): only Partner requests. */
 export const isPartnerStaff = (user) => user?.scope === 'partner'
+
+/** Who can open the report on settlements; the server lists the same. */
+export const SETTLEMENT_READERS = ['cases.work', 'obligations.verify', 'cases.decide', 'cases.disburse', 'reports.team']
 
 /**
  * Sidebar sections. An item is shown when `allow(user)` is true; the server enforces
@@ -18,6 +21,8 @@ export const NAV_SECTIONS = [
       { to: '/admin/applications', label: 'Applications', icon: FileStack, allow: (user) => isStaffRole(user.role) && !isPartnerStaff(user) },
       { to: '/admin/partner-requests', label: 'Partner requests', icon: Handshake, allow: allowedTo('partner.confirm') },
       { to: '/admin/pipeline', label: 'Pipeline', icon: Columns3, allow: allowedTo('pipeline.view') },
+      // Only where the server settles loans with loans (Shell passes what it found).
+      { to: '/admin/settlements', label: 'Settlements', icon: Combine, needs: 'settlements', allow: (user) => !isPartnerStaff(user) && SETTLEMENT_READERS.some((permission) => hasPermission(user, permission)) },
     ],
   },
   {
@@ -47,7 +52,8 @@ export const NAV_SECTIONS = [
   },
 ]
 
-export const navFor = (user) =>
-  NAV_SECTIONS.map((section) => ({ ...section, items: section.items.filter((item) => item.allow(user)) })).filter(
+/** `has`: what this server offers beyond the ordinary pages, by an item's `needs`. */
+export const navFor = (user, has = {}) =>
+  NAV_SECTIONS.map((section) => ({ ...section, items: section.items.filter((item) => (!item.needs || has[item.needs]) && item.allow(user)) })).filter(
     (section) => section.items.length
   )

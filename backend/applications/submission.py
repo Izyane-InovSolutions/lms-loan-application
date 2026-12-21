@@ -40,6 +40,8 @@ from .lms import get_lms
 from .matching import check_submission
 from .preapproval import initial_pre_approval
 from .products import build_collateral_catalog, build_products, obj
+from .loan_purposes import purpose_row
+from .purpose_submission import wanted_purpose
 from .records import add_event, application_row, next_reference
 from .tasks import send_stage_documents, submission_followup, verify_taxpayer
 
@@ -91,7 +93,8 @@ def submit(request):
         fail(400, "Choose a loan product.", "invalid_input")
     existing = fetch_one("SELECT id,reference FROM applications WHERE submission_key=%s LIMIT 1", [key])
     if existing:
-        return {**existing, "duplicate": True}
+        asked = purpose_row(existing["id"])
+        return {**existing, "duplicate": True, **({"purpose": asked["purpose"]} if asked else {})}
     if js_string(loan.get("productId") or "").startswith("match-"):
         fail(400, "Choose one of the loans you qualify for before submitting.", "product_unavailable")
     product = next((product for product in build_products(get_setting("products")) if product["id"] == (text(loan.get("productId"), 40) or form)), None)
@@ -102,12 +105,13 @@ def submit(request):
     if not math.isfinite(tenure) or not tenure.is_integer() or tenure < product["minTenure"] or tenure > product["maxTenure"]:
         fail(400, f"Choose a tenure between {product['minTenure']} and {product['maxTenure']} months.", "invalid_tenure")
     price = price_loan(amount, tenure, product)
+    plan = wanted_purpose(value, product)  # None for a normal loan, and then nothing below differs
     route = "match" if js_truthy(loan.get("matchType")) else "finder"
     commitments = amount_of(loan.get("commitments"))
     if commitments is None:
         fail(400, "Commitments must be a non-negative amount.", "invalid_amount")
     stated = {"income": loan.get("income"), "commitments": commitments}
-    if route == "finder" and (error := affordability_error(product, read_figures(stated), amount, tenure)):
+    if route == "finder" and not plan and (error := affordability_error(product, read_figures(stated), amount, tenure)):
         fail(400, error, "not_eligible")
     applicant = applicant_from_data(form, data)
     if len(applicant["name"].encode("utf-16-le")) // 2 < 2 or not parse_email(applicant["email"]):
@@ -123,6 +127,14 @@ def submit(request):
     if not staff and not contact_verification and get_setting("customerOptions").get("verifyAtStart") is not False:
         message = f"You changed your {'phone number' if verified['channel'] == 'phone' else 'email address'} after confirming it. Confirm the new one with a code before you submit." if verified else "Confirm your email address or phone number with a code before you submit."
         fail(409, message, "verification_required")
+    counted = commitments
+    if plan:
+        plan.read(form=form, data=data, company=applicant["companyName"], verified=contact_verification, staff=staff, address=address)
+        affordability = plan.affordable(product, income=amount_of(loan.get("income")), commitments=commitments, amount=amount, tenure=tenure)
+        if route == "finder" and not affordability["passes"]:
+            fail(400, affordability["reason"], "not_eligible")
+        counted = float(affordability["commitments"]["remaining"])
+        stated = {**stated, "commitments": counted}
     attached, refs = attached_draft_paths(data), {}
     for path, ref in obj(obj(draft).get("documents")).items():
         slot = slot_from_draft_path(path)
@@ -150,7 +162,8 @@ def submit(request):
         data.pop("guarantors", None)
     asked = {entry["slot"] for entry in requestable_slots(product, data)}
     pledged = len(obj(data.get("collateral")).get("items") or [])
-    refs = {slot: ref for slot, ref in refs.items() if slot in asked or is_collateral_proof_slot(slot, pledged)}
+    purpose_documents = plan.documents(refs) if plan else {}
+    refs = {slot: ref for slot, ref in refs.items() if slot in asked or is_collateral_proof_slot(slot, pledged) or slot in purpose_documents}
     def kept_analysis(slot, ref):
         kept = kv.get(f"aiAnalysis:{address}:{slot}")
         return kept.get("analysis") if kept and kept.get("filename") == ref.get("filename") and kept.get("size") == ref.get("size") else None
@@ -158,8 +171,11 @@ def submit(request):
     qualification = check_submission(product, route=route, data=data, documents=analysed, stated=stated, amount=amount, tenure=tenure, accept_document_issues=loan.get("acceptDocumentIssues") is True)
     if qualification["error"]:
         fail(400, qualification["error"], "not_eligible")
-    figures = read_figures({"income": qualification["income"], "commitments": commitments})
+    figures = read_figures({"income": qualification["income"], "commitments": counted})
     qualified = eligibility_for(product, figures)
+    if plan:
+        plan.affordable(product, income=qualification["income"], commitments=commitments, amount=amount, tenure=tenure)
+        figures = {**figures, "commitments": commitments}  # what they said they owe; the assessment says what was counted
     data["eligibility"] = {**figures, "budget": qualified["budget"], "maxAmount": qualified["maxAmount"], "repaymentShare": product["eligibility"]["repaymentShare"], **{key: entry for key, entry in qualification.items() if key not in ("error", "income")}}
     wanted = obj(value.get("consents"))
     if not js_truthy(wanted.get("dataProcessing")):
@@ -188,13 +204,13 @@ def submit(request):
     branch_id = obj(attributed_to).get("branchId") or picked or None
     id, documents = str(uuid.uuid4()), []
     for slot, ref in refs.items():
-        described = describe_slot(product, slot)
+        described = purpose_documents.get(slot) or describe_slot(product, slot)
         copied = copy_blob(ref, f"applications/{id}/{slot}-{ref['filename']}")
         documents.append({"application_id": id, "slot": slot, "doc_type": described["docType"], "label": described["label"], **copied, "filename": ref["filename"], "content_type": ref.get("contentType") or None, "size": ref.get("size") or None, "source": "staff" if staff else "applicant", "uploaded_by": obj(staff).get("id"), "ai_analysis": dumps(kept_analysis(slot, ref))})
     customer = fetch_one("SELECT id FROM users WHERE email=%s AND role='customer' LIMIT 1", [address])
     flow = get_published_workflow()
     start = resolve_state(flow["definition"], flow["definition"]["start"], form)
-    consent_version, crb_consent, pre_approval = current_consent_version(), get_setting("crb"), initial_pre_approval(product)
+    consent_version, crb_consent, pre_approval = current_consent_version(), get_setting("crb"), None if plan else initial_pre_approval(product)
     flags = identity_flags(loan_type=form, data=data, email=address, phone=applicant["phone"])
     entry = draft_lookup(obj(draft).get("id"))
     kyc = application_kyc(entry, read_path(data, obj(entry).get("idField")))
@@ -203,8 +219,11 @@ def submit(request):
         values = {"id": id, "reference": reference, "submission_key": key, "loan_type": form, "product_id": product["id"], "customer_id": obj(customer).get("id"), "applicant_email": address, "applicant_name": applicant["name"], "applicant_phone": applicant["phone"], "company_name": applicant["companyName"], "amount": amount, "tenure": int(tenure), "total_repayable": price["total"], "monthly_instalment": price["monthly"], "data": dumps(data), "channel": attribution["channel"], "sourced_by": attribution["sourcedBy"], "assigned_rm": attribution["assignedRm"], "referral_code": attribution["referralCode"], "branch_id": branch_id, "status": flow["analysis"]["categories"][start["id"]], "state": start["id"], "workflow_version": flow["version"], "state_entered_at": now(), "lms_sync_status": "waiting" if get_lms() else "not_configured", "pre_approval": dumps(pre_approval), "contact_verification": dumps(contact_verification), "identity_flags": dumps(flags), "kyc": dumps(kyc)}
         json_columns = {"data", "pre_approval", "contact_verification", "identity_flags", "kyc"}
         application = application_row(fetch_one(f"INSERT INTO applications ({','.join(values)}) VALUES ({','.join('%s::jsonb' if key in json_columns else '%s' for key in values)}) RETURNING *", list(values.values())))
+        stored = {}
         for document in documents:
-            execute(f"INSERT INTO application_documents ({','.join(document)}) VALUES ({','.join('%s::jsonb' if key == 'ai_analysis' else '%s' for key in document)})", list(document.values()))
+            stored[document["slot"]] = fetch_one(f"INSERT INTO application_documents ({','.join(document)}) VALUES ({','.join('%s::jsonb' if key == 'ai_analysis' else '%s' for key in document)}) RETURNING id", list(document.values()))["id"]
+        if plan:
+            plan.save(id, stored, stated={"income": qualification["income"], "commitments": commitments}, actor=staff)
         method = "applicant_checkbox" if not staff else "customer_code" if code_required else "agent_confirmed"
         consent_rows = [("data_processing", True)] + ([("draft_contact", True)] if obj(draft).get("contactConsent") else []) + [("location", True)] + ([("partner_notice", True)] if pre_approval else [])
         if get_crb() and crb_applies(form, data):
@@ -224,13 +243,16 @@ def submit(request):
         consume_otp("consent", address)
     forget_draft_lookup(obj(draft).get("id"))
     delete_draft(address, draft, auth["token"])
-    record_audit(request=request, actor=staff, action="application.submitted", entity_type="application", entity_id=id, detail={"reference": reference, "channel": attribution["channel"]})
+    record_audit(request=request, actor=staff, action="application.submitted", entity_type="application", entity_id=id, detail={"reference": reference, "channel": attribution["channel"], **(plan.summary() if plan else {})})
     origin = app_origin(request)
     enqueue(verify_taxpayer, id)
     enqueue(submission_followup, id, origin, obj(staff).get("name"))
     if state_documents(start, flow["definition"]):
         enqueue(send_stage_documents, id, origin, actor_ref(staff), request_context(request))
-    return {"id": id, "reference": reference}
+    if plan:
+        plan.announce(application, origin, staff)
+    # The page checks this: a backend that doesn't know loan purposes would leave it out.
+    return {"id": id, "reference": reference, **({"purpose": plan.purpose} if plan else {})}
 
 
 ROUTES = [("POST", "/applications", submit)]

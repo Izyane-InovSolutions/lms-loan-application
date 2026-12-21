@@ -15,6 +15,12 @@ RUN_DIR = PARITY_DIR / ".run" / f"slot-{SLOT}"
 # Node backend (the reference, now retired), so snapshots are compared and never recorded.
 BASE_URL = os.environ.get("PARITY_DJANGO_URL", f"http://127.0.0.1:{53002 + _OFFSET}").rstrip("/")
 
+# Whether the backend under test has demo access. stack.env runs it as production with
+# LOS_DEMO_ENABLED=true, the settings Node's snapshots were recorded with, and Django never has demo
+# access in production (fix #19). A stack started with PARITY_ZRA_UAT=1 runs as a test environment,
+# where it has.
+DEMO_ACCESS = os.environ.get("PARITY_ZRA_UAT") == "1"
+
 DATABASE_URL = os.environ.get("PARITY_DATABASE_URL", f"postgresql://los:parity@127.0.0.1:{55432 + _OFFSET}/los_parity")
 REDIS_URL = os.environ.get("PARITY_REDIS_URL", f"redis://127.0.0.1:{56379 + _OFFSET}/0")
 MAILPIT_URL = os.environ.get("PARITY_MAILPIT_URL", f"http://127.0.0.1:{58025 + _OFFSET}").rstrip("/")

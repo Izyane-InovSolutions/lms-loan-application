@@ -159,7 +159,11 @@ def test_policy_requires_setup_before_anything_else(signed_in, restores_server_c
     # And it can't be turned off while the policy stands.
     r = officer.post("/api/v1/auth/2fa/disable", json={"code": totp(secret)}, expect=403)
     assert r.json()["code"] == "required_by_policy"
-    # Demo users are never asked.
+
+
+@pytest.mark.demo
+def test_policy_never_asks_demo_users(signed_in, restores_server_caches):
+    require_two_factor(signed_in("admin"), ["loan_officer"])
     demo = signed_in("admin")
     demo.post("/api/v1/auth/demo", json={"role": "loan_officer"}, expect=200)
     assert demo.get("/api/v1/auth/me", expect=200).json()["user"]["twoFactorSetupRequired"] is False

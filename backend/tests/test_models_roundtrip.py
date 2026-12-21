@@ -64,9 +64,10 @@ def assert_recent(value):
     assert abs((timezone.now() - value).total_seconds()) < 3600
 
 
-def test_all_24_tables_are_modelled():
+def test_all_tables_are_modelled():
+    """Node's 24 and the 11 of 0002_loan_buyouts and 0003_buyout_controls, which only Django has."""
     tables = {model._meta.db_table for model in apps.get_app_config("db").get_models()}
-    assert len(tables) == 24
+    assert len(tables) == 35
     with connection.cursor() as cursor:
         cursor.execute(
             "select table_name from information_schema.tables where table_schema = 'public'"

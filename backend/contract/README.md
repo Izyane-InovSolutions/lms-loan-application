@@ -9,6 +9,7 @@ aspirational. Every statement was taken from the Node code and cites `file:line`
 |---|---|
 | `openapi.base.yaml` | Shared parts: servers, security schemes, the `Error` schema, common responses. |
 | `openapi.node.yaml` | The full contract (the base plus one fragment per group of handlers, merged while Node existed). Frozen: Django's served schema is checked against it (`tests/test_schema_contract.py`, `manage.py contract_diff`). |
+| `openapi.django.yaml` | Operations Django serves and Node never had, each added at the owner's request. Written by hand. `manage.py contract_diff` checks Django against both files. |
 | `../docs/coverage/*.md` | The coverage table: one row per endpoint, table, setting, job and integration. |
 
 The per-group fragments and `merge.mjs`, which built `openapi.node.yaml` and checked it against

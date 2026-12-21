@@ -17,6 +17,7 @@ import { makeMatch } from './match'
 import { makeLoanType } from './loanType'
 import { makeLoanTerms } from './loanTerms'
 import { makeOverview } from './overview'
+import { purposeSlots } from '@/domain/loanPurposes'
 
 /**
  * The wizard's field renderers and the content of each step, for both products. Split
@@ -104,6 +105,12 @@ export function WizardStep(props) {
     updateDirectorField,
     updateSectionField,
     validationErrors,
+    purposeCatalog,
+    purpose,
+    settling = false,
+    ownLoans = { status: 'idle', loans: [] },
+    estimate = { status: 'idle', data: null },
+    purposeActions,
   } = props
 
   // What the renderers in ./fields, ./documents, … read: the props, then the figures below and each
@@ -117,7 +124,8 @@ export function WizardStep(props) {
     goToStep, handleDirectorDocumentInputChange, handleDocumentInputChange, hasCamera, interestLabel, loanData, maxAmount, maxTenure, minAmount,
     minTenure, monthlyRepayment, personalData, prescreen, prescreenView, price, product, removeCollateralItem, removeDirector, removeDirectorUpload,
     retryPrescreen, selectedLoanType, sendConsentCode, setAllowCrb, setConsentCode, setLoanData, setPreviewAttachment, setShowCameraCapture,
-    totalRepayable, updateCollateralItem, updateDirectorField, updateSectionField, validationErrors,
+    totalRepayable, updateCollateralItem, updateDirectorField, updateSectionField, validationErrors, purposeCatalog, purpose, settling, ownLoans,
+    estimate, purposeActions,
   }
   Object.assign(ctx, makeFields(ctx))
   const { renderField, renderSelectField, renderBranchField, renderDateField, renderBirthDateField, renderSummaryRow } = ctx
@@ -155,10 +163,14 @@ export function WizardStep(props) {
     collateralProofs(activeData.documents, index).map(({ slot, file }, position) => ({ key: slot, label: `Collateral ${index + 1} proof ${position + 1}`, file }))
   )
 
-  const personalAttachments = [...productAttachments, ...collateralAttachments]
+  // The quotations, letters and supporting documents of the loans this one settles.
+  const purposeAttachments = purposeSlots(purposeCatalog, purpose, ownLoans.loans).map(({ slot, label }) => ({ key: slot, label, file: readDocument(activeData.documents, slot) }))
+
+  const personalAttachments = [...productAttachments, ...purposeAttachments, ...collateralAttachments]
 
   const businessAttachments = [
     ...productAttachments,
+    ...purposeAttachments,
     ...collateralAttachments,
     ...(businessData.documents.directorUploads || []).flatMap((upload, index) => [
       { key: `director-${index}-nrc`, label: `${people.one} ${index + 1} NRC upload`, file: upload.nrc },

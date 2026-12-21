@@ -2217,7 +2217,7 @@ export interface paths {
          *     CACHING TODAY: no handler header, so the router default `Cache-Control: no-store` applies.
          *     No ETag, no Last-Modified, no version field for the theme or name. The only versioning is
          *     inside `logoUrl` (`/api/v1/branding/logo?v=<logo.version>`, version = base-36 upload time).
-         *     The SPA (src/shared/brand/BrandingProvider.jsx) fetches this once per page load and keeps
+         *     The SPA (src/components/brand/BrandingProvider.jsx) fetches this once per page load and keeps
          *     the last answer in localStorage `los:branding` (plus `los:theme-css`/`los:theme-font` from
          *     applyTheme); index.html clears those keys only when the build id changes. So a brand change
          *     reaches other open tabs/browsers only on their next full page load.
@@ -4992,7 +4992,7 @@ export interface components {
             /** @enum {string} */
             scope: "all" | "team" | "own" | "partner";
             /** @description Duplicates removed. Any unknown key → 400. */
-            permissions: ("applications.assist" | "team.lead" | "drafts.view" | "applications.note" | "offers.record" | "cases.work" | "cases.assign" | "cases.recommend" | "cases.decide" | "cases.disburse" | "offers.issue" | "legal.verify" | "partner.confirm" | "pipeline.view" | "reports.team" | "rules.view" | "users.view" | "rules.manage" | "users.manage" | "roles.manage" | "settings.manage" | "audit.view" | "privacy.manage" | "system.health")[];
+            permissions: ("applications.assist" | "team.lead" | "drafts.view" | "applications.note" | "offers.record" | "cases.work" | "cases.assign" | "cases.recommend" | "cases.decide" | "cases.disburse" | "offers.issue" | "legal.verify" | "obligations.verify" | "partner.confirm" | "pipeline.view" | "reports.team" | "rules.view" | "users.view" | "rules.manage" | "users.manage" | "roles.manage" | "settings.manage" | "audit.view" | "privacy.manage" | "system.health")[];
         };
         /** @description Partial; only the fields present are validated and changed. */
         RoleUpdateRequest: {
@@ -7486,7 +7486,10 @@ export interface components {
          * @description Pre-approved partner loan: issue the offer once the partner confirmed. Blockers (issueBlocker): 409 invalid_state
          *     "Pre-screening hasn’t finished yet." / "Waiting for <partner> to confirm the applicant works there." / "This case isn’t
          *     waiting for its offer." / "The workflow has no offer to send: approvals here don’t lead to an offer." / "The credit rules
-         *     recommend a decline: send it to full review." / "The credit report isn’t in yet: run the credit check first."; 403
+         *     recommend a decline: send it to full review.". Then the case's newest credit report must be usable (crb/usable.js), or 409
+         *     invalid_state with a message ending "send it to full review.": the applicant has no usable NRC and name, no report is in,
+         *     it is test data in production, has no credit profile, is for a different NRC, or is incomplete. That refusal writes the
+         *     audit action `application.pre_approval_blocked` with {reference, creditReport, creditReportId, message}. 403
          *     four_eyes "A different person must issue the offer on a case you brought in.". Terms 400 invalid_amount/invalid_tenure;
          *     400 invalid_amount "The pre-approved limit is K<cap>.". INSERT appraisals {kind: decision, verdict: approve, rationale
          *     'Pre-approved under the <partner> MoU[ (<mou>)]; employment confirmed by <name>.'}; enters the offer state (offerExpiresAt

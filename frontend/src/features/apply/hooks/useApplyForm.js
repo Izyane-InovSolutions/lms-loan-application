@@ -6,6 +6,8 @@ import { describeInterest, priceLoan } from '@/domain/loanProducts'
 import { collateralRequirement } from '@/domain/collateral'
 import { eligibilityFor } from '@/domain/eligibility'
 import { fromVerdict, usePolicyVerdicts } from './usePolicyVerdicts'
+import { useLoanPurposes } from './useLoanPurposes'
+import { purposeIsOpen, settlesLoans } from '@/domain/loanPurposes'
 import { crbApplies } from '@/domain/applicantRules'
 import { useApplicationDraft } from './useApplicationDraft'
 import { formatNrc } from '@/domain/nrc'
@@ -142,7 +144,13 @@ export function useApplyForm(flow) {
     const verdict = verdicts?.[product.id]
     return own.status !== 'unknown' && verdict ? fromVerdict(verdict) : own
   }, [product, loanData.income, loanData.commitments, verdicts])
-  const maxAmount = eligibility.status === 'eligible' ? Math.max(minAmount, eligibility.maxAmount) : product.maxAmount
+  // What the loan is for (src/domain/loanPurposes.js). One that settles other loans isn't limited by what they
+  // repay today, since some of that stops: the server says what is affordable, and the product what is possible.
+  const purposeCatalog = useLoanPurposes()
+  const { purpose: chosenPurpose, ...plainLoanData } = loanData
+  const purposeOpen = purposeIsOpen(purposeCatalog, chosenPurpose, selectedProductId)
+  const settling = purposeOpen && settlesLoans(purposeCatalog, chosenPurpose)
+  const maxAmount = !settling && eligibility.status === 'eligible' ? Math.max(minAmount, eligibility.maxAmount) : product.maxAmount
   const price = useMemo(() => priceLoan(loanData.amount, loanData.tenure, product), [loanData.amount, loanData.tenure, product])
   const totalRepayable = price.total
   const monthlyRepayment = price.monthly
@@ -254,7 +262,7 @@ export function useApplyForm(flow) {
   const checkType = matchType || product.loanType
   const checkIncome = matchType ? loanData.statedIncome : loanData.income
   const [match, setMatch] = useState({ status: 'idle' })
-  const matchKey = checkType && step === 'loan-terms' ? JSON.stringify([checkType, draftToken || '', checkIncome || '', loanData.commitments || '']) : null
+  const matchKey = checkType && step === 'loan-terms' && !settling ? JSON.stringify([checkType, draftToken || '', checkIncome || '', loanData.commitments || '']) : null
   useEffect(() => {
     if (!matchKey) return undefined
     let cancelled = false
@@ -308,5 +316,6 @@ export function useApplyForm(flow) {
     draftToken, needsVerification, confirmContact, attachKycReference, minAmount, minTenure, maxTenure, eligibility, maxAmount, price, totalRepayable,
     monthlyRepayment, interestLabel, normalizeValue, setValidationError, updateSectionField, setUploadStatuses, setUploadStatus, getUploadStatus,
     activeData, setActiveData, crb, collateralAsked, collateralRows, matchType, match, chooseMatchedProduct, chooseProduct,
+    purposeCatalog, chosenPurpose, plainLoanData, purposeOpen, settling,
   }
 }

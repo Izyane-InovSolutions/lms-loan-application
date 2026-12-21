@@ -1,21 +1,24 @@
-import React from "react"
+import React, { useEffect } from "react"
 import { useSearchParams } from "react-router-dom"
-import { AlertTriangle, Archive, Database, FileText, Gauge, Handshake, IdCard, Landmark, Loader2, MessageSquare, Package, Palette, PlugZap, Scale, ScanText, ShieldCheck, Workflow } from "lucide-react"
+import { AlertTriangle, Archive, BookOpen, Combine, Database, DatabaseZap, FileText, Gauge, Handshake, IdCard, Landmark, Loader2, MessageSquare, Package, Palette, PlugZap, Scale, ScanText, ShieldCheck, Workflow } from "lucide-react"
 import { Select } from "@/shared/ui/select"
 import { TabsList, TabsTrigger } from "@/shared/ui/tabs"
 import { cn } from "@/shared/lib/utils"
-import { useRefreshSettings, useSettings } from "../api"
+import { useLoanPolicies, useRefreshSettings, useSettings } from "../api"
 import { useAuth } from '@/features/auth'
 import { FormError, PageHeader, useToast } from "@/shared/ui/workspace"
 import { DocumentTemplatesTab } from "../tabs/DocumentTemplatesTab"
 import { BrandingTab } from "../tabs/BrandingTab"
 import { CrbTab } from "../tabs/CrbTab"
 import { KycTab } from "../tabs/KycTab"
+import { LoanPoliciesTab } from "../tabs/LoanPoliciesTab"
 import { ProductsTab } from "@/features/products"
 import { PartnersTab } from "@/features/partners"
 import { DangerZoneTab } from "../tabs/DangerZoneTab"
 import { WorkflowTab } from "../tabs/WorkflowTab";
 import { LmsTab } from "../tabs/LmsTab";
+import { LedgerTab } from "../tabs/LedgerTab";
+import { DataSourcesTab } from "../tabs/DataSourcesTab";
 import { ZraTab } from "../tabs/ZraTab";
 import { NotificationsTab } from "../tabs/NotificationsTab";
 import { AiTab } from "../tabs/AiTab";
@@ -37,6 +40,8 @@ const TAB_GROUPS = [
       { id: "workflow", label: "Credit workflow", icon: Workflow, hint: "Stages, approvals, offers and what applicants are offered." },
       { id: "products", label: "Loan products", icon: Package, hint: "The loans you offer, their pricing, documents and eligibility." },
       { id: "partners", label: "Partners", icon: Handshake, hint: "MoU partners and their staff lists." },
+      // Shown only where the server has these rules (GET /settings/loanPurposes).
+      { id: "buyouts", label: "Buyouts and clearance", icon: Combine, hint: "Loans that settle other loans, clearance letters, and who approves the rules for them.", loanPolicies: true },
     ],
   },
   {
@@ -52,6 +57,8 @@ const TAB_GROUPS = [
     label: "Connections",
     tabs: [
       { id: "lms", label: "LMS connection", icon: PlugZap, hint: "Handing approved applications to the loan management system." },
+      { id: "ledger", label: "Ledger connections", icon: BookOpen, hint: "Posting loan payouts, fees and insurance to your accounting ledgers." },
+      { id: "dataSources", label: "Data sources", icon: DatabaseZap, hint: "Where loan products, collateral types and collateral items come from." },
       { id: "notifications", label: "Notifications and SMS", icon: MessageSquare, hint: "Emails and texts to applicants and staff." },
     ],
   },
@@ -83,8 +90,16 @@ export function SettingsPage() {
   const load = useRefreshSettings();
   const state = settingsQuery.data || {};
   const tab = params.get("tab") || "workflow";
+  // The rules for buyouts and clearance letters; null on a server without them, and while they load.
+  const loanPoliciesQuery = useLoanPolicies();
+  const loanPolicies = loanPoliciesQuery.data ?? null;
+  const loanPoliciesError = loanPoliciesQuery.isError ? loanPoliciesQuery.error.message : "";
+  useEffect(() => {
+    if (loanPoliciesError) notify(`The rules for buyouts couldn’t be loaded. ${loanPoliciesError}`, { tone: "error" });
+  }, [loanPoliciesError, notify]);
 
   const allowed = (entry) =>
+    (!entry.loanPolicies || loanPolicies) &&
     (!entry.demoOnly || demoEnabled) &&
     (!entry.adminOnly || user?.role === "admin") &&
     (!entry.feature || features?.[entry.feature]);
@@ -191,6 +206,9 @@ export function SettingsPage() {
           {tab === "partners" ? (
             <PartnersTab settings={state.settings} notify={notify} onSaved={load} />
           ) : null}
+          {tab === "buyouts" && loanPolicies ? (
+            <LoanPoliciesTab overview={loanPolicies} notify={notify} />
+          ) : null}
           {tab === "lms" ? (
             <LmsTab
               settings={state.settings}
@@ -199,6 +217,8 @@ export function SettingsPage() {
               onSaved={load}
             />
           ) : null}
+          {tab === "ledger" ? <LedgerTab notify={notify} /> : null}
+          {tab === "dataSources" ? <DataSourcesTab notify={notify} /> : null}
           {tab === "zra" ? (
             <ZraTab
               settings={state.settings}

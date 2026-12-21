@@ -49,6 +49,7 @@ PERMISSION_LABELS = {
     "cases.disburse": "Send to the LMS and record payouts",
     "offers.issue": "Issue offers on pre-approved loans",
     "legal.verify": "Verify collateral",
+    "obligations.verify": "Verify settlements and clearance letters",
     "partner.confirm": "Confirm partner employees",
     "pipeline.view": "See the pipeline board",
     "reports.team": "See team performance on the dashboard",

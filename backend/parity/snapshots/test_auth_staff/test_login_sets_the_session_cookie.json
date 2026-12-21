@@ -81,6 +81,7 @@
           "cases.disburse",
           "offers.issue",
           "legal.verify",
+          "obligations.verify",
           "partner.confirm",
           "pipeline.view",
           "reports.team",
