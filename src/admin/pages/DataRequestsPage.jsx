@@ -510,7 +510,7 @@ export function DataRequestsPage() {
             )}
           </div>
           <Field id="erase-confirm" label="Type the email address to confirm">
-            <Input id="erase-confirm" data-preserve-case value={confirm} onChange={(event) => setConfirm(event.target.value)} />
+            <Input id="erase-confirm" value={confirm} onChange={(event) => setConfirm(event.target.value)} />
           </Field>
           <div aria-live="polite">
             <FormError message={dialogError} />

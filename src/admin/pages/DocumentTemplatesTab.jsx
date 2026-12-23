@@ -303,7 +303,6 @@ function TemplateEditor({ kind, meta, entry, fields, signatureField, notify, onC
                 <textarea
                   id={`${kind}-body`}
                   ref={bodyRef}
-                  data-preserve-case
                   rows={18}
                   value={body}
                   onChange={(event) => setBody(event.target.value)}

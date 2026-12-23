@@ -186,10 +186,10 @@ function BranchDetails({ branch, onSaved }) {
     <Panel title="Branch details" description="Shown to customers choosing their nearest branch, and to staff.">
       <div className="grid gap-4 sm:grid-cols-3">
         <Field id="branch-name" label="Branch name">
-          <Input id="branch-name" value={value.name} onChange={(event) => setValue({ ...value, name: event.target.value })} />
+          <Input autoCapitalize="words" id="branch-name" value={value.name} onChange={(event) => setValue({ ...value, name: event.target.value })} />
         </Field>
         <Field id="branch-town" label="Town">
-          <Input id="branch-town" value={value.town} onChange={(event) => setValue({ ...value, town: event.target.value })} />
+          <Input autoCapitalize="words" id="branch-town" value={value.town} onChange={(event) => setValue({ ...value, town: event.target.value })} />
         </Field>
         <Field id="branch-phone" label="Phone">
           <Input id="branch-phone" type="tel" value={value.phone} onChange={(event) => setValue({ ...value, phone: event.target.value })} />

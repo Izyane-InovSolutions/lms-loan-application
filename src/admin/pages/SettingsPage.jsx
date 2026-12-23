@@ -201,8 +201,6 @@ export function useSettingGroup(key, initial, notify) {
   };
 }
 
-const CASE_SENSITIVE_TABS = new Set(["lms", "ledger", "dataSources", "zra", "kyc", "crb", "notifications", "ai"]);
-
 export function SettingsPage() {
   const notify = useToast();
   const { demoEnabled, user, features } = useAuth();
@@ -315,9 +313,7 @@ export function SettingsPage() {
       ) : state.status === "error" ? (
         <FormError message={state.message} />
       ) : (
-        // Integration settings hold URLs, credentials, field paths and model names whose
-        // exact case matters, so they are kept out of the app-wide capitals rule.
-        <div data-preserve-case={CASE_SENSITIVE_TABS.has(tab) || undefined}>
+        <>
           {tab === "workflow" ? (
             <WorkflowTab settings={state.settings} notify={notify} />
           ) : null}
@@ -392,7 +388,7 @@ export function SettingsPage() {
           {tab === "danger" && user?.role === "admin" && features?.dataWipe ? (
             <DangerZoneTab notify={notify} />
           ) : null}
-        </div>
+        </>
       )}
     </div>
   );

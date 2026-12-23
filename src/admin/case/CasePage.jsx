@@ -670,7 +670,7 @@ function AcceptOfferDialog({ open, onOpenChange, application, user, act, require
               <label htmlFor="accept-signer" className="text-sm font-medium text-foreground">
                 The customer’s full name
               </label>
-              <Input id="accept-signer" value={name} maxLength={100} onChange={(event) => setName(event.target.value)} />
+              <Input autoCapitalize="words" id="accept-signer" value={name} maxLength={100} onChange={(event) => setName(event.target.value)} />
               <SignaturePad name={name} onChange={setSignature} />
             </div>
           ) : null}
