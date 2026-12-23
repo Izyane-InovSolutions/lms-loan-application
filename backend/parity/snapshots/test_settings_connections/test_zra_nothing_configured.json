@@ -1,0 +1,19 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/settings/zra/test"
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "zra_not_configured",
+      "message": "Configure the ZRA connection first (missing ZRA_API_KEY, ZRA_USERNAME, ZRA_PASSWORD)."
+    }
+  }
+]

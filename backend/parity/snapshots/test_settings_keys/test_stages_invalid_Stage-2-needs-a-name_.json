@@ -1,0 +1,29 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/stages",
+      "body": {
+        "review": [
+          {
+            "label": "ok"
+          },
+          {
+            "label": ""
+          }
+        ]
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Stage 2 needs a name."
+    }
+  }
+]

@@ -1,0 +1,19 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/export?email=customer%40parity.test"
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "unauthenticated",
+      "message": "Please sign in to continue."
+    }
+  }
+]

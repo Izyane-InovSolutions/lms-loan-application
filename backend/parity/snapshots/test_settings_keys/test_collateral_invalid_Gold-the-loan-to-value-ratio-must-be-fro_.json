@@ -1,0 +1,91 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/collateral",
+      "body": {
+        "items": [
+          {
+            "code": "<code>",
+            "name": "Residential property",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Commercial property",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Vacant plot",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Passenger vehicle",
+            "retired": false,
+            "type": "motor_vehicle"
+          },
+          {
+            "code": "<code>",
+            "name": "Commercial vehicle or truck",
+            "retired": false,
+            "type": "motor_vehicle"
+          },
+          {
+            "code": "<code>",
+            "name": "Equipment and machinery",
+            "retired": false,
+            "type": "equipment"
+          },
+          {
+            "code": "<code>",
+            "name": "Stock / inventory",
+            "retired": false,
+            "type": "stock"
+          },
+          {
+            "code": "<code>",
+            "name": "Fixed deposit",
+            "retired": false,
+            "type": "cash_deposit"
+          },
+          {
+            "code": "<code>",
+            "name": "Unpaid invoices",
+            "retired": false,
+            "type": "receivables"
+          },
+          {
+            "code": "<code>",
+            "name": "Other asset",
+            "retired": false,
+            "type": "other"
+          }
+        ],
+        "types": [
+          {
+            "haircut": 0,
+            "key": "gold",
+            "label": "Gold",
+            "ltv": 0
+          }
+        ]
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Gold: the loan-to-value ratio must be from 1% to 100%."
+    }
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/branding",
+      "body": {
+        "colour": " #aa3300 "
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "branding": {
+        "address": "",
+        "colour": "#1b4f72",
+        "email": "",
+        "font": "inter",
+        "logo": null,
+        "name": "Loan Origination",
+        "phone": "",
+        "radius": "rounded",
+        "sidebar": "brand",
+        "website": ""
+      }
+    }
+  }
+]

@@ -30,6 +30,8 @@ import { describeInterest, getProduct, matchingProduct, priceLoan } from '../con
 import { asksForCollateral, collateralErrors, collateralRequirement, MAX_COLLATERAL_ITEMS } from '../config/collateral'
 import { affordabilityError, eligibilityFor } from '../config/eligibility'
 import { fromVerdict, usePolicyVerdicts } from '../hooks/usePolicyVerdicts'
+import { useLoanEstimate, useLoanPurposes, useOwnLoans } from '../hooks/useLoanPurposes'
+import { amountOf, blankAccount, blankLoan, changePurpose, estimateProblem, kindsOf, purposeBody, purposeErrors, purposeIsOpen, purposeType, settlesLoans } from '../config/loanPurposes'
 import { MAX_GUARANTORS, guarantorErrors } from '../config/guarantors'
 import { EMPLOYMENT_OPTIONS, businessPeople, crbApplies, employerField, isValidPassportNumber, isZambian, positionsFor, presentDocuments } from '../config/applicantRules'
 import { useApplicationDraft } from '../hooks/useApplicationDraft'
@@ -44,7 +46,7 @@ import {
 import { describeRequestError } from '../lib/requestError'
 import { documentNotes, findFormMismatches } from '../utils/documentChecks'
 import { formatNrc } from '../utils/nrc'
-import { acceptsPhotos, collateralProofs, nextCollateralSlot, readDocument, removeCollateralProof, writeDocument } from '../utils/documentSlots'
+import { acceptsPhotos, collateralProofs, nextCollateralSlot, readDocument, removeCollateralProof, removePurposeEntry, writeDocument } from '../utils/documentSlots'
 
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -314,7 +316,13 @@ function DashboardPage() {
     const verdict = verdicts?.[product.id]
     return own.status !== 'unknown' && verdict ? fromVerdict(verdict) : own
   }, [product, loanData.income, loanData.commitments, verdicts])
-  const maxAmount = eligibility.status === 'eligible' ? Math.max(minAmount, eligibility.maxAmount) : product.maxAmount
+  // What the loan is for (src/config/loanPurposes.js). One that settles other loans isn't limited by what they
+  // repay today, since some of that stops: the server says what is affordable, and the product what is possible.
+  const purposeCatalog = useLoanPurposes()
+  const { purpose: chosenPurpose, ...plainLoanData } = loanData
+  const purposeOpen = purposeIsOpen(purposeCatalog, chosenPurpose, selectedProductId)
+  const settling = purposeOpen && settlesLoans(purposeCatalog, chosenPurpose)
+  const maxAmount = !settling && eligibility.status === 'eligible' ? Math.max(minAmount, eligibility.maxAmount) : product.maxAmount
   const price = useMemo(() => priceLoan(loanData.amount, loanData.tenure, product), [loanData.amount, loanData.tenure, product])
   const totalRepayable = price.total
   const monthlyRepayment = price.monthly
@@ -380,6 +388,16 @@ function DashboardPage() {
     if (!file) return ''
     if (!isPdfFile(file) && !isImageFile(file)) return 'Not a valid format. PDF or image only.'
     if (file.size > PHOTO_MAX_FILE_SIZE) return 'File must be 3 MB or smaller.'
+    return ''
+  }
+
+  // The workspace's own rules for clearance letters (Settings → Loan purposes); the server checks them again.
+  const validateLetterFile = (file) => {
+    const rules = purposeCatalog.clearanceLetters
+    const problem = validatePassportFile(file)
+    if (problem || !rules) return problem
+    if (file.type && !rules.fileTypes.includes(file.type)) return 'We don’t accept clearance letters in this format.'
+    if (file.size > rules.maximumFileKb * 1024) return `The letter must be ${rules.maximumFileKb} KB or smaller.`
     return ''
   }
 
@@ -450,6 +468,68 @@ function DashboardPage() {
   const collateralAsked = collateralRequirement(product, loanData.amount) !== 'none'
   const collateralRows = collateralAsked ? activeData.collateral?.items || [] : []
 
+  // Loans this one settles: theirs with us, found by the server, and what it would all come to.
+  const onLoanSteps = step === 'loan-type' || step === 'loan-terms' || step === 'overview'
+  const ownLoans = useOwnLoans(draftToken, onLoanSteps && settling && kindsOf(purposeCatalog, purposeType(chosenPurpose)).includes('internal'), flushRemoteDraft)
+  const estimate = useLoanEstimate({
+    draftToken,
+    wanted: settling && (step === 'loan-terms' || step === 'overview'),
+    purpose: chosenPurpose,
+    productId: selectedProductId,
+    loanData,
+  })
+  const checkPurpose = () =>
+    purposeErrors({
+      catalog: purposeCatalog,
+      purpose: chosenPurpose,
+      productId: selectedProductId,
+      productName: choosingProduct ? '“We’ll match you”' : product.name,
+      documents: activeData.documents,
+      ownLoans: ownLoans.status === 'ready' ? ownLoans.loans : null,
+      today: dayjs().format('YYYY-MM-DD'),
+    })
+  const clearPurposeErrors = () => setValidationErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => !/^(purpose|documents\.(buyout|npa))\b/.test(key))))
+  const forgetPaperStatuses = () => setUploadStatuses((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => !/^(buyout|npa)\./.test(key))))
+  const setPurpose = (change) => setLoanData((prev) => ({ ...prev, purpose: change(prev.purpose) }))
+  const setPurposeDocuments = (change) => setActiveData((prev) => ({ ...prev, documents: change(prev.documents) }))
+  const updatePurposeEntry = (list, index, field, value) => {
+    setPurpose((current) => ({ ...current, [list]: current[list].map((entry, position) => (position === index ? { ...entry, [field]: value } : entry)) }))
+    setValidationError(`purpose.${list}.${index}.${field}`, '')
+  }
+  // A loan or account taken off takes its files with it; the later ones move up one.
+  const removePurposeEntryAt = (list, index) => {
+    setPurpose((current) => ({ ...current, [list]: current[list].filter((_, position) => position !== index) }))
+    setPurposeDocuments((documents) => removePurposeEntry(documents, list === 'loans' ? 'buyout' : 'npa', index))
+    forgetPaperStatuses()
+    clearPurposeErrors()
+  }
+  const purposeActions = {
+    choose: (type) => {
+      const next = changePurpose(purposeCatalog, chosenPurpose, activeData.documents, type)
+      // A match was worked out on what they repay today, so it doesn't carry over.
+      setLoanData((prev) => ({ ...prev, purpose: next.purpose, ...(next.purpose ? { matchType: null, acceptDocumentIssues: false } : {}) }))
+      setPurposeDocuments(() => next.documents)
+      forgetPaperStatuses()
+      clearPurposeErrors()
+    },
+    toggleOwn: (loanId) => {
+      const index = (chosenPurpose.loans || []).findIndex((loan) => loan.kind === 'internal' && loan.loanId === loanId)
+      if (index >= 0) return removePurposeEntryAt('loans', index)
+      setPurpose((current) => ({ ...current, loans: [...current.loans, { kind: 'internal', loanId }] }))
+      setValidationError('purpose.loans', '')
+    },
+    addLoan: (kind) => {
+      setPurpose((current) => ({ ...current, loans: [...current.loans, blankLoan(kind)] }))
+      setValidationError('purpose.loans', '')
+    },
+    updateLoan: (index, field, value) => updatePurposeEntry('loans', index, field, value),
+    removeLoan: (index) => removePurposeEntryAt('loans', index),
+    addAccount: () => setPurpose((current) => ({ ...current, accounts: [...current.accounts, blankAccount()] })),
+    updateAccount: (index, field, value) => updatePurposeEntry('accounts', index, field, value),
+    removeAccount: (index) => removePurposeEntryAt('accounts', index),
+    file: (slot, event) => handleDocumentInputChange(slot, event),
+  }
+
   // "We'll match you", on the Loan Terms step: the loan type's products the applicant
   // qualifies for, worked out by the server from their documents and answers
   // (src/config/productEligibility.js). Asked again when the income they type (only when the
@@ -460,7 +540,7 @@ function DashboardPage() {
   const checkType = matchType || product.loanType
   const checkIncome = matchType ? loanData.statedIncome : loanData.income
   const [match, setMatch] = useState({ status: 'idle' })
-  const matchKey = checkType && step === 'loan-terms' ? JSON.stringify([checkType, draftToken || '', checkIncome || '', loanData.commitments || '']) : null
+  const matchKey = checkType && step === 'loan-terms' && !settling ? JSON.stringify([checkType, draftToken || '', checkIncome || '', loanData.commitments || '']) : null
   useEffect(() => {
     if (!matchKey) return undefined
     let cancelled = false
@@ -735,7 +815,7 @@ function DashboardPage() {
     let validationMessage = ''
 
     if (file) {
-      validationMessage = acceptsPhotos(field) ? validatePassportFile(file) : validatePdfFile(file)
+      validationMessage = /^npa\.\d+\.letter$/.test(field) ? validateLetterFile(file) : acceptsPhotos(field) ? validatePassportFile(file) : validatePdfFile(file)
       if (validationMessage) {
         setValidationError(errorKey, validationMessage)
         setUploadStatus(field, 'error')
@@ -975,8 +1055,19 @@ function DashboardPage() {
       })
     }
 
+    // What the loan is for: everything about the loans it settles on the step that asks for it, and a last look at the end.
+    if (step === 'loan-type') Object.entries(checkPurpose()).forEach(([key, message]) => recordError(key, message))
+    if (step === 'overview') {
+      const [first] = Object.values(checkPurpose())
+      if (first) recordError('purpose', `Go back to the Loan type step: ${first}`)
+    }
+    if (step === 'loan-terms' && !purposeOpen) recordError('purpose.type', checkPurpose()['purpose.type'])
+
     // Loan terms: what they earn must qualify them, with an instalment inside their budget.
-    if (step === 'loan-terms' && choosingProduct) {
+    if (step === 'loan-terms' && settling) {
+      if (!(amountOf(loanData.income) > 0)) recordError('loanData.income', 'Enter what you earn so we can check what you can afford.')
+      else recordError('purpose.estimate', estimateProblem(estimate))
+    } else if (step === 'loan-terms' && choosingProduct) {
       const noneFit = match.status === 'ready' && !match.products.some((result) => result.status === 'eligible')
       const canContinue = match.status === 'ready' && match.products.some((result) => result.canContinue)
       recordError(
@@ -1246,7 +1337,15 @@ function DashboardPage() {
     }
   }, [startTicket, contactDetails.email, confirmContact, syncConflictMessage])
 
+  // Continue pressed while the server still works out what the loan settles: the form waits for the answer, then goes on.
+  const [awaitingEstimate, setAwaitingEstimate] = useState(false)
+  const estimating = step === 'loan-terms' && settling && amountOf(loanData.income) > 0 && !['ready', 'error'].includes(estimate.status)
+
   const handleNext = () => {
+    if (estimating) {
+      setAwaitingEstimate(true)
+      return
+    }
     if (!validateCurrentStep()) {
       revealValidationErrors()
       return
@@ -1267,6 +1366,14 @@ function DashboardPage() {
       navigateToStep(product, currentStep + 1)
     }
   }
+
+  const goOn = useRef(handleNext)
+  goOn.current = handleNext
+  useEffect(() => {
+    if (!awaitingEstimate || estimating) return
+    setAwaitingEstimate(false)
+    if (step === 'loan-terms') goOn.current()
+  }, [awaitingEstimate, estimating, step])
 
   const handleBack = () => {
     if (currentStep > 0) {
@@ -1356,7 +1463,8 @@ function DashboardPage() {
       // Pledged kinds and values; the server drops the descriptions before the model sees them.
       ...(collateralAsked ? { collateral: activeData.collateral } : {}),
     },
-    loan: { ...loanData, monthlyInstalment: price.monthly, totalRepayable: price.total },
+    // Without the loans it settles: other institutions' account numbers and contacts are nobody else's business.
+    loan: { ...plainLoanData, monthlyInstalment: price.monthly, totalRepayable: price.total },
     documents: analysisSlots.map(({ fieldKey, docType, slot, required, file, expected }) => {
       const entry = documentAnalyses[fieldKey]
       const analysis = entry?.status === 'done' ? entry.analysis : null
@@ -1481,11 +1589,13 @@ function DashboardPage() {
       await ensureDocumentsUploaded(token)
 
       const scope = selectedLoanType === 'personal' ? 'personal' : 'business'
+      const asked = purposeBody(chosenPurpose)
       const result = await submitApplication(token, {
         submissionKey: submissionKeyRef.current,
         loanType: selectedLoanType,
         data: extractFiles(activeData, scope).sanitized,
-        loanData: loanDataWithProduct,
+        loanData: { ...plainLoanData, productId: selectedProductId },
+        ...(asked ? { purpose: asked } : {}),
         referralCode: assistedBy ? null : readReferral(),
         consents: { dataProcessing: true, location: true, crb: crb.enabled && crb.askConsent && allowCrb, ...(assistedBy && !assistedConsentCode ? { agentConfirmed } : {}) },
         location,
@@ -1496,7 +1606,8 @@ function DashboardPage() {
         branchId: !(assistedBy ? assistedBy.branchId : draftFilingBranch) && branches.some((branch) => branch.id === branchId) ? branchId : undefined,
       })
 
-      setSubmittedApplication(result)
+      // A server that doesn't know loan purposes files a new loan and says nothing of it; the applicant has to know.
+      setSubmittedApplication(asked && result.purpose !== asked.type ? { ...result, purposeMissed: true } : result)
       setShowSuccess(true)
       submissionKeyRef.current = newSubmissionKey()
       clearDraft({ remote: false })
@@ -1764,7 +1875,7 @@ function DashboardPage() {
                 interestLabel={interestLabel}
                 loanData={loanData}
                 maxAmount={maxAmount}
-                eligibility={eligibility}
+                eligibility={settling ? null : eligibility}
                 matchType={matchType}
                 match={match}
                 choosingProduct={choosingProduct}
@@ -1801,6 +1912,12 @@ function DashboardPage() {
                 updateDirectorField={updateDirectorField}
                 updateSectionField={updateSectionField}
                 validationErrors={validationErrors}
+                purposeCatalog={purposeCatalog}
+                purpose={chosenPurpose}
+                settling={settling}
+                ownLoans={ownLoans}
+                estimate={estimate}
+                purposeActions={purposeActions}
               />
 
               {submitError ? (
@@ -1823,9 +1940,9 @@ function DashboardPage() {
               )}
 
               {!isFinalStep ? (
-                <Button type="submit">
+                <Button type="submit" aria-busy={awaitingEstimate || undefined}>
                   Continue
-                  <ArrowRight />
+                  {awaitingEstimate ? <Loader2 className="animate-spin" aria-hidden="true" /> : <ArrowRight />}
                 </Button>
               ) : (
                 <Button type="submit" disabled={submitting || !customerAgrees}>
@@ -1869,6 +1986,7 @@ function DashboardPage() {
         open={showSuccess}
         reference={submittedApplication?.reference}
         assisted={Boolean(assistedBy)}
+        notice={submittedApplication?.purposeMissed ? 'This was received as a new loan, without the loans you asked us to settle. Contact us with your reference before you accept an offer.' : ''}
         onClose={() => {
           setShowSuccess(false)
           resetForm()

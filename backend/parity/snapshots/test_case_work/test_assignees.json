@@ -1,0 +1,93 @@
+[
+  {
+    "actor": "sales_manager",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications/<id:3>/assignees"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "people": [
+        {
+          "id": "<id:1>",
+          "name": "Mapalo Manager",
+          "openCases": 0,
+          "role": "sales_manager",
+          "roleLabel": "Sales manager"
+        },
+        {
+          "id": "<id:2>",
+          "name": "Oscar Officer",
+          "openCases": 0,
+          "role": "loan_officer",
+          "roleLabel": "Loan officer"
+        }
+      ],
+      "stage": "Pre-screening"
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications/<id:3>/assignees"
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "Your role does not have access to this."
+    }
+  },
+  {
+    "actor": "sales_manager",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications/<id:4>/assignees"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Application not found."
+    }
+  },
+  {
+    "actor": "sales_manager",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications/<id:3>/assignees"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "people": [
+        {
+          "id": "<id:1>",
+          "name": "Mapalo Manager",
+          "openCases": 0,
+          "role": "sales_manager",
+          "roleLabel": "Sales manager"
+        }
+      ],
+      "stage": "Underwriting: approval"
+    }
+  }
+]

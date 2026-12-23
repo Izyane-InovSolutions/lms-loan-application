@@ -1,0 +1,85 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests?email=customer%40parity.test&requestId=not-a-uuid"
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "That request reference isn’t valid."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests?email=customer%40parity.test&requestId=<id:1>"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "That request isn’t in the ledger."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests?email=customer%40parity.test&requestId=<id:2>"
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "request_mismatch",
+      "message": "That ledger entry is for a different person."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger?status=open"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:3>",
+          "handledBy": "<id:4>",
+          "id": "<id:2>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        }
+      ],
+      "overdue": 0,
+      "page": 1,
+      "pageSize": 20,
+      "total": 1
+    }
+  }
+]

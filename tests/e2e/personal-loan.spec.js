@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { acceptTermsAndSubmit, attachAll, choose, confirmStart, fieldId, customerSignIn, emailedCode, fill, next, signInAs, startFromFinder, typeDate } from './helpers.js'
+import { acceptTermsAndSubmit, attachAll, choose, confirmStart, fieldId, customerSignIn, fill, next, signInAs, startFromFinder, typeDate } from './helpers.js'
 
 /*
  * The whole life of a personal loan, as people use it: an applicant arrives through an
@@ -152,7 +152,7 @@ test('a referred personal loan goes from application to payout', async ({ browse
   // On the appraised terms: what is paid out after the charges.
   await expect(applicant.getByText('Paid out to you', { exact: true })).toBeVisible()
   await expect(applicant.getByText('Monthly instalment', { exact: true })).toBeVisible()
-  // They read the generated offer letter, then sign and confirm with a code.
+  // They read the generated offer letter and sign it. Signed in already (with an emailed code), they are not asked for a second one.
   await expect(applicant.getByText('Offer letter', { exact: true })).toBeVisible()
   await applicant.getByLabel(/I have read the offer letter/).check()
   await applicant.locator('#sign-name').fill('Ada Banda')
@@ -163,8 +163,6 @@ test('a referred personal loan goes from application to payout', async ({ browse
   await applicant.mouse.down()
   for (let step = 1; step <= 12; step += 1) await applicant.mouse.move(pad.x + 40 + step * 25, pad.y + pad.height * (0.6 - Math.sin(step / 2) * 0.25))
   await applicant.mouse.up()
-  await applicant.getByRole('button', { name: 'Email me a code' }).click()
-  await applicant.locator('#sign-code').fill(await emailedCode(EMAIL, 'sign'))
   await applicant.screenshot({ path: 'test-results/offer-signing.png', fullPage: true })
   await applicant.getByRole('button', { name: 'Sign and accept' }).click()
   await expect(applicant.getByText('Offer accepted').first()).toBeVisible()

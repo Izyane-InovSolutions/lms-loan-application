@@ -1,0 +1,49 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/products",
+      "body": {
+        "business": {
+          "defaultTenure": 12,
+          "enabled": false,
+          "exampleAmount": 25000,
+          "facilityFee": 175,
+          "facilityFeeType": "fixed",
+          "interestBasis": "loan",
+          "interestRate": 0.05,
+          "maxAmount": 500000,
+          "maxTenure": 36,
+          "minAmount": 5000,
+          "minTenure": 1,
+          "name": "Business loan"
+        },
+        "personal": {
+          "defaultTenure": 6,
+          "enabled": false,
+          "exampleAmount": 5000,
+          "facilityFee": 175,
+          "facilityFeeType": "fixed",
+          "interestBasis": "loan",
+          "interestRate": 0.05,
+          "maxAmount": 100000,
+          "maxTenure": 24,
+          "minAmount": 500,
+          "minTenure": 1,
+          "name": "Personal loan"
+        }
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Keep at least one loan product switched on."
+    }
+  }
+]

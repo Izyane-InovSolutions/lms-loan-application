@@ -1,0 +1,509 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/documents",
+      "body": {
+        "kinds": [
+          {
+            "acceptsOffer": true,
+            "description": "What to expect.",
+            "label": "Welcome  pack",
+            "requiresSignature": false
+          },
+          {
+            "acceptsOffer": true,
+            "key": "Debit Order!",
+            "label": "Debit order mandate",
+            "requiresSignature": true
+          }
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "documents": {
+        "kinds": [
+          {
+            "acceptsOffer": false,
+            "description": "What to expect.",
+            "key": "welcome_pack",
+            "label": "Welcome pack",
+            "requiresSignature": false,
+            "retired": false
+          },
+          {
+            "acceptsOffer": true,
+            "description": "",
+            "key": "debit_order",
+            "label": "Debit order mandate",
+            "requiresSignature": true,
+            "retired": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/documents",
+      "body": {
+        "kinds": [
+          {
+            "acceptsOffer": false,
+            "description": "What to expect.",
+            "key": "welcome_pack",
+            "label": "Welcome pack",
+            "requiresSignature": false,
+            "retired": true
+          },
+          {
+            "acceptsOffer": true,
+            "description": "",
+            "key": "debit_order",
+            "label": "Debit order mandate",
+            "requiresSignature": true,
+            "retired": false
+          }
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "documents": {
+        "kinds": [
+          {
+            "acceptsOffer": false,
+            "description": "What to expect.",
+            "key": "welcome_pack",
+            "label": "Welcome pack",
+            "requiresSignature": false,
+            "retired": true
+          },
+          {
+            "acceptsOffer": true,
+            "description": "",
+            "key": "debit_order",
+            "label": "Debit order mandate",
+            "requiresSignature": true,
+            "retired": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/documents",
+      "body": {
+        "kinds": [
+          {
+            "acceptsOffer": true,
+            "description": "",
+            "key": "debit_order",
+            "label": "Debit order mandate",
+            "requiresSignature": true,
+            "retired": false
+          }
+        ]
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "“Welcome pack” can’t be deleted once added. Retire it instead."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/templates"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "custom": [
+        {
+          "acceptsOffer": false,
+          "description": "What to expect.",
+          "key": "welcome_pack",
+          "label": "Welcome pack",
+          "requiresSignature": false,
+          "retired": true
+        },
+        {
+          "acceptsOffer": true,
+          "description": "",
+          "key": "debit_order",
+          "label": "Debit order mandate",
+          "requiresSignature": true,
+          "retired": false
+        }
+      ],
+      "fields": [
+        {
+          "key": "customer_name",
+          "label": "Customer’s full name",
+          "sample": "Ada Banda"
+        },
+        {
+          "key": "customer_nrc",
+          "label": "Customer’s NRC",
+          "sample": "123456/78/9"
+        },
+        {
+          "key": "customer_email",
+          "label": "Customer’s email",
+          "sample": "ada.banda@example.com"
+        },
+        {
+          "key": "customer_phone",
+          "label": "Customer’s phone",
+          "sample": "+260 971 234 567"
+        },
+        {
+          "key": "customer_address",
+          "label": "Customer’s address",
+          "sample": "Plot 12, Kabulonga, Lusaka"
+        },
+        {
+          "key": "company_name",
+          "label": "Business name (business loans)",
+          "sample": "Kafue Agro Supplies Ltd"
+        },
+        {
+          "key": "reference",
+          "label": "Application reference",
+          "sample": "LOS-<year>-000123"
+        },
+        {
+          "key": "product",
+          "label": "Loan product",
+          "sample": "Personal loan"
+        },
+        {
+          "key": "collateral",
+          "label": "Collateral pledged",
+          "sample": "Motor vehicle: Toyota Hilux ABC 1234 (K180,000)"
+        },
+        {
+          "key": "guarantors",
+          "label": "Guarantors",
+          "sample": "Mutale Chanda (NRC 234567/89/1, sibling)"
+        },
+        {
+          "key": "amount",
+          "label": "Approved amount",
+          "sample": "K10,000.00"
+        },
+        {
+          "key": "tenure",
+          "label": "Tenure",
+          "sample": "6 months"
+        },
+        {
+          "key": "interest",
+          "label": "Interest rate",
+          "sample": "5% flat"
+        },
+        {
+          "key": "interest_amount",
+          "label": "Interest in kwacha",
+          "sample": "K500.00"
+        },
+        {
+          "key": "facility_fee",
+          "label": "Facility fee",
+          "sample": "K175.00"
+        },
+        {
+          "key": "total_repayable",
+          "label": "Total repayable",
+          "sample": "K10,675.00"
+        },
+        {
+          "key": "monthly_instalment",
+          "label": "Monthly instalment",
+          "sample": "K1,779.17"
+        },
+        {
+          "key": "interest_rate",
+          "label": "Interest rate per year",
+          "sample": "24% a year"
+        },
+        {
+          "key": "interest_type",
+          "label": "Interest type (fixed or declining)",
+          "sample": "Fixed rate"
+        },
+        {
+          "key": "calculation_method",
+          "label": "Interest calculation",
+          "sample": "Reducing balance"
+        },
+        {
+          "key": "repayment_frequency",
+          "label": "Repayment frequency",
+          "sample": "Monthly"
+        },
+        {
+          "key": "repayment_frequency_lower",
+          "label": "Repayment frequency, in a sentence",
+          "sample": "monthly"
+        },
+        {
+          "key": "effective_date",
+          "label": "Loan effective date",
+          "sample": "2 November 2026"
+        },
+        {
+          "key": "instalment",
+          "label": "Instalment",
+          "sample": "K4,640.00"
+        },
+        {
+          "key": "number_of_instalments",
+          "label": "Number of instalments",
+          "sample": "12"
+        },
+        {
+          "key": "charges",
+          "label": "Charges (one per line)",
+          "sample": "Processing fee: K7,000.00"
+        },
+        {
+          "key": "total_charges",
+          "label": "Total charges",
+          "sample": "K7,000.00"
+        },
+        {
+          "key": "net_disbursed",
+          "label": "Net amount paid out",
+          "sample": "K43,000.00"
+        },
+        {
+          "key": "first_repayment_date",
+          "label": "First instalment due",
+          "sample": "2 December 2026"
+        },
+        {
+          "key": "repayment_schedule",
+          "label": "Repayment schedule (every instalment and its date)",
+          "sample": "If paid out on 2 November 2026 (each date moves with the actual payout date):\n1. 2 December 2026: K1,779.17 (K8,895.83 left after it)\n2. 2 January 2027: K1,779.17 (K7,116.66 left after it)"
+        },
+        {
+          "key": "conditions",
+          "label": "Conditions of the offer",
+          "sample": "Payroll deduction confirmed by the employer."
+        },
+        {
+          "key": "offer_expiry_date",
+          "label": "Date the offer lapses",
+          "sample": "14 October 2026"
+        },
+        {
+          "key": "decision_date",
+          "label": "Date approved",
+          "sample": "30 September 2026"
+        },
+        {
+          "key": "approved_by",
+          "label": "Who approved it",
+          "sample": "Mwila Sakala"
+        },
+        {
+          "key": "lender_name",
+          "label": "Lender’s name",
+          "sample": "Loan Origination"
+        },
+        {
+          "key": "today",
+          "label": "Today’s date",
+          "sample": "30 September 2026"
+        }
+      ],
+      "kindList": [
+        {
+          "builtIn": true,
+          "description": "The terms you are offering: amount, tenure, cost and conditions. Generated when a loan is approved.",
+          "key": "offer_letter",
+          "label": "Offer letter",
+          "requiresSignature": true,
+          "retired": false
+        },
+        {
+          "builtIn": true,
+          "description": "The facility’s terms and conditions. Sent once the customer accepts the offer, for them to sign before payout.",
+          "key": "loan_agreement",
+          "label": "Facility letter",
+          "requiresSignature": true,
+          "retired": false
+        },
+        {
+          "acceptsOffer": false,
+          "builtIn": false,
+          "description": "What to expect.",
+          "key": "welcome_pack",
+          "label": "Welcome pack",
+          "requiresSignature": false,
+          "retired": true
+        },
+        {
+          "acceptsOffer": true,
+          "builtIn": false,
+          "description": "",
+          "key": "debit_order",
+          "label": "Debit order mandate",
+          "requiresSignature": true,
+          "retired": false
+        }
+      ],
+      "kinds": {
+        "debit_order": {
+          "draft": null,
+          "history": [],
+          "published": {
+            "body": "{{today}}\n\n{{customer_name}}\n{{company_name}}\n{{customer_address}}\n\nReference: {{reference}}\n\nDear {{customer_name}},\n\nReplace this with the wording of the debit order mandate. Use the fields on the right to fill in details from the application.\n\n## Signature\nPlease sign below.\n\n{{customer_signature}}",
+            "createdAt": "<timestamp>",
+            "createdBy": null,
+            "fields": [],
+            "hasSignatureField": false,
+            "id": "<id:1>",
+            "kind": "debit_order",
+            "otherFields": [],
+            "pdfFilename": null,
+            "placeholder": true,
+            "publishedAt": "<timestamp>",
+            "publishedBy": null,
+            "recognisedFields": [],
+            "source": "text",
+            "status": "published",
+            "title": "Debit order mandate",
+            "unknownPlaceholders": [],
+            "updatedAt": "<timestamp>",
+            "version": 1
+          }
+        },
+        "loan_agreement": {
+          "draft": null,
+          "history": [
+            {
+              "id": "<id:2>",
+              "publishedAt": "<timestamp>",
+              "source": "text",
+              "status": "published",
+              "title": "Facility letter",
+              "version": 1
+            }
+          ],
+          "published": {
+            "body": "{{today}}\n\n{{customer_name}}\n{{company_name}}\n{{customer_address}}\n\nReference: {{reference}}\n\nDear {{customer_name}},\n\n{{lender_name}} (\"the Lender\") is pleased to make available to you (\"the Borrower\") a {{product}} facility, as described below and on the terms and conditions of this letter.\n\n## 1. The facility\n- Borrower: {{customer_name}}, NRC {{customer_nrc}}\n- Facility: {{product}}, a term loan\n- Amount: {{amount}}\n- Tenure: {{tenure}}\n- Interest: {{interest}}, being {{interest_amount}} over the tenure\n- Fees and charges: {{facility_fee}}\n{{charges}}\n- Total repayable: {{total_repayable}}\n- Repayment: {{number_of_instalments}} {{repayment_frequency_lower}} instalments of {{instalment}}\n- Paid out to the Borrower after charges: {{net_disbursed}}\n\n## 2. Conditions precedent\nThe facility is paid out only once the following are met to the Lender's satisfaction:\n- This letter signed and returned by the Borrower.\n- {{conditions}}\n\n## 3. Repayment\n- The Borrower repays each instalment in full on its due date, by the method agreed with the Lender.\n- The Borrower may repay the facility early, in whole or in part, after telling the Lender, who confirms the amount to settle.\n- A late instalment may attract the charges set out in the Lender's published tariff.\n\n## 4. Representations\nThe Borrower confirms that the information and documents given in the application are true, complete and not misleading, and that nothing has changed since they were given.\n\n## 5. Events of default\nThe Lender may demand repayment of everything outstanding at once if the Borrower:\n- fails to pay any amount when it is due;\n- gave information in the application that was untrue or misleading; or\n- breaks any other term of this letter and does not put it right within 14 days of being asked to.\n\n## 6. General\nThis letter is governed by the laws of the Republic of Zambia. The Borrower's information is used as described in the Lender's privacy notice.\n\n## 7. Validity and acceptance\nThis offer of a facility is open until {{offer_expiry_date}}. If it is not accepted by then, it lapses. The Borrower accepts it by signing below.\n\nYours faithfully,\n\n{{approved_by}}\nFor {{lender_name}}\n\n## Acceptance by the Borrower\nI have read and understood this facility letter and accept the facility on its terms and conditions.\n\n{{customer_signature}}",
+            "createdAt": "<timestamp>",
+            "createdBy": null,
+            "fields": [],
+            "hasSignatureField": false,
+            "id": "<id:2>",
+            "kind": "loan_agreement",
+            "otherFields": [],
+            "pdfFilename": null,
+            "placeholder": true,
+            "publishedAt": "<timestamp>",
+            "publishedBy": null,
+            "recognisedFields": [],
+            "source": "text",
+            "status": "published",
+            "title": "Facility letter",
+            "unknownPlaceholders": [],
+            "updatedAt": "<timestamp>",
+            "version": 1
+          }
+        },
+        "offer_letter": {
+          "draft": null,
+          "history": [
+            {
+              "id": "<id:3>",
+              "publishedAt": "<timestamp>",
+              "source": "text",
+              "status": "published",
+              "title": "Loan offer",
+              "version": 1
+            }
+          ],
+          "published": {
+            "body": "{{today}}\n\n{{customer_name}}\n{{company_name}}\n{{customer_address}}\n\nReference: {{reference}}\n\nDear {{customer_name}},\n\nWe are pleased to offer you a {{product}} on the terms below.\n\n## The loan\n- Amount: {{amount}}\n- Tenure: {{tenure}}\n- Interest: {{interest}} ({{interest_amount}})\n- Fees and charges: {{facility_fee}}\n{{charges}}\n- Total repayable: {{total_repayable}}\n- Repayment: {{number_of_instalments}} {{repayment_frequency_lower}} instalments of {{instalment}}\n- Paid out to you after charges: {{net_disbursed}}\n\n## Repayment schedule\n{{repayment_schedule}}\n\n## Security\n- Collateral: {{collateral}}\n- Guarantors: {{guarantors}}\n\n## Conditions\n{{conditions}}\n\n## Accepting this offer\nThis offer is open until {{offer_expiry_date}}. To accept it, sign in to your applications page, read this letter and the facility letter, and sign. Nothing is paid out until you do.\n\nYours sincerely,\n\n{{approved_by}}\nFor {{lender_name}}",
+            "createdAt": "<timestamp>",
+            "createdBy": null,
+            "fields": [],
+            "hasSignatureField": false,
+            "id": "<id:3>",
+            "kind": "offer_letter",
+            "otherFields": [],
+            "pdfFilename": null,
+            "placeholder": true,
+            "publishedAt": "<timestamp>",
+            "publishedBy": null,
+            "recognisedFields": [],
+            "source": "text",
+            "status": "published",
+            "title": "Loan offer",
+            "unknownPlaceholders": [],
+            "updatedAt": "<timestamp>",
+            "version": 1
+          }
+        },
+        "welcome_pack": {
+          "draft": null,
+          "history": [],
+          "published": {
+            "body": "{{today}}\n\n{{customer_name}}\n{{company_name}}\n{{customer_address}}\n\nReference: {{reference}}\n\nDear {{customer_name}},\n\nReplace this with the wording of the welcome pack. Use the fields on the right to fill in details from the application.\n\nYours sincerely,\n\nFor {{lender_name}}",
+            "createdAt": "<timestamp>",
+            "createdBy": null,
+            "fields": [],
+            "hasSignatureField": false,
+            "id": "<id:4>",
+            "kind": "welcome_pack",
+            "otherFields": [],
+            "pdfFilename": null,
+            "placeholder": true,
+            "publishedAt": "<timestamp>",
+            "publishedBy": null,
+            "recognisedFields": [],
+            "source": "text",
+            "status": "published",
+            "title": "Welcome pack",
+            "unknownPlaceholders": [],
+            "updatedAt": "<timestamp>",
+            "version": 1
+          }
+        }
+      },
+      "signatureField": "customer_signature"
+    }
+  }
+]

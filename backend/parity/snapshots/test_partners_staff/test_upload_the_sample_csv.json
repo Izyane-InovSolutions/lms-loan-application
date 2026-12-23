@@ -1,0 +1,114 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/partners/acme-mining/staff",
+      "body": {
+        "csv": "nrc,employee_number,name\r\n145131/10/1,EMP-01001,Mwila Banda\r\n224324/47/1,EMP-01002,Chanda Phiri\r\n303517/84/1,EMP-01003,Bwalya Mwale\r\n382710/32/1,EMP-01004,Mulenga Zulu\r\n461903/69/1,EMP-01005,Natasha Tembo\r\n541096/17/1,EMP-01006,Thandiwe Lungu\r\n620289/54/1,EMP-01007,Kelvin Sakala\r\n699482/91/1,EMP-01008,Mutale Mbewe\r\n778675/39/1,EMP-01009,Chileshe Chanda\r\n857868/76/1,EMP-01010,Musonda Musonda\r\n937061/24/1,EMP-01011,Lubinda Kalaba\r\n116254/61/1,EMP-01012,Nkandu Mumba\r\n195447/98/1,EMP-01013,Mapalo Ngoma\r\n274640/46/1,EMP-01014,Kondwani Daka\r\n353833/83/1,EMP-01015,Chipo Sichone\r\n433026/31/1,EMP-01016,Luyando Mutale\r\n512219/68/1,EMP-01017,Mwansa Kunda\r\n591412/16/1,EMP-01018,Tiza Nyirenda\r\n670605/53/1,EMP-01019,Inonge Simwanza\r\n749798/90/1,EMP-01020,Kabwe Chisanga\r\n828991/38/1,EMP-01021,Kasonde Mwanza\r\n908184/75/1,EMP-01022,Namakau Hamoonga\r\n987377/23/1,EMP-01023,Choolwe Siame\r\n166570/60/1,EMP-01024,Lweendo Kapembwa\r\n245763/97/1,EMP-01025,Mubanga Bwalya\r\n324956/45/1,EMP-01026,Sepo Chilufya\r\n404149/82/1,EMP-01027,Taonga Mweemba\r\n483342/30/1,EMP-01028,Wila Habeenzu\r\n562535/67/1,EMP-01029,Chisomo Kangwa\r\n641728/15/1,EMP-01030,Mwiche Sinkala\r\n"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "count": 30,
+      "errors": [],
+      "skipped": 0,
+      "staffList": {
+        "count": 30,
+        "uploadedAt": "<timestamp>",
+        "uploadedByName": "Ada Admin",
+        "version": 1
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people?pageSize=5"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "page": 1,
+      "pageSize": 5,
+      "people": [
+        {
+          "employeeNumber": "EMP-01003",
+          "id": "<id:1>",
+          "name": "Bwalya Mwale",
+          "nrc": "303517/84/1"
+        },
+        {
+          "employeeNumber": "EMP-01002",
+          "id": "<id:2>",
+          "name": "Chanda Phiri",
+          "nrc": "224324/47/1"
+        },
+        {
+          "employeeNumber": "EMP-01009",
+          "id": "<id:3>",
+          "name": "Chileshe Chanda",
+          "nrc": "778675/39/1"
+        },
+        {
+          "employeeNumber": "EMP-01015",
+          "id": "<id:4>",
+          "name": "Chipo Sichone",
+          "nrc": "353833/83/1"
+        },
+        {
+          "employeeNumber": "EMP-01029",
+          "id": "<id:5>",
+          "name": "Chisomo Kangwa",
+          "nrc": "562535/67/1"
+        }
+      ],
+      "total": 30
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=partner.staff_list_uploaded"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "partner.staff_list_uploaded",
+          "actorId": "<id:6>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 30,
+            "partnerName": "Acme Mining",
+            "skipped": 0,
+            "version": 1
+          },
+          "entityId": "acme-mining",
+          "entityType": "partner",
+          "id": 5,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

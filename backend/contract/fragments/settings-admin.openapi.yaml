@@ -1,0 +1,2761 @@
+# Group "settings-admin": api/_handlers/settings.js, branding.js, templates.js, workflowConfig.js,
+# dataWipe.js, demo.js (all mounted under /api/v1). See backend/contract/README.md for conventions.
+#
+# Common to every operation here (router, api/_lib/http.js):
+#   - Every response carries `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`
+#     unless the handler sets its own (only GET /branding/logo does).
+#   - Mutating methods (PUT/POST/DELETE) run the same-origin check BEFORE the handler, so
+#     `403 cross_origin` precedes every other error, including feature-flag 404s.
+#   - An unknown path is `404 not_found`; a known path with the wrong method is `405 method_not_allowed`
+#     with an `Allow` header. HEAD is not mapped to GET (HEAD on a GET route answers 405).
+#   - Any uncaught exception is `500 {code: server_error, message}`.
+#   - `requireUser` order: 401 unauthenticated -> 403 two_factor_setup_required -> 403 forbidden.
+tags:
+  - name: Settings
+    description: Settings screen (workspace configuration keys, integration connection tests).
+  - name: Legal
+    description: Terms and privacy notice (draft / publish / public read). Served by api/_handlers/settings.js.
+  - name: Branding
+    description: Public brand (name, logo, theme, contacts), the logo file, and customer options.
+  - name: Templates
+    description: Document templates (offer letter, facility letter, lender's own kinds).
+  - name: WorkflowConfig
+    description: The workflow as staff read it, and the Workflow editor.
+  - name: DataWipe
+    description: Settings -> Danger zone -> Wipe data (feature-flagged, admin role only).
+  - name: Demo
+    description: Sample data for walkthroughs (only where demo access is on).
+
+paths:
+  # ---------------------------------------------------------------------------------------
+  # settings.js
+  # ---------------------------------------------------------------------------------------
+  /api/v1/settings:
+    get:
+      operationId: settingsGetAll
+      tags: [Settings]
+      summary: Every setting (secrets masked) and the integrations' status
+      description: >-
+        Returns every key of SETTING_DEFAULTS (23 keys, including `removedRoles`, which PUT does not
+        accept) via getPublicSetting: the stored value deep-merged over its default (objects recursively; arrays and null replace), with
+        each secret field replaced by `""` and a sibling `<field>Set` boolean (true only when the stored
+        value is an `enc:v1:` ciphertext). Also forces a re-read of the `crb` setting into the
+        process cache (refreshCrb force) and may create the placeholder version 1 of the terms and
+        privacy notice if none exists (getPublishedLegal).
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/settings.js:695
+      x-side-effects:
+        - "DB read of every settings row; refreshCrb({force:true}) refreshes the in-process CRB cache."
+        - "getPublishedLegal('terms'|'privacy') INSERTs placeholder version 1 into legal_documents when missing."
+      responses:
+        '200':
+          description: All settings and integration status.
+          content: { application/json: { schema: { $ref: '#/components/schemas/SettingsAllResponse' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500':
+          description: "`server_error` (e.g. an unknown CRB_PROVIDER in the environment makes describeCrb throw)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/stages:
+    get:
+      operationId: settingsGetStagesForStaff
+      tags: [Settings]
+      summary: The legacy stages setting and whether offers need acceptance (any staff)
+      description: >-
+        For every staff member's pipeline, case page and status names. Returns the decrypted (no secrets
+        exist on this key) `stages` setting and `offers.requireAcceptance`.
+      security: [{ sessionCookie: [] }]
+      x-permission: staff
+      x-source: api/_handlers/settings.js:955
+      x-side-effects: []
+      responses:
+        '200':
+          description: Stages and acceptance flag.
+          content: { application/json: { schema: { $ref: '#/components/schemas/SettingsStagesForStaffResponse' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`two_factor_setup_required`, `forbidden` (not a staff role)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/settings/{key}:
+    put:
+      operationId: settingsPutKey
+      tags: [Settings]
+      summary: Validate and save one setting key
+      description: |-
+        The body is the value of ONE setting key; its schema depends on `key` (see
+        `x-settings-key-schemas` and SettingsPutRequest). Steps (api/_handlers/settings.js:718):
+          1. requireUser settings.manage.
+          2. `key` not in VALIDATORS -> 404 not_found. `retention` while LOS_RETENTION_SETTINGS_ENABLED is
+             off (features().retentionSettings false: deployed and not "true") -> 404 not_found.
+          3. `branches` and the actor's role is not exactly `admin` -> 403 forbidden.
+          4. validator(req.body || {}): ANY thrown error (including DB errors inside validators that
+             query, e.g. branches/partners/products/loanTypes/collateral/documents/stages/security) ->
+             400 invalid_input with the error's message.
+          5. before = getPublicSetting(key) (for the audit).
+          6. setSetting(key, value): next = mergeDeep(mergeDeep(default, stored), value), recursive over plain objects
+             (nested objects merged, arrays replaced). For each secret field of the key: value `null` ->
+             stored null (cleared); a non-empty value -> encrypted (AES-256-GCM, `enc:v1:iv:tag:data`);
+             `""`/missing -> the stored ciphertext is kept. `<field>Set` keys are stripped. Any throw
+             (typically "Set LOS_SECRETS_KEY ..." on a deployment without the key) -> 400 cannot_save.
+          7. Cache/derived effects: security -> clearTwoFactorCache(); crb -> refreshCrb({force:true});
+             kyc -> clearKycTokenCache(); workflow|offers|stages|lms -> regenerateLegacyWorkflow(actor)
+             (only while the workflow is still legacy-managed; may publish a new workflow version and
+             move open cases onto it).
+          8. Audit `settings.updated` (entityType setting, entityId key, detail {before, after}), both masked.
+        Response: `{ "<key>": <getPublicSetting(key)> }` (masked like GET /settings).
+        Partial-update semantics differ per key: most validators emit EVERY field (so an omitted
+        non-secret field is reset to the validator's fallback, not kept); `branding` emits only the
+        fields present; `products` is a map of the products to upsert (others kept).
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-permission-extra: "key=branches additionally requires actor.role === 'admin'."
+      x-source: api/_handlers/settings.js:718
+      x-settings-key-schemas:
+        kyc: '#/components/schemas/SettingsKyc'
+        branding: '#/components/schemas/SettingsBranding'
+        lms: '#/components/schemas/SettingsLms'
+        lmsConnection: '#/components/schemas/SettingsLmsConnection'
+        zra: '#/components/schemas/SettingsZra'
+        crb: '#/components/schemas/SettingsCrb'
+        workflow: '#/components/schemas/SettingsWorkflow'
+        offers: '#/components/schemas/SettingsOffers'
+        prescreen: '#/components/schemas/SettingsPrescreen'
+        products: '#/components/schemas/SettingsProducts'
+        partners: '#/components/schemas/SettingsPartners'
+        branches: '#/components/schemas/SettingsBranches'
+        collateral: '#/components/schemas/SettingsCollateral'
+        loanTypes: '#/components/schemas/SettingsLoanTypes'
+        retention: '#/components/schemas/SettingsRetention'
+        notifications: '#/components/schemas/SettingsNotifications'
+        sms: '#/components/schemas/SettingsSms'
+        ai: '#/components/schemas/SettingsAi'
+        customerOptions: '#/components/schemas/SettingsCustomerOptions'
+        stages: '#/components/schemas/SettingsStages'
+        documents: '#/components/schemas/SettingsDocuments'
+        security: '#/components/schemas/SettingsSecurity'
+      x-side-effects:
+        - "UPSERT settings row (key, value jsonb, updated_by, updated_at)."
+        - "Audit settings.updated {before, after} (masked)."
+        - "security: clearTwoFactorCache() (30 s in-process cache of roles needing 2FA)."
+        - "crb: refreshCrb({force:true}) (30 s in-process CRB setting cache)."
+        - "kyc: clearKycTokenCache() (in-process OAuth token cache)."
+        - "workflow|offers|stages|lms: regenerateLegacyWorkflow(actor) - may INSERT a workflow_versions row (legacy, published), retire the old one, and UPDATE applications.state/workflow_version of open cases."
+      parameters:
+        - name: key
+          in: path
+          required: true
+          description: One of the 22 writable keys (`removedRoles` is readable but answers 404 here).
+          schema:
+            type: string
+            enum: [kyc, branding, lms, lmsConnection, zra, crb, workflow, offers, prescreen, products, partners, branches, collateral, loanTypes, retention, notifications, sms, ai, customerOptions, stages, documents, security]
+      requestBody:
+        required: false
+        description: "Missing/empty body is treated as `{}` (most keys then fail validation on their required numbers)."
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SettingsPutRequest' }
+      responses:
+        '200':
+          description: "`{ <key>: <masked saved value> }`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/SettingsPutResponse' } } }
+        '400':
+          description: "`invalid_input` (validator message), `cannot_save` (setSetting threw, e.g. LOS_SECRETS_KEY missing on a deployment)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden` (no settings.manage; or key=branches and role != admin: 'Only an administrator can change the branches.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` ('Unknown setting.'): unknown key, `removedRoles`, or `retention` with the feature off."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/settings/products/{id}:
+    delete:
+      operationId: settingsDeleteProduct
+      tags: [Settings]
+      summary: Delete a loan product
+      description: >-
+        Finds the product among liveProducts(buildProducts(stored products)) (already-deleted ones are not
+        live -> 404). Counts applications under it (product_id = id; for the built-in `personal`/`business`
+        also rows with null product_id and loan_type = id). With none, the stored entry becomes `null`
+        (removed for good); with some, it becomes `{...stored, deleted: true, enabled: false}` (kept for
+        those applications). Refused if no product would remain enabled.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/settings.js:329
+      x-side-effects:
+        - "setSetting('products', {[id]: null | {...,deleted:true,enabled:false}})."
+        - "Audit settings.product_deleted (entityType setting, entityId 'products', detail {id, name, applications, kept})."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The masked `products` setting after the change.
+          content: { application/json: { schema: { $ref: '#/components/schemas/SettingsProductDeleteResponse' } } }
+        '400':
+          description: "`invalid_input` ('Keep at least one loan product switched on...')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` ('That loan product doesn’t exist.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/settings/lms/test:
+    post:
+      operationId: settingsTestLms
+      tags: [Settings]
+      summary: Test the LMS connection (saved, or the form's unsaved values)
+      description: >-
+        With a non-empty body: validated as `lmsConnection` with enabled forced true. Blank secrets
+        (apiSecret / password) fall back to the saved ones ONLY when body.baseUrl equals the saved
+        baseUrl; otherwise the matching secret for the chosen authMethod must be given (secret_required).
+        With an empty body: the configured client (Settings when enabled with a baseUrl, else LMS_* env).
+        The connection result is always 200 `{ok, message}` (ok:false when the LMS can't be reached).
+        Frappe testConnection logs in (password method) and calls the byEmail method.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/settings.js:753
+      x-side-effects:
+        - "Outbound HTTP to the LMS (Frappe)."
+        - "Audit settings.lms_tested {ok} (only once a client was built)."
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SettingsLmsConnection' }
+      responses:
+        '200':
+          description: "`{ok:true, message:'Connected in N ms.'}` or `{ok:false, message:<LMS error or 'The LMS could not be reached.'>}`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/SettingsTestResult' } } }
+        '400':
+          description: "`invalid_input` (lmsConnection validation), `secret_required` ('Enter the secret or password again to test a new LMS address.'), `lms_not_configured` ('No LMS connection is set up yet.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500':
+          description: "`server_error` (e.g. LMS_PROVIDER env is not 'frappe')."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/settings/zra/test:
+    post:
+      operationId: settingsTestZra
+      tags: [Settings]
+      summary: Test ZRA authentication (saved, or the form's values)
+      description: >-
+        With a non-empty body: validated as `zra` with enabled forced true; blank apiKey/username/password
+        fall back to the saved values when baseUrl equals the saved baseUrl, else to the ZRA_* environment
+        when baseUrl equals ZRA_BASE_URL, else ''. With an empty body: getZraConfig() (the `zra` setting
+        when enabled, else ZRA_* env). Missing baseUrl/apiKey/username/password -> 400 zra_not_configured.
+        Then createZraClient().authenticate(); result is 200 `{ok, message}`.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/settings.js:783
+      x-side-effects:
+        - "Outbound HTTP to ZRA (token request; may use the KV request gate / token store)."
+        - "Audit settings.zra_tested {ok}."
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SettingsZra' }
+      responses:
+        '200':
+          description: "`{ok:true, message:'Authenticated with ZRA in N ms.'}` or `{ok:false, message:<ZraError message or 'ZRA could not be reached.'>}`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/SettingsTestResult' } } }
+        '400':
+          description: "`invalid_input` (zra validation), `zra_not_configured` ('Configure the ZRA connection first (missing ZRA_BASE_URL, ZRA_API_KEY, ...).')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/settings/crb/test:
+    post:
+      operationId: settingsTestCrb
+      tags: [Settings]
+      summary: Test the credit bureau connection (no enquiry)
+      description: >-
+        With a non-empty body: validated as `crb`. provider `environment` -> the CRB_* environment setup.
+        Otherwise blank transport/message passwords fall back to the saved ones when wsdlUrl equals the
+        saved wsdlUrl, else to the environment's when it equals the env wsdlUrl. Empty body:
+        refreshCrb(force) then the stored setup. provider none -> 400 crb_not_configured; demo ->
+        200 `{ok:true, message:'Sample data needs no connection: ...'}` with NO audit. product109 ->
+        testConnection() (SOAP/WSDL fetch).
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/settings.js:826
+      x-side-effects:
+        - "Outbound HTTPS to the bureau WSDL/Product 109 service."
+        - "Audit settings.crb_tested {ok, source[, code]} (not for the demo provider)."
+        - "Empty body: refreshCrb({force:true})."
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SettingsCrb' }
+      responses:
+        '200':
+          description: "`{ok:true, message:'Reached the bureau and its Product 109 service in N ms. ...'}`, the demo message, or `{ok:false, message:<CrbError message or 'The credit bureau could not be reached.'>}`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/SettingsTestResult' } } }
+        '400':
+          description: "`invalid_input` (crb validation, or crbProviderFor threw, e.g. unknown CRB_PROVIDER), `crb_not_configured` ('No credit bureau is selected.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/settings/sms/test:
+    post:
+      operationId: settingsTestSms
+      tags: [Settings]
+      summary: Send a test text message
+      description: >-
+        Uses the SAVED `sms` setting only (provider africastalking with username and apiKey). Sends
+        "Test message from the <brand name> workspace." to body.phone normalised to +260 E.164.
+        No audit entry.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/settings.js:872
+      x-side-effects:
+        - "Outbound HTTP to Africa's Talking (sandbox host when username is 'sandbox'); sends a real SMS."
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SettingsSmsTestRequest' }
+      responses:
+        '200':
+          description: "`{ok:true, message:'Sent to +260...'}` or `{ok:false, message:<provider error>}`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/SettingsTestResult' } } }
+        '400':
+          description: "`sms_not_configured` ('Save an SMS provider first.'), `invalid_input` ('Enter a Zambian mobile number, e.g. 0971234567.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/settings/kyc/test:
+    post:
+      operationId: settingsTestKyc
+      tags: [Settings]
+      summary: Test a customer-records (KYC) lookup for one ID
+      description: >-
+        Uses the saved `kyc` setting (even when not enabled), or `body.form` validated as `kyc` with
+        enabled forced false. With body.form, blank secrets (apiKey, bearerToken, password, clientSecret)
+        come from the saved ones only when new URL(form.baseUrl).host equals the saved host and the
+        tokenUrl is blank or equal; otherwise ''. idType defaults to `nrc` when not nrc/passport/tpin.
+        The lookup never throws for the platform: failures are `status: error`.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/settings.js:966
+      x-side-effects:
+        - "Outbound HTTP to the institution's platform (and OAuth token URL; token cached in-process)."
+        - "Audit settings.kyc_tested (entityType setting, entityId kyc, detail {idType, status, httpStatus})."
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SettingsKycTestRequest' }
+      responses:
+        '200':
+          description: Lookup result with the raw answer redacted.
+          content: { application/json: { schema: { $ref: '#/components/schemas/SettingsKycTestResponse' } } }
+        '400':
+          description: "`invalid_input` (form validation, or 'Enter an ID number to look up.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/settings/ai/test:
+    post:
+      operationId: settingsTestAi
+      tags: [Settings]
+      summary: Test one AI model provider or OCR engine
+      description: >-
+        body.values are validated as AI connection fields (only truthy ones kept). Each field resolves
+        form value -> saved setting -> environment variable -> default. If any `url` field of a connection
+        differs from the saved/resolved one, that connection's secrets come from the form only.
+        Unknown service -> 200 `{ok:false, message:'Unknown service.'}`. A model provider is asked for a
+        tiny JSON reply; an OCR engine reads a generated test PDF and must return "42". Timeout 30 s.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/settings.js:890
+      x-side-effects:
+        - "Outbound call to the chosen AI/OCR provider (billable)."
+        - "Audit settings.ai_tested {service, ok}."
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SettingsAiTestRequest' }
+      responses:
+        '200':
+          description: "`{ok, message}`: e.g. '<model> answered in N ms.', 'Fill in the <label> connection first.', 'Read “…” from a test page in N ms.', 'No answer within 30 s.'"
+          content: { application/json: { schema: { $ref: '#/components/schemas/SettingsTestResult' } } }
+        '400':
+          description: "`invalid_input` (AI field validation, e.g. bad model id, non-https URL, bad service account JSON)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/legal/{kind}:
+    get:
+      operationId: legalGetPublished
+      tags: [Legal]
+      summary: The published terms or privacy notice (public)
+      description: >-
+        Latest `published` row of the kind. On a fresh database it INSERTs the placeholder as version 1
+        (status published) first, even though this is a GET.
+      security: []
+      x-permission: public
+      x-source: api/_handlers/settings.js:913
+      x-side-effects:
+        - "May INSERT placeholder version 1 into legal_documents (ON CONFLICT DO NOTHING)."
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          description: "LEGAL_KINDS. Anything else -> 404 not_found ('Unknown document.')."
+          schema: { type: string, enum: [terms, privacy] }
+      responses:
+        '200':
+          description: The published document.
+          content: { application/json: { schema: { $ref: '#/components/schemas/SettingsLegalPublic' } } }
+        '404':
+          description: "`not_found` ('Unknown document.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/legal/{kind}:
+    get:
+      operationId: legalGetAdmin
+      tags: [Legal]
+      summary: Published version, draft and history of a legal document
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/settings.js:919
+      x-side-effects:
+        - "May INSERT placeholder version 1 (getPublishedLegal)."
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          description: "LEGAL_KINDS. Anything else -> 404 not_found ('Unknown document.')."
+          schema: { type: string, enum: [terms, privacy] }
+      responses:
+        '200':
+          description: Editor view.
+          content: { application/json: { schema: { $ref: '#/components/schemas/SettingsLegalAdminResponse' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` ('Unknown document.') - checked AFTER auth."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/legal/{kind}/draft:
+    put:
+      operationId: legalSaveDraft
+      tags: [Legal]
+      summary: Save (create or replace) the draft of a legal document
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/settings.js:926
+      x-side-effects:
+        - "UPDATE the kind's draft row or INSERT one (status draft, version null)."
+        - "Audit legal.draft_saved (entityType legal, entityId kind)."
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          description: "LEGAL_KINDS. Anything else -> 404 not_found ('Unknown document.')."
+          schema: { type: string, enum: [terms, privacy] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SettingsLegalDraftRequest' }
+      responses:
+        '200':
+          description: The saved draft row.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [draft]
+                properties:
+                  draft: { $ref: '#/components/schemas/SettingsLegalDocument' }
+        '400':
+          description: "`invalid_input` ('Give the document a title and its full text.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` ('Unknown document.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+    delete:
+      operationId: legalDiscardDraft
+      tags: [Legal]
+      summary: Discard the draft of a legal document
+      description: Always succeeds (and audits) even when there is no draft.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/settings.js:937
+      x-side-effects:
+        - "DELETE the kind's draft row(s)."
+        - "Audit legal.draft_discarded (entityType legal, entityId kind) - always."
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          description: "LEGAL_KINDS. Anything else -> 404 not_found ('Unknown document.')."
+          schema: { type: string, enum: [terms, privacy] }
+      responses:
+        '200':
+          description: "`{ok:true}`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Ok' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` ('Unknown document.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/legal/{kind}/publish:
+    post:
+      operationId: legalPublish
+      tags: [Legal]
+      summary: Publish the draft as the next version
+      description: >-
+        In one transaction: the current published row becomes `archived`, the draft becomes `published`
+        with version = max(version)+1, publishedBy = actor, publishedAt = now. Ensures version 1 exists first.
+        No request body is read.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/settings.js:945
+      x-side-effects:
+        - "legal_documents: archive published, promote draft (transaction)."
+        - "Audit legal.published (entityType legal, entityId kind, detail {version})."
+        - "Changes the consent version string terms-vN+privacy-vM recorded on later applications."
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          description: "LEGAL_KINDS. Anything else -> 404 not_found ('Unknown document.')."
+          schema: { type: string, enum: [terms, privacy] }
+      responses:
+        '200':
+          description: The new published row.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [published]
+                properties:
+                  published: { $ref: '#/components/schemas/SettingsLegalDocument' }
+        '400':
+          description: "`no_draft` ('Save a draft before publishing.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` ('Unknown document.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ---------------------------------------------------------------------------------------
+  # branding.js
+  # ---------------------------------------------------------------------------------------
+  /api/v1/branding:
+    get:
+      operationId: brandingGetPublic
+      tags: [Branding]
+      summary: The public brand - name, logo address, letterhead contacts and theme
+      description: |-
+        Public. getBranding(): `name` falls back to "Loan Origination" when blank; `logo` counts only
+        when it has a pathname; theme is normaliseTheme (unknown values -> defaults, colour lower-cased).
+        CACHING TODAY: no handler header, so the router default `Cache-Control: no-store` applies.
+        No ETag, no Last-Modified, no version field for the theme or name. The only versioning is
+        inside `logoUrl` (`/api/v1/branding/logo?v=<logo.version>`, version = base-36 upload time).
+        The SPA (src/components/brand/BrandingProvider.jsx) fetches this once per page load and keeps
+        the last answer in localStorage `los:branding` (plus `los:theme-css`/`los:theme-font` from
+        applyTheme); index.html clears those keys only when the build id changes. So a brand change
+        reaches other open tabs/browsers only on their next full page load.
+      security: []
+      x-permission: public
+      x-source: api/_handlers/branding.js:19
+      x-side-effects: []
+      responses:
+        '200':
+          description: Public branding.
+          headers:
+            Cache-Control:
+              description: "`no-store` (router default; no ETag)."
+              schema: { type: string, enum: [no-store] }
+          content: { application/json: { schema: { $ref: '#/components/schemas/BrandingPublic' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/customer-options:
+    get:
+      operationId: brandingGetCustomerOptions
+      tags: [Branding]
+      summary: What applicants are offered (public)
+      description: >-
+        Public. getSetting('customerOptions'): the stored value merged over the defaults (all true).
+        Any extra keys stored in the row are passed through.
+      security: []
+      x-permission: public
+      x-source: api/_handlers/branding.js:65
+      x-side-effects: []
+      responses:
+        '200':
+          description: Customer options.
+          content: { application/json: { schema: { $ref: '#/components/schemas/SettingsCustomerOptions' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/branding/logo:
+    get:
+      operationId: brandingGetLogo
+      tags: [Branding]
+      summary: The custom logo file (public)
+      description: |-
+        Public. Streams the stored logo bytes (Vercel Blob or the local blob directory). 404 when no
+        custom logo is set (the page then uses the bundled one) or the file is gone from storage.
+        Headers written by the handler:
+          Content-Type: the logo's stored contentType (sniffed at upload: image/png | image/jpeg | image/webp)
+          Content-Length: byte length
+          Cache-Control: `public, max-age=31536000, immutable` when query `v` equals logo.version exactly,
+                         otherwise `public, max-age=300` (also when `v` is absent or stale).
+          Content-Security-Policy: `default-src 'none'`
+        plus the router's `X-Content-Type-Options: nosniff`. No ETag/Last-Modified; no Content-Disposition.
+        Error responses keep `Cache-Control: no-store`.
+      security: []
+      x-permission: public
+      x-source: api/_handlers/branding.js:22
+      x-side-effects:
+        - "Reads the blob store (Vercel Blob GET or local file)."
+      parameters:
+        - name: v
+          in: query
+          required: false
+          description: The logo version (logo.version). Only an exact match gets the immutable 1-year cache.
+          schema: { type: string }
+      responses:
+        '200':
+          description: The image bytes.
+          headers:
+            Content-Type:
+              schema: { type: string, enum: [image/png, image/jpeg, image/webp] }
+            Content-Length:
+              schema: { type: integer }
+            Cache-Control:
+              description: "`public, max-age=31536000, immutable` if v === logo.version, else `public, max-age=300`."
+              schema: { type: string }
+            Content-Security-Policy:
+              schema: { type: string, enum: ["default-src 'none'"] }
+            X-Content-Type-Options:
+              schema: { type: string, enum: [nosniff] }
+          content:
+            image/png: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '404':
+          description: "`not_found`: 'No custom logo is set.' or 'The logo is no longer in storage.'"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/branding/logo:
+    post:
+      operationId: brandingUploadLogo
+      tags: [Branding]
+      summary: Upload a new logo
+      description: >-
+        multipart/form-data with one `file` (formidable, max 4.5 MB, 1 file). The type is sniffed from the
+        bytes (never the browser's claim) and must be PNG, JPEG or WebP; size <= 1 MiB (1048576 bytes).
+        Optional ClamAV scan (CLAMAV_HOST). Stored at `branding/logo-<version>.<png|jpg|webp>`, version =
+        Date.now().toString(36). The previous logo blob is deleted afterwards (failure only logged).
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/branding.js:36
+      x-side-effects:
+        - "putBlob branding/logo-<version>.<ext>; deleteBlobs(previous logo)."
+        - "setSetting('branding', {logo: {pathname, url, contentType, size, filename(<=200), version}})."
+        - "Audit settings.logo_updated (entityType setting, entityId branding, detail {filename, size})."
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200':
+          description: The public branding after the change.
+          content: { application/json: { schema: { $ref: '#/components/schemas/BrandingLogoChangeResponse' } } }
+        '400':
+          description: "`bad_upload` (multipart unreadable), `invalid_input` ('Choose a file to upload.'), `unsupported_type` (not PDF/photo by signature, or a PDF/HEIC: 'Upload the logo as a PNG, JPG or WebP image.'), `infected` (ClamAV found something)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '413':
+          description: "`file_too_large`: > 4.5 MB ('...4 MB or less.') from the upload parser, or > 1 MiB ('Upload a logo of 1 MB or less.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500':
+          description: "`server_error` (e.g. no Blob store configured on Vercel)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '503':
+          description: "`scan_unavailable` (CLAMAV_REQUIRED=true and the scanner is unreachable)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    delete:
+      operationId: brandingRemoveLogo
+      tags: [Branding]
+      summary: Back to the bundled logo
+      description: No-op (and no audit) when no custom logo is set; still returns the branding.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/branding.js:53
+      x-side-effects:
+        - "setSetting('branding', {logo: null}); deleteBlobs(previous) (failure only logged)."
+        - "Audit settings.logo_removed (entityType setting, entityId branding) - only when a logo was set."
+      responses:
+        '200':
+          description: The public branding after the change.
+          content: { application/json: { schema: { $ref: '#/components/schemas/BrandingLogoChangeResponse' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ---------------------------------------------------------------------------------------
+  # templates.js
+  # ---------------------------------------------------------------------------------------
+  /api/v1/admin/templates:
+    get:
+      operationId: templatesOverview
+      tags: [Templates]
+      summary: Every document kind with its published template, draft and history
+      description: >-
+        For each kind (built-in offer_letter, loan_agreement, then the `documents` setting's kinds, retired
+        included): getPublishedTemplate (which INSERTs the starting wording as version 1 when missing, and
+        publishes the current starting wording over an earlier one once), the draft (version 0) and the
+        history. Storage locations (pdfPathname, pdfUrl) are never returned.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/templates.js:53
+      x-side-effects:
+        - "May INSERT version 1 of a kind's template, or retire an earlier starting wording and INSERT the current one (document_templates)."
+      responses:
+        '200':
+          description: Overview.
+          content: { application/json: { schema: { $ref: '#/components/schemas/TemplateOverview' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/templates/{kind}/draft:
+    put:
+      operationId: templatesSaveTextDraft
+      tags: [Templates]
+      summary: Save written wording as the kind's draft
+      description: Replaces any existing draft of the kind (text or PDF) with a text draft. Retired kinds are allowed.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/templates.js:66
+      x-side-effects:
+        - "UPDATE or INSERT the draft row (version 0, status draft, source text) in document_templates."
+        - "Audit template.draft_saved (entityType template, entityId draft.id, detail {kind, source:'text'})."
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          description: "A document kind key: offer_letter, loan_agreement, or a key of the `documents` setting (retired kinds included). Unknown -> 404 not_found."
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TemplateSaveTextRequest' }
+      responses:
+        '200':
+          description: The draft as the editor sees it.
+          content: { application/json: { schema: { $ref: '#/components/schemas/TemplateDraftResponse' } } }
+        '400':
+          description: "`invalid_input` ('Give the document a title.' / 'Write the document’s wording.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` ('Unknown document.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+    delete:
+      operationId: templatesDiscardDraft
+      tags: [Templates]
+      summary: Discard the kind's draft
+      description: Returns `{ok:true}` whether or not a draft existed; audits only when one was removed. The draft's PDF blob (if any) is NOT deleted.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/templates.js:100
+      x-side-effects:
+        - "DELETE the draft row."
+        - "Audit template.draft_discarded (entityType template, entityId removed.id, detail {kind}) - only if one was removed."
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          description: "A document kind key: offer_letter, loan_agreement, or a key of the `documents` setting (retired kinds included). Unknown -> 404 not_found."
+          schema: { type: string }
+      responses:
+        '200':
+          description: "`{ok:true}`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Ok' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` ('Unknown document.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/templates/{kind}/upload:
+    post:
+      operationId: templatesUploadPdf
+      tags: [Templates]
+      summary: Upload the lender's own PDF as the kind's draft
+      description: >-
+        multipart/form-data: `file` (PDF by signature) and optional text field `title` (<=200; default the
+        filename without .pdf). The PDF is inspected (pdf-lib): its AcroForm field names become `fields`.
+        Stored at `templates/<kind>/<Date.now()>-<filename>` (sanitised). The kind is checked BEFORE the
+        upload is read.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/templates.js:79
+      x-side-effects:
+        - "putBlob templates/<kind>/<ts>-<filename> (application/pdf). Old draft PDFs are not deleted."
+        - "UPDATE or INSERT the draft row (source pdf)."
+        - "Audit template.draft_saved (detail {kind, source:'pdf', filename, fields: <count>})."
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          description: "A document kind key: offer_letter, loan_agreement, or a key of the `documents` setting (retired kinds included). Unknown -> 404 not_found."
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                title: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: The draft as the editor sees it.
+          content: { application/json: { schema: { $ref: '#/components/schemas/TemplateDraftResponse' } } }
+        '400':
+          description: "`bad_upload`, `invalid_input` ('Choose a file to upload.'), `unsupported_type` (not a PDF/photo by signature), `infected`, `invalid_file` ('Upload a PDF.' for a photo; 'This PDF is password-protected...' / 'This file couldn’t be read as a PDF.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` ('Unknown document.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '413':
+          description: "`file_too_large` (> 4.5 MB)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '503':
+          description: "`scan_unavailable`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/admin/templates/{kind}/publish:
+    post:
+      operationId: templatesPublish
+      tags: [Templates]
+      summary: Publish the kind's draft
+      description: >-
+        The draft is first rendered with SAMPLE_VALUES (+ lender_name = LENDER_NAME env or brand name);
+        a draft that can't render is refused. Then in a transaction: the published row becomes `retired`,
+        the draft becomes `published` with version = max+1. No request body is read.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/templates.js:108
+      x-side-effects:
+        - "document_templates: retire published, promote draft (transaction)."
+        - "Audit template.published (entityType template, entityId published.id, detail {kind, version})."
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          description: "A document kind key: offer_letter, loan_agreement, or a key of the `documents` setting (retired kinds included). Unknown -> 404 not_found."
+          schema: { type: string }
+      responses:
+        '200':
+          description: The published template as the editor sees it.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [published]
+                properties:
+                  published: { $ref: '#/components/schemas/TemplateDescribed' }
+        '400':
+          description: "`no_draft` ('There is no draft to publish.'), `invalid_template` ('This draft can’t be turned into a PDF: <reason>')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` ('Unknown document.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/templates/{kind}/preview:
+    get:
+      operationId: templatesPreview
+      tags: [Templates]
+      summary: The draft or published template filled with sample values, as a PDF
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/templates.js:126
+      x-side-effects:
+        - "May INSERT/upgrade the published template (getPublishedTemplate) when version != draft."
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          description: "A document kind key: offer_letter, loan_agreement, or a key of the `documents` setting (retired kinds included). Unknown -> 404 not_found."
+          schema: { type: string }
+        - name: version
+          in: query
+          required: false
+          description: "`draft` previews the draft; any other value (or none) previews the published version."
+          schema: { type: string }
+      responses:
+        '200':
+          description: The rendered PDF.
+          headers:
+            Content-Type:
+              schema: { type: string, enum: [application/pdf] }
+            Content-Disposition:
+              description: 'inline; filename="<kind>-preview.pdf"'
+              schema: { type: string }
+            Content-Length:
+              schema: { type: integer }
+            Cache-Control:
+              description: "`no-store` (router default)."
+              schema: { type: string, enum: [no-store] }
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+        '400':
+          description: "`invalid_template` (render error message, e.g. the uploaded PDF is no longer in storage)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` ('Unknown document.', or 'There is no draft to preview.' when version=draft and none exists)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ---------------------------------------------------------------------------------------
+  # workflowConfig.js
+  # ---------------------------------------------------------------------------------------
+  /api/v1/workflow:
+    get:
+      operationId: workflowConfigForStaff
+      tags: [WorkflowConfig]
+      summary: The published workflow and every older version open cases are still on
+      description: >-
+        Any staff member. getPublishedWorkflow() may WRITE on first call per process: build version 1 from
+        the legacy settings (and map every case onto it), regenerate a legacy workflow, or republish a
+        non-legacy one with the current default stage names. `versions` lists the distinct
+        workflow_version of open cases (state not in paid_out/declined/withdrawn/expired) other than the
+        current one.
+      security: [{ sessionCookie: [] }]
+      x-permission: staff
+      x-source: api/_handlers/workflowConfig.js:51
+      x-side-effects:
+        - "Possible one-off writes by getPublishedWorkflow (workflow_versions INSERT/UPDATE, applications.state/workflow_version UPDATE)."
+      responses:
+        '200':
+          description: Current and older versions.
+          content: { application/json: { schema: { $ref: '#/components/schemas/WorkflowConfigForStaff' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/workflow:
+    get:
+      operationId: workflowConfigGetEditor
+      tags: [WorkflowConfig]
+      summary: The Workflow editor's view
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/workflowConfig.js:174
+      x-side-effects:
+        - "Possible one-off writes by getPublishedWorkflow (see GET /api/v1/workflow)."
+      responses:
+        '200':
+          description: Published version, draft, history (last 30 non-draft versions) and document kinds.
+          content: { application/json: { schema: { $ref: '#/components/schemas/WorkflowConfigEditor' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/workflow/draft:
+    put:
+      operationId: workflowConfigSaveDraft
+      tags: [WorkflowConfig]
+      summary: Save the editor's draft (always saved; validation is returned, not enforced)
+      description: >-
+        body.definition is reduced by sanitizeWorkflow (shape only: ids slugged and de-duplicated, text
+        capped, max 40 states / 12 actions per state / 30 checks / 10 documents per state). The draft is
+        saved even when invalid; `validation` reports errors and warnings.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/workflowConfig.js:185
+      x-side-effects:
+        - "UPDATE or INSERT the draft row in workflow_versions (status draft, version null)."
+        - "Audit workflow.draft_saved (entityType workflow, entityId null, detail {states: <count>})."
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkflowConfigSaveDraftRequest' }
+      responses:
+        '200':
+          description: Draft and validation.
+          content: { application/json: { schema: { $ref: '#/components/schemas/WorkflowConfigDraftResponse' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+    delete:
+      operationId: workflowConfigDiscardDraft
+      tags: [WorkflowConfig]
+      summary: Discard the editor's draft
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/workflowConfig.js:193
+      x-side-effects:
+        - "DELETE workflow_versions where status = draft."
+        - "Audit workflow.draft_discarded (entityType workflow, entityId null) - always."
+      responses:
+        '200':
+          description: "`{ok:true}`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Ok' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/workflow/publish:
+    post:
+      operationId: workflowConfigPublish
+      tags: [WorkflowConfig]
+      summary: Publish the draft for new applications
+      description: >-
+        Validates the stored draft against the workspace roles and document kinds. With errors, the
+        handler writes the 400 itself: `{code:'invalid_workflow', message:'Fix these first: <messages joined by space>',
+        errors:[...]}` (note: an `errors` array, unlike other errors). Otherwise the draft becomes the
+        published version max+1 (legacy=false, ending legacy management for good); open cases stay on
+        their version.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/workflowConfig.js:201
+      x-side-effects:
+        - "workflow_versions: retire published, promote draft (transaction)."
+        - "Audit workflow.published (entityType workflow, entityId null, detail {version})."
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkflowConfigPublishRequest' }
+      responses:
+        '200':
+          description: The published version.
+          content: { application/json: { schema: { $ref: '#/components/schemas/WorkflowConfigPublishResponse' } } }
+        '400':
+          description: "`no_draft` ('Save a draft before publishing.'), `invalid_workflow` (with `errors`)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/WorkflowConfigInvalidWorkflowError' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500':
+          description: "`server_error` (also if the draft vanished between the check and the publish)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/admin/workflow/move-cases:
+    post:
+      operationId: workflowConfigMoveCases
+      tags: [WorkflowConfig]
+      summary: Move open cases on older versions onto the published one
+      description: >-
+        For each open case (state not final) on another version: if its state id exists in the published
+        definition, is not final and not disabled, it moves (optimistic: WHERE version = row.version).
+        status becomes info_requested if it was and the target asks the applicant, else the target's
+        category; infoRequest is cleared unless info_requested; version+1; updatedAt now. No body.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/workflowConfig.js:241
+      x-side-effects:
+        - "UPDATE applications (workflow_version, status, info_request, version, updated_at) per moved case."
+        - "Audit workflow.cases_moved (detail {version, moved, kept})."
+      responses:
+        '200':
+          description: Counts.
+          content: { application/json: { schema: { $ref: '#/components/schemas/WorkflowConfigMoveCasesResponse' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/workflow/restore:
+    post:
+      operationId: workflowConfigRestore
+      tags: [WorkflowConfig]
+      summary: Put an earlier (non-draft) version into the draft
+      description: Replaces any existing draft with sanitizeWorkflow(version.definition), note "Restored from version N".
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/workflowConfig.js:220
+      x-side-effects:
+        - "UPDATE or INSERT the draft row."
+        - "Audit workflow.version_restored (detail {fromVersion})."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkflowConfigRestoreRequest' }
+      responses:
+        '200':
+          description: Draft and validation.
+          content: { application/json: { schema: { $ref: '#/components/schemas/WorkflowConfigDraftResponse' } } }
+        '400':
+          description: "`invalid_version` ('Choose a version to restore.': Number(body.version) not an integer >= 1)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` ('That version does not exist.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/workflow/documents:
+    get:
+      operationId: workflowConfigGetDocumentStages
+      tags: [WorkflowConfig]
+      summary: Which stages of the published workflow send each document
+      description: >-
+        Non-final, non-disabled states of the published definition. A state without its own `documents`
+        list gets its default (offer state -> offer_letter; the state an offer's onAccept points at ->
+        loan_agreement).
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/workflowConfig.js:289
+      x-side-effects:
+        - "Possible one-off writes by getPublishedWorkflow."
+      responses:
+        '200':
+          description: States and sending map.
+          content: { application/json: { schema: { $ref: '#/components/schemas/WorkflowConfigDocumentStages' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/workflow/documents/{kind}:
+    put:
+      operationId: workflowConfigSaveDocumentStages
+      tags: [WorkflowConfig]
+      summary: Set where one document is sent, and publish that as a new version immediately
+      description: >-
+        Refused while an editor draft exists. Every non-final state gets its effective document list with
+        this kind removed, then re-added (with `required`) where listed in body.stages. Unknown stage ids
+        -> 400. The result must validate; it is then saved as the draft and published at once (note
+        "Documents: where the <label lower-cased> is sent"). Open cases stay on their version.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/workflowConfig.js:294
+      x-side-effects:
+        - "INSERT draft then publish it (workflow_versions; retires the previous published version)."
+        - "Audit workflow.published (detail {version, document, stages: [stateIds]})."
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          description: A non-retired document kind key.
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkflowConfigDocumentStagesRequest' }
+      responses:
+        '200':
+          description: The new mapping, the new version and how many open cases are on older versions.
+          content: { application/json: { schema: { $ref: '#/components/schemas/WorkflowConfigDocumentStagesSaved' } } }
+        '400':
+          description: "`invalid_input` ('Choose stages of the published workflow.'), `invalid_workflow` (validation messages joined; NO `errors` array here)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` ('That document doesn’t exist.' - unknown or retired kind)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: "`draft_open` ('Someone has the workflow open in the editor with unpublished changes. ...')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ---------------------------------------------------------------------------------------
+  # dataWipe.js
+  # ---------------------------------------------------------------------------------------
+  /api/v1/admin/wipe:
+    get:
+      operationId: dataWipeSummary
+      tags: [DataWipe]
+      summary: Record counts per wipeable category
+      description: >-
+        Feature flag LOS_DATA_WIPE_ENABLED (features().dataWipe: on locally unless "false"; on a deployment
+        only when "true"). Off -> 404 not_found BEFORE authentication. Then requireUser roles ['admin']
+        (the built-in admin role only, not settings.manage).
+      security: [{ sessionCookie: [] }]
+      x-permission: [role:admin]
+      x-feature-flag: LOS_DATA_WIPE_ENABLED
+      x-source: api/_handlers/dataWipe.js:84
+      x-side-effects: []
+      responses:
+        '200':
+          description: Counts and whether the password is needed.
+          content: { application/json: { schema: { $ref: '#/components/schemas/DataWipeSummary' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`two_factor_setup_required`, `forbidden` (role is not admin)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` ('Not found.') when the feature is off"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+    post:
+      operationId: dataWipeRun
+      tags: [DataWipe]
+      summary: Permanently delete the chosen categories of records
+      description: >-
+        Same gate as GET. Categories are processed in WIPE_KEYS order (applications, drafts, customers,
+        notifications, dataRequests, errorReports, auditLog) regardless of the order sent; unknown entries
+        ignored. Confirmation: body.confirm (trimmed, <=20 chars) must equal "WIPE"; body.password must
+        verify when the admin has a password hash (password-less/demo accounts skip it). The audit entry
+        `data.wiped` is written AFTER the wipe (so it survives an audit-log wipe). Not transactional.
+      security: [{ sessionCookie: [] }]
+      x-permission: [role:admin]
+      x-feature-flag: LOS_DATA_WIPE_ENABLED
+      x-source: api/_handlers/dataWipe.js:92
+      x-side-effects:
+        - "applications: batches of 500 via deleteApplications (blobs deleted except demo/*; child rows cascade)."
+        - "drafts: for each application_drafts row, KV draft:<email> read, its blobs deleted, KV keys draft:<email> and aliases deleted; then all rows deleted."
+        - "customers: audit_log.actor_label set to 'Erased customer' for their entries; users with role customer deleted (sessions cascade)."
+        - "notifications / data_requests / error_reports / audit_log: DELETE all rows."
+        - "Audit data.wiped (detail {removed, labels})."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DataWipeRequest' }
+      responses:
+        '200':
+          description: Rows removed per chosen category.
+          content: { application/json: { schema: { $ref: '#/components/schemas/DataWipeResponse' } } }
+        '400':
+          description: "`invalid_input` ('Choose at least one kind of data to wipe.'), `confirmation_required` ('Type WIPE to confirm.'), `invalid_password` ('That password isn’t right.')"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: "`not_found` when the feature is off"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ---------------------------------------------------------------------------------------
+  # demo.js
+  # ---------------------------------------------------------------------------------------
+  /api/v1/demo/seed:
+    post:
+      operationId: demoSeed
+      tags: [Demo]
+      summary: Create sample applications
+      description: >-
+        demoEnabled() (LOS_DEMO_ENABLED=true, or not Vercel, NODE_ENV != production and not "false") is
+        checked BEFORE authentication: off -> 403 demo_disabled. count = clamp(Number(body.count) || 60, 10, 120).
+        Deterministic RNG (seed 20260927). Ensures demo staff users (demo.rm@, demo.dsa@, demo.loan-officer@,
+        demo.admin@, demo.dsa-2@ demo.los.local; isDemo). Every application has data.__demo = true and
+        @demo.los.local emails. Not idempotent: each call adds `count` more.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-feature-flag: LOS_DEMO_ENABLED
+      x-source: api/_handlers/demo.js:69
+      x-side-effects:
+        - "INSERT users (demo staff, if missing), UPDATE dsa.managerId."
+        - "putBlob demo/sample-<docType>.pdf for each document type (overwrites)."
+        - "Per application (transaction): applications (nextReference consumes the reference sequence), application_documents, consents (3), locations (~80%), prescreens, application_events, appraisals."
+        - "Audit demo.seeded {applications}."
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DemoSeedRequest' }
+      responses:
+        '200':
+          description: How many were created.
+          content: { application/json: { schema: { $ref: '#/components/schemas/DemoSeedResponse' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`demo_disabled` (before auth), `cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/demo/clear:
+    post:
+      operationId: demoClear
+      tags: [Demo]
+      summary: Remove sample applications
+      description: >-
+        Same demo gate as seed (403 demo_disabled before auth). Deletes applications whose
+        data->>'__demo' = 'true' (child rows cascade; blobs are NOT deleted) and the demo user
+        demo.dsa-2@demo.los.local only (other demo users are kept).
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-feature-flag: LOS_DEMO_ENABLED
+      x-source: api/_handlers/demo.js:295
+      x-side-effects:
+        - "DELETE applications where data->>'__demo' = 'true'; DELETE users where is_demo and email = 'demo.dsa-2@demo.los.local'."
+        - "Audit demo.cleared {applications}."
+      responses:
+        '200':
+          description: How many applications were removed.
+          content: { application/json: { schema: { $ref: '#/components/schemas/DemoClearResponse' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`demo_disabled` (before auth), `cross_origin`, `two_factor_setup_required`, `forbidden`"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+components:
+  schemas:
+    # ------------------------------------------------------------------ settings: shared
+    SettingsTestResult:
+      type: object
+      required: [ok, message]
+      properties:
+        ok: { type: boolean }
+        message: { type: string }
+
+    SettingsAllResponse:
+      type: object
+      required: [settings, integrations, legalPlaceholders]
+      properties:
+        settings: { $ref: '#/components/schemas/SettingsMap' }
+        integrations: { $ref: '#/components/schemas/SettingsIntegrations' }
+        legalPlaceholders:
+          type: object
+          required: [terms, privacy]
+          description: True while the published document is still the built-in placeholder (version 1, unchanged body).
+          properties:
+            terms: { type: boolean }
+            privacy: { type: boolean }
+
+    SettingsMap:
+      type: object
+      description: Every SETTING_DEFAULTS key (insertion order as below), each via getPublicSetting (secrets masked).
+      required: [kyc, branding, lms, lmsConnection, zra, crb, workflow, offers, documents, stages, prescreen, partners, branches, products, loanTypes, collateral, retention, notifications, sms, customerOptions, removedRoles, security, ai]
+      properties:
+        kyc: { $ref: '#/components/schemas/SettingsKyc' }
+        branding: { $ref: '#/components/schemas/SettingsBranding' }
+        lms: { $ref: '#/components/schemas/SettingsLms' }
+        lmsConnection: { $ref: '#/components/schemas/SettingsLmsConnection' }
+        zra: { $ref: '#/components/schemas/SettingsZra' }
+        crb: { $ref: '#/components/schemas/SettingsCrb' }
+        workflow: { $ref: '#/components/schemas/SettingsWorkflow' }
+        offers: { $ref: '#/components/schemas/SettingsOffers' }
+        documents: { $ref: '#/components/schemas/SettingsDocuments' }
+        stages: { $ref: '#/components/schemas/SettingsStages' }
+        prescreen: { $ref: '#/components/schemas/SettingsPrescreen' }
+        partners: { $ref: '#/components/schemas/SettingsPartners' }
+        branches: { $ref: '#/components/schemas/SettingsBranches' }
+        products: { $ref: '#/components/schemas/SettingsProducts' }
+        loanTypes: { $ref: '#/components/schemas/SettingsLoanTypes' }
+        collateral: { $ref: '#/components/schemas/SettingsCollateral' }
+        retention: { $ref: '#/components/schemas/SettingsRetention' }
+        notifications: { $ref: '#/components/schemas/SettingsNotifications' }
+        sms: { $ref: '#/components/schemas/SettingsSms' }
+        customerOptions: { $ref: '#/components/schemas/SettingsCustomerOptions' }
+        removedRoles: { $ref: '#/components/schemas/SettingsRemovedRoles' }
+        security: { $ref: '#/components/schemas/SettingsSecurity' }
+        ai: { $ref: '#/components/schemas/SettingsAi' }
+
+    SettingsIntegrations:
+      type: object
+      required: [lms, zra, crb, ai, geocoder, sms, email, secretsKey, virusScan]
+      properties:
+        lms:
+          type: object
+          description: "describeLms(): `{connected:false, source:null}` when neither Settings (enabled + baseUrl) nor LMS_BASE_URL configures it."
+          required: [connected, source]
+          properties:
+            connected: { type: boolean }
+            source: { type: string, nullable: true, enum: [settings, environment, null] }
+            baseUrl: { type: string }
+            missingCredentials: { type: boolean }
+        zra:
+          type: object
+          required: [source, configured]
+          properties:
+            source: { type: string, enum: [database, environment], description: "`database` when the zra setting is enabled." }
+            configured: { type: boolean, description: "baseUrl, apiKey, username and password all present." }
+        crb:
+          type: object
+          required: [ok, kind, missing, source]
+          properties:
+            ok: { type: boolean }
+            kind: { type: string, nullable: true, description: "null (no bureau), `demo`, `product109`, or `product109 (bureau test identity)`." }
+            missing: { type: array, items: { type: string }, description: Missing Product 109 config names. }
+            source: { type: string, enum: [environment, settings] }
+        ai:
+          type: object
+          required: [active, fallbacks, ocr, choice, environment]
+          properties:
+            active:
+              nullable: true
+              allOf: [{ $ref: '#/components/schemas/SettingsAiProviderRef' }]
+            fallbacks: { type: array, items: { $ref: '#/components/schemas/SettingsAiProviderRef' } }
+            ocr:
+              type: object
+              nullable: true
+              properties:
+                name: { type: string }
+                label: { type: string }
+                mode: { type: string, enum: [always, when_needed] }
+            choice: { type: string, description: "`off` when AI is disabled; the AI_PROVIDER env (default gemini) when provider is environment; else the provider id." }
+            environment:
+              type: object
+              required: [provider, set]
+              properties:
+                provider: { type: string, description: AI_PROVIDER env or 'gemini'. }
+                set: { type: array, items: { type: string }, description: AI field keys that have a value in the environment. }
+        geocoder: { type: string, nullable: true, description: "GEOCODER env trimmed, or null." }
+        sms: { type: boolean, description: An SMS sender is configured (africastalking with username and apiKey). }
+        email: { type: boolean, description: EMAIL_HOST and EMAIL_HOST_USER are set. }
+        secretsKey: { type: boolean, description: LOS_SECRETS_KEY is set. }
+        virusScan: { type: boolean, description: CLAMAV_HOST is set. }
+
+    SettingsAiProviderRef:
+      type: object
+      required: [name, label, model]
+      properties:
+        name: { type: string }
+        label: { type: string }
+        model: { type: string }
+
+    SettingsPutRequest:
+      description: >-
+        The value of the setting named by the path `key`. Mapping key -> schema is in the operation's
+        `x-settings-key-schemas`. Unknown properties are ignored (validators pick known fields).
+      anyOf:
+        - { $ref: '#/components/schemas/SettingsKyc' }
+        - { $ref: '#/components/schemas/SettingsBranding' }
+        - { $ref: '#/components/schemas/SettingsLms' }
+        - { $ref: '#/components/schemas/SettingsLmsConnection' }
+        - { $ref: '#/components/schemas/SettingsZra' }
+        - { $ref: '#/components/schemas/SettingsCrb' }
+        - { $ref: '#/components/schemas/SettingsWorkflow' }
+        - { $ref: '#/components/schemas/SettingsOffers' }
+        - { $ref: '#/components/schemas/SettingsPrescreen' }
+        - { $ref: '#/components/schemas/SettingsProducts' }
+        - { $ref: '#/components/schemas/SettingsPartners' }
+        - { $ref: '#/components/schemas/SettingsBranches' }
+        - { $ref: '#/components/schemas/SettingsCollateral' }
+        - { $ref: '#/components/schemas/SettingsLoanTypes' }
+        - { $ref: '#/components/schemas/SettingsRetention' }
+        - { $ref: '#/components/schemas/SettingsNotifications' }
+        - { $ref: '#/components/schemas/SettingsSms' }
+        - { $ref: '#/components/schemas/SettingsAi' }
+        - { $ref: '#/components/schemas/SettingsCustomerOptions' }
+        - { $ref: '#/components/schemas/SettingsStages' }
+        - { $ref: '#/components/schemas/SettingsDocuments' }
+        - { $ref: '#/components/schemas/SettingsSecurity' }
+
+    SettingsPutResponse:
+      type: object
+      description: "Exactly one property, named after the path key, holding getPublicSetting(key) (same schema as in SettingsMap)."
+      minProperties: 1
+      maxProperties: 1
+      additionalProperties: true
+
+    SettingsStagesForStaffResponse:
+      type: object
+      required: [stages, requireAcceptance]
+      properties:
+        stages: { $ref: '#/components/schemas/SettingsStages' }
+        requireAcceptance: { type: boolean }
+
+    SettingsProductDeleteResponse:
+      type: object
+      required: [products, kept, applications]
+      properties:
+        products: { $ref: '#/components/schemas/SettingsProducts' }
+        kept: { type: boolean, description: True when applications exist and the product was soft-deleted. }
+        applications: { type: integer, description: Applications made under it. }
+
+    # ------------------------------------------------------------------ settings: per key
+    SettingsKyc:
+      type: object
+      description: |-
+        Key `kyc` (validateKyc, api/_handlers/settings.js:462). Default DEFAULT_KYC (src/config/kyc.js:320).
+        SECRETS: apiKey, bearerToken, password, clientSecret. On read each is "" with `<field>Set`.
+        On write: null clears, "" / omitted keeps, a value replaces (encrypted).
+        Validation: baseUrl (<=500) must parse and be https (http only off-deployment or to localhost)
+        when given; enabled requires baseUrl and at least one enabled lookup; an enabled lookup's path must
+        contain `{id}`. Unknown enum values fall back (authType->none, preset->custom, method->GET,
+        tidy->none, policy->none). Every field is (re)written on save.
+      properties:
+        enabled: { type: boolean, default: false }
+        preset: { type: string, enum: [custom, izyane, standard], default: custom }
+        baseUrl: { type: string, maxLength: 500, default: '' }
+        timeoutSeconds: { type: integer, minimum: 1, maximum: 60, default: 10, description: "round(Number) || 10, clamped 1..60." }
+        authType: { type: string, enum: [none, apiKey, bearer, basic, oauth], default: none }
+        apiKeyHeader: { type: string, maxLength: 100, default: X-API-Key, description: "Blank -> 'X-API-Key'." }
+        apiKey: { type: string, nullable: true, maxLength: 1000, x-secret: true, default: '' }
+        apiKeySet: { type: boolean, readOnly: true }
+        bearerToken: { type: string, nullable: true, maxLength: 4000, x-secret: true, default: '' }
+        bearerTokenSet: { type: boolean, readOnly: true }
+        username: { type: string, maxLength: 200, default: '' }
+        password: { type: string, nullable: true, maxLength: 1000, x-secret: true, default: '' }
+        passwordSet: { type: boolean, readOnly: true }
+        tokenUrl: { type: string, maxLength: 500, default: '' }
+        clientId: { type: string, maxLength: 300, default: '' }
+        clientSecret: { type: string, nullable: true, maxLength: 1000, x-secret: true, default: '' }
+        clientSecretSet: { type: boolean, readOnly: true }
+        scope: { type: string, maxLength: 300, default: '' }
+        headers:
+          type: array
+          maxItems: 10
+          description: "First 10; names not matching ^[A-Za-z0-9-]+$ are dropped."
+          items:
+            type: object
+            properties:
+              name: { type: string, maxLength: 100, pattern: '^[A-Za-z0-9-]+$' }
+              value: { type: string, maxLength: 1000 }
+        lookups:
+          type: object
+          description: Always all three keys on save.
+          properties:
+            nrc: { $ref: '#/components/schemas/SettingsKycLookup' }
+            passport: { $ref: '#/components/schemas/SettingsKycLookup' }
+            tpin: { $ref: '#/components/schemas/SettingsKycLookup' }
+        foundPath: { type: string, maxLength: 200 }
+        foundValue: { type: string, maxLength: 200 }
+        recordPath: { type: string, maxLength: 200 }
+        mappings:
+          type: object
+          properties:
+            personal: { type: array, maxItems: 60, items: { $ref: '#/components/schemas/SettingsKycMapping' } }
+            business: { type: array, maxItems: 60, items: { $ref: '#/components/schemas/SettingsKycMapping' } }
+        limits:
+          type: object
+          properties:
+            perIdPerHour: { type: integer, minimum: 1, maximum: 1000, default: 5 }
+            perIpPerHour: { type: integer, minimum: 1, maximum: 1000, default: 20 }
+        otherContact:
+          type: object
+          properties:
+            policy: { type: string, enum: [none, fields, all, refuse], default: none }
+            fields: { type: array, items: { type: string }, description: "Kept only when policy=fields; filtered to known form field paths." }
+
+    SettingsKycLookup:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        method: { type: string, enum: [GET, POST], description: "Anything but POST -> GET." }
+        path: { type: string, maxLength: 500, description: "Must contain {id} when enabled." }
+        body: { type: string, maxLength: 2000 }
+
+    SettingsKycMapping:
+      type: object
+      description: "Rows without field or path are dropped. field must be a FORM_TARGETS key of that form or contact.mobile / contact.email (else 400)."
+      properties:
+        field: { type: string }
+        path: { type: string, maxLength: 200 }
+        tidy: { type: string, enum: [none, phone, date, choice, upper, lower] }
+
+    SettingsBranding:
+      type: object
+      description: |-
+        Key `branding` (api/_handlers/settings.js:532). PARTIAL: only properties present in the body are
+        validated and written; the rest keep their stored values. `logo` is never accepted here (only the
+        logo upload endpoint sets it). No secrets. Defaults: name "Loan Origination", logo null, address/
+        phone/email/website "", colour #1b4f72, sidebar brand, radius rounded, font inter.
+        Validation: name trimmed, cut to 60, whitespace collapsed, >= 2 chars; email (<=120) must look like
+        an email when non-empty; address<=200, phone<=40, website<=120 (trimmed). colour must match
+        ^#[0-9a-f]{6}$ (case-insensitive) else 400; it is stored lower-cased. sidebar/radius/font: unknown
+        values silently become the defaults.
+        On read (GET /settings) the raw merged row is returned, so `logo` includes pathname and url.
+      properties:
+        name: { type: string, minLength: 2, maxLength: 60 }
+        logo:
+          nullable: true
+          readOnly: true
+          allOf: [{ $ref: '#/components/schemas/SettingsBrandingLogo' }]
+        address: { type: string, maxLength: 200 }
+        phone: { type: string, maxLength: 40 }
+        email: { type: string, maxLength: 120 }
+        website: { type: string, maxLength: 120 }
+        colour: { type: string, pattern: '^#[0-9a-fA-F]{6}$' }
+        sidebar: { type: string, enum: [brand, neutral] }
+        radius: { type: string, enum: [sharp, rounded, soft] }
+        font: { type: string, enum: [inter, manrope, plex, serif, system] }
+
+    SettingsBrandingLogo:
+      type: object
+      required: [pathname, url, contentType, size, filename, version]
+      properties:
+        pathname: { type: string, example: branding/logo-lq2x9k3.png }
+        url: { type: string, description: Blob URL (Vercel Blob or /local-blob/...). }
+        contentType: { type: string, enum: [image/png, image/jpeg, image/webp] }
+        size: { type: integer, maximum: 1048576 }
+        filename: { type: string, maxLength: 200 }
+        version: { type: string, description: Date.now() in base 36 at upload. }
+
+    SettingsLms:
+      type: object
+      description: "Key `lms`. Default {syncOn: approval, sendPrescreen: false}. syncOn is REQUIRED (else 400 'Choose when to send applications to the LMS.'). Legacy-workflow key."
+      required: [syncOn]
+      properties:
+        syncOn: { type: string, enum: [submit, approval], default: approval }
+        sendPrescreen: { type: boolean, default: false }
+
+    SettingsLmsConnection:
+      type: object
+      description: |-
+        Key `lmsConnection` (settings.js:553). SECRETS: apiSecret, password (null clears, ""/omitted keeps).
+        NOT secret (returned in clear): apiKey, username. provider is always forced to "frappe".
+        baseUrl trimmed (<=300), trailing slashes stripped; when enabled it must be https:// (http:// only
+        for localhost/127.0.0.1). All four `methods` are REQUIRED paths (single leading "/", no "//", no
+        backslash, <=300) - "<label> must be a path starting with /." otherwise. timeoutSeconds REQUIRED
+        integer 5..300. disbursedStatuses accepts an array or a comma-separated string (each trimmed <=60,
+        blanks dropped). statusField blank -> "status". Every field is rewritten on save.
+      required: [methods, timeoutSeconds]
+      properties:
+        enabled: { type: boolean, default: false }
+        provider: { type: string, enum: [frappe], default: frappe }
+        baseUrl: { type: string, maxLength: 300, default: '' }
+        authMethod: { type: string, enum: [token, password], default: token, description: "Anything but 'password' -> token." }
+        apiKey: { type: string, maxLength: 200, default: '' }
+        apiSecret: { type: string, nullable: true, maxLength: 500, x-secret: true, default: '' }
+        apiSecretSet: { type: boolean, readOnly: true }
+        username: { type: string, maxLength: 200, default: '' }
+        password: { type: string, nullable: true, maxLength: 500, x-secret: true, default: '', description: Not trimmed. }
+        passwordSet: { type: boolean, readOnly: true }
+        methods:
+          type: object
+          required: [login, upload, create, byEmail]
+          properties:
+            login: { type: string, default: /api/method/auth_api.user_management.api.auth.login }
+            upload: { type: string, default: /api/method/upload_file }
+            create: { type: string, default: /api/method/rolaface_lms_app.modules.loan.custom_api.loanApplication.api.create_custom_loan_application }
+            byEmail: { type: string, default: /api/method/rolaface_lms_app.modules.loan.custom_api.loanApplication.api.get_custom_loan_application_by_email }
+        referenceField: { type: string, maxLength: 100, default: los_reference }
+        statusField: { type: string, maxLength: 100, default: loan_application_status }
+        disbursedStatuses:
+          oneOf:
+            - { type: array, items: { type: string, maxLength: 60 } }
+            - { type: string, description: Comma-separated (write only). }
+          default: [Disbursed]
+        timeoutSeconds: { type: integer, minimum: 5, maximum: 300, default: 60 }
+        sendSecurity: { type: boolean, default: false }
+
+    SettingsZra:
+      type: object
+      description: |-
+        Key `zra` (settings.js:583). SECRETS: apiKey, username, password (note: username IS secret here,
+        so it reads back as ""). baseUrl (<=300, trailing "/" stripped) when non-empty must be an https
+        origin with no path, credentials, query or hash. timeoutSeconds REQUIRED integer 5..120.
+      required: [timeoutSeconds]
+      properties:
+        enabled: { type: boolean, default: false }
+        baseUrl: { type: string, maxLength: 300, default: '' }
+        apiKey: { type: string, nullable: true, maxLength: 500, x-secret: true, default: '' }
+        apiKeySet: { type: boolean, readOnly: true }
+        username: { type: string, nullable: true, maxLength: 200, x-secret: true, default: '' }
+        usernameSet: { type: boolean, readOnly: true }
+        password: { type: string, nullable: true, maxLength: 500, x-secret: true, default: '', description: Not trimmed. }
+        passwordSet: { type: boolean, readOnly: true }
+        timeoutSeconds: { type: integer, minimum: 5, maximum: 120, default: 10 }
+
+    SettingsCrb:
+      type: object
+      description: |-
+        Key `crb` (settings.js:605). SECRETS: transportPassword, messagePassword (kept as typed, not
+        trimmed, <=500). provider not in the list -> "environment". wsdlUrl (<=500) when non-empty must be
+        https (http only for localhost/127.0.0.1/[::1]) with no credentials. testIdentity, when non-empty,
+        must have exactly three non-empty "|" parts ("NRC|other names|surname"). reportReason, reportSector
+        REQUIRED integers 1..99; timeoutSeconds REQUIRED integer 5..120. autoPull: anything but false is
+        true. After save: refreshCrb({force:true}).
+      required: [reportReason, reportSector, timeoutSeconds]
+      properties:
+        provider: { type: string, enum: [environment, none, demo, product109], default: environment }
+        wsdlUrl: { type: string, maxLength: 500, default: '' }
+        transportUsername: { type: string, maxLength: 200, default: '' }
+        transportPassword: { type: string, nullable: true, maxLength: 500, x-secret: true, default: '' }
+        transportPasswordSet: { type: boolean, readOnly: true }
+        messageUsername: { type: string, maxLength: 200, default: '' }
+        messagePassword: { type: string, nullable: true, maxLength: 500, x-secret: true, default: '' }
+        messagePasswordSet: { type: boolean, readOnly: true }
+        code: { type: string, maxLength: 100, default: '' }
+        infinityCode: { type: string, maxLength: 100, default: '' }
+        reportReason: { type: integer, minimum: 1, maximum: 99, default: 2 }
+        reportSector: { type: integer, minimum: 1, maximum: 99, default: 2 }
+        timeoutSeconds: { type: integer, minimum: 5, maximum: 120, default: 30 }
+        testIdentity: { type: string, maxLength: 200, default: '' }
+        autoPull: { type: boolean, default: true }
+        askConsent: { type: boolean, default: false }
+
+    SettingsWorkflow:
+      type: object
+      description: >-
+        Key `workflow`. slaDays REQUIRED integer 1..60. requireSecondApproval = Boolean(value) - default true
+        but OMITTING it saves false. requireLegalReview / requireValuation: anything but false is true.
+        Legacy-workflow key (triggers regenerateLegacyWorkflow).
+      required: [slaDays]
+      properties:
+        requireSecondApproval: { type: boolean, default: true }
+        requireLegalReview: { type: boolean, default: true }
+        requireValuation: { type: boolean, default: true }
+        slaDays: { type: integer, minimum: 1, maximum: 60, default: 3 }
+
+    SettingsOffers:
+      type: object
+      description: >-
+        Key `offers`. expiryDays REQUIRED integer 1..90. requireAcceptance = Boolean(value) (default true, but
+        omitted -> false). requireSignature: anything but false is true. Legacy-workflow key.
+      required: [expiryDays]
+      properties:
+        requireAcceptance: { type: boolean, default: true }
+        requireSignature: { type: boolean, default: true }
+        expiryDays: { type: integer, minimum: 1, maximum: 90, default: 14 }
+
+    SettingsPrescreen:
+      type: object
+      description: Key `prescreen`.
+      properties:
+        autoDecline: { type: boolean, default: false }
+
+    SettingsNotifications:
+      type: object
+      description: "Key `notifications`. Both are Boolean(value): omitted -> false (even staffEmail, whose default is true)."
+      properties:
+        staffEmail: { type: boolean, default: true }
+        customerSms: { type: boolean, default: false }
+
+    SettingsSms:
+      type: object
+      description: "Key `sms`. SECRET: apiKey (<=300; null clears, ''/omitted keeps). provider anything but 'africastalking' -> 'none'. username <=100, senderId <=11 (trimmed)."
+      properties:
+        provider: { type: string, enum: [none, africastalking], default: none }
+        username: { type: string, maxLength: 100, default: '' }
+        apiKey: { type: string, nullable: true, maxLength: 300, x-secret: true, default: '' }
+        apiKeySet: { type: boolean, readOnly: true }
+        senderId: { type: string, maxLength: 11, default: '' }
+
+    SettingsCustomerOptions:
+      type: object
+      description: "Key `customerOptions` (also served publicly by GET /api/v1/customer-options). Each: anything but false is true."
+      properties:
+        helpWithFinishing: { type: boolean, default: true }
+        verifyAtStart: { type: boolean, default: true }
+        prefillFromLastLoan: { type: boolean, default: true }
+        assistedConsentCode: { type: boolean, default: true }
+
+    SettingsRemovedRoles:
+      type: object
+      description: "Key `removedRoles` - READ ONLY here (no validator: PUT /settings/removedRoles is 404). Written by the Roles endpoints."
+      properties:
+        keys: { type: array, items: { type: string }, default: [] }
+
+    SettingsSecurity:
+      type: object
+      description: "Key `security`. requireTwoFactorRoles filtered to role keys that exist (listRoles()); non-arrays -> []. After save: clearTwoFactorCache()."
+      properties:
+        requireTwoFactorRoles: { type: array, items: { type: string }, default: [] }
+
+    SettingsRetention:
+      type: object
+      description: >-
+        Key `retention` - only writable while features().retentionSettings (LOS_RETENTION_SETTINGS_ENABLED),
+        else PUT is 404. Each field: null / "" / omitted -> null (keep indefinitely), else integer 1..3650.
+        Always readable in GET /settings.
+      properties:
+        declinedDays: { type: integer, nullable: true, minimum: 1, maximum: 3650, default: 180 }
+        withdrawnDays: { type: integer, nullable: true, minimum: 1, maximum: 3650, default: 90 }
+        expiredDays: { type: integer, nullable: true, minimum: 1, maximum: 3650, default: 90 }
+        disbursedDays: { type: integer, nullable: true, minimum: 1, maximum: 3650, default: null }
+        auditLogDays: { type: integer, nullable: true, minimum: 1, maximum: 3650, default: null }
+
+    SettingsAi:
+      type: object
+      description: |-
+        Key `ai` (settings.js:673; fields from src/config/aiProviders.js). SECRETS (9): geminiApiKey,
+        mistralApiKey, anthropicApiKey, openaiApiKey, azureOpenaiApiKey, googleServiceAccount,
+        awsSecretAccessKey, azureDocumentIntelligenceApiKey, openaiCompatibleApiKey - each read as "" plus
+        `<field>Set`; write null clears, ""/omitted keeps.
+        enabled/insights: anything but false is true. fallback = Boolean(value) (default true but omitted ->
+        false). provider unknown -> environment; fallbacks filtered to provider ids, de-duplicated; ocr
+        unknown -> off; ocrMode anything but always -> when_needed.
+        Field validation: secret (non-json) trimmed <=500; googleServiceAccount trimmed, <=20000 chars and must
+        parse as a service-account JSON when non-empty; `model` fields trimmed <=200 and must match
+        ^[\w.:/@-]+$ when non-empty; `url` fields trimmed <=300, trailing "/" stripped, must start https://
+        (openaiCompatibleBaseUrl may be http://); other fields trimmed <=200. Blank non-secret fields fall back
+        at runtime to their environment variable, then their default.
+      properties:
+        enabled: { type: boolean, default: true }
+        insights: { type: boolean, default: true }
+        provider: { type: string, enum: [environment, 'off', gemini, mistral, anthropic, openai, azure-openai, vertex, bedrock, openai-compatible], default: environment }
+        fallback: { type: boolean, default: true }
+        fallbacks:
+          type: array
+          items: { type: string, enum: [gemini, mistral, anthropic, openai, azure-openai, vertex, bedrock, openai-compatible] }
+          default: [gemini, mistral]
+        ocr: { type: string, enum: ['off', mistral-ocr, azure-document-intelligence, google-document-ai, aws-textract], default: 'off' }
+        ocrMode: { type: string, enum: [when_needed, always], default: when_needed }
+        geminiApiKey: { type: string, nullable: true, x-secret: true, default: '' }
+        geminiApiKeySet: { type: boolean, readOnly: true }
+        geminiModel: { type: string, default: '', description: "env GEMINI_MODEL, runtime default gemini-3.8-flash" }
+        mistralApiKey: { type: string, nullable: true, x-secret: true, default: '' }
+        mistralApiKeySet: { type: boolean, readOnly: true }
+        mistralModel: { type: string, default: '', description: runtime default mistral-small-latest }
+        mistralOcrModel: { type: string, default: '', description: runtime default mistral-ocr-latest }
+        anthropicApiKey: { type: string, nullable: true, x-secret: true, default: '' }
+        anthropicApiKeySet: { type: boolean, readOnly: true }
+        anthropicModel: { type: string, default: '', description: runtime default claude-opus-5-5 }
+        openaiApiKey: { type: string, nullable: true, x-secret: true, default: '' }
+        openaiApiKeySet: { type: boolean, readOnly: true }
+        openaiModel: { type: string, default: '', description: runtime default gpt-5.6 }
+        azureOpenaiEndpoint: { type: string, default: '', description: url (https) }
+        azureOpenaiApiKey: { type: string, nullable: true, x-secret: true, default: '' }
+        azureOpenaiApiKeySet: { type: boolean, readOnly: true }
+        azureOpenaiDeployment: { type: string, default: '', description: model }
+        googleServiceAccount: { type: string, nullable: true, x-secret: true, maxLength: 20000, default: '', description: Service account key JSON. }
+        googleServiceAccountSet: { type: boolean, readOnly: true }
+        googleProject: { type: string, default: '' }
+        vertexLocation: { type: string, default: '', description: runtime default global }
+        vertexModel: { type: string, default: '', description: runtime default gemini-3.8-flash }
+        documentAiLocation: { type: string, default: '', description: runtime default us }
+        documentAiProcessorId: { type: string, default: '' }
+        awsAccessKeyId: { type: string, default: '', description: NOT secret. }
+        awsSecretAccessKey: { type: string, nullable: true, x-secret: true, default: '' }
+        awsSecretAccessKeySet: { type: boolean, readOnly: true }
+        awsRegion: { type: string, default: '', description: runtime default us-east-1 }
+        bedrockModel: { type: string, default: '', description: model }
+        azureDocumentIntelligenceEndpoint: { type: string, default: '', description: url (https) }
+        azureDocumentIntelligenceApiKey: { type: string, nullable: true, x-secret: true, default: '' }
+        azureDocumentIntelligenceApiKeySet: { type: boolean, readOnly: true }
+        azureDocumentIntelligenceModel: { type: string, default: '', description: runtime default prebuilt-read }
+        openaiCompatibleBaseUrl: { type: string, default: '', description: "url (https, or http allowed)" }
+        openaiCompatibleModel: { type: string, default: '', description: model }
+        openaiCompatibleApiKey: { type: string, nullable: true, x-secret: true, default: '' }
+        openaiCompatibleApiKeySet: { type: boolean, readOnly: true }
+
+    SettingsStages:
+      type: object
+      description: |-
+        Key `stages` (validateStagesConfig, api/_lib/stages.js:160). The legacy stages; still describes the
+        workflow while it is legacy-managed (triggers regenerateLegacyWorkflow). labels: every renamable
+        status is always written (trimmed <=40, "" = default name). checklist <=20 items (more -> 400), label
+        >= 2 chars; key kept if given and unused (slugged), else slug of label made unique. Each phase
+        (review, approval, closing) <=10 stages (more -> 400); label >= 2; id kept/slugged like keys; roles
+        filtered to existing roles; checks filtered to checklist keys; products [] when both or none;
+        differentPerson only for approval (anything but false is true), false elsewhere.
+        Default: labels {}, checklist = 5 built-in checks (identity, documents, income, crb, site_visit), phases [].
+      properties:
+        labels:
+          type: object
+          description: "Keys: submitted, in_review, info_requested, pending_approval, approved, accepted, disbursed, declined, withdrawn, expired."
+          additionalProperties: { type: string, maxLength: 40 }
+        checklist: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/SettingsChecklistItem' } }
+        review: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/SettingsStage' } }
+        approval: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/SettingsStage' } }
+        closing: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/SettingsStage' } }
+
+    SettingsChecklistItem:
+      type: object
+      properties:
+        key: { type: string, maxLength: 40 }
+        label: { type: string, minLength: 2, maxLength: 80 }
+        hint: { type: string, maxLength: 200 }
+        requiredToApprove: { type: boolean }
+
+    SettingsStage:
+      type: object
+      properties:
+        id: { type: string, maxLength: 40 }
+        label: { type: string, minLength: 2, maxLength: 60 }
+        description: { type: string, maxLength: 300 }
+        roles: { type: array, items: { type: string } }
+        checks: { type: array, items: { type: string } }
+        products: { type: array, items: { type: string, enum: [personal, business] } }
+        differentPerson: { type: boolean }
+
+    SettingsDocuments:
+      type: object
+      description: |-
+        Key `documents` (validateDocumentKinds, api/_lib/templates.js:48). The lender's own document kinds.
+        <=30 kinds. label trimmed <=80, whitespace collapsed, >= 2 chars, unique case-insensitively and not
+        "Offer letter"/"Facility letter". key: an existing kind keeps its key; a new one gets
+        documentKindKey(key || label), prefixed "document_" if it does not match ^[a-z][a-z0-9_]{1,39}$,
+        then made unique (_2, _3 ...) against built-ins and others. acceptsOffer only when requiresSignature,
+        and at most one kind may have it. A stored kind can never be removed ("Retire it instead."); a kind
+        newly retired is refused while the published workflow or the draft sends it.
+      properties:
+        kinds:
+          type: array
+          maxItems: 30
+          default: []
+          items: { $ref: '#/components/schemas/SettingsDocumentKind' }
+
+    SettingsDocumentKind:
+      type: object
+      properties:
+        key: { type: string, pattern: '^[a-z][a-z0-9_]{1,39}$' }
+        label: { type: string, minLength: 2, maxLength: 80 }
+        description: { type: string, maxLength: 200 }
+        requiresSignature: { type: boolean }
+        acceptsOffer: { type: boolean }
+        retired: { type: boolean }
+
+    SettingsPartners:
+      type: object
+      description: |-
+        Key `partners` (settings.js:176). <=100 partners; the whole list is replaced. name trimmed <=80,
+        >= 2; id = given (<=40) or slug of name, must match ^[a-z0-9][a-z0-9-]{1,39}$, unique; mouReference
+        required (<=60); mouEndsOn required YYYY-MM-DD and parseable; active anything but false is true.
+        staffList is NEVER taken from the body: it is copied from the stored partner with the same id (or
+        {version:0, uploadedAt:null, uploadedByName:null, count:0}). A removed partner still named by a live
+        product's enabled pre-approval -> 400.
+      properties:
+        list: { type: array, maxItems: 100, default: [], items: { $ref: '#/components/schemas/SettingsPartner' } }
+
+    SettingsPartner:
+      type: object
+      properties:
+        id: { type: string, pattern: '^[a-z0-9][a-z0-9-]{1,39}$' }
+        name: { type: string, minLength: 2, maxLength: 80 }
+        mouReference: { type: string, maxLength: 60 }
+        mouEndsOn: { type: string, format: date }
+        active: { type: boolean }
+        staffList:
+          type: object
+          readOnly: true
+          properties:
+            version: { type: integer }
+            uploadedAt: { type: string, nullable: true }
+            uploadedByName: { type: string, nullable: true }
+            count: { type: integer }
+
+    SettingsBranches:
+      type: object
+      description: |-
+        Key `branches` (settings.js:206) - additionally requires actor.role === 'admin'. <=200 branches; whole
+        list replaced. name trimmed <=80, >= 2; id = given (<=40) or slug of name, must match
+        ^[a-z0-9][a-z0-9-]{1,39}$, must not be "none", unique. Removing a branch still referenced by a
+        non-disabled/non-deleted user or by any application -> 400 ('... Retire it instead.').
+      properties:
+        list: { type: array, maxItems: 200, default: [], items: { $ref: '#/components/schemas/SettingsBranch' } }
+
+    SettingsBranch:
+      type: object
+      properties:
+        id: { type: string, pattern: '^[a-z0-9][a-z0-9-]{1,39}$' }
+        name: { type: string, minLength: 2, maxLength: 80 }
+        town: { type: string, maxLength: 80 }
+        phone: { type: string, maxLength: 30 }
+        active: { type: boolean }
+
+    SettingsProducts:
+      type: object
+      description: |-
+        Key `products` (validateProducts, settings.js:246). A map productId -> product. On WRITE only the
+        products in the body are validated and upserted (others kept, via the merge); each one is
+        fully replaced by the validator's output. Ids: built-in `personal`/`business`, or
+        ^[a-z][a-z0-9-]{1,39}$, not starting with "match-", not a previously deleted id. After the merge at
+        least one product (built-in, standard or added) must be enabled.
+        On READ: the stored map merged over DEFAULT_PRICING ({personal, business} pricing only); a value may
+        be `null` (deleted product with no applications) or carry `deleted: true`. The 14 standard products
+        exist in code (STANDARD_PRODUCTS) and only appear here once saved.
+      additionalProperties:
+        nullable: true
+        allOf: [{ $ref: '#/components/schemas/SettingsProduct' }]
+
+    SettingsProduct:
+      type: object
+      description: |-
+        Validation (validateProduct): form = id for built-ins, else the stored/standard form, else body.form
+        (personal|business). name trimmed <=80, >= 3. loanType: body / stored / standard / form - must be an
+        existing loan category using the same form. subcategory must be one of the category's (unless the
+        product moved category); unset -> first. Pricing: minAmount, maxAmount, exampleAmount numbers >= 1;
+        minTenure, maxTenure, defaultTenure integers 1..360; interestRate 0..1; facilityFee >= 0 (<= 1 when
+        percent); min <= max; default/example inside ranges. interestBasis month|loan (else loan);
+        facilityFeeType percent|fixed (else fixed). purpose: a LOAN_PURPOSES key of the form, "other" with
+        customPurpose (<=60, required), else null. interestType fixed|variable (else fixed). preApproval
+        only for personal products with an existing partner; maxAmount null or within min..max.
+        guarantors.requirement none|optional|required. eligibility.minIncome null or >= 0 (0 -> null);
+        repaymentShare 0.05..1 (default 0.4 personal / 0.3 business). documents: omitted -> kept (or form
+        defaults); else <=30, each slot a catalogue slot of the form or custom.<2-40 chars a-z0-9->, unique,
+        label <=80 (defaults to catalogue label), description <=300. collateral.requirement
+        none|optional|required|amount; types filtered to known collateral type keys; requiredFrom >= 1 when
+        amount (else null); mustCover only for required/amount. Added products keep createdAt.
+      properties:
+        enabled: { type: boolean }
+        minAmount: { type: number, minimum: 1 }
+        maxAmount: { type: number, minimum: 1 }
+        exampleAmount: { type: number, minimum: 1 }
+        minTenure: { type: integer, minimum: 1, maximum: 360 }
+        maxTenure: { type: integer, minimum: 1, maximum: 360 }
+        defaultTenure: { type: integer, minimum: 1, maximum: 360 }
+        interestRate: { type: number, minimum: 0, maximum: 1 }
+        interestBasis: { type: string, enum: [loan, month] }
+        facilityFee: { type: number, minimum: 0 }
+        facilityFeeType: { type: string, enum: [fixed, percent] }
+        form: { type: string, enum: [personal, business] }
+        loanType: { type: string }
+        subcategory: { type: string }
+        name: { type: string, minLength: 3, maxLength: 80 }
+        purpose: { type: string, nullable: true }
+        customPurpose: { type: string, maxLength: 60 }
+        interestType: { type: string, enum: [fixed, variable] }
+        preApproval:
+          type: object
+          properties:
+            enabled: { type: boolean }
+            partnerId: { type: string, nullable: true }
+            maxAmount: { type: number, nullable: true }
+        guarantors:
+          type: object
+          properties:
+            requirement: { type: string, enum: [none, optional, required] }
+        eligibility:
+          type: object
+          properties:
+            minIncome: { type: number, nullable: true, minimum: 0 }
+            repaymentShare: { type: number, minimum: 0.05, maximum: 1 }
+        tagline: { type: string, maxLength: 120 }
+        description: { type: string, maxLength: 600 }
+        documents:
+          type: array
+          maxItems: 30
+          items:
+            type: object
+            properties:
+              slot: { type: string, maxLength: 50 }
+              label: { type: string, maxLength: 80 }
+              docType: { type: string, readOnly: true, description: "Catalogue docType, or 'custom'." }
+              description: { type: string, maxLength: 300 }
+              required: { type: boolean }
+        collateral:
+          type: object
+          properties:
+            requirement: { type: string, enum: [none, optional, required, amount] }
+            types: { type: array, items: { type: string } }
+            requiredFrom: { type: number, nullable: true, minimum: 1 }
+            mustCover: { type: boolean }
+        createdAt: { type: string, format: date-time, readOnly: true, description: Added products only. }
+        deleted: { type: boolean, readOnly: true, description: "Set by DELETE /settings/products/{id} when applications exist." }
+
+    SettingsLoanTypes:
+      type: object
+      description: |-
+        Key `loanTypes` (validateLoanTypes, settings.js:267). The whole list is replaced; >= 1 and <= 30
+        categories. key ^[a-z][a-z0-9-]{1,39}$, unique; label trimmed <=60, >= 2; form: an existing category
+        keeps its stored form, a new one needs personal|business. subcategories omitted -> kept (new: the
+        defaults); else <=20, keys same pattern, unique, label >= 2 (<=60), description <=300, >= 1. Removing
+        a category or sub category that live products still use -> 400. Default: personal + business with
+        their default sub categories.
+      properties:
+        types:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items: { $ref: '#/components/schemas/SettingsLoanType' }
+
+    SettingsLoanType:
+      type: object
+      properties:
+        key: { type: string, pattern: '^[a-z][a-z0-9-]{1,39}$' }
+        label: { type: string, minLength: 2, maxLength: 60 }
+        description: { type: string, maxLength: 300 }
+        form: { type: string, enum: [personal, business] }
+        subcategories:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: object
+            properties:
+              key: { type: string, pattern: '^[a-z][a-z0-9-]{1,39}$' }
+              label: { type: string, minLength: 2, maxLength: 60 }
+              description: { type: string, maxLength: 300 }
+
+    SettingsCollateral:
+      type: object
+      description: |-
+        Key `collateral` (validateCollateral, settings.js:364). types <=40: key ^[a-z][a-z0-9_]{1,39}$ unique,
+        label >= 2 (<=60), haircut fraction 0..0.99, ltv fraction 0.01..1 ("" / null rejected), retired.
+        A stored type left out but pledged by any application is re-added as retired; at least one type must
+        be active. items: omitted -> stored items; <=200; code upper-cased, ^[A-Z0-9][A-Z0-9_-]{1,19}$ unique;
+        name >= 2 (<=80); type must be a kept type. A stored item left out but pledged is re-added retired.
+        Default: 7 types and 10 items (src/config/collateral.js).
+      properties:
+        types: { type: array, maxItems: 40, items: { $ref: '#/components/schemas/SettingsCollateralType' } }
+        items: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/SettingsCollateralItem' } }
+
+    SettingsCollateralType:
+      type: object
+      properties:
+        key: { type: string, pattern: '^[a-z][a-z0-9_]{1,39}$' }
+        label: { type: string, minLength: 2, maxLength: 60 }
+        haircut: { type: number, minimum: 0, maximum: 0.99 }
+        ltv: { type: number, minimum: 0.01, maximum: 1 }
+        retired: { type: boolean }
+
+    SettingsCollateralItem:
+      type: object
+      properties:
+        code: { type: string, pattern: '^[A-Z0-9][A-Z0-9_-]{1,19}$' }
+        type: { type: string }
+        name: { type: string, minLength: 2, maxLength: 80 }
+        retired: { type: boolean }
+
+    # ------------------------------------------------------------------ settings: tests
+    SettingsSmsTestRequest:
+      type: object
+      properties:
+        phone: { type: string, description: "9 digits, 0 + 9 digits, or 260 + 9 digits (non-digits ignored) -> +260XXXXXXXXX." }
+
+    SettingsKycTestRequest:
+      type: object
+      required: [id]
+      properties:
+        form:
+          description: Unsaved `kyc` form values (validated with enabled forced false). Omit to use the saved setting.
+          allOf: [{ $ref: '#/components/schemas/SettingsKyc' }]
+        idType: { type: string, enum: [nrc, passport, tpin], default: nrc }
+        id: { type: string, maxLength: 60, minLength: 1 }
+
+    SettingsKycTestResponse:
+      type: object
+      required: [status, httpStatus, ms, error, raw, values, contacts]
+      properties:
+        status: { type: string, enum: [found, not_found, error] }
+        httpStatus: { type: integer, nullable: true }
+        ms: { type: integer }
+        error: { type: string, nullable: true }
+        raw:
+          nullable: true
+          description: "The parsed JSON answer, redacted: values under keys matching /secret|token|password|api[_-]?key|signature/i -> '[hidden]', arrays cut to 50, depth > 8 -> '…'."
+        values: { type: object, additionalProperties: true, description: Form field path -> value. }
+        contacts: { type: object, additionalProperties: true, description: "contact.mobile / contact.email on record." }
+
+    SettingsAiTestRequest:
+      type: object
+      properties:
+        service: { type: string, description: "A model provider id (gemini, mistral, anthropic, openai, azure-openai, vertex, bedrock, openai-compatible) or an OCR engine id (mistral-ocr, azure-document-intelligence, google-document-ai, aws-textract)." }
+        values:
+          type: object
+          description: AI connection field values from the form (subset of SettingsAi field keys). Falsy values are ignored.
+          additionalProperties: { type: string }
+
+    # ------------------------------------------------------------------ legal
+    SettingsLegalPublic:
+      type: object
+      required: [kind, version, title, body, publishedAt]
+      properties:
+        kind: { type: string, enum: [terms, privacy] }
+        version: { type: integer }
+        title: { type: string }
+        body: { type: string, description: "Markdown-ish text (\"## \" headings, \"- \" bullets)." }
+        publishedAt: { type: string, format: date-time, nullable: true }
+
+    SettingsLegalDocument:
+      type: object
+      description: A legal_documents row (camelCase).
+      required: [id, kind, version, status, title, body, publishedBy, publishedAt, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [terms, privacy] }
+        version: { type: integer, nullable: true, description: null for a draft. }
+        status: { type: string, enum: [draft, published, archived] }
+        title: { type: string }
+        body: { type: string }
+        publishedBy: { type: string, format: uuid, nullable: true }
+        publishedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    SettingsLegalAdminResponse:
+      type: object
+      required: [published, draft, history, placeholder]
+      properties:
+        published: { $ref: '#/components/schemas/SettingsLegalDocument' }
+        draft:
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/SettingsLegalDocument' }]
+        history:
+          type: array
+          description: Non-draft versions, newest first.
+          items:
+            type: object
+            required: [id, version, status, title, publishedAt]
+            properties:
+              id: { type: string, format: uuid }
+              version: { type: integer }
+              status: { type: string, enum: [published, archived] }
+              title: { type: string }
+              publishedAt: { type: string, format: date-time, nullable: true }
+        placeholder: { type: boolean }
+
+    SettingsLegalDraftRequest:
+      type: object
+      required: [title, body]
+      properties:
+        title: { type: string, minLength: 3, maxLength: 200, description: "Trimmed, cut to 200, then must be >= 3." }
+        body: { type: string, minLength: 20, maxLength: 50000, description: "Trimmed, cut to 50000, then must be >= 20." }
+
+    # ------------------------------------------------------------------ branding
+    BrandingPublic:
+      type: object
+      required: [name, logoUrl, contact, theme]
+      properties:
+        name: { type: string, description: 'Saved name, or "Loan Origination" when blank.' }
+        logoUrl:
+          type: string
+          nullable: true
+          description: "`/api/v1/branding/logo?v=<encodeURIComponent(logo.version)>`, or null for the bundled logo."
+          example: /api/v1/branding/logo?v=lq2x9k3
+        contact: { $ref: '#/components/schemas/BrandingContact' }
+        theme: { $ref: '#/components/schemas/BrandingTheme' }
+
+    BrandingContact:
+      type: object
+      required: [address, phone, email, website]
+      properties:
+        address: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        website: { type: string }
+
+    BrandingTheme:
+      type: object
+      required: [colour, sidebar, radius, font]
+      description: normaliseTheme output (src/config/theme.js). The browser derives CSS tokens from it.
+      properties:
+        colour: { type: string, pattern: '^#[0-9a-f]{6}$', default: '#1b4f72' }
+        sidebar: { type: string, enum: [brand, neutral], default: brand }
+        radius: { type: string, enum: [sharp, rounded, soft], default: rounded }
+        font: { type: string, enum: [inter, manrope, plex, serif, system], default: inter }
+
+    BrandingLogoChangeResponse:
+      type: object
+      required: [branding]
+      properties:
+        branding: { $ref: '#/components/schemas/BrandingPublic' }
+
+    # ------------------------------------------------------------------ templates
+    TemplateKind:
+      type: object
+      required: [key, label, requiresSignature, builtIn, retired]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        description: { type: string }
+        requiresSignature: { type: boolean, description: Always true for built-ins. }
+        acceptsOffer: { type: boolean, description: Custom kinds only. }
+        builtIn: { type: boolean }
+        retired: { type: boolean }
+
+    TemplateHistoryEntry:
+      type: object
+      required: [id, version, status, source, title, publishedAt]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer }
+        status: { type: string, enum: [published, retired] }
+        source: { type: string, enum: [text, pdf] }
+        title: { type: string }
+        publishedAt: { type: string, format: date-time, nullable: true }
+
+    TemplateDescribed:
+      type: object
+      description: A document_templates row without pdfPathname / pdfUrl, plus editor fields.
+      required: [id, kind, version, status, source, title, body, pdfFilename, fields, createdBy, publishedBy, publishedAt, createdAt, updatedAt, placeholder, unknownPlaceholders, recognisedFields, otherFields, hasSignatureField]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string }
+        version: { type: integer, description: 0 for the draft. }
+        status: { type: string, enum: [draft, published, retired] }
+        source: { type: string, enum: [text, pdf] }
+        title: { type: string }
+        body: { type: string, nullable: true, description: null for a PDF template. }
+        pdfFilename: { type: string, nullable: true }
+        fields: { type: array, items: { type: string }, description: "AcroForm field names of an uploaded PDF ([] for text)." }
+        createdBy: { type: string, format: uuid, nullable: true }
+        publishedBy: { type: string, format: uuid, nullable: true }
+        publishedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        placeholder: { type: boolean, description: Text template still equal to the starting wording. }
+        unknownPlaceholders: { type: array, items: { type: string }, description: "{{keys}} in title/body that are not merge fields (text only)." }
+        recognisedFields: { type: array, items: { type: string } }
+        otherFields: { type: array, items: { type: string } }
+        hasSignatureField: { type: boolean }
+
+    TemplateKindState:
+      type: object
+      required: [published, draft, history]
+      properties:
+        published: { $ref: '#/components/schemas/TemplateDescribed' }
+        draft:
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/TemplateDescribed' }]
+        history: { type: array, items: { $ref: '#/components/schemas/TemplateHistoryEntry' } }
+
+    TemplateMergeField:
+      type: object
+      required: [key, label, sample]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        sample: { type: string }
+
+    TemplateOverview:
+      type: object
+      required: [kinds, kindList, custom, fields, signatureField]
+      properties:
+        kinds:
+          type: object
+          description: Kind key -> its templates.
+          additionalProperties: { $ref: '#/components/schemas/TemplateKindState' }
+        kindList: { type: array, items: { $ref: '#/components/schemas/TemplateKind' } }
+        custom:
+          type: array
+          description: The `documents` setting's kinds as stored (the kind editor saves it back whole).
+          items: { $ref: '#/components/schemas/SettingsDocumentKind' }
+        fields: { type: array, items: { $ref: '#/components/schemas/TemplateMergeField' } }
+        signatureField: { type: string, enum: [customer_signature] }
+
+    TemplateSaveTextRequest:
+      type: object
+      required: [title, body]
+      properties:
+        title: { type: string, minLength: 2, maxLength: 200 }
+        body: { type: string, minLength: 20, maxLength: 50000, description: "Trimmed, cut to 50000, must be >= 20. May use {{merge_field}} placeholders." }
+
+    TemplateDraftResponse:
+      type: object
+      required: [draft]
+      properties:
+        draft: { $ref: '#/components/schemas/TemplateDescribed' }
+
+    # ------------------------------------------------------------------ workflow config
+    WorkflowConfigStateSummary:
+      type: object
+      required: [id, label, type, roles, products, askApplicant, trackProgress, disabled, appraisal, work]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        type: { type: string, enum: [work, offer, final] }
+        roles: { type: array, items: { type: string } }
+        products: { type: array, items: { type: string } }
+        askApplicant: { type: boolean }
+        trackProgress: { type: boolean }
+        disabled: { type: boolean }
+        appraisal: { type: boolean }
+        work: { type: string, nullable: true, enum: [terms, underwriting, null] }
+
+    WorkflowConfigSummary:
+      type: object
+      required: [version, legacy, start, states, order, categories, phases]
+      properties:
+        version: { type: integer }
+        legacy: { type: boolean }
+        start: { type: string }
+        states: { type: array, items: { $ref: '#/components/schemas/WorkflowConfigStateSummary' } }
+        order: { type: array, items: { type: string }, description: "Pipeline order (forward order, unreachable, finals last)." }
+        categories:
+          type: object
+          description: State id -> reporting status (submitted, in_review, pending_approval, approved, accepted, disbursed, declined, withdrawn, expired).
+          additionalProperties: { type: string }
+        phases:
+          type: object
+          description: Non-final state id -> review | decided | accepted.
+          additionalProperties: { type: string, enum: [review, decided, accepted] }
+
+    WorkflowConfigForStaff:
+      type: object
+      required: [current, versions]
+      properties:
+        current: { $ref: '#/components/schemas/WorkflowConfigSummary' }
+        versions: { type: array, items: { $ref: '#/components/schemas/WorkflowConfigSummary' } }
+
+    WorkflowConfigCheck:
+      type: object
+      properties:
+        key: { type: string, maxLength: 40 }
+        label: { type: string, maxLength: 80 }
+        hint: { type: string, maxLength: 200 }
+        requiredToApprove: { type: boolean }
+
+    WorkflowConfigAction:
+      type: object
+      properties:
+        id: { type: string, maxLength: 40 }
+        label: { type: string, maxLength: 60 }
+        kind: { type: string, enum: [move, return, recommend, approve, reject, pay_out], description: Unknown -> move. }
+        to: { type: string, maxLength: 60 }
+        permission: { type: string, description: Kept only when a known permission key. }
+        options:
+          type: object
+          properties:
+            claim: { type: boolean, enum: [true] }
+            requireNote: { type: boolean, enum: [true] }
+            fourEyes: { type: boolean, enum: [true] }
+            singleStep: { type: boolean, enum: [true] }
+            checks: { type: array, items: { type: string } }
+
+    WorkflowConfigState:
+      type: object
+      description: >-
+        sanitizeWorkflow output. Ids: system finals (paid_out, declined, withdrawn, expired) keep their id and
+        are type final; others are slugged (a-z0-9_, <=40) and made unique. type unknown or "final" on a
+        non-system state -> work. Optional keys appear only when set: stageLabel, work (work states:
+        terms|underwriting), disabled (non-system), offer (offer states), documents (non-final, when the
+        editor sent a list). products [] when both. Finals have actions [].
+        Stored definitions (legacy/generated) may carry other keys.
+      additionalProperties: true
+      properties:
+        id: { type: string }
+        label: { type: string, maxLength: 60 }
+        stageLabel: { type: string, maxLength: 60 }
+        description: { type: string, maxLength: 300 }
+        type: { type: string, enum: [work, offer, final] }
+        roles: { type: array, items: { type: string, pattern: '^[a-z0-9_]{1,40}$' } }
+        products: { type: array, items: { type: string, enum: [personal, business] } }
+        requiredChecks: { type: array, items: { type: string } }
+        askApplicant: { type: boolean }
+        appraisal: { type: boolean }
+        work: { type: string, enum: [terms, underwriting] }
+        handToLms: { type: boolean }
+        trackProgress: { type: boolean }
+        disabled: { type: boolean }
+        offer:
+          type: object
+          properties:
+            onAccept: { type: string, maxLength: 60 }
+        documents:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            properties:
+              kind: { type: string, pattern: '^[a-z][a-z0-9_]{1,39}$' }
+              required: { type: boolean }
+        actions: { type: array, maxItems: 12, items: { $ref: '#/components/schemas/WorkflowConfigAction' } }
+
+    WorkflowConfigDefinition:
+      type: object
+      additionalProperties: true
+      properties:
+        start: { type: string, maxLength: 60 }
+        checklist: { type: array, maxItems: 30, items: { $ref: '#/components/schemas/WorkflowConfigCheck' } }
+        states: { type: array, maxItems: 40, items: { $ref: '#/components/schemas/WorkflowConfigState' } }
+
+    WorkflowConfigVersion:
+      type: object
+      required: [version, legacy, definition, publishedAt]
+      properties:
+        version: { type: integer }
+        legacy: { type: boolean }
+        definition: { $ref: '#/components/schemas/WorkflowConfigDefinition' }
+        publishedAt: { type: string, format: date-time, nullable: true }
+
+    WorkflowConfigDraft:
+      type: object
+      required: [definition, note, updatedAt]
+      properties:
+        definition: { $ref: '#/components/schemas/WorkflowConfigDefinition' }
+        note: { type: string, nullable: true }
+        updatedAt: { type: string, format: date-time }
+
+    WorkflowConfigHistoryEntry:
+      type: object
+      required: [version, status, legacy, note, publishedAt, publishedBy, openCases]
+      properties:
+        version: { type: integer }
+        status: { type: string, enum: [published, retired] }
+        legacy: { type: boolean }
+        note: { type: string, nullable: true }
+        publishedAt: { type: string, format: date-time, nullable: true }
+        publishedBy: { type: string, format: uuid, nullable: true }
+        openCases: { type: integer }
+
+    WorkflowConfigDocumentKind:
+      type: object
+      required: [key, label, requiresSignature, retired]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        requiresSignature: { type: boolean }
+        retired: { type: boolean }
+
+    WorkflowConfigEditor:
+      type: object
+      required: [published, draft, history, documentKinds]
+      properties:
+        published: { $ref: '#/components/schemas/WorkflowConfigVersion' }
+        draft:
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/WorkflowConfigDraft' }]
+        history: { type: array, maxItems: 30, items: { $ref: '#/components/schemas/WorkflowConfigHistoryEntry' } }
+        documentKinds: { type: array, items: { $ref: '#/components/schemas/WorkflowConfigDocumentKind' } }
+
+    WorkflowConfigValidationMessage:
+      type: object
+      required: [message, stateId, actionId]
+      properties:
+        message: { type: string }
+        stateId: { type: string, nullable: true }
+        actionId: { type: string, nullable: true }
+
+    WorkflowConfigValidation:
+      type: object
+      required: [errors, warnings, phases, categories, order]
+      properties:
+        errors: { type: array, items: { $ref: '#/components/schemas/WorkflowConfigValidationMessage' } }
+        warnings: { type: array, items: { $ref: '#/components/schemas/WorkflowConfigValidationMessage' } }
+        phases: { type: object, additionalProperties: { type: string } }
+        categories: { type: object, additionalProperties: { type: string } }
+        order: { type: array, items: { type: string } }
+
+    WorkflowConfigSaveDraftRequest:
+      type: object
+      properties:
+        definition: { $ref: '#/components/schemas/WorkflowConfigDefinition' }
+        note: { type: string, maxLength: 300, description: Trimmed; blank -> null. }
+
+    WorkflowConfigDraftResponse:
+      type: object
+      required: [draft, validation]
+      properties:
+        draft: { $ref: '#/components/schemas/WorkflowConfigDraft' }
+        validation: { $ref: '#/components/schemas/WorkflowConfigValidation' }
+
+    WorkflowConfigPublishRequest:
+      type: object
+      properties:
+        note: { type: string, maxLength: 300, description: "Trimmed; blank -> the draft's own note." }
+
+    WorkflowConfigPublishResponse:
+      type: object
+      required: [published]
+      properties:
+        published: { $ref: '#/components/schemas/WorkflowConfigVersion' }
+
+    WorkflowConfigInvalidWorkflowError:
+      description: "`Error`; for code invalid_workflow it also carries `errors` (validation errors). For no_draft it is a plain Error."
+      allOf:
+        - { $ref: '#/components/schemas/Error' }
+        - type: object
+          properties:
+            errors: { type: array, items: { $ref: '#/components/schemas/WorkflowConfigValidationMessage' } }
+
+    WorkflowConfigMoveCasesResponse:
+      type: object
+      required: [moved, kept]
+      properties:
+        moved: { type: integer }
+        kept: { type: integer }
+
+    WorkflowConfigRestoreRequest:
+      type: object
+      required: [version]
+      properties:
+        version: { type: integer, minimum: 1, description: "Number(value); a numeric string works." }
+
+    WorkflowConfigDocumentStages:
+      type: object
+      required: [states, sending]
+      properties:
+        states:
+          type: array
+          items:
+            type: object
+            required: [id, label, type]
+            properties:
+              id: { type: string }
+              label: { type: string }
+              type: { type: string, enum: [work, offer] }
+        sending:
+          type: object
+          description: Document kind -> the states that send it.
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              required: [stateId, required]
+              properties:
+                stateId: { type: string }
+                required: { type: boolean }
+
+    WorkflowConfigDocumentStagesRequest:
+      type: object
+      properties:
+        stages:
+          type: array
+          description: Non-array -> [] (the kind is removed from every stage). Later duplicates win.
+          items:
+            type: object
+            properties:
+              stateId: { type: string }
+              required: { type: boolean }
+
+    WorkflowConfigDocumentStagesSaved:
+      allOf:
+        - { $ref: '#/components/schemas/WorkflowConfigDocumentStages' }
+        - type: object
+          required: [version, openOnOlder]
+          properties:
+            version: { type: integer, description: The newly published version. }
+            openOnOlder: { type: integer, description: Open cases on other versions. }
+
+    # ------------------------------------------------------------------ data wipe
+    DataWipeCounts:
+      type: object
+      required: [applications, drafts, customers, notifications, dataRequests, errorReports, auditLog]
+      properties:
+        applications: { type: integer }
+        drafts: { type: integer }
+        customers: { type: integer, description: Users with role customer. }
+        notifications: { type: integer }
+        dataRequests: { type: integer }
+        errorReports: { type: integer }
+        auditLog: { type: integer }
+
+    DataWipeSummary:
+      type: object
+      required: [counts, needsPassword]
+      properties:
+        counts: { $ref: '#/components/schemas/DataWipeCounts' }
+        needsPassword: { type: boolean, description: The admin has a password hash (password-less/demo accounts confirm with the phrase alone). }
+
+    DataWipeRequest:
+      type: object
+      required: [categories, confirm]
+      properties:
+        categories:
+          type: array
+          items: { type: string, enum: [applications, drafts, customers, notifications, dataRequests, errorReports, auditLog] }
+        confirm: { type: string, enum: [WIPE], description: Trimmed and cut to 20 before comparing. }
+        password: { type: string, description: Required when needsPassword. }
+
+    DataWipeResponse:
+      type: object
+      required: [removed]
+      properties:
+        removed:
+          type: object
+          description: Only the chosen categories, in WIPE_KEYS order.
+          additionalProperties: { type: integer }
+
+    # ------------------------------------------------------------------ demo
+    DemoSeedRequest:
+      type: object
+      properties:
+        count: { type: integer, minimum: 10, maximum: 120, default: 60, description: "Number(count) || 60, then clamped to 10..120." }
+
+    DemoSeedResponse:
+      type: object
+      required: [created]
+      properties:
+        created: { type: integer }
+
+    DemoClearResponse:
+      type: object
+      required: [removed]
+      properties:
+        removed: { type: integer }

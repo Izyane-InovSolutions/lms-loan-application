@@ -13,18 +13,38 @@ export const fieldId = (key) => `#field-${key.replace(/[^a-zA-Z0-9_-]+/g, '-')}`
 const KV_FILE = path.resolve('.e2e/kv.json')
 
 /**
+ * A stored one-time code: from the Node run's local store (.e2e/kv.json, api/_lib/memoryKv.js),
+ * or with E2E_REDIS_URL from the backend's Redis (the Django run: tests/e2e/django/), where the
+ * same key holds the same JSON record.
+ */
+const storedCode = async (key) => {
+  if (process.env.E2E_REDIS_URL) {
+    const { Redis } = await import('ioredis')
+    const redis = new Redis(process.env.E2E_REDIS_URL, { lazyConnect: true, maxRetriesPerRequest: 1 })
+    try {
+      await redis.connect()
+      const raw = await redis.get(key)
+      return raw ? JSON.parse(raw)?.code || null : null
+    } finally {
+      redis.disconnect()
+    }
+  }
+  try {
+    return JSON.parse(fs.readFileSync(KV_FILE, 'utf8'))[key]?.value?.code || null
+  } catch {
+    return null
+  }
+}
+
+/**
  * The latest code emailed to an address for `purpose` (resume, login, consent, offer,
- * sign — api/_lib/otp.js), read from the test run's local store.
+ * sign — api/_lib/otp.js), read from the test run's store.
  */
 export const emailedCode = async (email, purpose) => {
   let code = null
   await expect
-    .poll(() => {
-      try {
-        code = JSON.parse(fs.readFileSync(KV_FILE, 'utf8'))[`otp:${purpose}:${email}`]?.value?.code || null
-      } catch {
-        code = null
-      }
+    .poll(async () => {
+      code = await storedCode(`otp:${purpose}:${email}`).catch(() => null)
       return code
     }, { message: `no ${purpose} code emailed to ${email}` })
     .not.toBeNull()

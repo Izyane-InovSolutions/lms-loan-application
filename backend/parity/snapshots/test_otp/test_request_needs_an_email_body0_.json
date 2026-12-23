@@ -1,0 +1,18 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/otp/request",
+      "body": {}
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "Enter a valid email address."
+    }
+  }
+]

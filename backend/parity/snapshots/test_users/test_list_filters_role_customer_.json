@@ -1,0 +1,39 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/users?role=customer"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "users": [
+        {
+          "approvalMax": null,
+          "approvalMin": 0,
+          "branchId": null,
+          "createdAt": "<timestamp>",
+          "email": "customer@parity.test",
+          "id": "<id:1>",
+          "isDemo": false,
+          "lastLoginAt": null,
+          "managerId": null,
+          "managerName": null,
+          "name": "Chipo Customer",
+          "notificationPrefs": {},
+          "partnerId": null,
+          "phone": null,
+          "referralCode": null,
+          "role": "customer",
+          "status": "active",
+          "twoFactorEnabled": false
+        }
+      ]
+    }
+  }
+]

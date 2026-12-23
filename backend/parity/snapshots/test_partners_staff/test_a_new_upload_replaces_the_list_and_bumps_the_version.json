@@ -1,0 +1,73 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/partners/acme-mining/staff",
+      "body": {
+        "csv": "nrc,name\n111111/11/1,Only One\n"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "count": 1,
+      "errors": [],
+      "skipped": 0,
+      "staffList": {
+        "count": 1,
+        "uploadedAt": "<timestamp>",
+        "uploadedByName": "Ada Admin",
+        "version": 2
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "page": 1,
+      "pageSize": 25,
+      "people": [
+        {
+          "employeeNumber": null,
+          "id": "<id:1>",
+          "name": "Only One",
+          "nrc": "111111/11/1"
+        }
+      ],
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff?nrc=123456%2F10%2F1"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "employeeNumber": null,
+      "found": false,
+      "name": null
+    }
+  }
+]

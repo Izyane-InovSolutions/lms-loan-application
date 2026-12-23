@@ -1,0 +1,109 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people/<id:1>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "staffList": {
+        "count": 2,
+        "editedAt": "<timestamp>",
+        "editedByName": "Ada Admin",
+        "uploadedAt": "<timestamp>",
+        "uploadedByName": "Ada Admin",
+        "version": 1
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people/<id:1>"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "That person isn’t on the list."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people/not-a-uuid"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "That person isn’t on the list."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/v1/admin/partners/no-such-partner/staff/people/<id:2>"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Partner not found."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=partner.staff_removed"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "partner.staff_removed",
+          "actorId": "<id:3>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 2,
+            "partnerName": "Acme Mining"
+          },
+          "entityId": "acme-mining",
+          "entityType": "partner",
+          "id": 7,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

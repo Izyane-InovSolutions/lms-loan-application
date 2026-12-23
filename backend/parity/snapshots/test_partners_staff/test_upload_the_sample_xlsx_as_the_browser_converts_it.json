@@ -1,0 +1,47 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/partners/acme-mining/staff",
+      "body": {
+        "csv": "nrc,employee_number,name\n145131/10/1,EMP-01001,Mwila Banda\n224324/47/1,EMP-01002,Chanda Phiri\n303517/84/1,EMP-01003,Bwalya Mwale\n382710/32/1,EMP-01004,Mulenga Zulu\n461903/69/1,EMP-01005,Natasha Tembo\n541096/17/1,EMP-01006,Thandiwe Lungu\n620289/54/1,EMP-01007,Kelvin Sakala\n699482/91/1,EMP-01008,Mutale Mbewe\n778675/39/1,EMP-01009,Chileshe Chanda\n857868/76/1,EMP-01010,Musonda Musonda\n937061/24/1,EMP-01011,Lubinda Kalaba\n116254/61/1,EMP-01012,Nkandu Mumba\n195447/98/1,EMP-01013,Mapalo Ngoma\n274640/46/1,EMP-01014,Kondwani Daka\n353833/83/1,EMP-01015,Chipo Sichone\n433026/31/1,EMP-01016,Luyando Mutale\n512219/68/1,EMP-01017,Mwansa Kunda\n591412/16/1,EMP-01018,Tiza Nyirenda\n670605/53/1,EMP-01019,Inonge Simwanza\n749798/90/1,EMP-01020,Kabwe Chisanga\n828991/38/1,EMP-01021,Kasonde Mwanza\n908184/75/1,EMP-01022,Namakau Hamoonga\n987377/23/1,EMP-01023,Choolwe Siame\n166570/60/1,EMP-01024,Lweendo Kapembwa\n245763/97/1,EMP-01025,Mubanga Bwalya\n324956/45/1,EMP-01026,Sepo Chilufya\n404149/82/1,EMP-01027,Taonga Mweemba\n483342/30/1,EMP-01028,Wila Habeenzu\n562535/67/1,EMP-01029,Chisomo Kangwa\n641728/15/1,EMP-01030,Mwiche Sinkala"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "count": 30,
+      "errors": [],
+      "skipped": 0,
+      "staffList": {
+        "count": 30,
+        "uploadedAt": "<timestamp>",
+        "uploadedByName": "Ada Admin",
+        "version": 1
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff?nrc=145131%2F10%2F1"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "employeeNumber": "EMP-01001",
+      "found": true,
+      "name": "Mwila Banda"
+    }
+  }
+]

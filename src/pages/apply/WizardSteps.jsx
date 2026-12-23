@@ -51,6 +51,10 @@ import {
 import { PrescreenGuidance } from '@/components/application/PrescreenGuidance'
 import { SubmitConsents } from '@/components/application/SubmitConsents'
 import { MouBadge, isMouProduct } from '@/components/MouBadge'
+import { LoanPurpose } from '@/components/application/LoanPurpose'
+import { LoanEstimate, PurposeSummary } from '@/components/application/LoanEstimate'
+import { datePickerSlotProps } from '@/components/form/DateField'
+import { NORMAL, purposeSlots, purposeType } from '@/config/loanPurposes'
 
 import {
   BUSINESS_TYPE_OPTIONS,
@@ -60,28 +64,6 @@ import {
   NATIONALITY_OPTIONS,
   RELATIONSHIP_OPTIONS,
 } from './formDefaults'
-
-const datePickerSlotProps = (id) => ({
-  textField: {
-    id,
-    fullWidth: true,
-    size: 'small',
-    sx: {
-      '& .MuiOutlinedInput-root': {
-        height: '2.75rem',
-        borderRadius: 'calc(var(--radius) - 2px)',
-        backgroundColor: 'hsl(var(--background))',
-        fontFamily: 'inherit',
-        fontSize: '1rem',
-        color: 'hsl(var(--foreground))',
-        '& fieldset': { borderColor: 'hsl(var(--input))' },
-        '&:hover fieldset': { borderColor: 'hsl(var(--input))' },
-        '&.Mui-focused fieldset': { borderColor: 'hsl(var(--ring))', borderWidth: '2px' },
-      },
-      '& .MuiInputBase-input': { padding: '0.5rem 0.875rem' },
-    },
-  },
-})
 
 /**
  * The wizard's field renderers and the content of each step, for both products. Split
@@ -168,6 +150,12 @@ export function WizardStep(props) {
     updateDirectorField,
     updateSectionField,
     validationErrors,
+    purposeCatalog,
+    purpose,
+    settling = false,
+    ownLoans = { status: 'idle', loans: [] },
+    estimate = { status: 'idle', data: null },
+    purposeActions,
   } = props
 
   // ---------------------------------------------------------------------------
@@ -358,10 +346,14 @@ export function WizardStep(props) {
     collateralProofs(activeData.documents, index).map(({ slot, file }, position) => ({ key: slot, label: `Collateral ${index + 1} proof ${position + 1}`, file }))
   )
 
-  const personalAttachments = [...productAttachments, ...collateralAttachments]
+  // The quotations, letters and supporting documents of the loans this one settles.
+  const purposeAttachments = purposeSlots(purposeCatalog, purpose, ownLoans.loans).map(({ slot, label }) => ({ key: slot, label, file: readDocument(activeData.documents, slot) }))
+
+  const personalAttachments = [...productAttachments, ...purposeAttachments, ...collateralAttachments]
 
   const businessAttachments = [
     ...productAttachments,
+    ...purposeAttachments,
     ...collateralAttachments,
     ...(businessData.documents.directorUploads || []).flatMap((upload, index) => [
       { key: `director-${index}-nrc`, label: `${people.one} ${index + 1} NRC upload`, file: upload.nrc },
@@ -615,7 +607,7 @@ export function WizardStep(props) {
             {(field) => <Input {...field} inputMode="numeric" value={loanData.income || ''} placeholder="e.g. 12000" onChange={setFigure('income')} />}
           </FormField>
         )}
-        <FormField name="loanData.commitments" label="Other loan repayments a month (K)" hint="What you already repay on other loans. Leave blank if none.">
+        <FormField name="loanData.commitments" label="Other loan repayments a month (K)" hint={settling ? 'Everything you repay on other loans today, including the ones this loan settles.' : 'What you already repay on other loans. Leave blank if none.'}>
           {(field) => <Input {...field} inputMode="numeric" value={loanData.commitments || ''} placeholder="0" onChange={setFigure('commitments')} />}
         </FormField>
         {documentIncomeValid && !incomeManual ? null : renderIncomeCheck()}
@@ -945,7 +937,25 @@ export function WizardStep(props) {
    * The Loan type step: the loans of this form, by loan type, and each type's "we'll match
    * you" application. The next step asks for the documents of the loan chosen here.
    */
-  const renderLoanType = () => {
+  const renderLoanType = () => (
+    <div className="grid gap-6">
+      {renderLoanChoice()}
+      {purposeActions ? (
+        <LoanPurpose
+          catalog={purposeCatalog}
+          purpose={purpose}
+          product={product}
+          documents={activeData.documents}
+          ownLoans={ownLoans}
+          errors={validationErrors}
+          getUploadStatus={getUploadStatus}
+          actions={purposeActions}
+        />
+      ) : null}
+    </div>
+  )
+
+  const renderLoanChoice = () => {
     // Picked on the landing page: that loan to confirm, and the rest only if they ask.
     if (confirmChosenProduct && products.some((entry) => entry.id === product.id)) return renderChosenProduct()
     const types = loanTypes.filter((type) => type.form === selectedLoanType && products.some((entry) => !entry.matching && entry.loanType === type.key))
@@ -1209,6 +1219,12 @@ export function WizardStep(props) {
               <span className="text-lg font-bold tabular-nums">K{totalRepayable.toFixed(2)}</span>
             </div>
           </div>
+
+          {settling ? (
+            <div id="field-purpose-estimate" tabIndex={-1}>
+              <LoanEstimate estimate={estimate} amount={loanData.amount} minimum={minAmount} maximum={maxAmount} onAmount={(amount) => setLoanData((prev) => ({ ...prev, amount }))} />
+            </div>
+          ) : null}
         </div>
       )}
 
@@ -1267,6 +1283,11 @@ export function WizardStep(props) {
 
   const generatedOn = dayjs().format('D MMMM YYYY')
 
+  const purposeSummary =
+    purposeType(purpose) === NORMAL ? null : (
+      <PurposeSummary catalog={purposeCatalog} purpose={purpose} ownLoans={ownLoans.loans} estimate={estimate} stepIndex={stepAt('loan-type')} onEdit={goToStep} />
+    )
+
   const renderPersonalOverview = () => (
     <div className="grid gap-6">
       {overviewIntro}
@@ -1298,6 +1319,7 @@ export function WizardStep(props) {
             <AttachmentList attachments={personalAttachments} onPreview={setPreviewAttachment} />
           </SummarySection>
 
+          {purposeSummary}
           {renderSummarySection('Loan terms', loanTermRows, stepAt('loan-terms'))}
           {renderCollateralSummary()}
           {renderGuarantorSummary()}
@@ -1348,6 +1370,7 @@ export function WizardStep(props) {
             <AttachmentList attachments={businessAttachments} onPreview={setPreviewAttachment} />
           </SummarySection>
 
+          {purposeSummary}
           {renderSummarySection('Loan terms', loanTermRows, stepAt('loan-terms'))}
           {renderCollateralSummary()}
           {renderGuarantorSummary()}

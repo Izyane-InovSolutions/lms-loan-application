@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "module": "test_blob_storage",
+  "provenance": {
+    "source": "node",
+    "nodeReferenceCommit": "b834bd173eb7ac6ac714b4397e31aa59d0893bd9",
+    "nodeReferencePaths": [
+      "api",
+      "server.js",
+      "src/config",
+      "src/utils"
+    ],
+    "nodeReferenceUncommittedChanges": false,
+    "nodeVersion": "v24.14.1",
+    "recordedAt": "2026-12-08T13:42:22Z",
+    "recorder": "python backend/tests/golden/record.py"
+  },
+  "parityExceptions": [],
+  "caseCount": 1,
+  "cases": [
+    {"id":"local-storage","input":["drafts/ada+loans@example.test/../My File.pdf","logos/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png","drafts/\u4e2d\u6587/photo.png","legal/current.pdf"],"output":[{"ref":{"url":"/local-blob/drafts/ada-loans@example.test/file/My-File.pdf","pathname":"drafts/ada-loans@example.test/file/My-File.pdf"},"replaced":{"url":"/local-blob/drafts/ada-loans@example.test/file/My-File.pdf","pathname":"drafts/ada-loans@example.test/file/My-File.pdf"},"data":"second","contentType":null,"missing":null},{"ref":{"url":"/local-blob/logos/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png","pathname":"logos/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png"},"replaced":{"url":"/local-blob/logos/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png","pathname":"logos/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png"},"data":"second","contentType":null,"missing":null},{"ref":{"url":"/local-blob/drafts/file/photo.png","pathname":"drafts/file/photo.png"},"replaced":{"url":"/local-blob/drafts/file/photo.png","pathname":"drafts/file/photo.png"},"data":"second","contentType":null,"missing":null},{"ref":{"url":"/local-blob/legal/current.pdf","pathname":"legal/current.pdf"},"replaced":{"url":"/local-blob/legal/current.pdf","pathname":"legal/current.pdf"},"data":"second","contentType":null,"missing":null}]}
+  ]
+}

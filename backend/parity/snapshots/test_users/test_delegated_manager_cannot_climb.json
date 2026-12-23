@@ -1,0 +1,244 @@
+[
+  {
+    "actor": "people admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/users",
+      "body": {
+        "email": "n@parity.test",
+        "name": "Nora New",
+        "role": "loan_officer"
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "beyond_own_access",
+      "message": "You can’t invite someone to a role with more access than your own."
+    }
+  },
+  {
+    "actor": "people admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/users",
+      "body": {
+        "email": "n@parity.test",
+        "name": "Nora New",
+        "role": "people_admin"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "emailed": true,
+      "user": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "n@parity.test",
+        "id": "<id:1>",
+        "isDemo": false,
+        "lastLoginAt": null,
+        "managerId": null,
+        "name": "Nora New",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "phone": null,
+        "referralCode": null,
+        "role": "people_admin",
+        "status": "invited",
+        "twoFactorEnabled": false
+      }
+    }
+  },
+  {
+    "actor": "people admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/users/<id:2>",
+      "body": {
+        "name": "Renamed"
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "beyond_own_access",
+      "message": "This person’s role has more access than your own, so only an administrator can change their account."
+    }
+  },
+  {
+    "actor": "people admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/users/<id:2>/password-link"
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "beyond_own_access",
+      "message": "This person’s role has more access than your own, so only an administrator can send them a link."
+    }
+  },
+  {
+    "actor": "people admin",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/v1/users/<id:2>"
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "beyond_own_access",
+      "message": "This person’s role has more access than your own, so only an administrator can delete their account."
+    }
+  },
+  {
+    "actor": "people admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/users/<id:3>",
+      "body": {
+        "phone": "0977 123 456"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "user": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "people@parity.test",
+        "id": "<id:3>",
+        "isDemo": false,
+        "lastLoginAt": "<timestamp>",
+        "managerId": null,
+        "name": "Petra People",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "phone": "0977 123 456",
+        "referralCode": null,
+        "role": "people_admin",
+        "status": "active",
+        "twoFactorEnabled": false
+      }
+    }
+  },
+  {
+    "actor": "people admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/users/<id:3>",
+      "body": {
+        "approvalMax": 5
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "self_change",
+      "message": "You can’t change your own approval limits."
+    }
+  },
+  {
+    "actor": "people admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/users/<id:3>",
+      "body": {
+        "branchId": "somewhere"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "self_change",
+      "message": "You can’t change your own branch."
+    }
+  },
+  {
+    "actor": "people admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/users/<id:3>",
+      "body": {
+        "role": "loan_officer"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "self_change",
+      "message": "You can’t change your own role."
+    }
+  },
+  {
+    "actor": "people admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/users/managers"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "managers": [
+        {
+          "email": "manager@parity.test",
+          "id": "<id:4>",
+          "name": "Mapalo Manager",
+          "role": "sales_manager"
+        },
+        {
+          "email": "rm@parity.test",
+          "id": "<id:5>",
+          "name": "Ruth Relationship",
+          "role": "rm"
+        }
+      ]
+    }
+  }
+]

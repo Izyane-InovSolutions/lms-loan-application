@@ -1,0 +1,396 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/products"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applicantVerification": {
+        "required": false,
+        "sms": false
+      },
+      "assistedConsentCode": false,
+      "branches": [
+        {
+          "id": "lusaka",
+          "name": "Lusaka",
+          "town": "Lusaka"
+        }
+      ],
+      "collateralCatalog": {
+        "items": [
+          {
+            "code": "<code>",
+            "name": "Residential property",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Commercial property",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Vacant plot",
+            "retired": false,
+            "type": "land_buildings"
+          },
+          {
+            "code": "<code>",
+            "name": "Passenger vehicle",
+            "retired": false,
+            "type": "motor_vehicle"
+          },
+          {
+            "code": "<code>",
+            "name": "Commercial vehicle or truck",
+            "retired": false,
+            "type": "motor_vehicle"
+          },
+          {
+            "code": "<code>",
+            "name": "Equipment and machinery",
+            "retired": false,
+            "type": "equipment"
+          },
+          {
+            "code": "<code>",
+            "name": "Stock / inventory",
+            "retired": false,
+            "type": "stock"
+          },
+          {
+            "code": "<code>",
+            "name": "Fixed deposit",
+            "retired": false,
+            "type": "cash_deposit"
+          },
+          {
+            "code": "<code>",
+            "name": "Unpaid invoices",
+            "retired": false,
+            "type": "receivables"
+          },
+          {
+            "code": "<code>",
+            "name": "Other asset",
+            "retired": false,
+            "type": "other"
+          }
+        ],
+        "types": [
+          {
+            "haircut": 0.2,
+            "key": "land_buildings",
+            "label": "Land and buildings",
+            "ltv": 0.8,
+            "retired": false
+          },
+          {
+            "haircut": 0.3,
+            "key": "motor_vehicle",
+            "label": "Motor vehicle",
+            "ltv": 0.7,
+            "retired": false
+          },
+          {
+            "haircut": 0.4,
+            "key": "equipment",
+            "label": "Equipment and machinery",
+            "ltv": 0.6,
+            "retired": false
+          },
+          {
+            "haircut": 0.5,
+            "key": "stock",
+            "label": "Stock / inventory",
+            "ltv": 0.5,
+            "retired": false
+          },
+          {
+            "haircut": 0,
+            "key": "cash_deposit",
+            "label": "Cash or fixed deposit",
+            "ltv": 0.9,
+            "retired": false
+          },
+          {
+            "haircut": 0.4,
+            "key": "receivables",
+            "label": "Receivables / invoices",
+            "ltv": 0.6,
+            "retired": false
+          },
+          {
+            "haircut": 0.5,
+            "key": "other",
+            "label": "Other",
+            "ltv": 0.5,
+            "retired": false
+          }
+        ]
+      },
+      "creditCheck": {
+        "askConsent": true,
+        "bureau": true
+      },
+      "kyc": null,
+      "loanTypes": [
+        {
+          "description": "Borrowed by an individual for personal, family or household needs.",
+          "form": "personal",
+          "key": "personal",
+          "label": "Personal loans",
+          "subcategories": [
+            {
+              "description": "To buy an asset you own — a vehicle or a home — usually pledged against the loan.",
+              "key": "asset",
+              "label": "Asset loans"
+            },
+            {
+              "description": "For needs like school fees, medical costs or bills, with nothing bought to pledge.",
+              "key": "non-asset",
+              "label": "Non-asset loans"
+            }
+          ]
+        },
+        {
+          "description": "Borrowed for business expenses, investment or growth.",
+          "form": "business",
+          "key": "business",
+          "label": "Business loans",
+          "subcategories": [
+            {
+              "description": "Equipment, vehicles, premises and longer-term investment in the business.",
+              "key": "asset-finance",
+              "label": "Asset & investment finance"
+            },
+            {
+              "description": "Stock, wages, orders and the day-to-day cash flow of the business.",
+              "key": "working-capital",
+              "label": "Working capital"
+            }
+          ]
+        }
+      ],
+      "products": [
+        {
+          "collateral": {
+            "mustCover": false,
+            "requiredFrom": null,
+            "requirement": "none",
+            "types": []
+          },
+          "defaultTenure": 6,
+          "deleted": false,
+          "description": "Borrow against your salary for school fees, medical costs, home improvements or any personal need. Repay over a tenure you choose.",
+          "documents": [
+            {
+              "description": "Net pay is read from these for affordability.",
+              "docType": "payslips",
+              "label": "Latest three payslips",
+              "required": true,
+              "slot": "payslips"
+            },
+            {
+              "description": "Money paid in is read from these.",
+              "docType": "bankStatements",
+              "label": "Bank statements (3 months)",
+              "required": true,
+              "slot": "bankStatements"
+            },
+            {
+              "description": "",
+              "docType": "nrcCopy",
+              "label": "NRC copy",
+              "required": true,
+              "slot": "nrcCopy"
+            },
+            {
+              "description": "",
+              "docType": "tpin",
+              "label": "TPIN certificate",
+              "required": true,
+              "slot": "tpin"
+            },
+            {
+              "description": "",
+              "docType": "passportPhoto",
+              "label": "Passport-sized photo",
+              "required": true,
+              "slot": "passportPhoto"
+            }
+          ],
+          "eligibility": {
+            "minIncome": null,
+            "repaymentShare": 0.4
+          },
+          "enabled": true,
+          "exampleAmount": 5000,
+          "facilityFee": 175,
+          "facilityFeeType": "fixed",
+          "form": "personal",
+          "guarantors": {
+            "requirement": "none"
+          },
+          "id": "personal",
+          "interestBasis": "loan",
+          "interestRate": 0.05,
+          "interestType": "fixed",
+          "loanType": "personal",
+          "maxAmount": 100000,
+          "maxTenure": 24,
+          "minAmount": 500,
+          "minTenure": 1,
+          "name": "Personal Loan",
+          "preApproval": {
+            "enabled": false,
+            "maxAmount": null,
+            "partnerId": null
+          },
+          "purpose": null,
+          "requiredDocuments": [
+            "Latest three payslips",
+            "Bank statements (3 months)",
+            "NRC copy",
+            "TPIN certificate",
+            "Passport-sized photo"
+          ],
+          "steps": [
+            "Personal information",
+            "Residence & Employment",
+            "Documents",
+            "Loan Terms",
+            "Overview"
+          ],
+          "subcategory": "non-asset",
+          "tagline": "For salaried applicants"
+        },
+        {
+          "collateral": {
+            "mustCover": false,
+            "requiredFrom": null,
+            "requirement": "optional",
+            "types": []
+          },
+          "defaultTenure": 12,
+          "deleted": false,
+          "description": "Working capital for registered Zambian businesses — fund an order, bridge a payment gap, or invest in equipment and stock.",
+          "documents": [
+            {
+              "description": "",
+              "docType": "pacraCertificate",
+              "label": "PACRA certificate",
+              "required": true,
+              "slot": "pacraCertificate"
+            },
+            {
+              "description": "",
+              "docType": "form2",
+              "label": "Form 2",
+              "required": true,
+              "slot": "form2"
+            },
+            {
+              "description": "",
+              "docType": "taxClearance",
+              "label": "Tax clearance certificate / TPIN",
+              "required": true,
+              "slot": "taxClearance"
+            },
+            {
+              "description": "Turnover is read from this.",
+              "docType": "latestTaxComplianceReturn",
+              "label": "Latest tax compliance return",
+              "required": true,
+              "slot": "latestTaxComplianceReturn"
+            },
+            {
+              "description": "If applying for order financing or invoice discounting.",
+              "docType": "orderOrInvoice",
+              "label": "Order / invoice",
+              "required": false,
+              "slot": "orderOrInvoice"
+            },
+            {
+              "description": "Money paid in is read from these.",
+              "docType": "bankStatements",
+              "label": "Bank statements (6 months)",
+              "required": true,
+              "slot": "bankStatements"
+            },
+            {
+              "description": "",
+              "docType": "boardResolution",
+              "label": "Board resolution",
+              "required": true,
+              "slot": "boardResolution"
+            },
+            {
+              "description": "",
+              "docType": "passportPhoto",
+              "label": "Applicant passport-sized photo",
+              "required": true,
+              "slot": "passportPhoto"
+            }
+          ],
+          "eligibility": {
+            "minIncome": null,
+            "repaymentShare": 0.3
+          },
+          "enabled": true,
+          "exampleAmount": 25000,
+          "facilityFee": 175,
+          "facilityFeeType": "fixed",
+          "form": "business",
+          "guarantors": {
+            "requirement": "none"
+          },
+          "id": "business",
+          "interestBasis": "loan",
+          "interestRate": 0.05,
+          "interestType": "fixed",
+          "loanType": "business",
+          "maxAmount": 500000,
+          "maxTenure": 36,
+          "minAmount": 5000,
+          "minTenure": 1,
+          "name": "Business Loan",
+          "preApproval": {
+            "enabled": false,
+            "maxAmount": null,
+            "partnerId": null
+          },
+          "purpose": null,
+          "requiredDocuments": [
+            "PACRA certificate",
+            "Form 2",
+            "Tax clearance certificate / TPIN",
+            "Latest tax compliance return",
+            "Bank statements (6 months)",
+            "Board resolution",
+            "Applicant passport-sized photo"
+          ],
+          "steps": [
+            "Business information",
+            "Directors & Applicant",
+            "Documents",
+            "Loan Terms",
+            "Overview"
+          ],
+          "subcategory": "working-capital",
+          "tagline": "For registered companies"
+        }
+      ]
+    }
+  }
+]

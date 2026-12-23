@@ -1,0 +1,27 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/wipe"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "counts": {
+        "applications": 0,
+        "auditLog": 3,
+        "customers": 1,
+        "dataRequests": 0,
+        "drafts": 0,
+        "errorReports": 0,
+        "notifications": 0
+      },
+      "needsPassword": true
+    }
+  }
+]

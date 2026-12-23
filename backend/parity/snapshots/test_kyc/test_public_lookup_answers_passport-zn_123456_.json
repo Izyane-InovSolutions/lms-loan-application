@@ -1,0 +1,29 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup",
+      "body": {
+        "id": "zn 123456",
+        "idType": "passport"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "contacts": {
+        "email": "t…@example.com",
+        "mobile": null
+      },
+      "found": true,
+      "id": "ZN123456",
+      "otherContactAllowed": true,
+      "reference": "<id:1>"
+    }
+  }
+]

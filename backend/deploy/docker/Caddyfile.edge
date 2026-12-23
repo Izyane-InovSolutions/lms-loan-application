@@ -1,0 +1,84 @@
+# The edge on port 3001 (Docker): serves the built site and sends each API route group to
+# Django (api:8000) or, for a rollback, to Node (node:3001, compose profile "node-fallback").
+# It stands where the Node `app` container stood, so the https Caddy, a host reverse proxy and
+# the Cloudflare tunnel keep pointing at app:3001 unchanged.
+#
+# Route groups and their switch (deploy/docker/.env), default Django:
+#   LOS_ROUTE_AUTH      sign-in, sessions, users, roles, audit, notifications, verification, KYC, OTP
+#   LOS_ROUTE_CASES     applications (and their workflow actions), drafts, AI, dashboard, reports
+#   LOS_ROUTE_WORKFLOW  workflow and credit-rule configuration
+#   LOS_ROUTE_SETTINGS  settings, branding, legal, templates, demo, data wipe
+#   LOS_ROUTE_PARTNERS  partners, partner requests, privacy requests, ZRA
+#   LOS_ROUTE_CRON      the scheduled-maintenance endpoint (the https Caddy hides it outside)
+#   LOS_ROUTE_DEFAULT   anything else under /api, and /healthz
+# Rollback of one group: set its variable to node:3001, `docker compose ... up -d node app`.
+# Full rollback: backend/docs/DEPLOY-CUTOVER.md, "Rollback".
+{
+	admin off
+	servers {
+		# The https Caddy, cloudflared or a host proxy is in front: keep the visitor's address
+		# first in X-Forwarded-For (core/security/client_ip.py reads the first entry).
+		trusted_proxies static private_ranges
+	}
+}
+
+:3001 {
+	encode zstd gzip
+
+	request_body {
+		max_size 6MB
+	}
+
+	@auth path /api/otp/* /api/v1/auth /api/v1/auth/* /api/v1/me /api/v1/me/* /api/v1/users /api/v1/users/* /api/v1/roles /api/v1/roles/* /api/v1/audit /api/v1/audit/* /api/v1/notifications /api/v1/notifications/* /api/v1/verification/* /api/v1/kyc/* /api/v1/admin/health /api/v1/admin/health/* /api/v1/client-errors
+	@cases path /api/v1/applications /api/v1/applications/* /api/v1/drafts /api/v1/drafts/* /api/draft /api/draft/* /api/ai/* /api/v1/dashboard /api/v1/overview /api/v1/reports/* /api/v1/referrals/* /api/v1/match /api/v1/prefill /api/v1/products /api/v1/officers /api/v1/stages
+	@workflow path /api/v1/workflow /api/v1/workflow/* /api/v1/rules /api/v1/rules/* /api/v1/admin/workflow /api/v1/admin/workflow/*
+	@settings path /api/v1/settings /api/v1/settings/* /api/v1/admin/branding/* /api/v1/admin/legal/* /api/v1/admin/templates /api/v1/admin/templates/* /api/v1/admin/wipe /api/v1/branding /api/v1/branding/* /api/v1/customer-options /api/v1/legal/* /api/v1/demo/*
+	@partners path /api/v1/partner /api/v1/partner/* /api/v1/partners /api/v1/partners/* /api/v1/admin/partners /api/v1/admin/partners/* /api/v1/admin/data-requests /api/v1/admin/data-requests/* /api/v1/zra/*
+	@cron path /api/cron/*
+	@rest path /api/* /healthz
+
+	# Stored documents are only ever served through the API.
+	@blob path /local-blob/*
+	respond @blob 404
+
+	handle @auth {
+		reverse_proxy {$LOS_ROUTE_AUTH:api:8000}
+	}
+	handle @cases {
+		reverse_proxy {$LOS_ROUTE_CASES:api:8000}
+	}
+	handle @workflow {
+		reverse_proxy {$LOS_ROUTE_WORKFLOW:api:8000}
+	}
+	handle @settings {
+		reverse_proxy {$LOS_ROUTE_SETTINGS:api:8000}
+	}
+	handle @partners {
+		reverse_proxy {$LOS_ROUTE_PARTNERS:api:8000}
+	}
+	handle @cron {
+		reverse_proxy {$LOS_ROUTE_CRON:api:8000}
+	}
+	handle @rest {
+		reverse_proxy {$LOS_ROUTE_DEFAULT:api:8000}
+	}
+
+	# The site. Hashed bundles never change; the page itself is revalidated on every visit, so
+	# a deploy's new build stamp (index.html) reaches every browser at once (stale branding fix).
+	handle {
+		root * /srv/site
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@page not path /assets/*
+		header @page Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}

@@ -1,0 +1,811 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:1>",
+          "handledBy": "<id:2>",
+          "id": "<id:3>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        },
+        {
+          "completedAt": "<timestamp>",
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:4>",
+          "handledBy": "<id:2>",
+          "id": "<id:5>",
+          "outcome": "Done.",
+          "receivedAt": "<timestamp>",
+          "status": "completed",
+          "type": "erasure"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:6>",
+          "handledBy": "<id:2>",
+          "id": "<id:7>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "erasure"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:8>",
+          "handledBy": "<id:2>",
+          "id": "<id:9>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        }
+      ],
+      "overdue": 2,
+      "page": 1,
+      "pageSize": 20,
+      "total": 4
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger?status=active"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:1>",
+          "handledBy": "<id:2>",
+          "id": "<id:3>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:6>",
+          "handledBy": "<id:2>",
+          "id": "<id:7>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "erasure"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:8>",
+          "handledBy": "<id:2>",
+          "id": "<id:9>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        }
+      ],
+      "overdue": 2,
+      "page": 1,
+      "pageSize": 20,
+      "total": 3
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger?status=open"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:1>",
+          "handledBy": "<id:2>",
+          "id": "<id:3>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:6>",
+          "handledBy": "<id:2>",
+          "id": "<id:7>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "erasure"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:8>",
+          "handledBy": "<id:2>",
+          "id": "<id:9>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        }
+      ],
+      "overdue": 2,
+      "page": 1,
+      "pageSize": 20,
+      "total": 3
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger?status=completed"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": "<timestamp>",
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:4>",
+          "handledBy": "<id:2>",
+          "id": "<id:5>",
+          "outcome": "Done.",
+          "receivedAt": "<timestamp>",
+          "status": "completed",
+          "type": "erasure"
+        }
+      ],
+      "overdue": 2,
+      "page": 1,
+      "pageSize": 20,
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger?status=in_progress"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [],
+      "overdue": 2,
+      "page": 1,
+      "pageSize": 20,
+      "total": 0
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger?status=bogus"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:1>",
+          "handledBy": "<id:2>",
+          "id": "<id:3>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        },
+        {
+          "completedAt": "<timestamp>",
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:4>",
+          "handledBy": "<id:2>",
+          "id": "<id:5>",
+          "outcome": "Done.",
+          "receivedAt": "<timestamp>",
+          "status": "completed",
+          "type": "erasure"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:6>",
+          "handledBy": "<id:2>",
+          "id": "<id:7>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "erasure"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:8>",
+          "handledBy": "<id:2>",
+          "id": "<id:9>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        }
+      ],
+      "overdue": 2,
+      "page": 1,
+      "pageSize": 20,
+      "total": 4
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger?type=erasure"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": "<timestamp>",
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:4>",
+          "handledBy": "<id:2>",
+          "id": "<id:5>",
+          "outcome": "Done.",
+          "receivedAt": "<timestamp>",
+          "status": "completed",
+          "type": "erasure"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:6>",
+          "handledBy": "<id:2>",
+          "id": "<id:7>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "erasure"
+        }
+      ],
+      "overdue": 2,
+      "page": 1,
+      "pageSize": 20,
+      "total": 2
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger?type=bogus"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:1>",
+          "handledBy": "<id:2>",
+          "id": "<id:3>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        },
+        {
+          "completedAt": "<timestamp>",
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:4>",
+          "handledBy": "<id:2>",
+          "id": "<id:5>",
+          "outcome": "Done.",
+          "receivedAt": "<timestamp>",
+          "status": "completed",
+          "type": "erasure"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:6>",
+          "handledBy": "<id:2>",
+          "id": "<id:7>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "erasure"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:8>",
+          "handledBy": "<id:2>",
+          "id": "<id:9>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        }
+      ],
+      "overdue": 2,
+      "page": 1,
+      "pageSize": 20,
+      "total": 4
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger?sort=received"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:1>",
+          "handledBy": "<id:2>",
+          "id": "<id:3>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        },
+        {
+          "completedAt": "<timestamp>",
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:4>",
+          "handledBy": "<id:2>",
+          "id": "<id:5>",
+          "outcome": "Done.",
+          "receivedAt": "<timestamp>",
+          "status": "completed",
+          "type": "erasure"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:6>",
+          "handledBy": "<id:2>",
+          "id": "<id:7>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "erasure"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:8>",
+          "handledBy": "<id:2>",
+          "id": "<id:9>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        }
+      ],
+      "overdue": 2,
+      "page": 1,
+      "pageSize": 20,
+      "total": 4
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger?sort=received&dir=desc"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:8>",
+          "handledBy": "<id:2>",
+          "id": "<id:9>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:6>",
+          "handledBy": "<id:2>",
+          "id": "<id:7>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "erasure"
+        },
+        {
+          "completedAt": "<timestamp>",
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:4>",
+          "handledBy": "<id:2>",
+          "id": "<id:5>",
+          "outcome": "Done.",
+          "receivedAt": "<timestamp>",
+          "status": "completed",
+          "type": "erasure"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:1>",
+          "handledBy": "<id:2>",
+          "id": "<id:3>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        }
+      ],
+      "overdue": 2,
+      "page": 1,
+      "pageSize": 20,
+      "total": 4
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger?dir=desc"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:8>",
+          "handledBy": "<id:2>",
+          "id": "<id:9>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:6>",
+          "handledBy": "<id:2>",
+          "id": "<id:7>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "erasure"
+        },
+        {
+          "completedAt": "<timestamp>",
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:4>",
+          "handledBy": "<id:2>",
+          "id": "<id:5>",
+          "outcome": "Done.",
+          "receivedAt": "<timestamp>",
+          "status": "completed",
+          "type": "erasure"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:1>",
+          "handledBy": "<id:2>",
+          "id": "<id:3>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        }
+      ],
+      "overdue": 2,
+      "page": 1,
+      "pageSize": 20,
+      "total": 4
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger?page=2&pageSize=2"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:6>",
+          "handledBy": "<id:2>",
+          "id": "<id:7>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "erasure"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:8>",
+          "handledBy": "<id:2>",
+          "id": "<id:9>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        }
+      ],
+      "overdue": 2,
+      "page": 2,
+      "pageSize": 2,
+      "total": 4
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger?pageSize=0"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:1>",
+          "handledBy": "<id:2>",
+          "id": "<id:3>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        },
+        {
+          "completedAt": "<timestamp>",
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:4>",
+          "handledBy": "<id:2>",
+          "id": "<id:5>",
+          "outcome": "Done.",
+          "receivedAt": "<timestamp>",
+          "status": "completed",
+          "type": "erasure"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:6>",
+          "handledBy": "<id:2>",
+          "id": "<id:7>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "erasure"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:8>",
+          "handledBy": "<id:2>",
+          "id": "<id:9>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        }
+      ],
+      "overdue": 2,
+      "page": 1,
+      "pageSize": 20,
+      "total": 4
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger?pageSize=500&page=0"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:1>",
+          "handledBy": "<id:2>",
+          "id": "<id:3>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        },
+        {
+          "completedAt": "<timestamp>",
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:4>",
+          "handledBy": "<id:2>",
+          "id": "<id:5>",
+          "outcome": "Done.",
+          "receivedAt": "<timestamp>",
+          "status": "completed",
+          "type": "erasure"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:6>",
+          "handledBy": "<id:2>",
+          "id": "<id:7>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "erasure"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:8>",
+          "handledBy": "<id:2>",
+          "id": "<id:9>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        }
+      ],
+      "overdue": 2,
+      "page": 1,
+      "pageSize": 100,
+      "total": 4
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger?status=open&type=access"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:1>",
+          "handledBy": "<id:2>",
+          "id": "<id:3>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        },
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:8>",
+          "handledBy": "<id:2>",
+          "id": "<id:9>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "access"
+        }
+      ],
+      "overdue": 2,
+      "page": 1,
+      "pageSize": 20,
+      "total": 2
+    }
+  }
+]

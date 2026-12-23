@@ -1,0 +1,22 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/zra/application-lookup",
+      "body": {
+        "consent": true
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Provide NRC, TPIN, passport, or BRN and a value of no more than 100 characters."
+    }
+  }
+]

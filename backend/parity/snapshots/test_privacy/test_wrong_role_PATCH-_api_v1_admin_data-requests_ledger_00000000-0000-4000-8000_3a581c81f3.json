@@ -1,0 +1,22 @@
+[
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/admin/data-requests/ledger/<id:1>",
+      "body": {
+        "status": "open"
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "Your role does not have access to this."
+    }
+  }
+]

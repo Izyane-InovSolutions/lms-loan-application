@@ -1,0 +1,263 @@
+[
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/notifications"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "notifications": [
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:1>",
+          "readAt": null,
+          "title": "Notification 3",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": "Body 2",
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:3>",
+          "readAt": null,
+          "title": "Notification 2",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:4>",
+          "readAt": null,
+          "title": "Notification 1",
+          "type": "assigned",
+          "userId": "<id:2>"
+        }
+      ],
+      "unread": 3
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/notifications/read",
+      "body": {
+        "ids": [
+          "<id:4>",
+          "not-an-id",
+          "<id:5>"
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "unread": 2
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/notifications/read",
+      "body": {
+        "ids": [
+          "<id:6>",
+          "<id:7>",
+          "<id:4>"
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "unread": 2
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/notifications"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "notifications": [
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:1>",
+          "readAt": null,
+          "title": "Notification 3",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": "Body 2",
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:3>",
+          "readAt": null,
+          "title": "Notification 2",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:4>",
+          "readAt": "<timestamp>",
+          "title": "Notification 1",
+          "type": "assigned",
+          "userId": "<id:2>"
+        }
+      ],
+      "unread": 2
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/notifications/read",
+      "body": {
+        "all": true,
+        "ids": [
+          "<id:3>"
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "unread": 0
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/notifications"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "notifications": [
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:1>",
+          "readAt": "<timestamp>",
+          "title": "Notification 3",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": "Body 2",
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:3>",
+          "readAt": "<timestamp>",
+          "title": "Notification 2",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:4>",
+          "readAt": "<timestamp>",
+          "title": "Notification 1",
+          "type": "assigned",
+          "userId": "<id:2>"
+        }
+      ],
+      "unread": 0
+    }
+  },
+  {
+    "actor": "rm",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/notifications"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "notifications": [
+        {
+          "applicationId": null,
+          "body": "Body 2",
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:6>",
+          "readAt": null,
+          "title": "Notification 2",
+          "type": "assigned",
+          "userId": "<id:8>"
+        },
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:7>",
+          "readAt": null,
+          "title": "Notification 1",
+          "type": "assigned",
+          "userId": "<id:8>"
+        }
+      ],
+      "unread": 2
+    }
+  }
+]

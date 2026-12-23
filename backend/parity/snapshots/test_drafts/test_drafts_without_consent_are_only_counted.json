@@ -1,0 +1,36 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/drafts"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "drafts": [],
+      "privateCount": 1
+    }
+  },
+  {
+    "actor": "rm",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/drafts"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "drafts": [],
+      "privateCount": 0
+    }
+  }
+]

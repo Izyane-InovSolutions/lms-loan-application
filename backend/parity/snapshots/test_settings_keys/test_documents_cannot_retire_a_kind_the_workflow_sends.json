@@ -1,0 +1,28 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/documents",
+      "body": {
+        "kinds": [
+          {
+            "key": "welcome_pack",
+            "label": "Welcome pack",
+            "retired": true
+          }
+        ]
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "“Welcome pack” is sent at “Offer Issuance” in the workflow. Take it off there before retiring it."
+    }
+  }
+]

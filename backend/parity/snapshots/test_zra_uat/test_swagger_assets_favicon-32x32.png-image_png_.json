@@ -1,0 +1,16 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/zra/assets/favicon-32x32.png"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "image/png",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": "<628 bytes>"
+  }
+]

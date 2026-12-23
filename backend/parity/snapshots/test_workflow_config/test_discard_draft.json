@@ -1,0 +1,301 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/v1/admin/workflow/draft"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "ok": true
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/workflow"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "documentKinds": [
+        {
+          "key": "offer_letter",
+          "label": "Offer letter",
+          "requiresSignature": true,
+          "retired": false
+        },
+        {
+          "key": "loan_agreement",
+          "label": "Facility letter",
+          "requiresSignature": true,
+          "retired": false
+        }
+      ],
+      "draft": null,
+      "history": [
+        {
+          "legacy": true,
+          "note": "Made from the existing settings.",
+          "openCases": 0,
+          "publishedAt": "<timestamp>",
+          "publishedBy": null,
+          "status": "published",
+          "version": 656700
+        }
+      ],
+      "published": {
+        "definition": {
+          "checklist": [
+            {
+              "hint": "NRC matches the applicant and the photo.",
+              "key": "identity",
+              "label": "Identity verified",
+              "requiredToApprove": false
+            },
+            {
+              "hint": "Every document is present, genuine and current.",
+              "key": "documents",
+              "label": "Documents reviewed",
+              "requiredToApprove": false
+            },
+            {
+              "hint": "Payslips or bank statements support the repayment.",
+              "key": "income",
+              "label": "Income or cash flow verified",
+              "requiredToApprove": false
+            },
+            {
+              "hint": "No adverse listings, or they are explained.",
+              "key": "crb",
+              "label": "Credit bureau reviewed",
+              "requiredToApprove": false
+            },
+            {
+              "hint": "Business premises or residence visited.",
+              "key": "site_visit",
+              "label": "Site visit",
+              "requiredToApprove": false
+            }
+          ],
+          "legacy": true,
+          "start": "submitted",
+          "states": [
+            {
+              "actions": [
+                {
+                  "id": "start_review",
+                  "kind": "move",
+                  "label": "Start the review",
+                  "options": {
+                    "claim": true
+                  },
+                  "to": "appraisal"
+                }
+              ],
+              "askApplicant": true,
+              "handToLms": false,
+              "id": "submitted",
+              "label": "Pre-screening",
+              "legacyStatus": "submitted",
+              "products": [],
+              "roles": [],
+              "type": "work"
+            },
+            {
+              "actions": [
+                {
+                  "id": "appraised",
+                  "kind": "move",
+                  "label": "Approve",
+                  "permission": "cases.work",
+                  "to": "in_review"
+                }
+              ],
+              "askApplicant": true,
+              "id": "appraisal",
+              "label": "Appraisal",
+              "products": [],
+              "roles": [],
+              "type": "work",
+              "work": "terms"
+            },
+            {
+              "actions": [
+                {
+                  "id": "underwritten",
+                  "kind": "move",
+                  "label": "Approve",
+                  "permission": "cases.work",
+                  "to": "decision"
+                }
+              ],
+              "askApplicant": true,
+              "id": "in_review",
+              "label": "Underwriting",
+              "legacyStatus": "in_review",
+              "products": [],
+              "roles": [],
+              "type": "work",
+              "work": "underwriting"
+            },
+            {
+              "actions": [
+                {
+                  "id": "recommend",
+                  "kind": "recommend",
+                  "label": "Recommend",
+                  "options": {
+                    "checks": []
+                  },
+                  "to": "pending_approval"
+                }
+              ],
+              "askApplicant": true,
+              "id": "decision",
+              "label": "Credit decision",
+              "legacyStatus": "in_review",
+              "products": [],
+              "roles": [],
+              "type": "work"
+            },
+            {
+              "actions": [
+                {
+                  "id": "approve",
+                  "kind": "approve",
+                  "label": "Approve",
+                  "options": {
+                    "fourEyes": true
+                  },
+                  "to": "approved"
+                },
+                {
+                  "id": "reject",
+                  "kind": "reject",
+                  "label": "Decline",
+                  "options": {
+                    "fourEyes": true
+                  },
+                  "to": "declined"
+                },
+                {
+                  "id": "return",
+                  "kind": "return",
+                  "label": "Send back",
+                  "options": {
+                    "fourEyes": true,
+                    "requireNote": true
+                  },
+                  "permission": "cases.decide",
+                  "to": "in_review"
+                }
+              ],
+              "askApplicant": true,
+              "id": "pending_approval",
+              "label": "Underwriting: approval",
+              "legacyStatus": "pending_approval",
+              "products": [],
+              "roles": [],
+              "type": "work"
+            },
+            {
+              "actions": [],
+              "id": "approved",
+              "label": "Offer Issuance",
+              "legacyStatus": "approved",
+              "offer": {
+                "onAccept": "accepted"
+              },
+              "products": [],
+              "roles": [],
+              "type": "offer"
+            },
+            {
+              "actions": [
+                {
+                  "id": "pay_out",
+                  "kind": "pay_out",
+                  "label": "Mark as paid out",
+                  "to": "paid_out"
+                }
+              ],
+              "handToLms": true,
+              "id": "accepted",
+              "label": "Loan Booking",
+              "legacyStatus": "accepted",
+              "products": [],
+              "roles": [],
+              "type": "work"
+            },
+            {
+              "actions": [],
+              "id": "paid_out",
+              "label": "Paid out",
+              "legacyStatus": "disbursed",
+              "products": [],
+              "roles": [],
+              "type": "final"
+            },
+            {
+              "actions": [],
+              "id": "declined",
+              "label": "Declined",
+              "legacyStatus": "declined",
+              "products": [],
+              "roles": [],
+              "type": "final"
+            },
+            {
+              "actions": [],
+              "id": "withdrawn",
+              "label": "Withdrawn",
+              "legacyStatus": "withdrawn",
+              "products": [],
+              "roles": [],
+              "type": "final"
+            },
+            {
+              "actions": [],
+              "id": "expired",
+              "label": "Offer expired",
+              "legacyStatus": "expired",
+              "products": [],
+              "roles": [],
+              "type": "final"
+            }
+          ]
+        },
+        "legacy": true,
+        "publishedAt": "<timestamp>",
+        "version": 656700
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/v1/admin/workflow/draft"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "ok": true
+    }
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/branding/logo",
+      "body": "<multipart 1048798 bytes>"
+    },
+    "status": 413,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "file_too_large",
+      "message": "That image is too large. Upload a logo of 1 MB or less."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/branding/logo",
+      "body": "<multipart 5243102 bytes>"
+    },
+    "status": 413,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "file_too_large",
+      "message": "That file is too large. Upload a file of 4 MB or less."
+    }
+  }
+]

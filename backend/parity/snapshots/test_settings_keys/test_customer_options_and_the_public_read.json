@@ -1,0 +1,47 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/customerOptions",
+      "body": {
+        "helpWithFinishing": false,
+        "prefillFromLastLoan": null,
+        "verifyAtStart": 0
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "customerOptions": {
+        "assistedConsentCode": true,
+        "helpWithFinishing": false,
+        "prefillFromLastLoan": true,
+        "verifyAtStart": true
+      }
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/customer-options"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "assistedConsentCode": true,
+      "helpWithFinishing": false,
+      "prefillFromLastLoan": true,
+      "verifyAtStart": true
+    }
+  }
+]

@@ -1,0 +1,57 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/data-requests/erase",
+      "body": {
+        "confirm": "customer@parity.test",
+        "email": "customer@parity.test"
+      }
+    },
+    "status": 409,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "retention_required",
+      "message": "Can’t erase: LOS-<year>-000001 is a loan record that must be kept. An accepted loan that hasn’t been paid out yet. It becomes a loan record when it is, and the retention settings don’t remove it automatically."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/preview?email=customer%40parity.test"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "canErase": false,
+      "counts": {
+        "account": 1,
+        "applications": 1,
+        "consents": 4,
+        "crbReports": 1,
+        "documents": 5,
+        "draft": 0,
+        "locations": 1
+      },
+      "email": "customer@parity.test",
+      "keptDetails": [
+        {
+          "keptUntil": null,
+          "reason": "An accepted loan that hasn’t been paid out yet. It becomes a loan record when it is, and the retention settings don’t remove it automatically.",
+          "reference": "LOS-<year>-000001",
+          "status": "accepted"
+        }
+      ]
+    }
+  }
+]

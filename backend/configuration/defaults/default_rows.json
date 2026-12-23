@@ -1,0 +1,620 @@
+{
+  "legal": [
+    {
+      "kind": "terms",
+      "version": 1,
+      "status": "published",
+      "title": "Loan terms and conditions",
+      "body": "These terms apply to your application and to any loan offered to you.\n\n## Your application\n- The information and documents you give must be true and complete. Giving false information may lead to your application being declined or any loan being recalled.\n- Submitting an application does not mean it will be approved. We assess every application against our lending policy.\n\n## If we make you an offer\n- The offer states the amount, tenure, interest, facility fee, total repayable and monthly instalment. Nothing is paid out until you accept it.\n- The offer lapses if you do not accept it within the time stated.\n\n## Repayment\n- You agree to repay the total amount in the monthly instalments shown in your offer, on the dates agreed.\n- Tell us straight away if you expect to have difficulty repaying, so we can discuss your options.\n\n## Contact\n- We will contact you about your application by email, and by phone or text message where you have given a number."
+    },
+    {
+      "kind": "privacy",
+      "version": 1,
+      "status": "published",
+      "title": "How we use your information",
+      "body": "We use the information and documents in your application to assess it, verify your identity and income, prevent fraud, and manage any loan that follows.\n\n## Who sees it\n- Only staff who work on your application can see it, and every time they open it is recorded.\n- If your loan goes ahead, your details are passed to our loan management system.\n\n## Automated checks\n- Your documents are checked automatically for completeness and consistency, and your application is checked against our lending policy. A person makes the final decision.\n\n## How long we keep it\n- Applications that do not go ahead are deleted after a set period. Loan records are kept as the law requires.\n\n## Your rights\n- You can ask for a copy of the information we hold about you, or ask us to correct or delete it, as the Data Protection Act allows."
+    }
+  ],
+  "templates": [
+    {
+      "kind": "offer_letter",
+      "version": 1,
+      "status": "published",
+      "source": "text",
+      "title": "Loan offer",
+      "body": "{{today}}\n\n{{customer_name}}\n{{company_name}}\n{{customer_address}}\n\nReference: {{reference}}\n\nDear {{customer_name}},\n\nWe are pleased to offer you a {{product}} on the terms below.\n\n## The loan\n- Amount: {{amount}}\n- Tenure: {{tenure}}\n- Interest: {{interest}} ({{interest_amount}})\n- Fees and charges: {{facility_fee}}\n{{charges}}\n- Total repayable: {{total_repayable}}\n- Repayment: {{number_of_instalments}} {{repayment_frequency_lower}} instalments of {{instalment}}\n- Paid out to you after charges: {{net_disbursed}}\n\n## Repayment schedule\n{{repayment_schedule}}\n\n## Security\n- Collateral: {{collateral}}\n- Guarantors: {{guarantors}}\n\n## Conditions\n{{conditions}}\n\n## Accepting this offer\nThis offer is open until {{offer_expiry_date}}. To accept it, sign in to your applications page, read this letter and the facility letter, and sign. Nothing is paid out until you do.\n\nYours sincerely,\n\n{{approved_by}}\nFor {{lender_name}}",
+      "fields": []
+    },
+    {
+      "kind": "loan_agreement",
+      "version": 1,
+      "status": "published",
+      "source": "text",
+      "title": "Facility letter",
+      "body": "{{today}}\n\n{{customer_name}}\n{{company_name}}\n{{customer_address}}\n\nReference: {{reference}}\n\nDear {{customer_name}},\n\n{{lender_name}} (\"the Lender\") is pleased to make available to you (\"the Borrower\") a {{product}} facility, as described below and on the terms and conditions of this letter.\n\n## 1. The facility\n- Borrower: {{customer_name}}, NRC {{customer_nrc}}\n- Facility: {{product}}, a term loan\n- Amount: {{amount}}\n- Tenure: {{tenure}}\n- Interest: {{interest}}, being {{interest_amount}} over the tenure\n- Fees and charges: {{facility_fee}}\n{{charges}}\n- Total repayable: {{total_repayable}}\n- Repayment: {{number_of_instalments}} {{repayment_frequency_lower}} instalments of {{instalment}}\n- Paid out to the Borrower after charges: {{net_disbursed}}\n\n## 2. Conditions precedent\nThe facility is paid out only once the following are met to the Lender's satisfaction:\n- This letter signed and returned by the Borrower.\n- {{conditions}}\n\n## 3. Repayment\n- The Borrower repays each instalment in full on its due date, by the method agreed with the Lender.\n- The Borrower may repay the facility early, in whole or in part, after telling the Lender, who confirms the amount to settle.\n- A late instalment may attract the charges set out in the Lender's published tariff.\n\n## 4. Representations\nThe Borrower confirms that the information and documents given in the application are true, complete and not misleading, and that nothing has changed since they were given.\n\n## 5. Events of default\nThe Lender may demand repayment of everything outstanding at once if the Borrower:\n- fails to pay any amount when it is due;\n- gave information in the application that was untrue or misleading; or\n- breaks any other term of this letter and does not put it right within 14 days of being asked to.\n\n## 6. General\nThis letter is governed by the laws of the Republic of Zambia. The Borrower's information is used as described in the Lender's privacy notice.\n\n## 7. Validity and acceptance\nThis offer of a facility is open until {{offer_expiry_date}}. If it is not accepted by then, it lapses. The Borrower accepts it by signing below.\n\nYours faithfully,\n\n{{approved_by}}\nFor {{lender_name}}\n\n## Acceptance by the Borrower\nI have read and understood this facility letter and accept the facility on its terms and conditions.\n\n{{customer_signature}}",
+      "fields": []
+    }
+  ],
+  "ruleset": {
+    "version": 1,
+    "status": "published",
+    "rules": {
+      "policies": [
+        {
+          "id": "personal",
+          "name": "Personal Policy",
+          "rules": [
+            {
+              "id": "r11",
+              "fact": "debt_to_income",
+              "value": 0.4,
+              "enabled": true,
+              "message": "The instalment is more than 40% of net pay.",
+              "outcome": "refer",
+              "operator": "gt"
+            },
+            {
+              "id": "r12",
+              "fact": "net_monthly_pay",
+              "value": null,
+              "enabled": true,
+              "message": "Net pay could not be read from the payslips, so affordability is unverified.",
+              "outcome": "refer",
+              "operator": "missing"
+            },
+            {
+              "id": "r16",
+              "fact": "age_at_maturity",
+              "value": 65,
+              "enabled": true,
+              "message": "The loan runs past the usual retirement age.",
+              "outcome": "refer",
+              "operator": "gt"
+            },
+            {
+              "id": "r1",
+              "fact": "net_monthly_pay",
+              "value": 1500,
+              "enabled": true,
+              "message": "Needs net pay of at least K1,500 a month.",
+              "outcome": "not_eligible",
+              "operator": "lt",
+              "products": [
+                "medical-loan"
+              ]
+            },
+            {
+              "id": "r2",
+              "fact": "net_monthly_pay",
+              "value": 2000,
+              "enabled": true,
+              "message": "Needs net pay of at least K2,000 a month.",
+              "outcome": "not_eligible",
+              "operator": "lt",
+              "products": [
+                "unsecured-personal-loan",
+                "education-loan"
+              ]
+            },
+            {
+              "id": "r3",
+              "fact": "net_monthly_pay",
+              "value": 3000,
+              "enabled": true,
+              "message": "Needs net pay of at least K3,000 a month.",
+              "outcome": "not_eligible",
+              "operator": "lt",
+              "products": [
+                "debt-consolidation-loan",
+                "personal-line-of-credit"
+              ]
+            },
+            {
+              "id": "r4",
+              "fact": "net_monthly_pay",
+              "value": 5000,
+              "enabled": true,
+              "message": "Needs net pay of at least K5,000 a month.",
+              "outcome": "not_eligible",
+              "operator": "lt",
+              "products": [
+                "vehicle-loan"
+              ]
+            },
+            {
+              "id": "r5",
+              "fact": "net_monthly_pay",
+              "value": 10000,
+              "enabled": true,
+              "message": "Needs net pay of at least K10,000 a month.",
+              "outcome": "not_eligible",
+              "operator": "lt",
+              "products": [
+                "home-loan"
+              ]
+            }
+          ],
+          "enabled": true,
+          "product": "personal"
+        },
+        {
+          "id": "business",
+          "name": "Business Policy",
+          "rules": [
+            {
+              "id": "r17",
+              "fact": "business_age_months",
+              "value": 12,
+              "enabled": true,
+              "message": "The business has traded for less than a year.",
+              "outcome": "refer",
+              "operator": "lt"
+            },
+            {
+              "id": "r18",
+              "fact": "loan_to_order",
+              "value": 1,
+              "enabled": true,
+              "message": "The loan is larger than the order or invoice it finances.",
+              "outcome": "refer",
+              "operator": "gt"
+            },
+            {
+              "id": "r19",
+              "fact": "loan_to_turnover",
+              "value": 0.5,
+              "enabled": true,
+              "message": "The loan is more than half of declared annual turnover.",
+              "outcome": "refer",
+              "operator": "gt"
+            },
+            {
+              "id": "r6",
+              "fact": "average_monthly_credits",
+              "value": 2000,
+              "enabled": true,
+              "message": "Needs monthly revenue of at least K2,000.",
+              "outcome": "not_eligible",
+              "operator": "lt",
+              "products": [
+                "business-microloan"
+              ]
+            },
+            {
+              "id": "r7",
+              "fact": "average_monthly_credits",
+              "value": 20000,
+              "enabled": true,
+              "message": "Needs monthly revenue of at least K20,000.",
+              "outcome": "not_eligible",
+              "operator": "lt",
+              "products": [
+                "working-capital-loan"
+              ]
+            },
+            {
+              "id": "r8",
+              "fact": "average_monthly_credits",
+              "value": 30000,
+              "enabled": true,
+              "message": "Needs monthly revenue of at least K30,000.",
+              "outcome": "not_eligible",
+              "operator": "lt",
+              "products": [
+                "business-line-of-credit",
+                "inventory-invoice-finance"
+              ]
+            },
+            {
+              "id": "r9",
+              "fact": "average_monthly_credits",
+              "value": 50000,
+              "enabled": true,
+              "message": "Needs monthly revenue of at least K50,000.",
+              "outcome": "not_eligible",
+              "operator": "lt",
+              "products": [
+                "business-term-loan",
+                "asset-finance-loan"
+              ]
+            },
+            {
+              "id": "r10",
+              "fact": "average_monthly_credits",
+              "value": 100000,
+              "enabled": true,
+              "message": "Needs monthly revenue of at least K100,000.",
+              "outcome": "not_eligible",
+              "operator": "lt",
+              "products": [
+                "commercial-property-loan"
+              ]
+            }
+          ],
+          "enabled": true,
+          "product": "business"
+        },
+        {
+          "id": "general",
+          "name": "General Policy",
+          "rules": [
+            {
+              "id": "r13",
+              "fact": "instalment_to_credits",
+              "value": 0.5,
+              "enabled": true,
+              "message": "The instalment is more than half of average monthly bank credits.",
+              "outcome": "warn",
+              "operator": "gt"
+            },
+            {
+              "id": "r14",
+              "fact": "income_vs_stated",
+              "value": 0.9,
+              "enabled": true,
+              "message": "The documents show at least 10% less income than the applicant stated when they qualified.",
+              "outcome": "refer",
+              "operator": "lt"
+            },
+            {
+              "id": "r15",
+              "fact": "applicant_age",
+              "value": 18,
+              "enabled": true,
+              "message": "The applicant is under 18.",
+              "outcome": "decline",
+              "operator": "lt"
+            },
+            {
+              "id": "r20",
+              "fact": "documents_wrong_type",
+              "value": 0,
+              "enabled": true,
+              "message": "At least one upload is not the document that was asked for.",
+              "outcome": "refer",
+              "operator": "gt"
+            },
+            {
+              "id": "r21",
+              "fact": "documents_outdated",
+              "value": 0,
+              "enabled": true,
+              "message": "At least one document is outdated or expired.",
+              "outcome": "refer",
+              "operator": "gt"
+            },
+            {
+              "id": "r22",
+              "fact": "documents_illegible",
+              "value": 0,
+              "enabled": true,
+              "message": "At least one document is hard to read.",
+              "outcome": "warn",
+              "operator": "gt"
+            },
+            {
+              "id": "r23",
+              "fact": "identity_mismatches",
+              "value": 0,
+              "enabled": true,
+              "message": "A name or NRC on a document does not match the form.",
+              "outcome": "refer",
+              "operator": "gt"
+            },
+            {
+              "id": "r24",
+              "fact": "authenticity_concerns",
+              "value": 0,
+              "enabled": true,
+              "message": "A document may have been edited. Check the original.",
+              "outcome": "refer",
+              "operator": "gt"
+            },
+            {
+              "id": "r25",
+              "fact": "location_provided",
+              "value": false,
+              "enabled": true,
+              "message": "The applicant did not share their location.",
+              "outcome": "warn",
+              "operator": "eq"
+            },
+            {
+              "id": "r26",
+              "fact": "location_distance_km",
+              "value": 50,
+              "enabled": true,
+              "message": "The applicant was more than 50 km from their stated address.",
+              "outcome": "warn",
+              "operator": "gt"
+            },
+            {
+              "id": "r27",
+              "fact": "address_found",
+              "value": false,
+              "enabled": true,
+              "message": "The home address the applicant typed couldn’t be found on the map. Check it with them.",
+              "outcome": "refer",
+              "operator": "eq"
+            },
+            {
+              "id": "r28",
+              "fact": "crb_score",
+              "value": 500,
+              "enabled": false,
+              "message": "The credit bureau score is below 500.",
+              "outcome": "refer",
+              "operator": "lt"
+            }
+          ],
+          "enabled": true,
+          "product": "both"
+        }
+      ],
+      "eligibility": [
+        {
+          "id": "e1",
+          "fact": "applicant_age",
+          "value": 18,
+          "enabled": true,
+          "message": "You must be 18 or older.",
+          "operator": "gte",
+          "products": [],
+          "loanTypes": []
+        },
+        {
+          "id": "e2",
+          "fact": "identity_mismatches",
+          "value": 0,
+          "enabled": true,
+          "message": "The name or NRC on your documents must match what you entered.",
+          "operator": "eq",
+          "products": [],
+          "loanTypes": []
+        },
+        {
+          "id": "e4",
+          "fact": "business_age_months",
+          "value": 12,
+          "enabled": true,
+          "message": "The business must have traded for at least a year.",
+          "operator": "gte",
+          "products": [
+            "business-term-loan",
+            "commercial-property-loan",
+            "asset-finance-loan"
+          ],
+          "loanTypes": []
+        }
+      ]
+    },
+    "note": "Default policy — replace the placeholder thresholds with your own."
+  },
+  "workflow": {
+    "version": 1,
+    "status": "published",
+    "definition": {
+      "start": "submitted",
+      "legacy": true,
+      "states": [
+        {
+          "id": "submitted",
+          "type": "work",
+          "label": "Pre-screening",
+          "roles": [],
+          "actions": [
+            {
+              "id": "start_review",
+              "to": "appraisal",
+              "kind": "move",
+              "label": "Start the review",
+              "options": {
+                "claim": true
+              }
+            }
+          ],
+          "products": [],
+          "handToLms": false,
+          "askApplicant": true,
+          "legacyStatus": "submitted"
+        },
+        {
+          "id": "appraisal",
+          "type": "work",
+          "work": "terms",
+          "label": "Appraisal",
+          "roles": [],
+          "actions": [
+            {
+              "id": "appraised",
+              "to": "in_review",
+              "kind": "move",
+              "label": "Approve",
+              "permission": "cases.work"
+            }
+          ],
+          "products": [],
+          "askApplicant": true
+        },
+        {
+          "id": "in_review",
+          "type": "work",
+          "work": "underwriting",
+          "label": "Underwriting",
+          "roles": [],
+          "actions": [
+            {
+              "id": "underwritten",
+              "to": "decision",
+              "kind": "move",
+              "label": "Approve",
+              "permission": "cases.work"
+            }
+          ],
+          "products": [],
+          "askApplicant": true,
+          "legacyStatus": "in_review"
+        },
+        {
+          "id": "decision",
+          "type": "work",
+          "label": "Credit decision",
+          "roles": [],
+          "actions": [
+            {
+              "id": "recommend",
+              "to": "pending_approval",
+              "kind": "recommend",
+              "label": "Recommend",
+              "options": {
+                "checks": []
+              }
+            }
+          ],
+          "products": [],
+          "askApplicant": true,
+          "legacyStatus": "in_review"
+        },
+        {
+          "id": "pending_approval",
+          "type": "work",
+          "label": "Underwriting: approval",
+          "roles": [],
+          "actions": [
+            {
+              "id": "approve",
+              "to": "approved",
+              "kind": "approve",
+              "label": "Approve",
+              "options": {
+                "fourEyes": true
+              }
+            },
+            {
+              "id": "reject",
+              "to": "declined",
+              "kind": "reject",
+              "label": "Decline",
+              "options": {
+                "fourEyes": true
+              }
+            },
+            {
+              "id": "return",
+              "to": "in_review",
+              "kind": "return",
+              "label": "Send back",
+              "options": {
+                "fourEyes": true,
+                "requireNote": true
+              },
+              "permission": "cases.decide"
+            }
+          ],
+          "products": [],
+          "askApplicant": true,
+          "legacyStatus": "pending_approval"
+        },
+        {
+          "id": "approved",
+          "type": "offer",
+          "label": "Offer Issuance",
+          "offer": {
+            "onAccept": "accepted"
+          },
+          "roles": [],
+          "actions": [],
+          "products": [],
+          "legacyStatus": "approved"
+        },
+        {
+          "id": "accepted",
+          "type": "work",
+          "label": "Loan Booking",
+          "roles": [],
+          "actions": [
+            {
+              "id": "pay_out",
+              "to": "paid_out",
+              "kind": "pay_out",
+              "label": "Mark as paid out"
+            }
+          ],
+          "products": [],
+          "handToLms": true,
+          "legacyStatus": "accepted"
+        },
+        {
+          "id": "paid_out",
+          "type": "final",
+          "label": "Paid out",
+          "roles": [],
+          "actions": [],
+          "products": [],
+          "legacyStatus": "disbursed"
+        },
+        {
+          "id": "declined",
+          "type": "final",
+          "label": "Declined",
+          "roles": [],
+          "actions": [],
+          "products": [],
+          "legacyStatus": "declined"
+        },
+        {
+          "id": "withdrawn",
+          "type": "final",
+          "label": "Withdrawn",
+          "roles": [],
+          "actions": [],
+          "products": [],
+          "legacyStatus": "withdrawn"
+        },
+        {
+          "id": "expired",
+          "type": "final",
+          "label": "Offer expired",
+          "roles": [],
+          "actions": [],
+          "products": [],
+          "legacyStatus": "expired"
+        }
+      ],
+      "checklist": [
+        {
+          "key": "identity",
+          "hint": "NRC matches the applicant and the photo.",
+          "label": "Identity verified",
+          "requiredToApprove": false
+        },
+        {
+          "key": "documents",
+          "hint": "Every document is present, genuine and current.",
+          "label": "Documents reviewed",
+          "requiredToApprove": false
+        },
+        {
+          "key": "income",
+          "hint": "Payslips or bank statements support the repayment.",
+          "label": "Income or cash flow verified",
+          "requiredToApprove": false
+        },
+        {
+          "key": "crb",
+          "hint": "No adverse listings, or they are explained.",
+          "label": "Credit bureau reviewed",
+          "requiredToApprove": false
+        },
+        {
+          "key": "site_visit",
+          "hint": "Business premises or residence visited.",
+          "label": "Site visit",
+          "requiredToApprove": false
+        }
+      ]
+    },
+    "legacy": true,
+    "note": "Made from the existing settings."
+  }
+}

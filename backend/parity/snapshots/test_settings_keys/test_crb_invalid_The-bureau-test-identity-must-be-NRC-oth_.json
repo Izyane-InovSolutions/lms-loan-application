@@ -1,0 +1,32 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/crb",
+      "body": {
+        "askConsent": true,
+        "code": "<code>",
+        "infinityCode": "INF01",
+        "messageUsername": "message",
+        "provider": "product109",
+        "reportReason": "3",
+        "reportSector": 4,
+        "testIdentity": "111111/11/1|Test",
+        "timeoutSeconds": 40,
+        "transportUsername": " transport ",
+        "wsdlUrl": "https://crb.example.test/service?wsdl"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "The bureau test identity must be \"NRC|other names|surname\"."
+    }
+  }
+]

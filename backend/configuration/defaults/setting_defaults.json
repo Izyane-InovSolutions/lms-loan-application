@@ -1,0 +1,467 @@
+{
+  "defaults": {
+    "kyc": {
+      "enabled": false,
+      "preset": "custom",
+      "baseUrl": "",
+      "timeoutSeconds": 10,
+      "authType": "none",
+      "apiKeyHeader": "X-API-Key",
+      "apiKey": "",
+      "bearerToken": "",
+      "username": "",
+      "password": "",
+      "tokenUrl": "",
+      "clientId": "",
+      "clientSecret": "",
+      "scope": "",
+      "headers": [],
+      "lookups": {
+        "nrc": {
+          "enabled": false,
+          "method": "GET",
+          "path": "",
+          "body": ""
+        },
+        "passport": {
+          "enabled": false,
+          "method": "GET",
+          "path": "",
+          "body": ""
+        },
+        "tpin": {
+          "enabled": false,
+          "method": "GET",
+          "path": "",
+          "body": ""
+        }
+      },
+      "foundPath": "",
+      "foundValue": "",
+      "recordPath": "",
+      "mappings": {
+        "personal": [],
+        "business": []
+      },
+      "otherContact": {
+        "policy": "none",
+        "fields": []
+      },
+      "limits": {
+        "perIdPerHour": 5,
+        "perIpPerHour": 20
+      }
+    },
+    "branding": {
+      "name": "Loan Origination",
+      "logo": null,
+      "address": "",
+      "phone": "",
+      "email": "",
+      "website": "",
+      "colour": "#1b4f72",
+      "sidebar": "brand",
+      "radius": "rounded",
+      "font": "inter"
+    },
+    "lms": {
+      "syncOn": "approval",
+      "sendPrescreen": false
+    },
+    "lmsConnection": {
+      "enabled": false,
+      "provider": "frappe",
+      "baseUrl": "",
+      "authMethod": "token",
+      "apiKey": "",
+      "apiSecret": "",
+      "username": "",
+      "password": "",
+      "methods": {
+        "login": "/api/method/auth_api.user_management.api.auth.login",
+        "upload": "/api/method/upload_file",
+        "create": "/api/method/rolaface_lms_app.modules.loan.custom_api.loanApplication.api.create_custom_loan_application",
+        "byEmail": "/api/method/rolaface_lms_app.modules.loan.custom_api.loanApplication.api.get_custom_loan_application_by_email"
+      },
+      "referenceField": "los_reference",
+      "statusField": "loan_application_status",
+      "disbursedStatuses": [
+        "Disbursed"
+      ],
+      "timeoutSeconds": 60,
+      "sendSecurity": false
+    },
+    "zra": {
+      "enabled": false,
+      "baseUrl": "",
+      "apiKey": "",
+      "username": "",
+      "password": "",
+      "timeoutSeconds": 10
+    },
+    "crb": {
+      "provider": "environment",
+      "wsdlUrl": "",
+      "transportUsername": "",
+      "transportPassword": "",
+      "messageUsername": "",
+      "messagePassword": "",
+      "code": "",
+      "infinityCode": "",
+      "reportReason": 2,
+      "reportSector": 2,
+      "timeoutSeconds": 30,
+      "testIdentity": "",
+      "autoPull": true,
+      "askConsent": false
+    },
+    "workflow": {
+      "requireSecondApproval": true,
+      "slaDays": 3,
+      "requireLegalReview": true,
+      "requireValuation": true
+    },
+    "offers": {
+      "requireAcceptance": true,
+      "expiryDays": 14,
+      "requireSignature": true
+    },
+    "documents": {
+      "kinds": []
+    },
+    "stages": {
+      "labels": {},
+      "checklist": [
+        {
+          "key": "identity",
+          "label": "Identity verified",
+          "hint": "NRC matches the applicant and the photo.",
+          "requiredToApprove": false
+        },
+        {
+          "key": "documents",
+          "label": "Documents reviewed",
+          "hint": "Every document is present, genuine and current.",
+          "requiredToApprove": false
+        },
+        {
+          "key": "income",
+          "label": "Income or cash flow verified",
+          "hint": "Payslips or bank statements support the repayment.",
+          "requiredToApprove": false
+        },
+        {
+          "key": "crb",
+          "label": "Credit bureau reviewed",
+          "hint": "No adverse listings, or they are explained.",
+          "requiredToApprove": false
+        },
+        {
+          "key": "site_visit",
+          "label": "Site visit",
+          "hint": "Business premises or residence visited.",
+          "requiredToApprove": false
+        }
+      ],
+      "review": [],
+      "approval": [],
+      "closing": []
+    },
+    "prescreen": {
+      "autoDecline": false
+    },
+    "partners": {
+      "list": []
+    },
+    "branches": {
+      "list": []
+    },
+    "products": {
+      "personal": {
+        "enabled": true,
+        "minAmount": 500,
+        "maxAmount": 100000,
+        "exampleAmount": 5000,
+        "minTenure": 1,
+        "maxTenure": 24,
+        "defaultTenure": 6,
+        "interestRate": 0.05,
+        "interestBasis": "loan",
+        "facilityFee": 175,
+        "facilityFeeType": "fixed"
+      },
+      "business": {
+        "enabled": true,
+        "minAmount": 5000,
+        "maxAmount": 500000,
+        "exampleAmount": 25000,
+        "minTenure": 1,
+        "maxTenure": 36,
+        "defaultTenure": 12,
+        "interestRate": 0.05,
+        "interestBasis": "loan",
+        "facilityFee": 175,
+        "facilityFeeType": "fixed"
+      }
+    },
+    "loanTypes": {
+      "types": [
+        {
+          "key": "personal",
+          "label": "Personal loans",
+          "description": "Borrowed by an individual for personal, family or household needs.",
+          "form": "personal",
+          "subcategories": [
+            {
+              "key": "asset",
+              "label": "Asset loans",
+              "description": "To buy an asset you own — a vehicle or a home — usually pledged against the loan."
+            },
+            {
+              "key": "non-asset",
+              "label": "Non-asset loans",
+              "description": "For needs like school fees, medical costs or bills, with nothing bought to pledge."
+            }
+          ]
+        },
+        {
+          "key": "business",
+          "label": "Business loans",
+          "description": "Borrowed for business expenses, investment or growth.",
+          "form": "business",
+          "subcategories": [
+            {
+              "key": "asset-finance",
+              "label": "Asset & investment finance",
+              "description": "Equipment, vehicles, premises and longer-term investment in the business."
+            },
+            {
+              "key": "working-capital",
+              "label": "Working capital",
+              "description": "Stock, wages, orders and the day-to-day cash flow of the business."
+            }
+          ]
+        }
+      ]
+    },
+    "collateral": {
+      "types": [
+        {
+          "key": "land_buildings",
+          "label": "Land and buildings",
+          "haircut": 0.2,
+          "ltv": 0.8,
+          "retired": false
+        },
+        {
+          "key": "motor_vehicle",
+          "label": "Motor vehicle",
+          "haircut": 0.3,
+          "ltv": 0.7,
+          "retired": false
+        },
+        {
+          "key": "equipment",
+          "label": "Equipment and machinery",
+          "haircut": 0.4,
+          "ltv": 0.6,
+          "retired": false
+        },
+        {
+          "key": "stock",
+          "label": "Stock / inventory",
+          "haircut": 0.5,
+          "ltv": 0.5,
+          "retired": false
+        },
+        {
+          "key": "cash_deposit",
+          "label": "Cash or fixed deposit",
+          "haircut": 0,
+          "ltv": 0.9,
+          "retired": false
+        },
+        {
+          "key": "receivables",
+          "label": "Receivables / invoices",
+          "haircut": 0.4,
+          "ltv": 0.6,
+          "retired": false
+        },
+        {
+          "key": "other",
+          "label": "Other",
+          "haircut": 0.5,
+          "ltv": 0.5,
+          "retired": false
+        }
+      ],
+      "items": [
+        {
+          "code": "LB-RES",
+          "type": "land_buildings",
+          "name": "Residential property",
+          "retired": false
+        },
+        {
+          "code": "LB-COM",
+          "type": "land_buildings",
+          "name": "Commercial property",
+          "retired": false
+        },
+        {
+          "code": "LB-PLOT",
+          "type": "land_buildings",
+          "name": "Vacant plot",
+          "retired": false
+        },
+        {
+          "code": "MV-CAR",
+          "type": "motor_vehicle",
+          "name": "Passenger vehicle",
+          "retired": false
+        },
+        {
+          "code": "MV-COM",
+          "type": "motor_vehicle",
+          "name": "Commercial vehicle or truck",
+          "retired": false
+        },
+        {
+          "code": "EQ-MCH",
+          "type": "equipment",
+          "name": "Equipment and machinery",
+          "retired": false
+        },
+        {
+          "code": "ST-INV",
+          "type": "stock",
+          "name": "Stock / inventory",
+          "retired": false
+        },
+        {
+          "code": "CD-FD",
+          "type": "cash_deposit",
+          "name": "Fixed deposit",
+          "retired": false
+        },
+        {
+          "code": "RC-INV",
+          "type": "receivables",
+          "name": "Unpaid invoices",
+          "retired": false
+        },
+        {
+          "code": "OT-OTH",
+          "type": "other",
+          "name": "Other asset",
+          "retired": false
+        }
+      ]
+    },
+    "retention": {
+      "declinedDays": 180,
+      "withdrawnDays": 90,
+      "expiredDays": 90,
+      "disbursedDays": null,
+      "auditLogDays": null
+    },
+    "notifications": {
+      "staffEmail": true,
+      "customerSms": false
+    },
+    "sms": {
+      "provider": "none",
+      "username": "",
+      "apiKey": "",
+      "senderId": ""
+    },
+    "customerOptions": {
+      "helpWithFinishing": true,
+      "verifyAtStart": true,
+      "prefillFromLastLoan": true,
+      "assistedConsentCode": true
+    },
+    "removedRoles": {
+      "keys": []
+    },
+    "security": {
+      "requireTwoFactorRoles": []
+    },
+    "ai": {
+      "enabled": true,
+      "insights": true,
+      "provider": "environment",
+      "fallback": true,
+      "fallbacks": [
+        "gemini",
+        "mistral"
+      ],
+      "ocr": "off",
+      "ocrMode": "when_needed",
+      "geminiApiKey": "",
+      "geminiModel": "",
+      "mistralApiKey": "",
+      "mistralModel": "",
+      "mistralOcrModel": "",
+      "anthropicApiKey": "",
+      "anthropicModel": "",
+      "openaiApiKey": "",
+      "openaiModel": "",
+      "azureOpenaiEndpoint": "",
+      "azureOpenaiApiKey": "",
+      "azureOpenaiDeployment": "",
+      "googleServiceAccount": "",
+      "googleProject": "",
+      "vertexLocation": "",
+      "vertexModel": "",
+      "documentAiLocation": "",
+      "documentAiProcessorId": "",
+      "awsAccessKeyId": "",
+      "awsSecretAccessKey": "",
+      "awsRegion": "",
+      "bedrockModel": "",
+      "azureDocumentIntelligenceEndpoint": "",
+      "azureDocumentIntelligenceApiKey": "",
+      "azureDocumentIntelligenceModel": "",
+      "openaiCompatibleBaseUrl": "",
+      "openaiCompatibleModel": "",
+      "openaiCompatibleApiKey": ""
+    }
+  },
+  "secretFields": {
+    "lmsConnection": [
+      "apiSecret",
+      "password"
+    ],
+    "zra": [
+      "apiKey",
+      "username",
+      "password"
+    ],
+    "crb": [
+      "transportPassword",
+      "messagePassword"
+    ],
+    "sms": [
+      "apiKey"
+    ],
+    "kyc": [
+      "apiKey",
+      "bearerToken",
+      "password",
+      "clientSecret"
+    ],
+    "ai": [
+      "geminiApiKey",
+      "mistralApiKey",
+      "anthropicApiKey",
+      "openaiApiKey",
+      "azureOpenaiApiKey",
+      "googleServiceAccount",
+      "awsSecretAccessKey",
+      "azureDocumentIntelligenceApiKey",
+      "openaiCompatibleApiKey"
+    ]
+  }
+}

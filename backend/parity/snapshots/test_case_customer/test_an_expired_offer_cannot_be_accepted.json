@@ -1,0 +1,27 @@
+[
+  {
+    "actor": "customer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/me/applications/<id:1>/accept",
+      "body": {
+        "agreed": true,
+        "signature": {
+          "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgAAACAAFUok9dAAAAAElFTkSuQmCC",
+          "method": "drawn",
+          "name": "Chipo Customer"
+        }
+      }
+    },
+    "status": 409,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "offer_expired",
+      "message": "This offer has expired. You are welcome to apply again."
+    }
+  }
+]

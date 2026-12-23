@@ -1,0 +1,30 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/ai/analyze-document",
+      "body": "<multipart 406 bytes>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "analysis": {
+        "analyzedAt": "<timestamp>",
+        "authenticityConcerns": [],
+        "detectedType": "passport photo",
+        "docType": "passportPhoto",
+        "extracted": {},
+        "issues": [],
+        "legibility": "clear",
+        "matchesExpectedType": true,
+        "model": "stub-ok",
+        "provider": "openai-compatible"
+      },
+      "status": "analyzed"
+    }
+  }
+]

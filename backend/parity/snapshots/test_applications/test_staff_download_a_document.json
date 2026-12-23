@@ -1,0 +1,78 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications/<id:1>/documents/<id:2>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/pdf",
+      "cache-control": "private, no-store",
+      "content-disposition": "inline; filename=\"payslips.pdf\""
+    },
+    "cookies": [],
+    "body": "<77 bytes>"
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications/<id:1>/documents/<id:3>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "image/png",
+      "cache-control": "private, no-store",
+      "content-disposition": "inline; filename=\"passportPhoto.png\""
+    },
+    "cookies": [],
+    "body": "<66 bytes>"
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=application.document_viewed"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "application.document_viewed",
+          "actorId": "<id:4>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<at>",
+          "detail": {
+            "document": "Passport-sized photo"
+          },
+          "entityId": "<id:1>",
+          "entityType": "application",
+          "id": 8,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "application.document_viewed",
+          "actorId": "<id:4>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<at>",
+          "detail": {
+            "document": "Latest three payslips"
+          },
+          "entityId": "<id:1>",
+          "entityType": "application",
+          "id": 7,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

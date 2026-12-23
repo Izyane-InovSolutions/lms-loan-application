@@ -1,0 +1,116 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/drafts"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "drafts": [
+        {
+          "amount": null,
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "assignedRm": null,
+          "channel": "dsa",
+          "companyName": null,
+          "contactConsentAt": "<timestamp>",
+          "contactConsentVersion": "draft-2026-10",
+          "createdAt": "<timestamp>",
+          "currentStep": 0,
+          "documentCount": 0,
+          "email": "walk-in@parity.test",
+          "expiresAt": "<timestamp>",
+          "id": "<id:1>",
+          "lastSavedAt": "<timestamp>",
+          "loanType": "personal",
+          "nextStep": "Personal information",
+          "remindedAt": null,
+          "sourcedBy": "<id:2>",
+          "sourcedByName": "Daniel Agent",
+          "startedByStaff": true,
+          "stepCount": 6,
+          "tenure": null,
+          "updatedAt": "<timestamp>"
+        },
+        {
+          "amount": null,
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "assignedRm": null,
+          "channel": "self",
+          "companyName": null,
+          "contactConsentAt": "<timestamp>",
+          "contactConsentVersion": "draft-2026-10",
+          "createdAt": "<timestamp>",
+          "currentStep": 0,
+          "documentCount": 0,
+          "email": "applicant@parity.test",
+          "expiresAt": "<timestamp>",
+          "id": "<id:3>",
+          "lastSavedAt": "<timestamp>",
+          "loanType": "personal",
+          "nextStep": "Personal information",
+          "remindedAt": null,
+          "sourcedBy": null,
+          "sourcedByName": null,
+          "startedByStaff": false,
+          "stepCount": 6,
+          "tenure": null,
+          "updatedAt": "<timestamp>"
+        }
+      ],
+      "privateCount": 0
+    }
+  },
+  {
+    "actor": "dsa",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/drafts"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "drafts": [
+        {
+          "amount": null,
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "assignedRm": null,
+          "channel": "dsa",
+          "companyName": null,
+          "contactConsentAt": "<timestamp>",
+          "contactConsentVersion": "draft-2026-10",
+          "createdAt": "<timestamp>",
+          "currentStep": 0,
+          "documentCount": 0,
+          "email": "walk-in@parity.test",
+          "expiresAt": "<timestamp>",
+          "id": "<id:1>",
+          "lastSavedAt": "<timestamp>",
+          "loanType": "personal",
+          "nextStep": "Personal information",
+          "remindedAt": null,
+          "sourcedBy": "<id:2>",
+          "sourcedByName": "Daniel Agent",
+          "startedByStaff": true,
+          "stepCount": 6,
+          "tenure": null,
+          "updatedAt": "<timestamp>"
+        }
+      ],
+      "privateCount": 0
+    }
+  }
+]

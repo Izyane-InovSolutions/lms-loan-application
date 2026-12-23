@@ -1,0 +1,225 @@
+{
+  "products": [
+    {
+      "id": "personal",
+      "name": "Personal Loan",
+      "form": "personal"
+    },
+    {
+      "id": "business",
+      "name": "Business Loan",
+      "form": "business"
+    },
+    {
+      "id": "unsecured-personal-loan",
+      "name": "Unsecured Personal Loan",
+      "form": "personal"
+    },
+    {
+      "id": "vehicle-loan",
+      "name": "Vehicle Loan",
+      "form": "personal"
+    },
+    {
+      "id": "home-loan",
+      "name": "Home Loan",
+      "form": "personal"
+    },
+    {
+      "id": "education-loan",
+      "name": "Education Loan",
+      "form": "personal"
+    },
+    {
+      "id": "medical-loan",
+      "name": "Medical Loan",
+      "form": "personal"
+    },
+    {
+      "id": "debt-consolidation-loan",
+      "name": "Debt-Consolidation Loan",
+      "form": "personal"
+    },
+    {
+      "id": "personal-line-of-credit",
+      "name": "Personal Line of Credit",
+      "form": "personal"
+    },
+    {
+      "id": "working-capital-loan",
+      "name": "Working-Capital Loan",
+      "form": "business"
+    },
+    {
+      "id": "business-term-loan",
+      "name": "Business Term Loan",
+      "form": "business"
+    },
+    {
+      "id": "business-line-of-credit",
+      "name": "Business Line of Credit",
+      "form": "business"
+    },
+    {
+      "id": "asset-finance-loan",
+      "name": "Equipment & Asset Finance",
+      "form": "business"
+    },
+    {
+      "id": "commercial-property-loan",
+      "name": "Commercial Property Loan",
+      "form": "business"
+    },
+    {
+      "id": "inventory-invoice-finance",
+      "name": "Inventory & Invoice Finance",
+      "form": "business"
+    },
+    {
+      "id": "business-microloan",
+      "name": "Start-Up & Microloan",
+      "form": "business"
+    }
+  ],
+  "statuses": {
+    "submitted": {
+      "label": "Submitted",
+      "customer": "Received",
+      "customerDetail": "We have your application and it is waiting for a loan officer.",
+      "tone": "info",
+      "open": true
+    },
+    "in_review": {
+      "label": "In review",
+      "customer": "Being reviewed",
+      "customerDetail": "A loan officer is checking your details and documents.",
+      "tone": "progress",
+      "open": true
+    },
+    "info_requested": {
+      "label": "Information requested",
+      "customer": "We need something from you",
+      "customerDetail": "Please send what we asked for so we can carry on.",
+      "tone": "attention",
+      "open": true
+    },
+    "pending_approval": {
+      "label": "Awaiting approval",
+      "customer": "Being reviewed",
+      "customerDetail": "Your application is with a senior officer for a final decision.",
+      "tone": "progress",
+      "open": true
+    },
+    "approved": {
+      "label": "Approved",
+      "customer": "Approved",
+      "customerDetail": "Your loan has been approved.",
+      "tone": "success",
+      "open": false
+    },
+    "accepted": {
+      "label": "Offer accepted",
+      "customer": "Offer accepted",
+      "customerDetail": "You accepted the offer. We will be in touch about the payout.",
+      "tone": "success",
+      "open": false
+    },
+    "declined": {
+      "label": "Declined",
+      "customer": "Not approved",
+      "customerDetail": "We were not able to approve this application.",
+      "tone": "muted",
+      "open": false
+    },
+    "withdrawn": {
+      "label": "Withdrawn",
+      "customer": "Withdrawn",
+      "customerDetail": "This application was withdrawn.",
+      "tone": "muted",
+      "open": false
+    },
+    "expired": {
+      "label": "Offer expired",
+      "customer": "Offer expired",
+      "customerDetail": "The offer was not accepted in time. You are welcome to apply again.",
+      "tone": "muted",
+      "open": false
+    },
+    "disbursed": {
+      "label": "Disbursed",
+      "customer": "Paid out",
+      "customerDetail": "Your loan has been paid out.",
+      "tone": "success",
+      "open": false
+    }
+  },
+  "withdrawable": [
+    "submitted",
+    "in_review",
+    "info_requested",
+    "pending_approval",
+    "approved"
+  ],
+  "stepTitles": {
+    "personal": [
+      "Personal information",
+      "Residence & Employment",
+      "Loan type",
+      "Documents",
+      "Loan Terms",
+      "Overview"
+    ],
+    "business": [
+      "Business information",
+      "Directors & Applicant",
+      "Loan type",
+      "Documents",
+      "Loan Terms",
+      "Overview"
+    ]
+  },
+  "stepSlugs": {
+    "personal": [
+      "personal-information",
+      "residence-employment",
+      "loan-type",
+      "documents",
+      "loan-terms",
+      "overview"
+    ],
+    "business": [
+      "business-information",
+      "directors-applicant",
+      "loan-type",
+      "documents",
+      "loan-terms",
+      "overview"
+    ]
+  },
+  "consents": {
+    "data_processing": {
+      "version": "dp-2026-09b",
+      "text": "I agree that {name} may use the information and documents in this application to assess it, verify my identity and income, and manage any loan that follows, as described in the terms. Staff access is recorded."
+    },
+    "location": {
+      "version": "loc-2026-10",
+      "text": "We record your current location when you submit, to help prevent someone applying in your name. Your browser will ask you to allow it. Only staff reviewing your application see it."
+    },
+    "draft_contact": {
+      "version": "draft-2026-10",
+      "text": "The {name} team may see this application while you fill it in, and contact you by phone or email to help you finish it. We save your progress as you go; an unfinished application is deleted after 7 days without changes."
+    },
+    "crb": {
+      "version": "crb-2026-09b",
+      "text": "I authorise {name} to request my credit report from a licensed credit reference bureau to assess this application."
+    },
+    "crb_notice": {
+      "version": "crb-notice-2026-11",
+      "text": "As part of assessing this application, {name} will request your credit report from a licensed credit reference bureau."
+    },
+    "partner_notice": {
+      "version": "partner-notice-2026-11",
+      "text": "This loan is pre-approved for {partner} staff. To confirm you work there, {name} shares your name, NRC or passport number, date of birth, phone number, occupation and employer, with your ID copy, photo and payslips, with {partner}."
+    }
+  }
+}
