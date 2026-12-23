@@ -159,6 +159,10 @@ REDIS_URL = env("REDIS_URL", default="redis://127.0.0.1:6379/0")
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL}}
 
 LOS_SECRETS_KEY = env("LOS_SECRETS_KEY", default="")
+# Keys LOS_SECRETS_KEY had before, while integration credentials are written again under the new one
+# (manage.py reencrypt_integration_secrets, docs/integrations/SECURITY.md). Read only, and only for
+# connections' credentials: Settings' secrets are read by Node too, which knows one key.
+LOS_SECRETS_PREVIOUS_KEYS = env.list("LOS_SECRETS_PREVIOUS_KEYS", default=[])
 CRON_SECRET = env("CRON_SECRET", default="")
 # Local hour (TZ) after which Celery beat runs the daily maintenance (Node's LOS_MAINTENANCE_HOUR).
 # Node: Number(process.env.LOS_MAINTENANCE_HOUR ?? 3), so a set-but-empty value (parity/node.env) is 0

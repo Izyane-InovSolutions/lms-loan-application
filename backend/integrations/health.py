@@ -4,28 +4,30 @@ Statuses, times and counts only: never an address's answer, a header or anything
 import datetime as dt
 
 from cryptography import x509
-from django.db.models import Count, Q
+from django.conf import settings
+from django.db.models import Count, F, Q
 from django.utils import timezone
 
-from core.kv import kv
-from core.security.secrets import decrypt_secret
 
 from staff.db import fetch_one
 
 from .categories import CATEGORIES, INSTITUTION, categories_of
+from .credentials import reveal
 from .effective import PROBLEMS, Configuration
 from .models import Change, Conflict, Connection, Record, RecordVersion, Source, SyncRun, SyncState
-from .providers.http import circuit
+from .providers.http import STORE_UNAVAILABLE, circuit
 from .sources import mode
-from .sync import stale_records
+from .sync import LEASE, scheduler_running, stale_records
 
 SOON = dt.timedelta(days=30)
 SEVERITY = ("ok", "attention", "failing")
+QUIET = dt.timedelta(seconds=settings.CELERY_TASK_TIME_LIMIT)  # no task runs longer: a run quiet for longer has no worker
+UNSTARTED = dt.timedelta(minutes=10)  # the tick sends a message that was lost again after five (sync.restart)
 
 
 def expires(connection):
     """When the client certificate ends. A certificate is public; its key isn't read."""
-    written = decrypt_secret(connection.secrets["clientCertificate"]) if connection.secrets.get("clientCertificate") else None
+    written = reveal(connection.secrets["clientCertificate"]) if connection.secrets.get("clientCertificate") else None
     try:
         return x509.load_pem_x509_certificates(written.encode())[0].not_valid_after_utc if written else None
     except ValueError:
@@ -37,7 +39,9 @@ def connections(at):
         kept, until = circuit(connection), expires(connection)
         problems = []
         if connection.status == "active":
-            if kept["state"] == "open":
+            if not kept["known"]:
+                problems.append(STORE_UNAVAILABLE)
+            elif kept["state"] == "open":
                 problems.append("It failed several times in a row and is being left alone for a few minutes.")
             if until and until <= at + SOON:
                 problems.append("Its client certificate has expired." if until <= at else "Its client certificate expires within 30 days.")
@@ -45,23 +49,50 @@ def connections(at):
             "lastTestAt": connection.tested_at, "certificateExpiresAt": until, "state": "failing" if until and until <= at and connection.status == "active" else "attention" if problems else "ok", "problems": problems}
 
 
+def minutes(span):
+    return int(span.total_seconds() // 60)
+
+
+def counted(number, word):
+    return f"{number} {word}" if number == 1 else f"{number} {word}s"
+
+
+def run_problems(open_run, last_run, at):
+    """A synchronisation that has stopped without saying so, and what the last one to finish couldn't do. In the LOS's
+    words only: an error message is one of ours (providers/base.py), never what the other system answered."""
+    found = []
+    if open_run and open_run.status == "running" and open_run.heartbeat_at and at - open_run.heartbeat_at > QUIET:
+        found.append(f"A synchronisation has given no sign of life for {counted(minutes(at - open_run.heartbeat_at), 'minute')}: its worker may have stopped. It is taken back {minutes(LEASE)} minutes after its last sign, if the scheduler is running.")
+    if open_run and open_run.status == "queued" and at - open_run.created_at > UNSTARTED:
+        found.append(f"A synchronisation has waited {counted(minutes(at - open_run.created_at), 'minute')} for a worker. Check that the workers are running.")
+    if last_run and last_run.status == "failed" and last_run.error_code == "all_invalid":
+        found.append(f"The last synchronisation could use none of the {counted(last_run.counts.get('received', 0), 'record')} it received. Check the mapping.")
+    elif last_run and last_run.status == "failed":
+        found.append(f"The last synchronisation gave up after {counted(last_run.attempt, 'attempt')}: {last_run.error_message or last_run.error_code}")
+    elif last_run and last_run.status == "partial":
+        found.append(f"{counted(last_run.counts.get('invalid', 0), 'record')} in the last synchronisation could not be used. Check them, or the mapping.")
+    return found
+
+
 def categories(at):
     states = {(state.connection_id, state.category): state for state in SyncState.objects.all()}
-    running = set(SyncRun.objects.filter(status__in=SyncRun.OPEN).values_list("connection_id", "category"))
+    opened = {(run.connection_id, run.category): run for run in SyncRun.objects.filter(status__in=SyncRun.OPEN).only("connection_id", "category", "status", "heartbeat_at", "created_at")}
+    ended = {(run.connection_id, run.category): run for run in SyncRun.objects.filter(status__in=("succeeded", "partial", "failed")).exclude(kind="single")
+        .only("connection_id", "category", "status", "attempt", "counts", "error_code", "error_message").order_by("connection_id", "category", F("finished_at").desc(nulls_last=True), "-created_at").distinct("connection_id", "category")}
+    running = set(opened)
     for source in Source.objects.filter(connection__isnull=False).select_related("connection").order_by("category"):
         state, stale = states.get((source.connection_id, source.category)), stale_records(source, at).count()
         last = state.last_success_at if state else None
         problems = [words for words, true in ((f"Suspended: {source.suspended_reason}", source.suspended_at), (f"{stale} records are too old to rely on.", stale), (f"The last {state.failures if state else 0} synchronisations failed.", state and state.failures),
             ("Its connection is out of service.", source.connection.status != "active"), ("It has no schedule: somebody has to start each synchronisation.", not source.sync_every_minutes)) if true]
+        problems += run_problems(opened.get((source.connection_id, source.category)), ended.get((source.connection_id, source.category)), at)
         yield {"category": source.category, "label": CATEGORIES[source.category].label, "connection": source.connection.key, "lastSuccessAt": last, "ageMinutes": int((at - last).total_seconds() // 60) if last else None, "maxAgeMinutes": source.max_age_minutes,
             "nextDueAt": state.last_attempt_at + dt.timedelta(minutes=source.sync_every_minutes) if state and state.last_attempt_at and source.sync_every_minutes else None, "running": (source.connection_id, source.category) in running,
             "staleRecords": stale, "failures": state.failures if state else 0, "whenUnavailable": source.when_unavailable, "state": "failing" if stale or source.suspended_at else "attention" if problems else "ok", "problems": problems}
 
 
 def scheduler(at, needed):
-    last = kv.get("los:integrations:scheduled")
-    last = dt.datetime.fromisoformat(last) if isinstance(last, str) else None
-    running = bool(last and at - last < dt.timedelta(minutes=5))
+    last, running = scheduler_running(at)
     return {"lastRunAt": last, "state": "ok" if running or not needed else "failing", "problems": [] if running or not needed else ["Nothing has been scheduled for five minutes. Check that the worker and beat are running."]}
 
 

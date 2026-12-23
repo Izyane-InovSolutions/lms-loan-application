@@ -8,16 +8,17 @@ import uuid
 import pytest
 from django.test import Client
 
+from core.kv import kv
 from integrations import connections as connection_service, sources, sync
 from integrations.models import Connection, Record, SyncRun
 from integrations.providers import transactions
 from integrations.providers.base import ProviderError
-from integrations.providers.http import allowed_address, check_address, resolve
+from integrations.providers.http import Http, allowed_address, check_address, resolve
 from integrations.routes import ROUTES
-from staff.db import fetch_all, fetch_one
+from staff.db import execute, fetch_all, fetch_one
 from ._integration_servers import Reply
-from .buyout_case import new_role
-from .integration_case import SECRET, Colleague, desk, ok, product, provider, refused, text_of  # noqa: F401
+from .buyout_case import blobs, new_role, submit  # noqa: F401
+from .integration_case import PRICES, SECRET, Colleague, desk, ok, product, provider, refused, text_of  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 
@@ -112,6 +113,8 @@ def test_credentials_go_in_and_never_come_out(desk, caplog):
     ok(desk.maker.send(f"/integrations/connections/{oauth['id']}/credentials", {"clientSecret": SECRET + "-client"}, method="put"))
     tested = ok(desk.maker.send(f"/integrations/connections/{oauth['id']}/test"))
     assert tested["ok"] and desk.provider.requests[-1]["headers"]["authorization"] == "Bearer token-of-the-day"
+    cached = kv.get(Http(Connection.objects.get(id=oauth["id"])).token_key())  # kept for the next request, encrypted
+    assert cached and str(cached).startswith("enc:v1:") and "token-of-the-day" not in str(cached)
     desk.provider.broken(Reply(401, json_body={"error": f"bad token {SECRET}"}))
     failed = ok(desk.maker.send(f"/integrations/connections/{id}/test"))
     assert (failed["ok"], failed["code"], failed["detail"]) == (False, "not_authorised", "It refused our credentials (401).")
@@ -303,3 +306,25 @@ def test_the_connection_service_never_puts_a_secret_in_what_it_describes():
     connection = Connection(key="x", name="X", adapter="rest_json", system_type="lms", environment="uat", base_url="https://x.example.com", auth_type="basic", auth_settings={"username": "los"},
         headers={}, limits={}, capabilities=[], secrets=secrets, status="draft", config_version=1, editors=[])
     assert SECRET not in json.dumps(connection_service.describe(connection, used=[]), default=str)
+
+
+def test_what_a_case_keeps_is_shown_and_amended_only_to_staff_who_may_see_the_case(desk, blobs):  # noqa: F811
+    """Object-level authorisation (Phase 2 §7): the configuration a case was filed under is as private as the case. The
+    permission alone isn't enough; the case has to be one the person may open."""
+    desk.external(*PRICES)
+    answer = submit(amount=20000, tenure=12)
+    assert answer.status_code == 200, answer.content
+    case = answer.json()["id"]
+    role = new_role(f"case_worker_{uuid.uuid4().hex[:6]}", ["cases.work"], scope="own")
+    holder, colleague = Colleague(role, branch_id="lusaka"), Colleague(role, branch_id="lusaka")
+    execute("UPDATE applications SET branch_id='lusaka', assigned_officer=%s WHERE id=%s", [holder.id, case])
+    assert ok(holder.read(f"/applications/{case}/configuration"))["product"]["interestRate"] == 0.025
+
+    # The same permission, the same branch, but not a case of theirs: as if it didn't exist.
+    for answer in (colleague.read(f"/applications/{case}/configuration"), colleague.send(f"/applications/{case}/configuration/amendments", {"reason": "Asked for"})):
+        assert refused(answer, 404, "not_found") == "Application not found."
+    # Their own case, moved to another branch: the same.
+    execute("UPDATE applications SET branch_id='ndola' WHERE id=%s", [case])
+    for answer in (holder.read(f"/applications/{case}/configuration"), holder.send(f"/applications/{case}/configuration/amendments", {"reason": "Asked for"})):
+        assert refused(answer, 404, "not_found") == "Application not found."
+    assert not fetch_all("SELECT 1 FROM integration_changes WHERE kind='application.amendment'")

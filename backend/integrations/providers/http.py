@@ -9,6 +9,7 @@ The addresses cloud machines keep their own credentials on are never reachable.
 No redirect is followed, certificates are always checked, an answer has a largest size and a longest time, and what
 is logged is a status and a duration, never a header, a query or a body."""
 import base64
+import contextlib
 import http.client
 import ipaddress
 import json
@@ -26,10 +27,12 @@ from dataclasses import dataclass
 from urllib.parse import urlencode, urlsplit
 
 from django.conf import settings
+from redis.exceptions import RedisError
 
 from core.kv import kv
 from core.security.secrets import decrypt_secret, encrypt_secret
 
+from ..credentials import reveal
 from .base import ProviderError
 
 log = logging.getLogger("los.integrations")
@@ -150,7 +153,7 @@ class Http:
         stored = (self.connection.secrets or {}).get(name)
         if not stored:
             raise ProviderError("credentials_missing", "This connection’s credentials haven’t been given.")
-        value = decrypt_secret(stored)
+        value = reveal(stored)
         if value is None:
             raise ProviderError("credentials_unreadable", "This connection’s credentials can’t be read with this server’s key. Enter them again.")
         return value
@@ -190,7 +193,7 @@ class Http:
         connection = self.connection
         found = {"User-Agent": "LOS-Integration", "Accept-Encoding": "identity", **{name: str(value) for name, value in (connection.headers or {}).items()}}
         for name, stored in (connection.secrets.get("headers") or {}).items():
-            value = decrypt_secret(stored)
+            value = reveal(stored)
             if value is None:
                 raise ProviderError("credentials_unreadable", "This connection’s credentials can’t be read with this server’s key. Enter them again.")
             found[name] = value
@@ -209,7 +212,8 @@ class Http:
         return f"los:integrations:access:{self.connection.id}:{self.connection.config_version}"
 
     def access_token(self):
-        kept = kv.get(self.token_key())
+        with shared():
+            kept = kv.get(self.token_key())
         token = decrypt_secret(kept) if kept else None
         if token:
             return token
@@ -230,7 +234,8 @@ class Http:
         except (KeyError, TypeError, ValueError):
             raise ProviderError("sign_in_failed", "The sign-in address didn’t give an access token.") from None
         if lasts:
-            kv.set(self.token_key(), encrypt_secret(token), ex=lasts)
+            with shared():
+                kv.set(self.token_key(), encrypt_secret(token), ex=lasts)
         return token
 
     # -- not too often, and not while it is down
@@ -242,9 +247,10 @@ class Http:
         for _ in range(3):
             minute = int(time.time() // 60)
             key = f"los:integrations:rate:{self.connection.id}:{minute}"
-            used = kv.incr(key)
-            if used == 1:
-                kv.expire(key, 120)
+            with shared():
+                used = kv.incr(key)
+                if used == 1:
+                    kv.expire(key, 120)
             if used <= self.limits["requestsPerMinute"]:
                 return
             wait = 60 - time.time() % 60
@@ -255,13 +261,15 @@ class Http:
 
     def _failed(self):
         failures, opened = self._keys()
-        count = kv.incr(failures)
-        kv.expire(failures, 24 * 60 * 60)
-        if count >= self.limits["circuitFailures"]:
-            kv.set(opened, int(time.time()) + self.limits["circuitOpenSeconds"], ex=self.limits["circuitOpenSeconds"])
+        with shared():
+            count = kv.incr(failures)
+            kv.expire(failures, 24 * 60 * 60)
+            if count >= self.limits["circuitFailures"]:
+                kv.set(opened, int(time.time()) + self.limits["circuitOpenSeconds"], ex=self.limits["circuitOpenSeconds"])
 
     def reset(self):
-        kv.delete(*self._keys())
+        with shared():
+            kv.delete(*self._keys())
 
     # -- asking
 
@@ -273,14 +281,13 @@ class Http:
 
     def _attempts(self, method, url, body, headers):
         for attempt in range(1, self.limits["maxAttempts"] + 1):
-            opened = kv.get(self._keys()[1])
+            with shared():
+                opened = kv.get(self._keys()[1])
             if opened:
                 raise ProviderError("circuit_open", "It failed several times in a row, so it isn’t being asked for a few minutes.", retryable=True, retry_after=self.limits["circuitOpenSeconds"])
             self._wait_turn()
             try:
                 answer = self._once(method, url, body, headers)
-                self.reset()
-                return answer
             except ProviderError as error:
                 if error.retryable:
                     self._failed()
@@ -288,6 +295,9 @@ class Http:
                     raise
                 pause = min(self.limits["backoffMs"] * 2 ** (attempt - 1) / 1000, 30)
                 time.sleep(min(max(error.retry_after or 0, pause), 30))
+                continue
+            self.reset()
+            return answer
 
     def _once(self, method, url, body, headers):
         started, request_id = time.monotonic(), uuid.uuid4().hex
@@ -336,7 +346,8 @@ class Http:
         if 300 <= status < 400:
             raise ProviderError("redirected", "It sends us to another address. Give the connection the address it ends at.")
         if status in (401, 403):
-            kv.delete(self.token_key())
+            with shared():
+                kv.delete(self.token_key())
             raise ProviderError("not_authorised", f"It refused our credentials ({status}).")
         if status == 404:
             raise ProviderError("not_found", "It has nothing at that path (404).")
@@ -366,9 +377,29 @@ class Http:
 
 
 def circuit(connection):
-    """Whether a connection is being left alone for now, for the health report."""
+    """Whether a connection is being left alone for now, for the health report. While Redis can't be read nothing is
+    asked of it, which is what an open circuit means, and its failures can't be counted: ``known`` is False then, and
+    the report says why (DECISIONS.md D-28)."""
     failures, opened = Http(connection)._keys()
-    return {"state": "open" if kv.get(opened) else "closed", "failures": kv.get(failures) or 0}
+    try:
+        return {"state": "open" if kv.get(opened) else "closed", "failures": kv.get(failures) or 0, "known": True}
+    except RedisError:
+        return {"state": "open", "failures": 0, "known": False}
+
+
+@contextlib.contextmanager
+def shared():
+    """Redis keeps each connection's count of requests and its circuit, for every worker at once. Without it neither
+    can be kept, so nothing is asked: a synchronisation stops here, having written nothing, and is tried again
+    (RECOVERY.md §3)."""
+    try:
+        yield
+    except RedisError:
+        raise ProviderError("store_unavailable", STORE_UNAVAILABLE, retryable=True) from None
+
+
+STORE_UNAVAILABLE = "This server’s shared store (Redis) can’t be reached, so the connection’s limits can’t be kept. Nothing was asked."
+
 
 
 # ---------------------------------------------------------------------------

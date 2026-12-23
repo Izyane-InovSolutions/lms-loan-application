@@ -96,7 +96,30 @@ The acceptance audit (§12) asked for adversarial tests of these, on real Postgr
 
 ## 7. Limits of what was shown
 
-- The race tests use threads on one machine and one PostgreSQL. They show the locks and indexes are right, not how a cluster of workers behaves under load. No load test was run ([ISSUES.md](ISSUES.md) I-18).
-- Redis and the database going away are simulated: the tests make them raise, at the moment that matters, the errors they raise when they go away. A real outage, and a network partition between workers, weren't caused (I-19).
-- No test starts a Celery worker or beat process: the tests run the task bodies, as a worker would ([TRACEABILITY.md](TRACEABILITY.md) R-8.2).
+- The race tests use threads on one machine and one PostgreSQL. They show the locks and indexes are right, not how a cluster of workers behaves under load. *Phase 2 measured load on one machine ([PERFORMANCE.md §6](PERFORMANCE.md#6-phase-2-measured-at-100-1000-and-10000)); a staging cluster is still needed (I-18).*
+- In the suite, Redis and the database going away are simulated: the tests make them raise, at the moment that matters, the errors they raise when they go away. *Phase 2 caused the real failures, with real Celery workers and beat, on disposable containers ([RECOVERY.md](RECOVERY.md)). A network partition between workers wasn't caused (I-19).*
+- The suite runs the task bodies, as a worker would ([TRACEABILITY.md](TRACEABILITY.md) R-8.2). The Phase 2 drill runs real worker and beat processes.
 - `LEASE` (15 minutes) has to stay longer than Celery's `CELERY_TASK_TIME_LIMIT` (12 minutes now). If the time limit is raised, raise the lease too.
+
+## 8. Database roles
+
+Phase 2 §9 asked for the database's permissions to be tried with representative roles for the application, migrations and administration. This deployment's development and test databases have one role, which owns everything (as most do). So the roles were made inside the test's own transaction, on the isolated test database, and are gone when it rolls back. Nothing outlives the test, and no other database was touched. Test: `tests/test_integrations_privileges.py`.
+
+| Role | Granted | What it was shown to do | What it was refused |
+|---|---|---|---|
+| **Application** (API, worker, beat) | `USAGE` on the schema; `SELECT`, `INSERT`, `UPDATE`, `DELETE` on every table; `USAGE`, `SELECT`, `UPDATE` on sequences. Not superuser; owns nothing | Connect a system, publish a mapping, retrieve, match, approve, switch, and file a case priced from it: the whole flow, as that role. The `databaseRole` check says `ok` | Changing or deleting an approved version, a decided change or a snapshot; deleting a case's configuration (the triggers, `23514`). Disabling a trigger, dropping one, replacing or dropping its function, setting `session_replication_role` to `replica`, emptying a table, dropping a table, adding a column (`42501`: not the owner, or not allowed) |
+| **Reader** (reports, support) | `USAGE`; `SELECT` on every table except `integration_connections`, where only `id`, `key`, `name`, `system_type`, `environment` and `status` | Read versions, connections without their secrets, and the audit trail | Reading `secrets` or every column of connections; any change, the audit trail included (`42501`) |
+| **Owner** (migrations) | Owns the tables (a superuser here) | Disable `los_configuration_fixed` and change an approved version. Shown inside a savepoint, then undone, and the trigger checked enabled again | Nothing |
+
+**What follows for a deployment.**
+
+- **The application must connect with a role like the first.** Only the owner, or a superuser, can take away what keeps decided rows unchanged ([SECURITY.md §4](SECURITY.md#4-what-the-deployment-must-provide)). Migrations run as the owner, from the deployment's release step.
+- **Whether a switch should be refused otherwise** is B-13. Today `databaseRole` is shown and doesn't block.
+- **The audit log isn't protected the same way.** The application role can change and remove `audit_log` entries, because retention removes old ones and erasure renames people (`privacy/retention.py`, `privacy/views.py`). The integrations' own decisions are protected; the platform's log isn't (B-16, I-25).
+- **A deployment without separate roles** (one role for everything) works, and is told so by `databaseRole`. It doesn't have this protection: an operator could switch off the triggers by mistake or on purpose. That is the case documented here, not hidden.
+
+**Migrations.**
+
+- **Forward and back.** Both integration migrations apply and reverse cleanly on an empty database (`tests/test_db_schema.py`).
+- **Reversal is refused** while it would lose a decision: an application's kept configuration, or a category's named override fields (D-23).
+- **Nothing destructive in Phase 2.** No migration was added. Every raw SQL statement Phase 2 added is in the tests and the drill (roles, grants, `SET ROLE`, locks). Each has its values as parameters, or names chosen by the test.

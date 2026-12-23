@@ -151,3 +151,28 @@ The 500 on #38 is deliberate. `test_integrations_scenarios.py::test_a_switch_is_
 - `contract_diff` and `tests/test_api_docs.py` fail if the served schema and the three contract files differ.
 - Every answer of a new operation in the integration tests is checked against its documented schema, so the documentation can't drift from what is served.
 - The independent comparison of §3 can be repeated against any earlier commit, without trusting any file this work wrote.
+
+## 8. Phase 2: compared with `0388b17`
+
+Phase 2 §15 asked for the API to be compared with the approved milestone, `0388b17`, and for nothing to be hidden by changing a contract file. On 21 December 2026:
+
+| Check | Result |
+|---|---|
+| The served schema: `manage.py spectacular --validate` on the working tree, and on an untouched copy of `0388b17` (`git archive`), with the same packages | **Byte-identical**, 1,230,953 bytes each. All 252 operations, the 45 integration operations among them, have the same paths, parameters, bodies, statuses and schemas. Checked again on the final code, with `--fail-on-warn` and the upgraded packages: the same SHA-256 (`c26935dc5b1e06c1…`) |
+| `contract/` (all three files), `core/contract.py`, `integrations/routes.py`, `serializers.py`, `selectors.py` | Unchanged since `0388b17` (`git diff --stat` empty) |
+| `400 externally_owned` (B-5) | Unchanged: the same rule, the same tests |
+| `contract_diff`, `test_api_preserved.py`, `test_api_docs.py` | In the full suite ([PHASE2.md](PHASE2.md)) |
+
+**What behaves differently, within the documented answers:**
+
+| Operation | Before (`0388b17`) | Now | Why |
+|---|---|---|---|
+| `POST /integrations/sources/changes`, `POST /integrations/changes/{id}/decision` for a switch, `POST /integrations/sources/assessment` | A switch went ahead without a running scheduler, or with credentials this deployment couldn't read | Refused with the documented 409 `not_ready`. The assessment lists three more checks: `scheduler`, `credentials` (both blocking) and `databaseRole` (shown only) | Phase 2 §12: enforce prerequisites rather than only document them (D-27). `checks` was already a list of `{key, label, ok, blocking, detail}` |
+| `GET /integrations/health` while Redis can't be reached | 500: reading the circuit raised | 200. The connection is `circuit: open`, `recentFailures: 0`, `state: attention`, and the problem is named | Within the contract's enum and types (D-28). Adding `unknown` would change the contract: B-15 |
+| `POST /integrations/connections/{id}/test` while Redis can't be reached | 500 | 200, `ok: false`, `code: store_unavailable`, and nothing is sent | D-25. `code` is a free string |
+| A synchronisation while Redis can't be reached | Asked the other system with no limits or circuit, or failed with an unexpected error | `retrying` with `errorCode: store_unavailable`; nothing asked or written | D-25 |
+| `PUT /integrations/connections/{id}/credentials` without `LOS_SECRETS_KEY` | 500 with the generic message | 500 with code `secrets_key_missing` and a message that says nothing was saved | D-30. The status is the same |
+| `GET /integrations/health`, `categories[].problems` | Stale records, suspension, failures, out of service, no schedule | Also: a run with no sign of life, a run waiting for a worker, the last run giving up, all records invalid, some invalid | Phase 2 §11. More strings in an existing list |
+| A loan-policy draft for buyout or consolidation rules from another system | Dropped the LOS's overrides | Carries them, and is filed again when an override starts, ends or expires | A defect fixed ([DECISIONS.md D-9](DECISIONS.md#d-9-what-each-category-does)) |
+
+No operation was added, removed or renamed. No field was added to or removed from any answer, and no status was added. Nothing in `contract/` changed. Two proposals that would change the contract were left for the owner instead of built: a 429 on three operations (B-14) and `unknown` for `circuit` (B-15).

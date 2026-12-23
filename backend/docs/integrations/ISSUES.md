@@ -1,8 +1,46 @@
 # Outstanding issues
 
-Everything known about configuration from other systems that is not finished, not verified or not decided, on 18 December 2026. Each item says how serious it is, what it stops, and who can close it. The decisions themselves (B-1 to B-12) are in [DECISIONS.md §2](DECISIONS.md#2-decisions-for-the-institution); an item here that waits on one says which.
+Everything known about configuration from other systems that is not finished, not verified or not decided: on 18 December 2026, then brought up to date by Phase 2 on 21 December 2026. Each item says how serious it is, what it stops, and who can close it. The decisions themselves (B-1 to B-12) are in [DECISIONS.md §2](DECISIONS.md#2-decisions-for-the-institution); an item here that waits on one says which.
 
 "Blocks" means what can't go ahead until the item is closed: further **development**, user acceptance testing (**UAT**), or use in **production**.
+
+## Phase 2 status (21 December 2026)
+
+Phase 2 asked for every issue to be marked resolved, partially resolved, outstanding, or requiring external input. The tables after this one are the audit's register as it was on 18 December, kept so that nothing is lost.
+
+| # | Status | What Phase 2 did, or what it needs |
+|---|---|---|
+| I-1 | Requires external input | No real system, specification or test environment yet. A test-only simulator with REST and SOAP now rehearses every flow ([SIMULATOR.md](SIMULATOR.md)); it proves nothing about a real system |
+| I-2 | Requires external input | The developers' review was extended to Phase 2's list ([SECURITY.md §9](SECURITY.md#9-phase-2s-list-against-the-45-operations)). An independent review and a penetration test are still needed |
+| I-3 | Requires external input | A UAT pack is ready ([UAT.md](UAT.md)); the institution has to run and sign it |
+| I-4 | Requires external input | Each decision classified, and four added: B-13 to B-16 ([DECISIONS.md](DECISIONS.md#phase-2-what-kind-of-decision-each-is)) |
+| I-5 | Partially resolved | A switch is now refused without a running scheduler or with credentials the deployment can't read (D-27). Database roles tested ([INTEGRITY.md §8](INTEGRITY.md#8-database-roles)). The firewall, the key's custody and private hosts are still the infrastructure's |
+| I-6 | Outstanding (measured, not changed) | Measured again: 5 queries at any size, about 0.9 s at 1,000 products and 8 s at 10,000; tens of products take well under 100 ms. A realistic catalogue doesn't justify the wider change or a cache, which Phase 2 allows only if provably safe ([PERFORMANCE.md §6.4](PERFORMANCE.md#64-reading-the-configuration-in-force-and-the-product-list)) |
+| I-7 | Outstanding, by design | One source per category; B-10 |
+| I-8 | Requires external input | The rule for several fees is the institution's |
+| I-11 | Requires external input | B-6 |
+| I-12 | Partially resolved | A role with only `SELECT`, `INSERT`, `UPDATE` and `DELETE` is shown to run the LOS and to be refused every way round the triggers; the owner is shown to be able to switch them off ([INTEGRITY.md §8](INTEGRITY.md#8-database-roles)). Deployments must still use such a role; refusing a switch otherwise is B-13 |
+| I-13 | Outstanding (the cut-over) | Unchanged. The cut-over plan is updated ([CUTOVER.md](CUTOVER.md)) |
+| I-14 | Partially resolved | Connections' credentials survive a new key (D-26, `manage.py reencrypt_integration_secrets`). Settings' own secrets don't, because Node reads them with one key |
+| I-15 | Outstanding (a decision) | Unchanged |
+| I-16 | Outstanding (needs approval) | A limit would answer 429, which changes the contract of three operations: B-14 |
+| I-17 | **Resolved** | All 24 categories switched in and out end to end ([COVERAGE.md](COVERAGE.md)) |
+| I-18 | Partially resolved | Measured on one machine at 100, 1,000 and 10,000 records, 50,000 refused before it is read, and Celery throughput, queue depth and lock waits with real workers. A first synchronisation went from five queries a record to two: 10,000 in 41.9 s instead of 102.6 s ([PERFORMANCE.md §6](PERFORMANCE.md#6-phase-2-measured-at-100-1000-and-10000)). A staging cluster with the institution's catalogue is still needed |
+| I-19 | Partially resolved | PostgreSQL, Redis, workers and beat really stopped, paused, restarted and killed ([RECOVERY.md](RECOVERY.md)). A partition between workers, and replicas or failover, weren't |
+| I-9 | **Resolved** | Every advisory fixed by upgrades; pip-audit finds none ([DEPENDENCIES.md §3](DEPENDENCIES.md#3-known-vulnerabilities-fixed-in-phase-2)) |
+| I-10 | **Resolved** | Declared in `parity/requirements.txt` |
+| I-20 | Outstanding (predates this work) | Unchanged |
+| I-21 | Outstanding (predates this work) | Not removed by Phase 2's upgrades: the parity run of 21 December on the upgraded packages printed the same 828 warnings. It is `httpx` 0.28 (not upgraded) warning that raw text or bytes were given as `data=` rather than `content=`, through the harness's `request(..., data=...)`; changing the parity tests is outside this work. It changes no result ([PHASE2.md §5](PHASE2.md#5-regression-17)) |
+| I-22 | Outstanding (a procedure) | Unchanged |
+
+New in Phase 2:
+
+| # | Issue | Severity | Blocks | Status, and what would close it |
+|---|---|---|---|---|
+| I-23 | **A loan-policy draft can be left waiting after an override ends.** When a value of ours for buyout or consolidation rules ends and what is in force is then the same as the loan policy, nothing new is filed (the policy says `unchanged`), and a draft filed while the override was in force stays waiting | Low | Nothing | Outstanding. Withdrawing a waiting draft is the policy approvers' call, not the integration's |
+| I-24 | **Asking for a run while Redis is down takes about 18 seconds.** Celery retries publishing for that long before the platform's `dispatch` runs the task in the web process ([RECOVERY.md §4.3](RECOVERY.md#43-asking-for-a-run-while-redis-is-down-takes-about-18-seconds-not-changed)) | Low | Nothing | Outstanding. It is the platform's dispatch for every task; a shorter publish timeout would change all of them |
+| I-25 | **The LOS's own database role can change `audit_log`**, because retention deletes and erasure renames | Medium | Production, if the audit policy requires tamper-evidence | Requires external input: B-16, shipping entries to a store the LOS can't change |
+| I-26 | **While Redis is down, the health report says `open` rather than `unknown`** for a connection's circuit, because the contract has no other value (D-28) | Low | Nothing | Outstanding: B-15 |
 
 ## 1. Waiting on someone outside the development work
 
@@ -40,7 +78,7 @@ Everything known about configuration from other systems that is not finished, no
 
 | # | Issue | Severity | Blocks | What would close it |
 |---|---|---|---|---|
-| I-9 | **Known vulnerabilities in four pinned packages,** none new: `cryptography` 45.0.7 and `djangorestframework` 3.16.1 (deployed), `pytest` and `werkzeug` (tests only). Not upgraded, as the audit asked ([DEPENDENCIES.md §3](DEPENDENCIES.md#3-known-vulnerabilities)) | Medium for the two deployed | Production, by the institution's patch policy | The planned dependency upgrade, in its own change |
+| I-9 | **Known vulnerabilities in four pinned packages,** none new: `cryptography` 45.0.7 and `djangorestframework` 3.16.1 (deployed), `pytest` and `werkzeug` (tests only). Not upgraded, as the audit asked ([DEPENDENCIES.md §3](DEPENDENCIES.md#3-known-vulnerabilities-fixed-in-phase-2)) | Medium for the two deployed | Production, by the institution's patch policy | The planned dependency upgrade, in its own change |
 | I-10 | **`openapi_schema_validator` is imported by tests but not declared.** It comes with `openapi-core` (`parity/requirements.txt`), as it already did for two tests at `693c580` ([DEPENDENCIES.md §5](DEPENDENCIES.md#5-what-the-integration-code-imports)) | Low | Nothing | Declare it in `requirements-dev.txt` in the same dependency change as I-9 |
 | I-20 | **`test_the_database_under_test_matches_too` fails on a database that Node's migrator never set up.** It predates this work and passes on a stack that Node migrated | Low | Nothing | Run it only on a Node-migrated stack, as now |
 | I-21 | **The parity test client prints a deprecation warning from `httpx`** on every request (828 on the last run). It predates this work and changes no result | Low | Nothing | The planned dependency upgrade |
@@ -57,7 +95,7 @@ So that nothing is lost, the audit's findings that were fixed rather than left:
 | A request could see two configurations if a switch landed halfway through | One reading per request (`OneReading` middleware) | `test_one_request_reads_the_configuration_once_however_many_modules_ask`, `test_a_version_approved_meanwhile_isnt_seen_by_an_operation_under_way` |
 | A draft was valued with built-in haircuts while collateral came from another system | It is valued with the catalogue in force ([CONSUMERS.md §4](CONSUMERS.md#4-one-inconsistency-found-and-corrected-one-left-for-a-decision)) | `test_a_draft_is_valued_with_the_haircuts_in_force_once_one_comes_from_another_system` |
 | An application filed by Node after a switch went unnoticed | Counted in the health report, and a notice to administrators | `test_an_application_filed_outside_this_backend_is_noticed` |
-| `lxml` was imported but not declared | Declared | [DEPENDENCIES.md §1](DEPENDENCIES.md#1-the-one-change-lxml-is-declared) |
+| `lxml` was imported but not declared | Declared | [DEPENDENCIES.md §1](DEPENDENCIES.md#1-in-the-audit-lxml-is-declared) |
 | The product list was built twice when some products existed only in another system, and thousands of record ids were sent back to the database | Built once, and the database chooses versions and overrides with a subquery ([PERFORMANCE.md §3](PERFORMANCE.md#3-what-was-changed)) | `test_reading_the_configuration_takes_the_same_queries_for_any_number_of_products`, `tests/perf_integrations_catalogue.py` |
 | Untested: sign-in by API key and basic authentication, mutual TLS, and a TLS refusal against a real handshake | Tests against a TLS server of our own, with its own authority and client certificates | `test_a_server_is_trusted_only_as_far_as_its_connection_says_and_ours_is_presented`, `test_each_way_of_signing_in_sends_what_it_should_and_nothing_more` |
 | Untested: approving what a second person had already rejected; an external DTD; a synchronisation during a switch or while a case is filed; mappings saved at the same moment | Tested; each behaved as designed | `test_what_was_rejected_cant_be_approved_afterwards`, `test_xml_with_a_document_type_is_refused`, the races in [INTEGRITY.md §6](INTEGRITY.md#6-the-audits-list) |

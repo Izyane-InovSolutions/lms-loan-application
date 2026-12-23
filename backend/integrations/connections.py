@@ -16,10 +16,11 @@ from django.utils import timezone
 
 from core.audit import record_audit
 from core.http import fail
-from core.security.secrets import decrypt_secret, encrypt_secret
+from core.security.secrets import SecretsKeyMissing, encrypt_secret
 
 from .categories import CATEGORIES
 from .changes import kind, propose
+from .credentials import reveal
 from .models import Connection, Source, SyncRun
 from .providers import ProviderError, adapter_for, adapters
 from .providers.http import Http, TOKEN_NAME, check_address, check_headers, check_limits
@@ -234,7 +235,7 @@ def check_secret(name, value):
 
 def check_client_certificate(secrets):
     """The certificate and its key belong together, and the password opens the key."""
-    given = {name: decrypt_secret(secrets[name]) if secrets.get(name) else None for name in CERTIFICATE}
+    given = {name: reveal(secrets[name]) if secrets.get(name) else None for name in CERTIFICATE}
     if not given["clientCertificate"] or not given["clientKey"]:
         return
     certificate = certificates(given["clientCertificate"], "clientCertificate")[0]
@@ -268,6 +269,8 @@ def save_credentials(request, actor, id, values):
             check_client_certificate(secrets)
         except ValueError as error:
             fail(400, str(error), "invalid_input")
+        except SecretsKeyMissing:
+            fail(500, "Credentials can’t be kept until this deployment has LOS_SECRETS_KEY. Nothing was saved.", "secrets_key_missing")
         connection.secrets = {name: value for name, value in secrets.items() if value}
         stopped = touch(connection, actor, decisive=True)
         connection.save()

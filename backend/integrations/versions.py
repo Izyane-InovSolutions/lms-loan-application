@@ -3,7 +3,7 @@
 A version's values never change. Approved ones stay approved: the one in force is the newest whose time has come
 (effective.py), so one that takes effect next month can be approved today and the earlier one applies until then."""
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Max, Q
 from django.utils import timezone
 
 from core.audit import record_audit
@@ -23,11 +23,17 @@ def approved_version(record):
     return record.versions.filter(status="approved").order_by("-number").first()
 
 
-def file_version(record, values, checksum, *, effective_from=None, effective_to=None, actor=None, **about):
-    """A pending version of what a record now says. One that was waiting is replaced: only the latest can be decided."""
-    record.versions.filter(status="pending").update(status="replaced", decided_at=timezone.now(), decision_note="Replaced by a newer version")
-    number = (record.versions.aggregate(last=Max("number"))["last"] or 0) + 1
-    current = approved_version(record)
+def file_version(record, values, checksum, *, effective_from=None, effective_to=None, actor=None, first=False, **about):
+    """A pending version of what a record now says. One that was waiting is replaced: only the latest can be decided.
+    ``first`` is for a record created in the same transaction, which has no versions yet: nothing to replace, number
+    1, and every value is a change. It saves three queries a record when a synchronisation brings thousands of new
+    ones (PERFORMANCE.md §6)."""
+    if first:
+        number, current = 1, None
+    else:
+        record.versions.filter(status="pending").update(status="replaced", decided_at=timezone.now(), decision_note="Replaced by a newer version")
+        number = (record.versions.aggregate(last=Max("number"))["last"] or 0) + 1
+        current = approved_version(record)
     return RecordVersion.objects.create(record=record, number=number, values=values, checksum=checksum, changes=changes_between(current.values if current else None, values), effective_from=effective_from, effective_to=effective_to,
         status="pending", created_by=actor["id"] if actor else None, created_by_name=actor["name"] if actor else None, **about)
 
@@ -65,7 +71,7 @@ def approve(version, actor, note, *, request=None):
     record.save(update_fields=["status", "sync_status", "confirmed_at", "updated_at"])
     audit(request, actor, version, "approved", note=note, **({"overridesEnded": ended} if ended else {}))
     if CATEGORIES[record.category].effect == "proposed" and source:
-        propose_rules(record.category, actor, version.values, source.connection.name, request=request)
+        propose_rules(record.category, actor, {**version.values, **ours(record, source)}, source.connection.name, request=request)
 
 
 def end_override(override, who, why):
@@ -102,6 +108,27 @@ def decide(request, actor, ids, decision, note):
 # ---------------------------------------------------------------------------
 # Buyout and consolidation rules, which have rules of their own about who changes them
 # ---------------------------------------------------------------------------
+
+
+def ours(record, source, at=None):
+    """The values of ours a record is read with, as effective.Overlay.find reads them: none unless the source's policy
+    lets us set our own, and none that has expired."""
+    if not source or source.ownership != "local_override":
+        return {}
+    at = at or timezone.now()
+    rows = record.overrides.filter(status="active").filter(Q(expires_at__isnull=True) | Q(expires_at__gt=at)).order_by("created_at")
+    return {row.field: row.value for row in rows}
+
+
+def refile_rules(record, actor, *, request=None):
+    """After a value of ours starts or ends for buyout or consolidation rules: what is in force now, the source's
+    approved rules with ours, filed as a draft of the loan buyout rules. Only for the record its source uses."""
+    if CATEGORIES[record.category].effect != "proposed" or not record.connection_id or record.internal_key is None or record.ignored or record.status != "active":
+        return False
+    source, current = Source.objects.select_related("connection").filter(category=record.category, connection_id=record.connection_id).first(), approved_version(record)
+    if not source or not current:
+        return False
+    return propose_rules(record.category, actor, {**current.values, **ours(record, source)}, source.connection.name, request=request)
 
 
 def propose_rules(category, actor, values, source_name, *, request=None):

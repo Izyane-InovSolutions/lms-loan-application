@@ -81,7 +81,7 @@ def test_within_one_attempt_a_connection_asks_again_after_a_pause(desk):
     assert desk.sync(id, "loan_products")["status"] == "succeeded"
     asked = desk.provider.requests[count:]
     assert len(asked) == 3 and asked[1]["at"] - asked[0]["at"] >= 0.2 and asked[2]["at"] - asked[1]["at"] >= 0.4
-    assert circuit(Connection.objects.get(id=id)) == {"state": "closed", "failures": 0}  # an answer clears the failures before it
+    assert circuit(Connection.objects.get(id=id)) == {"state": "closed", "failures": 0, "known": True}  # an answer clears the failures before it; Redis was read (D-28)
 
 
 @pytest.mark.parametrize("slow", [Reply(json_body={"data": {"items": []}}, delay=2.5), Reply(json_body={"data": {"items": [product()] * 3}, "meta": {"total": 3}}, drip=0.03)], ids=["no answer", "an answer a byte at a time"])
@@ -155,6 +155,7 @@ def test_a_run_whose_worker_stopped_is_started_again(desk):
 
 def test_the_schedule_starts_what_is_due_and_nothing_twice(desk):
     id = desk.external("loan_products", policy={"syncEveryMinutes": 60})
+    kv.delete(sync.SCHEDULED_KEY)  # the scheduler has stopped since
     assert health(desk)["scheduler"]["state"] == "failing"  # a schedule, and nothing has run it
     assert tick()["started"] == 0  # attempted moments ago
     assert health(desk)["scheduler"]["state"] == "ok"

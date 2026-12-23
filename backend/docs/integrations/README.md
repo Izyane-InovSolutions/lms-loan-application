@@ -39,6 +39,26 @@ The acceptance audit of 18 December 2026 added these:
 | §21 | Everything not finished, verified or decided | [ISSUES.md](ISSUES.md) |
 | §23 | Which files belong to this work, and the proposed commit | [MANIFEST.md](MANIFEST.md) |
 
+Phase 2 (hardening and operational readiness, from 21 December 2026) added these, and brought several of the above up to date:
+
+| Phase 2 section | For | Document |
+|---|---|---|
+| All | What Phase 2 did, how it was shown, and what is left | [PHASE2.md](PHASE2.md) |
+| §2 | The 24 categories, each taken end to end | [COVERAGE.md](COVERAGE.md) |
+| §3 | Known vulnerabilities, fixed | [DEPENDENCIES.md §3](DEPENDENCIES.md#3-known-vulnerabilities-fixed-in-phase-2) |
+| §4 | PostgreSQL, Redis and Celery really failing, on disposable containers | [RECOVERY.md](RECOVERY.md) |
+| §5 | Measured at 100, 1,000 and 10,000 records, and 50,000 refused | [PERFORMANCE.md §5–6](PERFORMANCE.md#5-phase-2-what-was-measured) |
+| §6 | How the configuration in force is resolved, and one reading per task | [CONSUMERS.md §6](CONSUMERS.md#6-phase-2-how-the-configuration-in-force-is-resolved) |
+| §7, §8 | The 45 operations reviewed, and credentials from creation to revocation | [SECURITY.md §8–9](SECURITY.md#8-credentials-from-creation-to-revocation) |
+| §9 | Database roles and what each may do | [INTEGRITY.md §8](INTEGRITY.md#8-database-roles) |
+| §10 | The test-only provider simulator (not FLEXCUBE, and not certification) | [SIMULATOR.md](SIMULATOR.md) |
+| §11 | What to watch and when to alert | [MONITORING.md](MONITORING.md) |
+| §12 | Cut-over: what is enforced, the checklist, acceptance and rollback | [CUTOVER.md §5](CUTOVER.md#5-phase-2-enforced-prerequisites-checklist-acceptance-and-rollback) |
+| §13 | What kind of decision each open one is | [DECISIONS.md](DECISIONS.md#phase-2-what-kind-of-decision-each-is) |
+| §14 | User acceptance tests, for the business to run and sign | [UAT.md](UAT.md) |
+| §15 | The API compared with `0388b17` | [API-PRESERVATION.md §8](API-PRESERVATION.md#8-phase-2-compared-with-0388b17) |
+| §18 | Readiness, issues and the proposed commit | [READINESS.md](READINESS.md), [ISSUES.md](ISSUES.md), [MANIFEST.md](MANIFEST.md) |
+
 The API itself (requests, answers, permissions and every error code) is in `contract/openapi.integrations.yaml`, and in Swagger at `/api/docs` with the rest.
 
 ## In one paragraph
@@ -59,6 +79,9 @@ An administrator adds a **connection** (address, authentication, limits) and a *
 | `integrations/snapshots.py` | What each application keeps, pinning and amendments |
 | `integrations/governance.py`, `changes.py` | Permissions, and changes that one person proposes and another decides |
 | `integrations/health.py` | The health report |
+| `integrations/credentials.py`, `management/commands/reencrypt_integration_secrets.py` | Reading stored credentials with the current or a previous key, and re-encrypting them after the key changes |
 | `integrations/routes.py`, `serializers.py`, `selectors.py` | The endpoints, their inputs and their answers |
 
 Tests: `tests/test_integrations_flow.py`, `_security.py`, `_integrity.py`, `_resilience.py`, `_units.py`, `_scenarios.py` (the audit's scenarios A to G) and `_hardening.py` (what the audit asked to be shown), with `tests/integration_case.py` as the stand-in system and the people who use it. `tests/test_api_preserved.py` checks the API that existed before. `tests/perf_integrations_catalogue.py` measures large catalogues; it is run by hand, not by the suite ([PERFORMANCE.md](PERFORMANCE.md)).
+
+Phase 2 added `_categories.py` (each of the 24 categories end to end), `_credentials.py` (rotating the key and revoking), `_cutover.py` (the prerequisites a switch enforces), `_monitoring.py` (health and alerts), `_privileges.py` (what each database role may do), `_resolver.py` (one reading of the configuration per background task) and `_simulator.py`, with `tests/provider_simulator.py` as the simulator. Two more are run by hand: `tests/perf_integrations_load.py` (100 to 50,000 records) and `tests/drill_integrations_infrastructure.py` (PostgreSQL, Redis and Celery really failing, on disposable containers; [RECOVERY.md](RECOVERY.md)).

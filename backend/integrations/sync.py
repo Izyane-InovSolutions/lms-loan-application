@@ -37,6 +37,8 @@ LEASE = dt.timedelta(minutes=15)  # longer than a task may run (CELERY_TASK_TIME
 OVERLAP = dt.timedelta(minutes=5)  # clocks differ: an incremental run asks for a little more than it needs
 MOST_ATTEMPTS = 5
 TICK_KEY = "los:integrations:tick"
+SCHEDULED_KEY = "los:integrations:scheduled"  # when the tick last ran: beat sent it, and a worker took it
+SCHEDULER_QUIET = dt.timedelta(minutes=5)  # beat sends the tick every minute (LOS_INTEGRATIONS_SECONDS)
 
 
 class LeaseLost(Exception):
@@ -275,12 +277,12 @@ class Intake:
         if record.internal_key:
             self.keys.add(record.internal_key)
         self.known[found.external_id] = record
-        version = self.file(record, found)
+        version = self.file(record, found, first=True)
         self.note("new", record, version=version.number, matchedTo=record.internal_key)
         self.activate(version, record)
 
-    def file(self, record, found):
-        return versions.file_version(record, found.values, found.checksum, effective_from=found.effective_from, effective_to=found.effective_to, source_version=found.source_version, mapping=self.mapping, run=self.row)
+    def file(self, record, found, first=False):
+        return versions.file_version(record, found.values, found.checksum, effective_from=found.effective_from, effective_to=found.effective_to, source_version=found.source_version, mapping=self.mapping, run=self.row, first=first)
 
     def activate(self, version, record):
         if self.source and self.source.activation == "automatic" and record.internal_key and not record.ignored:
@@ -434,8 +436,22 @@ def tick():
     warn_stale(at)
     warn_unrecorded()
     prune(at)
-    kv.set("los:integrations:scheduled", at.isoformat(), ex=2 * 60 * 60)
+    kv.set(SCHEDULED_KEY, at.isoformat(), ex=2 * 60 * 60)
     return done
+
+
+def scheduled_at():
+    """When the tick last ran, or None: never, or Redis can't say, in which case nothing is being scheduled either."""
+    try:
+        last = kv.get(SCHEDULED_KEY)
+    except Exception:  # noqa: BLE001 - Redis is down
+        return None
+    return dt.datetime.fromisoformat(last) if isinstance(last, str) else None
+
+
+def scheduler_running(at):
+    last = scheduled_at()
+    return last, bool(last and at - last < SCHEDULER_QUIET)
 
 
 def recover(at):
@@ -482,6 +498,11 @@ def expire_overrides(at):
         versions.end_override(override, "System", "It expired")
         Conflict.objects.filter(record=override.record, kind="override", field=override.field, status="open").update(status="resolved", resolution="override_expired", resolved_by_name="System", resolved_at=at)
         record_audit(action="integrations.override_expired", entity_type="configuration_record", entity_id=override.record_id, detail={"category": override.record.category, "field": override.field})
+    for record in {override.record_id: override.record for override in ended}.values():
+        try:
+            versions.refile_rules(record, None)  # buyout or consolidation rules: the draft goes back to the source's
+        except HttpError:
+            log.warning("[integrations] the loan buyout rules refused %s after an override expired", record.category, exc_info=True)
     return len(ended)
 
 

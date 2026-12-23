@@ -47,7 +47,13 @@ Only loan products can exist in the other system alone (matched with `newProduct
 
 - **Applied** (15): products, rates, interest methods, amounts, tenures, frequencies, fees, eligibility, affordability, debt service ratios, currencies, product requirements, collateral types, haircuts and LTVs. Laid over what the LOS calculates with. A currency other than `LOS_CURRENCY` stops the product from being offered.
 - **Proposed** (2): buyout and consolidation rules become a draft of the loan policy (`applications/loan_policy.py`), which has its own approval.
-- **Recorded** (7): penalties, grace periods, repayment methods, insurance, terms and conditions, collateral valuation and restructuring rules. Kept, shown (`GET /products/{id}/configuration`) and pinned in snapshots, but not calculated with, because the LOS has no calculation for them to feed. Using them needs product rules that nobody has specified (§2).
+- **Recorded** (7): penalties, grace periods, repayment methods, insurance, terms and conditions, collateral valuation and restructuring rules. Kept, but not calculated with, because the LOS has no calculation for them to feed. Using them needs product rules that nobody has specified (§2). Who can read them depends on what they belong to:
+  - the five that belong to a product are shown to applicants (`GET /products/{id}/configuration`), and each application's snapshot keeps their values;
+  - collateral valuation rules are shown to administrators (`GET /integrations/records/{id}`). A snapshot keeps which version was in force for each collateral type, not the values, which that version keeps unchanged. A problem with them retires the collateral type, as for any collateral category;
+  - restructuring rules are shown to administrators only, and no snapshot keeps them, because no application uses them.
+
+  *Corrected in Phase 2 ([COVERAGE.md](COVERAGE.md)): this said all seven were shown and pinned in snapshots, which is true only of the five that belong to a product.*
+- Buyout and consolidation rules: whatever is in force from the source, with our overrides, is what each draft carries. A draft is filed when a version is approved, when the category is switched, and when an override starts, ends or expires. *Phase 2: an override used to reach no draft at all, and a new version dropped it.*
 
 ### D-10. Only reading
 
@@ -126,6 +132,46 @@ Reversing `integrations` 0002 is refused while any category limits its overrides
 
 Node values a draft's pledges with the built-in haircuts, whatever Settings says; submission then stamps each pledge with the terms in force. While every collateral category is the LOS's own, Django does the same, so no answer changes. Once any collateral category is external, a draft is valued with the catalogue in force, so a haircut or LTV from another system is never passed over (`Configuration.valuing_drafts`, [CONSUMERS.md](CONSUMERS.md)). Changing the internal case is B-12.
 
+### D-25. Without Redis, nothing is asked of another system
+
+*Phase 2.* Redis keeps each connection's count of requests, its circuit and its cached access token, for every worker at once. When Redis can't be reached, the LOS asks nothing of the other system. A run stops with `store_unavailable`, having written nothing, and is tried again with the usual back-off. A connection test answers the same, and so does a preview that asks the system. What applicants are offered is read from PostgreSQL alone, so it doesn't change until `maxAgeMinutes` passes.
+
+Asking anyway, without limits or a circuit, would let every worker press a failing system at once. That was rejected. Shown by `test_integrations_monitoring.py::test_without_redis_nothing_is_asked_and_the_run_waits_to_be_tried_again` and by the drill's `redis_down` ([RECOVERY.md](RECOVERY.md)).
+
+### D-26. A new `LOS_SECRETS_KEY` without entering every connection's credentials again
+
+*Phase 2.*
+
+- **Reading.** `LOS_SECRETS_PREVIOUS_KEYS` lists the keys used before. Connections' credentials are read with the current key, then with each previous one (`integrations/credentials.reveal`).
+- **Rewriting.** `manage.py reencrypt_integration_secrets` lists what each key opens. With `--apply` it writes each connection's credentials again under the current key, in one locked update per connection. The audit trail gets the counts only (`integrations.connection_credentials_rewritten`).
+- **Nothing else changes.** What is sent is the same, so the connection stays in service, and its version and test stand.
+- **Settings' own secrets aren't included.** Node reads them too, with the one key it knows, so they still have to be entered again after a change of key.
+
+This closes I-14 for connections' credentials. A vault (B-7) is still the institution's choice. Shown by `test_integrations_credentials.py` ([SECURITY.md §8](SECURITY.md#8-credentials-from-creation-to-revocation)).
+
+### D-27. What the deployment needs, enforced when a category is switched
+
+*Phase 2.* A switch to another system is refused, by blocking checks at proposal and again at approval, in two cases:
+
+- **`scheduler`:** nothing has been scheduled for five minutes, so no worker and beat are running. Without them nothing is retried, recovered, refreshed or expired.
+- **`credentials`:** this deployment's key can't read one of the connection's credentials.
+
+A third check, **`databaseRole`**, shows whether the LOS connects as the tables' owner or a superuser. It doesn't block, because many development and test databases do, and whether to require it is B-13. Shown by `sources.deployment_checks` and `test_integrations_cutover.py`.
+
+### D-28. The health report stays within its contract while Redis is down
+
+*Phase 2.* The contract allows a connection's `circuit` to be only `open` or `closed`, and `recentFailures` to be only an integer. While Redis can't be read, neither is known.
+
+The report gives `open`, which is what the LOS does then (it asks nothing), and `0`. It names the problem in `problems`, and the connection's state is `attention`. A value `unknown`, with `recentFailures` nullable, would say it more exactly but changes the contract. That is B-15.
+
+### D-29. A simulator for tests only
+
+*Phase 2.* `tests/provider_simulator.py` is a stand-in system with REST and SOAP, faults and synthetic data ([SIMULATOR.md](SIMULATOR.md)). It lives under `tests/`. No application module imports it, and it follows no vendor's specification. Its endpoints are the LOS's own invention, under `/sim/`, and no FLEXCUBE or other product's interface is implied.
+
+### D-30. No credential is kept without a key
+
+*Phase 2.* On a deployment without `LOS_SECRETS_KEY`, `PUT /integrations/connections/{id}/credentials` answers 500 with the code `secrets_key_missing`, and saves nothing. Before, the same request failed with an unexplained 500. The status is unchanged; the code and message are new ([API-PRESERVATION.md](API-PRESERVATION.md)).
+
 ## 2. Decisions for the institution
 
 These are the institution's to take, not the developers'. Nothing here was decided by default in the code except where "Built behaviour" says so, and then the safest choice was built. "Blocks" says what can't go ahead without the decision: further **development**, user acceptance testing (**UAT**), or **production**.
@@ -144,6 +190,33 @@ These are the institution's to take, not the developers'. Nothing here was decid
 | B-10 | More than one external source for one category | One source per category | Nothing until two systems supply one category | Product owner, IT |
 | B-11 | Caps on figures from another system | Any cap as a ruleset rule, not in code | Production, if risk policy requires caps | Credit Risk |
 | B-12 | Valuing a draft with Settings' haircuts in internal mode | Keep Node's behaviour until Node is retired, then change it | Nothing | Head of Credit; the owner (it changes an answer) |
+| B-13 | Whether a switch is refused while the LOS connects as the tables' owner | Make it blocking in production once the roles are set up | Nothing in code; production, as a control (I-12) | Information Security, whoever runs the database |
+| B-14 | A limit on how often staff may call the integration endpoints | Approve a per-user limit on test, preview and synchronisation, answering 429 | Nothing, unless the review asks for it | The owner, with Information Security |
+| B-15 | A `circuit` value `unknown` in the health report | Approve it with the next contract change | Nothing | The owner |
+| B-16 | Keeping the audit trail beyond the reach of the LOS's own database role | Ship `audit_log` to the institution's log store as it is written | Production, if the audit policy requires tamper-evidence | Information Security, Audit, whoever runs the servers |
+
+### Phase 2: what kind of decision each is
+
+Phase 2 §13 asked for each decision to be classified, the technical ones to be resolved, and the others to be set out with their options, recommendations, risks and consequences. None was decided by default here, and B-5 stands as approved.
+
+| # | Kind | What Phase 2 did |
+|---|---|---|
+| B-1 | Business, then external provider (each system must be verified first) | Nothing to resolve in code. Options below |
+| B-2 | Business | Nothing to resolve in code. Defaults are the safest |
+| B-3 | Business (separation of duties), with Information Security | Nothing to resolve in code. Any grant is itself approved by a second administrator |
+| B-4 | Business, with Compliance | Nothing to resolve in code |
+| B-5 | Decided | Preserved. `400 externally_owned` unchanged ([API-PRESERVATION.md](API-PRESERVATION.md)) |
+| B-6 | Business (Product, Finance, Compliance) | Nothing to resolve: each rule needs a specification first |
+| B-7 | Infrastructure, with Information Security policy | **Technical part resolved:** the key can now change without entering connections' credentials again (D-26). Whether to use a vault is still the institution's choice |
+| B-8 | Business (product owner); frontend work, outside this backend-only scope | Nothing in the backend. The UAT pack runs through Swagger ([UAT.md](UAT.md)) |
+| B-9 | Business, then external provider (a specification and a test environment) | Nothing: the contract refuses every call (D-14) |
+| B-10 | Business | Nothing until two systems must supply one category |
+| B-11 | Business (Credit Risk) | Nothing: caps can be written as ruleset rules today |
+| B-12 | Business, and the owner (it changes an existing answer) | Nothing until Node is retired |
+| B-13 | Infrastructure, with Information Security | New in Phase 2 |
+| B-14 | Business and the owner (it changes the API) | New in Phase 2 |
+| B-15 | The owner (it changes the API) | New in Phase 2 |
+| B-16 | Infrastructure, with Audit | New in Phase 2 |
 
 ### B-1. Where each category comes from
 
@@ -208,7 +281,7 @@ These are the institution's to take, not the developers'. Nothing here was decid
 
 - **Options.** (a) Encrypted in the database with `LOS_SECRETS_KEY`, like every other secret of the LOS. (b) An external secret manager (a KMS or vault) behind `core/security/secrets.py`.
 - **Recommended.** Whatever the institution's key policy requires. If it requires rotation without re-entering credentials, or keys held in hardware, (b).
-- **Risks.** (a) Whoever has the key and the database has every credential, and changing the key means entering every credential again. (b) Another system the LOS depends on, and work to integrate it.
+- **Risks.** (a) Whoever has the key and the database has every credential. Since Phase 2 the key can change without entering connections' credentials again (D-26); Settings' own secrets still have to be. (b) Another system the LOS depends on, and work to integrate it.
 - **Operations.** (a) The custody rules of [SECURITY.md §4](SECURITY.md#4-what-the-deployment-must-provide).
 - **Built behaviour.** (a).
 - **Blocks.** Production, if the policy requires a vault.
@@ -260,6 +333,40 @@ These are the institution's to take, not the developers'. Nothing here was decid
 - **Built behaviour.** (a). Once any collateral category is external, drafts are valued with the catalogue in force (D-24).
 - **Blocks.** Nothing.
 - **Who.** The Head of Credit; the owner, because it changes an answer.
+
+### B-13. Refusing a switch while the LOS connects as the tables' owner
+
+- **Options.** (a) Shown, not blocking, as built (D-27). (b) Blocking in production only. (c) Blocking everywhere.
+- **Recommended.** (b), once the database roles of [INTEGRITY.md §8](INTEGRITY.md#8-database-roles) are in place.
+- **Why.** The owner can switch off the triggers that keep decided versions unchanged. A superuser can skip them. Development and test databases usually connect as the owner, so (c) would stop them.
+- **Risks.** (a) A production LOS could run as the owner, and the guarantee rests on the database alone. (b) and (c) A deployment that hasn't set up its roles can't switch anything.
+- **Consequences.** (b) is a small code change, a blocking flag for production. It adds no endpoint and changes no answer's shape.
+- **Built behaviour.** (a).
+- **Who.** Information Security, with whoever runs the database.
+
+### B-14. A limit on how often staff call the integration endpoints
+
+- **Options.** (a) None beyond permissions, `requestsPerMinute` per connection and one open run per category, as built (I-16). (b) A per-user limit on `test`, `preview` and `syncs`, with `core/security/ratelimit.py`, answering 429.
+- **Recommended.** (b), if the security review asks for it.
+- **Why.** The endpoints are staff-only and need a permission, and what they reach outside is already limited per connection. A member of staff could still call a test or a preview repeatedly, which costs this server work.
+- **Risks.** (a) A misused account can keep a worker or the API busy. (b) A 429 that the contract doesn't declare for these 45 operations: their documented answers change.
+- **Consequences.** (b) changes the contract of three operations. Phase 2 was told to preserve the contract, so it wasn't built.
+- **Who.** The owner, with Information Security.
+
+### B-15. `unknown` for the circuit
+
+- **Options.** (a) `open` and `0` while Redis can't be read, with the problem named, as built (D-28). (b) Add `unknown` to `circuit`, and let `recentFailures` be null.
+- **Recommended.** (b), with the next approved change to the contract.
+- **Risks.** (a) A tool that reads only `circuit` sees `open` and not why. (b) A client that only expects `open` or `closed` meets a new value.
+- **Who.** The owner.
+
+### B-16. An audit trail the LOS's own role can't change
+
+- **Options.** (a) `audit_log` in the LOS's database, as now. The application role can update and delete it, because retention deletes old entries and erasure renames people. (b) Each entry is also shipped, as it is written, to a store the LOS can't change (the institution's SIEM or log store).
+- **Recommended.** (b).
+- **Why.** What the integrations decided is kept unchangeable by the database itself (`los_configuration_fixed`), whoever connects. The audit log is the platform's, and it is not.
+- **Risks.** (a) Whoever has the application's database credentials can rewrite the trail. (b) Another system to run.
+- **Who.** Information Security and Audit, with whoever runs the servers.
 
 ## 3. Depends on, outside the codebase
 

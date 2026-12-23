@@ -1,6 +1,6 @@
 # Runtime dependencies of the Django backend.
 Django>=5.2,<5.3
-djangorestframework>=3.16,<3.17
+djangorestframework>=3.18.3,<3.19
 drf-spectacular>=0.28,<0.29
 # Swagger UI 5.33.1 and ReDoc 2.5.4, served by core/api_docs.py (see SPECTACULAR_SETTINGS).
 drf-spectacular-sidecar==2026.10.1
@@ -15,5 +15,5 @@ zeep>=4.3.3,<4.4
 # Imported directly by integrations/providers/soap_xml.py; zeep also requires lxml>=4.6.0.
 lxml>=6.2,<7
 httpx>=0.28,<0.29
-cryptography>=44,<46
+cryptography>=50.0.2,<51
 gunicorn>=23,<24

@@ -18,14 +18,14 @@ from core.settings_store import get_setting, merge_deep
 from staff.db import fetch_one
 from staff.notify import OPEN_STATUSES
 
-from . import versions
+from . import credentials, versions
 from .categories import CATEGORIES, COLLATERAL, INSTITUTION, PRODUCT, categories_of
 from .changes import kind, propose
 from .effective import PROBLEMS, Configuration
 from .governance import choice, whole
 from .models import Change, Conflict, Connection, Override, Record, RecordVersion, Source, SyncRun, SyncState
 from .snapshots import differences, pin_existing
-from .sync import active_mapping, hold, stale_records
+from .sync import active_mapping, hold, scheduler_running, stale_records
 
 YEAR = 366 * 24 * 60
 FIELDS = {name for category in CATEGORIES.values() for name in category.by_name}
@@ -195,6 +195,7 @@ def assess(categories, connection, policy, *, routes=True):
     if connection:
         checks.append(check("environment", "A live LOS only takes its configuration from a live system", not settings.IS_PRODUCTION or connection.environment == "production", f"This connection is to a {connection.environment} system."))
         checks.append(check("connection", "The connection is in service, and tested as it is now", connection.status == "active" and connection.tested, f"{connection.name} is in service." if connection.status == "active" and connection.tested else "Test it and have it put into service."))
+        checks += deployment_checks(connection)
         for key in categories:
             checks += category_checks(CATEGORIES[key], connection, policy)
     before, after = Configuration(), Configuration(planned(categories, connection, policy))
@@ -218,10 +219,28 @@ def route_checks():
     yield check("nodeJobs", "The other backend runs no background work", not ran, "The previous backend ran the daily maintenance in the last two days. Stop its scheduler or cron job first." if ran else "No sign of it in the last two days.")
 
 
+def deployment_checks(connection):
+    """What the deployment must have before anything comes from another system: checked here, not only written down
+    (CUTOVER.md §2)."""
+    last, running = scheduler_running(timezone.now())
+    yield check("scheduler", "The scheduler is running: beat, and a worker to take its work", running,
+        f"It last ran at {timezone.localtime(last):%H:%M}." if running else "Nothing has been scheduled for five minutes. Start the worker and beat first: without them nothing is retried, recovered, refreshed or expired.")
+    unreadable = credentials.unreadable(connection.secrets)
+    yield check("credentials", "This deployment can read the connection’s credentials", not unreadable,
+        f"{unreadable} can’t be read with this deployment’s LOS_SECRETS_KEY, which has changed since they were entered. Enter them again." if unreadable else "It can.")
+    role = fetch_one("""SELECT r.rolsuper AS superuser, pg_has_role(current_user, c.relowner, 'USAGE') AS owner FROM pg_roles r, pg_class c
+        WHERE r.rolname = current_user AND c.oid = 'configuration_record_versions'::regclass""")
+    owns = bool(role and (role["superuser"] or role["owner"]))
+    yield check("databaseRole", "The LOS connects with a role of its own, not as the owner of its tables", not owns,
+        "It connects as the tables’ owner or a superuser, which could switch off what keeps approved versions unchanged. Give it a role of its own (SECURITY.md §4)." if owns else "It does.", blocking=False)
+
+
 def require_routes(change):
     """Asked again when a switch to another system is approved, before its transaction: it takes a moment, and holds nothing."""
-    if change.kind == "source.switch" and change.payload.get("connectionId") or change.kind == "source.rollback" and (change.after or {}).get(change.subject, {}).get("connectionId"):
-        require_ready({"checks": list(route_checks())}, "This can’t be switched now.")
+    to = change.payload.get("connectionId") if change.kind == "source.switch" else (change.after or {}).get(change.subject, {}).get("connectionId") if change.kind == "source.rollback" else None
+    if to:
+        connection = Connection.objects.filter(id=to).first()
+        require_ready({"checks": [*route_checks(), *(deployment_checks(connection) if connection else ())]}, "This can’t be switched now.")
 
 
 def require_ready(found, words):
@@ -284,10 +303,10 @@ def put_in_force(change, actor, categories, connection, policy, words):
         row = rows.get(key)
         values = {**columns(policy), "connection": connection, "previous": arrangement(row), "version": (row.version if row else 0) + 1, "switched_at": timezone.now(), "switched_by_name": actor["name"], "updated_at": timezone.now(),
             "suspended_at": None, "suspended_reason": None, "suspended_by_name": None}
-        Source.objects.update_or_create(category=key, defaults=values)
+        source, _ = Source.objects.update_or_create(category=key, defaults=values)
         if connection and CATEGORIES[key].effect == "proposed":
             record = Record.objects.filter(category=key, connection=connection, internal_key__isnull=False, ignored=False, status="active").first()
-            versions.propose_rules(key, actor, versions.approved_version(record).values, connection.name)
+            versions.propose_rules(key, actor, {**versions.approved_version(record).values, **versions.ours(record, source)}, connection.name)
     return {"applicationsPinned": pinned}
 
 

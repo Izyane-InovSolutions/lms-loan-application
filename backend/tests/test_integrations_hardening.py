@@ -11,6 +11,7 @@ import ssl
 import subprocess
 import tempfile
 import uuid
+from collections import Counter
 from urllib.parse import urlsplit
 
 import pytest
@@ -531,6 +532,31 @@ def test_reading_the_configuration_takes_the_same_queries_for_any_number_of_prod
         catalog = configuration.catalog
     offered = [product for product in configuration.products if product["id"].startswith("loan-") and product["enabled"]]
     assert len(offered) == count and catalog["types"] and len(queries) <= 8, [query["sql"][:120] for query in queries]
+
+
+def test_each_record_a_first_synchronisation_brings_costs_two_queries(desk):
+    """A first synchronisation of a large catalogue inserts each record and its first version and asks nothing more
+    about them: a record made in the same transaction has no versions to replace, number or compare with. Phase 2
+    measured five queries a record before (PERFORMANCE.md §6). The versions are what they were: number 1, waiting,
+    and every value a change from nothing."""
+    from .integration_case import REQUEST, product as described
+
+    def first_run(key, count):
+        desk.provider.lists["products"] = [described(id=f"{key}-{i}", code=f"{key.upper()}{i:03d}", title=f"Loan {key} {i}") for i in range(count)]
+        connection = desk.connect(key)
+        desk.publish(connection, "interest_rates", request={**desk.mapping("interest_rates")["request"], "pagination": {**REQUEST["pagination"], "size": 100}})  # one page each: a page costs a heartbeat
+        made = ok(desk.ask(connection, "interest_rates"))["id"]
+        with CaptureQueriesContext(database) as queries:
+            sync.run(made)
+        run = SyncRun.objects.get(id=made)
+        assert (run.status, run.counts["new"]) == ("succeeded", count), run.counts
+        filed = RecordVersion.objects.filter(record__connection_id=connection)
+        assert filed.count() == count and {(version.number, version.status) for version in filed} == {(1, "pending")}
+        assert all(version.changes == {name: {"from": None, "to": value} for name, value in version.values.items()} and version.changes for version in filed)
+        return Counter(" ".join(query["sql"].split()[:3]) for query in queries)
+
+    few, more = first_run("lms", 5), first_run("cbs", 25)
+    assert more.total() - few.total() <= 2 * 20, more - few
 
 
 # ---------------------------------------------------------------------------

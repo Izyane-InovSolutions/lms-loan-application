@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 import pytest
 from django.core.management import call_command
+from django.utils import timezone
 from openapi_schema_validator import OAS30Validator
 
 from applications import activation
@@ -18,6 +19,7 @@ from core.contract import additions, contract
 from core.kv import kv
 from core.roles import clear_roles_cache
 from integrations import sync
+from integrations.categories import CATEGORIES, COLLATERAL, INSTITUTION
 from integrations.models import Connection, Record, RecordVersion
 from workflow.versions import invalidate
 from ._integration_servers import HttpStub, Reply
@@ -44,6 +46,20 @@ FIELDS = {
     "ltv_ratios": [{"target": "ltv", "source": "ltv", "transform": "percent_to_fraction"}],
     "collateral_types": [{"target": "label", "source": "title"}],
     "loan_buyout_rules": [{"target": "maximumLoans", "source": "most"}, {"target": "quotationDays", "source": "quotation"}],
+    # The other eight, so that every category can be taken from this system (test_integrations_categories.py).
+    "penalties": [{"target": "lateFee", "source": "late.fee", "transform": "percent_to_fraction"}, {"target": "lateFeeType", "source": "late.basis", "values": {"PCT": "percent", "FIX": "fixed"}},
+        {"target": "afterDays", "source": "late.days"}],
+    "grace_periods": [{"target": "graceMonths", "source": "grace.months"}, {"target": "interestAccrues", "source": "grace.accrues", "transform": "yes_no"}],
+    "repayment_methods": [{"target": "methods", "source": "payBy", "transform": "list"}],
+    "insurance_requirements": [{"target": "required", "source": "cover.required", "transform": "yes_no"}, {"target": "kind", "source": "cover.kind"},
+        {"target": "premium", "source": "cover.premium", "transform": "percent_to_fraction"}],
+    "product_requirements": [{"target": "collateralRequirement", "source": "security", "values": {"NONE": "none", "OPT": "optional", "REQ": "required"}},
+        {"target": "guarantorRequirement", "source": "guarantors", "values": {"NONE": "none", "OPT": "optional", "REQ": "required"}}],
+    "collateral_valuation_rules": [{"target": "description", "source": "valuation.rule"}, {"target": "methods", "source": "valuation.methods", "transform": "list"},
+        {"target": "validForMonths", "source": "valuation.months"}],
+    "consolidation_rules": [{"target": "minimumLoans", "source": "fewest"}, {"target": "allowTopUp", "source": "topUp", "transform": "yes_no"}],
+    "restructuring_rules": [{"target": "allowed", "source": "restructure.allowed", "transform": "yes_no"}, {"target": "maximumTimes", "source": "restructure.times"},
+        {"target": "minimumPaidShare", "source": "restructure.paid", "transform": "percent_to_fraction"}],
 }
 SECRET = "unit-secret-that-must-never-be-shown"
 POLICY = {"maxAgeMinutes": 1440}
@@ -53,11 +69,19 @@ def product(id="101", code="PL01", **changes):
     """One product, as this system describes it."""
     return {"id": id, "code": code, "title": "Salary Advance", "segment": "RETAIL", "state": "ACTIVE", "rev": 1, "open": "Y", "pricing": {"rate": "2.5"}, "limits": {"min": "1,000", "max": "50,000.00"}, "months": [1, 24],
         "charges": [{"code": "INS", "value": 1}, {"code": "FAC", "value": 3}], "incomeShare": 40, "leaves": 0, "schedule": "M", "methods": "FLAT", "ccy": "zmw", "leastIncome": 0,
-        "terms": {"title": "Salary Advance terms", "version": "2026-1", "body": "Repay on the day you are paid."}, **changes}
+        "terms": {"title": "Salary Advance terms", "version": "2026-1", "body": "Repay on the day you are paid."}, "late": {"fee": 2, "basis": "PCT", "days": 7},
+        "grace": {"months": 0, "accrues": "N"}, "payBy": "payroll, debit order", "cover": {"required": "Y", "kind": "Credit life", "premium": "0.5"}, "security": "NONE", "guarantors": "NONE",
+        **changes}
 
 
 def collateral(id="c1", code="vehicle", **changes):
-    return {"id": id, "code": code, "title": "Vehicle", "state": "ACTIVE", "rev": 1, "cut": 30, "ltv": 60, **changes}
+    return {"id": id, "code": code, "title": "Vehicle", "state": "ACTIVE", "rev": 1, "cut": 30, "ltv": 60,
+        "valuation": {"rule": "Valued by a panel valuer", "methods": "panel valuer, dealer invoice", "months": 12}, **changes}
+
+
+def rules(id="r1", **changes):
+    """The institution's own rules, as this system describes them."""
+    return {"id": id, "state": "ACTIVE", "rev": 1, "most": 4, "quotation": 21, "fewest": 2, "topUp": "N", "restructure": {"allowed": "Y", "times": 1, "paid": 25}, **changes}
 
 
 class Provider(HttpStub):
@@ -66,7 +90,7 @@ class Provider(HttpStub):
 
     def __init__(self):
         super().__init__(self.reply)
-        self.lists = {"products": [product()], "collateral": [collateral()], "rules": [{"id": "r1", "state": "ACTIVE", "most": 4, "quotation": 21}]}
+        self.lists = {"products": [product()], "collateral": [collateral()], "rules": [rules()]}
         self.fails, self.times, self.total, self.changed = None, None, None, None
 
     def broken(self, reply, times=None):
@@ -190,7 +214,7 @@ class Desk:
     # -- mappings
 
     def mapping(self, category, **changes):
-        place = "collateral" if category in ("haircuts", "ltv_ratios", "collateral_types") else "rules" if category.endswith("_rules") and category.startswith("loan_buyout") else "products"
+        place = {COLLATERAL: "collateral", INSTITUTION: "rules"}.get(CATEGORIES[category].scope, "products")
         request = {**REQUEST, "path": f"/v1/{place}", "single": {**REQUEST["single"], "path": f"/v1/{place}/{{externalId}}"}}
         record = {key: value for key, value in RECORD.items() if place != "rules" or key in ("id", "status", "discontinued")}
         return {"request": request, "record": record, "fields": FIELDS[category], **changes}
@@ -302,10 +326,16 @@ def desk(db, provider, settings, monkeypatch):
     settings.LOS_INTEGRATION_PRIVATE_HOSTS = ["127.0.0.1"]
     monkeypatch.setattr(activation, "routes_check", lambda: {**activation.check("routes", "Every route is served by this backend", True, "Asked."), "other": [], "unanswered": []})
     forget()
+    scheduler_running()
     yield Desk(provider)
     forget()
     invalidate()
     clear_roles_cache()
+
+
+def scheduler_running():
+    """As on a deployment whose beat and worker are running: the tick ran a moment ago. A switch needs it."""
+    kv.set(sync.SCHEDULED_KEY, timezone.now().isoformat(), ex=2 * 60 * 60)
 
 
 def forget():

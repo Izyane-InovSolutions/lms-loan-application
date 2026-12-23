@@ -236,6 +236,7 @@ def create_override(change, actor):
     Override.objects.create(record=record, field=payload["field"], value=payload["value"], external_value=latest_external(record, payload["field"], current), reason=change.reason, status="active", expires_at=expires,
         created_by=change.created_by, created_by_name=change.created_by_name, approved_by=actor["id"], approved_by_name=actor["name"])
     settle_conflicts(record, payload["field"], "replaced", actor, change.reason)
+    versions.refile_rules(record, actor)
 
 
 def latest_external(record, field, current):
@@ -265,6 +266,7 @@ def end_override(change, actor):
         fail(409, "That override has ended already.", "stale")
     versions.end_override(override, actor["name"], change.reason)
     settle_conflicts(override.record, override.field, "use_theirs", actor, change.reason)
+    versions.refile_rules(override.record, actor)
 
 
 # ---------------------------------------------------------------------------
