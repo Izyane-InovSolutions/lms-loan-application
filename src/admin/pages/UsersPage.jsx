@@ -415,7 +415,7 @@ function InviteDialog({ open, onOpenChange, managers, partners = [], branches = 
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <Field id="invite-name" label="Full name">
-              <Input id="invite-name" autoFocus value={form.name} onChange={update('name')} />
+              <Input autoCapitalize="words" id="invite-name" autoFocus value={form.name} onChange={update('name')} />
             </Field>
             <Field id="invite-email" label="Work email">
               <Input id="invite-email" type="email" value={form.email} onChange={update('email')} />
@@ -577,7 +577,7 @@ function EditDialog({ person, viewer, managers, partners = [], branches = [], on
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <Field id="edit-name" label="Full name">
-            <Input id="edit-name" value={form.name} onChange={update('name')} />
+            <Input autoCapitalize="words" id="edit-name" value={form.name} onChange={update('name')} />
           </Field>
           <Field id="edit-role" label="Role" hint={isSelf ? 'You can’t change your own role.' : roleDescription(form.role)}>
             <Select id="edit-role" value={form.role} onChange={update('role')} disabled={isSelf}>

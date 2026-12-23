@@ -113,7 +113,6 @@ export function ThemePanel({ initial, notify }) {
               />
               <Input
                 aria-label="Accent colour as a hex value"
-                data-preserve-case
                 value={hex}
                 maxLength={7}
                 className="font-mono"

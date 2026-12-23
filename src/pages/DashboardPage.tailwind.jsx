@@ -65,6 +65,7 @@ import {
 import { WizardStep } from './apply/WizardSteps'
 import { DraftContactConsent } from '@/components/application/DraftContactConsent'
 import { ConfirmItsYou, VerifyContactDialog } from '@/components/application/VerifyContactDialog'
+import { UppercaseFields } from '@/components/form/UppercaseFields'
 import { isVerificationRequired } from '@/services/draftApi'
 import { fillEmptySections, fillForm } from '@/config/kyc'
 import { AgentCustomerLookup } from '@/components/application/AgentCustomerLookup'
@@ -1891,7 +1892,16 @@ function DashboardPage() {
   )
 }
 
-export default DashboardPage
+// The application form is the one place where what is typed is turned into capitals.
+function ApplicationForm() {
+  return (
+    <UppercaseFields>
+      <DashboardPage />
+    </UppercaseFields>
+  )
+}
+
+export default ApplicationForm
 
 /* eslint-disable react/prop-types */
 /** The staff member filling in an application for a customer: their initials, name and role. */

@@ -516,7 +516,7 @@ function OfferPanel({ application, documents, onDone }) {
           <div className="mt-5 space-y-4 rounded-lg border bg-card p-4">
             <div className="space-y-1.5">
               <Label htmlFor="sign-name">Your full name</Label>
-              <Input id="sign-name" value={name} maxLength={100} autoComplete="name" onChange={(event) => setName(event.target.value)} />
+              <Input autoCapitalize="words" id="sign-name" value={name} maxLength={100} autoComplete="name" onChange={(event) => setName(event.target.value)} />
             </div>
             <div className="space-y-1.5">
               <p className="text-sm font-medium">Your signature</p>
@@ -664,7 +664,7 @@ function SignDocument({ application, document, onDone }) {
       </label>
       <div className="space-y-1.5">
         <Label htmlFor={`${id}-name`}>Your full name</Label>
-        <Input id={`${id}-name`} value={name} maxLength={100} autoComplete="name" onChange={(event) => setName(event.target.value)} />
+        <Input autoCapitalize="words" id={`${id}-name`} value={name} maxLength={100} autoComplete="name" onChange={(event) => setName(event.target.value)} />
       </div>
       <div className="space-y-1.5">
         <p className="font-medium">Your signature</p>

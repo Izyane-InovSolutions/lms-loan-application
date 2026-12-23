@@ -233,7 +233,7 @@ function PartnerDetail({ partner, index, products, group, notify, onBack, onChan
       <Panel title="Details" description="Applications go to this partner to confirm employment while it is taking applications and its MoU hasn’t ended.">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id={`partner-name-${index}`} label="Partner">
-            <Input id={`partner-name-${index}`} value={partner.name} onChange={(event) => onChange({ name: event.target.value })} placeholder="Zesco Limited" />
+            <Input autoCapitalize="words" id={`partner-name-${index}`} value={partner.name} onChange={(event) => onChange({ name: event.target.value })} placeholder="Zesco Limited" />
           </Field>
           <Field id={`partner-mou-${index}`} label="MoU reference">
             <Input id={`partner-mou-${index}`} value={partner.mouReference} onChange={(event) => onChange({ mouReference: event.target.value })} placeholder="MOU-2026-014" />
@@ -559,7 +559,7 @@ function PersonDialog({ partner, person, onClose, onSaved }) {
               <Input id="staff-employee" autoComplete="off" value={values.employeeNumber} onChange={set('employeeNumber')} />
             </Field>
             <Field id="staff-name" label="Name (optional)">
-              <Input id="staff-name" autoComplete="off" value={values.name} onChange={set('name')} />
+              <Input autoCapitalize="words" id="staff-name" autoComplete="off" value={values.name} onChange={set('name')} />
             </Field>
           </div>
           <FormError message={error} />
