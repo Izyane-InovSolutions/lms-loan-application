@@ -57,7 +57,7 @@ test('a business applies online and the case shows its directors and documents',
   const officer = await browser.newPage()
   await signInAs(officer, 'Loan officer')
   await officer.goto(`/admin/applications?q=${reference}&status=all`)
-  await officer.getByRole('link', { name: /Kafue Agro Supplies/ }).first().click()
+  await officer.getByRole('link', { name: /KAFUE AGRO SUPPLIES/ }).first().click()
   const sections = officer.getByRole('navigation', { name: 'Case sections' })
   await sections.getByRole('button', { name: 'Details' }).click()
   await expect(officer.getByText('Director 1 NRC').first()).toBeVisible()
@@ -86,7 +86,7 @@ test('an agent fills in an application with a customer, who confirms with a code
   await page.getByRole('button', { name: 'Accept and submit' }).click()
   await page.getByRole('button', { name: 'Open the case' }).click()
   await page.waitForURL('**/admin/applications/**')
-  await expect(page.getByText(/Chisokone Hardware/).first()).toBeVisible()
+  await expect(page.getByText(/CHISOKONE HARDWARE/).first()).toBeVisible()
   await expect(page.getByText(/direct sales agent/i).first()).toBeVisible()
 })
 
@@ -123,7 +123,7 @@ test('an agent saves a customer’s application as a draft and continues it late
 
   await page.getByRole('button', { name: 'Save & exit' }).click()
   await page.waitForURL('**/admin/pipeline')
-  const card = page.getByRole('button', { name: /Chipo Mwale/ })
+  const card = page.getByRole('button', { name: /CHIPO MWALE/ })
   await expect(card).toBeVisible()
   await expect(card).toContainText('Step 2 of 6')
   await page.screenshot({ path: 'test-results/pipeline-drafts.png', fullPage: true })
@@ -134,5 +134,5 @@ test('an agent saves a customer’s application as a draft and continues it late
   await page.waitForURL('**/apply/personal/residence-employment')
   await expect(page.getByText(/filling this in for a customer/)).toBeVisible()
   await page.getByRole('button', { name: /Previous step/ }).click()
-  await expect(page.locator('#field-personalInfo-firstName')).toHaveValue('Chipo')
+  await expect(page.locator('#field-personalInfo-firstName')).toHaveValue('CHIPO')
 })

@@ -19,7 +19,7 @@ export function makeGuarantors(ctx) {
     const required = product.guarantors?.requirement === 'required'
     const field = (index, key, label, props = {}) => (
       <FormField name={`guarantors.${index}.${key}`} label={label} required={key !== 'email'} error={validationErrors[`guarantors.${index}.${key}`]} hint={props.hint}>
-        {(input) => <Input {...input} value={people[index]?.[key] || ''} placeholder={props.placeholder} inputMode={props.inputMode} onChange={(event) => updateGuarantor(index, key, event.target.value)} />}
+        {(input) => <Input {...input} type={props.type} value={people[index]?.[key] || ''} placeholder={props.placeholder} inputMode={props.inputMode} onChange={(event) => updateGuarantor(index, key, event.target.value)} />}
       </FormField>
     )
     return (
@@ -65,7 +65,7 @@ export function makeGuarantors(ctx) {
                   {field(index, 'name', 'Full name')}
                   {field(index, 'nrc', 'NRC', { placeholder: '123456/78/9' })}
                   {field(index, 'phone', 'Phone', { placeholder: '971234567', inputMode: 'numeric' })}
-                  {field(index, 'email', 'Email (optional)')}
+                  {field(index, 'email', 'Email (optional)', { type: 'email' })}
                   <FormField name={`guarantors.${index}.relationship`} label="How they know you" required error={validationErrors[`guarantors.${index}.relationship`]}>
                     {(input) => (
                       <Select {...input} value={people[index]?.relationship || ''} onChange={(event) => updateGuarantor(index, 'relationship', event.target.value)}>

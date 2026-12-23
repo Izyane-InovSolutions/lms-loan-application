@@ -4,6 +4,7 @@ import { AlertTriangle, Archive, BookOpen, Combine, Database, DatabaseZap, FileT
 import { Select } from "@/shared/ui/select"
 import { TabsList, TabsTrigger } from "@/shared/ui/tabs"
 import { cn } from "@/shared/lib/utils"
+import { PRESERVE_CASE } from "@/shared/lib/upperCaseInput"
 import { useLoanPolicies, useRefreshSettings, useSettings } from "../api"
 import { useAuth } from '@/features/auth'
 import { FormError, PageHeader, useToast } from "@/shared/ui/workspace"
@@ -31,7 +32,9 @@ import { SampleData } from "../tabs/SampleData";
  * The settings sections, in groups. On larger screens the groups are line tabs with the
  * selected group's sections as a second row of tabs below; on a phone they are one grouped
  * dropdown. Choosing a group opens its first section. `hint` is the line shown
- * under the section's name, so an admin knows they are in the right place.
+ * under the section's name, so an admin knows they are in the right place. `preserveCase` keeps a
+ * section's fields as typed (addresses, usernames, codes and JSON for other systems), where the
+ * rest of the app upper-cases what is typed (shared/lib/upperCaseInput.js).
  */
 const TAB_GROUPS = [
   {
@@ -47,19 +50,19 @@ const TAB_GROUPS = [
   {
     label: "Checks",
     tabs: [
-      { id: "kyc", label: "Customer records", icon: IdCard, hint: "Your KYC platform, to look up applicants and fill in their forms." },
-      { id: "crb", label: "Credit bureau", icon: Gauge, hint: "Which bureau to use, when reports are pulled, and consent." },
-      { id: "ai", label: "AI", icon: ScanText, hint: "AI document checks and AI insights on applications." },
-      { id: "zra", label: "ZRA Web Services", icon: Landmark, hint: "Verifying NRCs, TPINs and passports with ZRA." },
+      { id: "kyc", label: "Customer records", icon: IdCard, hint: "Your KYC platform, to look up applicants and fill in their forms.", preserveCase: true },
+      { id: "crb", label: "Credit bureau", icon: Gauge, hint: "Which bureau to use, when reports are pulled, and consent.", preserveCase: true },
+      { id: "ai", label: "AI", icon: ScanText, hint: "AI document checks and AI insights on applications.", preserveCase: true },
+      { id: "zra", label: "ZRA Web Services", icon: Landmark, hint: "Verifying NRCs, TPINs and passports with ZRA.", preserveCase: true },
     ],
   },
   {
     label: "Connections",
     tabs: [
-      { id: "lms", label: "LMS connection", icon: PlugZap, hint: "Handing approved applications to the loan management system." },
-      { id: "ledger", label: "Ledger connections", icon: BookOpen, hint: "Posting loan payouts, fees and insurance to your accounting ledgers." },
-      { id: "dataSources", label: "Data sources", icon: DatabaseZap, hint: "Where loan products, collateral types and collateral items come from." },
-      { id: "notifications", label: "Notifications and SMS", icon: MessageSquare, hint: "Emails and texts to applicants and staff." },
+      { id: "lms", label: "LMS connection", icon: PlugZap, hint: "Handing approved applications to the loan management system.", preserveCase: true },
+      { id: "ledger", label: "Ledger connections", icon: BookOpen, hint: "Posting loan payouts, fees and insurance to your accounting ledgers.", preserveCase: true },
+      { id: "dataSources", label: "Data sources", icon: DatabaseZap, hint: "Where loan products, collateral types and collateral items come from.", preserveCase: true },
+      { id: "notifications", label: "Notifications and SMS", icon: MessageSquare, hint: "Emails and texts to applicants and staff.", preserveCase: true },
     ],
   },
   {
@@ -196,7 +199,7 @@ export function SettingsPage() {
           </p>
         )
       ) : (
-        <>
+        <div {...(current?.preserveCase ? { [PRESERVE_CASE]: "" } : {})}>
           {tab === "workflow" ? (
             <WorkflowTab settings={state.settings} notify={notify} />
           ) : null}
@@ -274,7 +277,7 @@ export function SettingsPage() {
           {tab === "danger" && user?.role === "admin" && features?.dataWipe ? (
             <DangerZoneTab notify={notify} />
           ) : null}
-        </>
+        </div>
       )}
     </div>
   );

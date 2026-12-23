@@ -5,6 +5,7 @@ import { ImageUp, Loader2, Undo2 } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { useBranding } from '@/shared/brand/BrandingProvider'
+import { PRESERVE_CASE } from '@/shared/lib/upperCaseInput'
 import { BRAND_NAME_MAX, DEFAULT_BRAND_NAME, LOGO_TYPES } from '@/domain/branding'
 import { Field, FormError, Panel } from '@/shared/ui/workspace'
 import { useResetLogo, useSaveBranding, useUploadLogo } from '../api'
@@ -145,7 +146,7 @@ export function BrandingTab({ initial, notify }) {
         <div className="grid gap-4 sm:grid-cols-2">
           {LETTERHEAD_FIELDS.map((field) => (
             <Field key={field.key} id={`letterhead-${field.key}`} label={field.label} hint={field.hint}>
-              <Input id={`letterhead-${field.key}`} type={field.type || 'text'} value={letterhead[field.key]} maxLength={field.max} placeholder={field.placeholder} onChange={(event) => setLetterhead((prev) => ({ ...prev, [field.key]: event.target.value }))} />
+              <Input id={`letterhead-${field.key}`} type={field.type || 'text'} {...(field.preserveCase ? { [PRESERVE_CASE]: '' } : {})} value={letterhead[field.key]} maxLength={field.max} placeholder={field.placeholder} onChange={(event) => setLetterhead((prev) => ({ ...prev, [field.key]: event.target.value }))} />
             </Field>
           ))}
         </div>
@@ -177,5 +178,6 @@ const LETTERHEAD_FIELDS = [
   { key: 'address', label: 'Address', placeholder: 'Plot 123, Cairo Road, Lusaka', max: 200, hint: 'One line.' },
   { key: 'phone', label: 'Phone', placeholder: '+260 211 000 000', max: 40 },
   { key: 'email', label: 'Email', type: 'email', placeholder: 'loans@example.com', max: 120 },
-  { key: 'website', label: 'Website', placeholder: 'www.example.com', max: 120 },
+  // An address: printed as typed, not upper-cased like the rest of the app (shared/lib/upperCaseInput.js).
+  { key: 'website', label: 'Website', placeholder: 'www.example.com', max: 120, preserveCase: true },
 ]

@@ -19,7 +19,8 @@ const drag = async (page, source, target) => {
 
 /*
  * The Workflow editor. Last of the browser tests on purpose: publishing from the editor
- * ends the workflow's link to Settings → Stages, which earlier tests rely on.
+ * ends the workflow's link to Settings → Stages, which earlier tests rely on. Names are typed
+ * as people type them and kept in capitals, as everything typed is (shared/lib/upperCaseInput.js).
  */
 
 test('an admin builds the workflow in the editor, and cases follow it', async ({ page, browser }) => {
@@ -43,22 +44,22 @@ test('an admin builds the workflow in the editor, and cases follow it', async ({
   await expect(panel).toBeHidden()
 
   // Dragging its grip puts it before "Underwriting: approval".
-  await drag(page, page.locator('article[aria-label="Credit check"] [title="Drag to reorder"]'), page.locator('article[aria-label="Underwriting: approval"]'))
+  await drag(page, page.locator('article[aria-label="CREDIT CHECK"] [title="Drag to reorder"]'), page.locator('article[aria-label="Underwriting: approval"]'))
   const order = await page.locator('article h3').allTextContents()
-  expect(order.indexOf('Credit check')).toBe(order.indexOf('Underwriting: approval') - 1)
+  expect(order.indexOf('CREDIT CHECK')).toBe(order.indexOf('Underwriting: approval') - 1)
 
   // The credit decision now recommends to the credit check.
   await page.getByRole('button', { name: 'Edit Credit decision', exact: true }).click()
-  await panel.getByLabel('Goes to').selectOption({ label: 'Credit check' })
+  await panel.getByLabel('Goes to').selectOption({ label: 'CREDIT CHECK' })
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
 
   // Dragging the + onto "Declined" gives underwriting a Reject.
-  await drag(page, page.getByRole('button', { name: 'Add an action to Credit check' }), page.locator('article[aria-label="Declined"]'))
-  await expect(page.locator('article[aria-label="Credit check"]').getByRole('button', { name: /Reject/ })).toBeVisible()
+  await drag(page, page.getByRole('button', { name: 'Add an action to CREDIT CHECK' }), page.locator('article[aria-label="Declined"]'))
+  await expect(page.locator('article[aria-label="CREDIT CHECK"]').getByRole('button', { name: /Reject/ })).toBeVisible()
 
   await page.getByRole('tab', { name: 'Tree preview' }).click()
-  await expect(page.getByText('Send to approval')).toBeVisible()
+  await expect(page.getByText('SEND TO APPROVAL')).toBeVisible()
   await page.screenshot({ path: 'test-results/workflow-tree.png', fullPage: true })
   await page.getByRole('tab', { name: 'Flow' }).click()
   await page.screenshot({ path: 'test-results/workflow-flow.png', fullPage: true })
@@ -71,7 +72,7 @@ test('an admin builds the workflow in the editor, and cases follow it', async ({
   await expect(page.getByText(/cases? moved/)).toBeVisible()
 
   await page.goto('/admin/pipeline')
-  await expect(page.getByRole('heading', { name: 'Credit check' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'CREDIT CHECK' })).toBeVisible()
 
   // An officer takes a new case through Appraisal (the terms) and Underwriting (the documents)
   // and recommends it at the credit decision; it goes to the sales managers' queue.
@@ -101,14 +102,14 @@ test('an admin builds the workflow in the editor, and cases follow it', async ({
   await signInAs(manager, 'Sales manager')
   await manager.goto('/admin/applications?assigned=queue')
   await manager.locator('tbody tr', { hasText: target.reference }).locator('a').first().click()
-  await expect(manager.getByText('Credit check').first()).toBeVisible()
+  await expect(manager.getByText('CREDIT CHECK').first()).toBeVisible()
   await manager.getByRole('button', { name: 'Take the case' }).click()
   await expect(manager.getByText('The case is yours at this stage')).toBeVisible()
   // A recorded step: the case says what's next, which opens the Workflow tab where its Stages panel marks it done.
-  await manager.getByRole('button', { name: 'Next: Credit check' }).click()
+  await manager.getByRole('button', { name: 'Next: CREDIT CHECK' }).click()
   await manager.getByRole('button', { name: 'Mark as done' }).click()
   await manager.getByRole('dialog').getByRole('button', { name: 'Mark as done' }).click()
-  await expect(manager.getByText('Credit check done')).toBeVisible()
+  await expect(manager.getByText('CREDIT CHECK done')).toBeVisible()
   await expect(manager.getByText('Underwriting').first()).toBeVisible()
 })
 
@@ -126,22 +127,22 @@ test('in the list view, an admin drags a step into the path and turns another of
   await panel.getByLabel('Name', { exact: true }).fill('Compliance')
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
-  await expect(page.getByText('“Compliance” can’t be reached from the start.')).toBeVisible()
-  const target = row('Credit check')
+  await expect(page.getByText('“COMPLIANCE” can’t be reached from the start.')).toBeVisible()
+  const target = row('CREDIT CHECK')
   const box = await target.boundingBox()
   // The top quarter of the row: dropped before it.
-  await drag(page, row('Compliance').locator('[title="Drag to move"]'), { boundingBox: async () => ({ ...box, height: box.height / 2 }) })
+  await drag(page, row('COMPLIANCE').locator('[title="Drag to move"]'), { boundingBox: async () => ({ ...box, height: box.height / 2 }) })
   const order = await steps.locator('li h3').allTextContents()
-  expect(order.indexOf('Compliance')).toBe(order.indexOf('Credit check') - 1)
-  await expect(row('Credit decision')).toContainText(/Recommend\s*Compliance/)
-  await expect(row('Compliance')).toContainText(/Recommend\s*Credit check/)
+  expect(order.indexOf('COMPLIANCE')).toBe(order.indexOf('CREDIT CHECK') - 1)
+  await expect(row('Credit decision')).toContainText(/Recommend\s*COMPLIANCE/)
+  await expect(row('COMPLIANCE')).toContainText(/Recommend\s*CREDIT CHECK/)
   await expect(page.getByText(/things? needs? fixing/)).toBeHidden()
 
   // Credit check off: cases pass straight through, and it keeps its setup.
-  await page.getByRole('switch', { name: 'Disable Credit check' }).click()
-  await expect(row('Credit check')).toContainText('Off: cases pass straight through to “Underwriting: approval”')
+  await page.getByRole('switch', { name: 'Disable CREDIT CHECK' }).click()
+  await expect(row('CREDIT CHECK')).toContainText('Off: cases pass straight through to “Underwriting: approval”')
   await page.getByRole('tab', { name: 'Flow' }).click()
-  await expect(page.locator('article[aria-label="Credit check"]')).toContainText('Off: cases pass straight through')
+  await expect(page.locator('article[aria-label="CREDIT CHECK"]')).toContainText('Off: cases pass straight through')
   await page.screenshot({ path: 'test-results/workflow-list-flow.png', fullPage: true })
   await page.getByRole('tab', { name: 'List' }).click()
   await page.screenshot({ path: 'test-results/workflow-list.png', fullPage: true })
@@ -149,5 +150,5 @@ test('in the list view, an admin drags a step into the path and turns another of
   await page.getByRole('button', { name: 'Save workflow' }).click()
   await expect(page.getByText(/Workflow published/)).toBeVisible()
   const { current } = await (await page.request.get('/api/v1/workflow')).json()
-  expect(current.states.find((state) => state.label === 'Credit check')).toMatchObject({ disabled: true, roles: ['sales_manager'] })
+  expect(current.states.find((state) => state.label === 'CREDIT CHECK')).toMatchObject({ disabled: true, roles: ['sales_manager'] })
 })

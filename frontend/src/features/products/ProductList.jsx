@@ -183,6 +183,7 @@ export function AddProductDialog({ loanTypes, open, onOpenChange, taken, onCreat
           <Field id="new-product-id" label="Id" hint="Appears in the application link (/apply/your-id). It can’t be changed later.">
             <Input
               id="new-product-id"
+              data-preserve-case=""
               value={id}
               onChange={(event) => {
                 setIdEdited(true)

@@ -17,7 +17,9 @@ test('an admin adds a loan product, which applicants can then choose', async ({ 
   await signInAs(page, 'Administrator')
   await page.goto('/admin/settings?tab=products')
   await page.getByRole('button', { name: 'Add a product' }).click()
+  // Typed names are kept in capitals; the id stays a lower-case slug for the link.
   await page.locator('#new-product-name').fill('Civil Servant Loan')
+  await expect(page.locator('#new-product-name')).toHaveValue('CIVIL SERVANT LOAN')
   await expect(page.locator('#new-product-id')).toHaveValue('civil-servant-loan')
   await page.getByRole('button', { name: 'Add product' }).click()
   await expect(page.getByText('Product saved')).toBeVisible()
@@ -30,9 +32,9 @@ test('an admin adds a loan product, which applicants can then choose', async ({ 
 
   const visitor = await browser.newPage()
   await visitor.goto('/#loans')
-  await expect(visitor.getByText('Civil Servant Loan').first()).toBeVisible()
+  await expect(visitor.getByText('CIVIL SERVANT LOAN', { exact: true }).first()).toBeVisible()
   await visitor.goto('/apply/civil-servant-loan')
-  await expect(visitor.getByRole('heading', { name: /Civil Servant Loan/ })).toBeVisible()
+  await expect(visitor.getByRole('heading', { name: /CIVIL SERVANT LOAN/ })).toBeVisible()
 })
 
 test('an admin publishes new terms, which applicants then see', async ({ page, browser }) => {

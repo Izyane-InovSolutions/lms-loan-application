@@ -75,9 +75,9 @@ test('a referred personal loan goes from application to payout', async ({ browse
   await agent.goto('/admin/pipeline')
   await expect(async () => {
     await agent.reload()
-    await expect(agent.getByRole('button', { name: /Ada Banda/ })).toBeVisible({ timeout: 2000 })
+    await expect(agent.getByRole('button', { name: /ADA BANDA/ })).toBeVisible({ timeout: 2000 })
   }).toPass({ timeout: 30000 })
-  await agent.getByRole('button', { name: /Ada Banda/ }).click()
+  await agent.getByRole('button', { name: /ADA BANDA/ }).click()
   await expect(agent.getByRole('dialog').getByText(/Agreed to be contacted/)).toBeVisible()
   await expect(agent.getByRole('button', { name: 'Continue with the customer' })).toBeVisible()
   await agent.close()
@@ -90,7 +90,7 @@ test('a referred personal loan goes from application to payout', async ({ browse
   const officer = await browser.newPage()
   await signInAs(officer, 'Loan officer')
   await officer.goto(`/admin/applications?q=${reference}&status=all`)
-  await officer.getByRole('link', { name: /Ada Banda/ }).first().click()
+  await officer.getByRole('link', { name: /ADA BANDA/ }).first().click()
   await expect(officer.getByText('Brought in by')).toBeVisible()
   await expect(officer.getByText(/Kelvin Mbewe/)).toBeVisible()
   // Not anyone's yet: the officer takes it, then starts the review.
