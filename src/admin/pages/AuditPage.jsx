@@ -436,6 +436,7 @@ export function AuditPage() {
         >
           <Input
             aria-label="Filter by record"
+            data-preserve-case
             placeholder="Record, e.g. application:ID or user"
             value={entityDraft}
             onChange={(event) => setEntityDraft(event.target.value)}
