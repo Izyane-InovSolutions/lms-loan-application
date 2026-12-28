@@ -15,15 +15,15 @@ from core.json import camelize
 from core.kv import kv
 from core.rbac import require_user
 from core.security._js import iso_string, js_string
-from core.settings_store import get_setting
 from staff.db import fetch_all, now
+from integrations.effective import products_in_force
 from .buyout_math import money
 from .draft_public import resolve_token_auth
 from .evidence import plain
 from .identity import ID_SQL, PHONE_SQL, applicant_id, phone_key
 from .lms import LmsError, get_lms, list_from
 from .loan_policy import get_policy
-from .products import build_products, obj, product_for
+from .products import obj, product_for
 
 log = logging.getLogger(__name__)
 LMS_ONLY = "lms:"  # starts the id of a loan that only the LMS knows
@@ -134,7 +134,7 @@ def paid_out_loans(*conditions):
         EXISTS (SELECT 1 FROM loan_buyouts WHERE facility_application_id=applications.id AND status='active') AS in_buyout FROM applications
         WHERE status='disbursed' AND {where} AND NOT EXISTS (SELECT 1 FROM loan_buyouts WHERE facility_application_id=applications.id AND status='settled')
         ORDER BY updated_at DESC, id LIMIT 50""", params)
-    names = build_products(get_setting("products"))
+    names = products_in_force()
     return [loan_of(camelize(row), names) for row in rows]
 
 

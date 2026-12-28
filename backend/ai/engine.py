@@ -199,3 +199,28 @@ def test_service(id, form_values=None):
         return {"ok": True, "message": f"Read “{text[:60]}” from a test page in {int((time.monotonic() - start) * 1000)} ms."} if "42" in text else {"ok": False, "message": f"Connected, but the test page came back as “{text[:60] or 'nothing'}”."}
     except Exception as error:
         return {"ok": False, "message": failed(error)}
+
+
+def checkDocs():
+    setting = read_setting()
+    if setting.get("enabled") is False:
+        return {"ok": True, "message": "AI is disabled."}
+    providers = get_providers()
+    if not providers:
+        return {"ok": False, "message": "No AI provider is configured."}
+    messages = []
+    for provider in providers:
+        try:
+            test_service(provider.id)
+            messages.append(f"{provider.model} is connected.")
+        except Exception as error:
+            messages.append(f"{provider.model} failed: {js_string(str(error))[:400]}")
+    return {"ok": all("is connected" in message for message in messages), "message": "\n".join(messages)}
+
+
+
+def checkOcr():
+    settings = read_settings()
+    if settings.get("enabled") is False:
+        return {"ok": True, "message": "AI is disabled."}
+    

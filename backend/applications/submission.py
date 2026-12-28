@@ -27,6 +27,8 @@ from core.task_payload import actor_ref, request_context
 from core.audit import record_audit
 from workflow.definition import resolve_state, state_documents
 from workflow.versions import get_published_workflow
+from integrations.effective import today
+from integrations.snapshots import capture
 from .applicant_rules import crb_applies
 from .collateral import collateral_errors, collateral_requirement, stamp_collateral
 from .crb_provider import get_crb
@@ -39,7 +41,7 @@ from .identity import describe_flags, identity_flags
 from .lms import get_lms
 from .matching import check_submission
 from .preapproval import initial_pre_approval
-from .products import build_collateral_catalog, build_products, obj
+from .products import obj
 from .loan_purposes import purpose_row
 from .purpose_submission import wanted_purpose
 from .records import add_event, application_row, next_reference
@@ -97,7 +99,8 @@ def submit(request):
         return {**existing, "duplicate": True, **({"purpose": asked["purpose"]} if asked else {})}
     if js_string(loan.get("productId") or "").startswith("match-"):
         fail(400, "Choose one of the loans you qualify for before submitting.", "product_unavailable")
-    product = next((product for product in build_products(get_setting("products")) if product["id"] == (text(loan.get("productId"), 40) or form)), None)
+    configuration = today()  # one reading: what is checked below is what the application keeps
+    product = next((product for product in configuration.products if product["id"] == (text(loan.get("productId"), 40) or form)), None)
     if not product or not product["enabled"] or product["form"] != form:
         fail(400, "This loan product isn’t available at the moment.", "product_unavailable")
     if not math.isfinite(amount) or amount < product["minAmount"] or amount > product["maxAmount"]:
@@ -143,7 +146,7 @@ def submit(request):
     missing = [slot for slot in required_slots(product, data) if not js_truthy(refs.get(slot))]
     if missing:
         fail(400, "These documents haven’t finished uploading: " + ", ".join(describe_slot(product, slot)["label"] for slot in missing) + ". Wait a moment and submit again.", "missing_documents")
-    catalog = build_collateral_catalog(get_setting("collateral"))
+    catalog = configuration.catalog
     problems = list(collateral_errors(product, data, amount, catalog).values())
     if problems:
         fail(400, problems[0], "invalid_collateral")
@@ -168,7 +171,7 @@ def submit(request):
         kept = kv.get(f"aiAnalysis:{address}:{slot}")
         return kept.get("analysis") if kept and kept.get("filename") == ref.get("filename") and kept.get("size") == ref.get("size") else None
     analysed = [{"slot": slot, "docType": describe_slot(product, slot)["docType"], "aiAnalysis": kept_analysis(slot, ref)} for slot, ref in refs.items()]
-    qualification = check_submission(product, route=route, data=data, documents=analysed, stated=stated, amount=amount, tenure=tenure, accept_document_issues=loan.get("acceptDocumentIssues") is True)
+    qualification = check_submission(product, route=route, data=data, documents=analysed, stated=stated, amount=amount, tenure=tenure, accept_document_issues=loan.get("acceptDocumentIssues") is True, catalog=configuration.valuing_drafts())
     if qualification["error"]:
         fail(400, qualification["error"], "not_eligible")
     figures = read_figures({"income": qualification["income"], "commitments": counted})
@@ -219,6 +222,7 @@ def submit(request):
         values = {"id": id, "reference": reference, "submission_key": key, "loan_type": form, "product_id": product["id"], "customer_id": obj(customer).get("id"), "applicant_email": address, "applicant_name": applicant["name"], "applicant_phone": applicant["phone"], "company_name": applicant["companyName"], "amount": amount, "tenure": int(tenure), "total_repayable": price["total"], "monthly_instalment": price["monthly"], "data": dumps(data), "channel": attribution["channel"], "sourced_by": attribution["sourcedBy"], "assigned_rm": attribution["assignedRm"], "referral_code": attribution["referralCode"], "branch_id": branch_id, "status": flow["analysis"]["categories"][start["id"]], "state": start["id"], "workflow_version": flow["version"], "state_entered_at": now(), "lms_sync_status": "waiting" if get_lms() else "not_configured", "pre_approval": dumps(pre_approval), "contact_verification": dumps(contact_verification), "identity_flags": dumps(flags), "kyc": dumps(kyc)}
         json_columns = {"data", "pre_approval", "contact_verification", "identity_flags", "kyc"}
         application = application_row(fetch_one(f"INSERT INTO applications ({','.join(values)}) VALUES ({','.join('%s::jsonb' if key in json_columns else '%s' for key in values)}) RETURNING *", list(values.values())))
+        capture(id, configuration, product, reason="submitted", actor=staff)
         stored = {}
         for document in documents:
             stored[document["slot"]] = fetch_one(f"INSERT INTO application_documents ({','.join(document)}) VALUES ({','.join('%s::jsonb' if key == 'ai_analysis' else '%s' for key in document)}) RETURNING id", list(document.values()))["id"]

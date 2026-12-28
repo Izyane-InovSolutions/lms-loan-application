@@ -16,6 +16,35 @@
 
 The sections after "Final state" are history. Where they disagree, "Final state" wins.
 
+## Configuration from other systems, Phase 2: hardening (21 December 2026)
+
+Backend only, on disposable databases and containers. **Not committed:** the proposed commit is [docs/integrations/MANIFEST.md §4](docs/integrations/MANIFEST.md#4-phase-2-the-proposed-commit), waiting for the owner's approval. Start with [docs/integrations/PHASE2.md](docs/integrations/PHASE2.md).
+
+- **Adds:**
+  - `LOS_SECRETS_PREVIOUS_KEYS` and `manage.py reencrypt_integration_secrets`, so a new `LOS_SECRETS_KEY` doesn't lose connections' credentials;
+  - checks that refuse a switch without a running scheduler or with credentials the deployment can't read; the database role is reported;
+  - one reading of the configuration for each Celery task.
+- **Upgrades** (within major versions): `djangorestframework` 3.18.3, `cryptography` 50.0.2, and for the parity tests `pytest` 9.0.3 and `werkzeug` 3.1.9. `pip-audit` finds no known vulnerability. Recreate a venv from `requirements.txt`: an existing `.venv` still has the old versions.
+- **Tests:** seven new `test_integrations_*.py` files run with the suite. `tests/provider_simulator.py` is a test-only REST and SOAP simulator, used by `test_integrations_simulator.py` and runnable on its own ([docs/integrations/SIMULATOR.md](docs/integrations/SIMULATOR.md)). It is not FLEXCUBE. Two files are run by hand, not by the suite:
+  - `tests/perf_integrations_load.py`;
+  - `tests/drill_integrations_infrastructure.py`, which really stops PostgreSQL, Redis and workers in containers it creates and removes.
+- **Documents:** UAT pack ([docs/integrations/UAT.md](docs/integrations/UAT.md)), monitoring, recovery, cut-over (§5), decisions B-13 to B-16. The API is unchanged: the served schema is byte-identical to `0388b17`.
+- **Still needs others:** a real provider's specification and test environment, an independent penetration test, UAT run and signed by the business, and the deployment's controls ([docs/integrations/READINESS.md](docs/integrations/READINESS.md)).
+
+## Configuration from other systems (18 December 2026)
+
+Backend only, tested on disposable databases. **Committed** (signed, on `feat/django-backend`, 18 December 2026) as an internally verified milestone; not pushed, merged or deployed, and not production-ready. It lets products, prices, limits and lending rules come from an LMS or core banking system, category by category, instead of from Settings. Nothing changes until two people switch a category. Start with [docs/integrations/README.md](docs/integrations/README.md).
+
+- **Adds:**
+  - the app `integrations/`, with migrations `0001_initial` (14 tables, five triggers) and `0002_source_overridable_fields` (one nullable column). Both reverse, but reversal is refused while it would change what is in use;
+  - 45 operations in `contract/openapi.integrations.yaml`;
+  - the scheduled task `los.integrations.tick`;
+  - the settings `LOS_CURRENCY`, `LOS_INTEGRATION_PRIVATE_HOSTS`, `LOS_INTEGRATIONS_SECONDS` and `LOS_INTEGRATION_EXTRA_ADAPTERS`;
+  - `lxml` declared in `requirements.txt` (it was already installed, with `zeep`).
+- **Changes:** every reader of products and collateral now goes through `integrations/effective.py`, which gives exactly what Settings gives while everything is internal, and reads it once per request. Submission and approval also keep a snapshot. The existing API is unchanged ([docs/integrations/API-PRESERVATION.md](docs/integrations/API-PRESERVATION.md)), except one refusal on `PUT /settings/{key}`, which the owner approved on 18 December 2026.
+- **Audited** against the specification on 18 December 2026: [docs/integrations/TRACEABILITY.md](docs/integrations/TRACEABILITY.md). Which files are this work's, and the commit proposed for them: [docs/integrations/MANIFEST.md](docs/integrations/MANIFEST.md). `ai/engine.py` and the two deleted Business Case documents belong to other work and are left out.
+- **Not verified against any real system:** no LMS or FLEXCUBE specification or test environment was available. What is outstanding is in [docs/integrations/READINESS.md](docs/integrations/READINESS.md), [docs/integrations/ISSUES.md](docs/integrations/ISSUES.md) and [docs/integrations/DECISIONS.md](docs/integrations/DECISIONS.md). Switching on a category while Node still serves any route is unsafe: [docs/integrations/CUTOVER.md](docs/integrations/CUTOVER.md).
+
 ## Loan buyouts and non-performing accounts (17 December 2026)
 
 Built with its applicant, staff and settings pages, tested on disposable databases, and committed to `feat/django-backend` on 17 December 2026 (not merged). It is switched off by default, and runs on Django only. Start with [docs/loan-buyouts.md](docs/loan-buyouts.md).

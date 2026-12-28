@@ -1,6 +1,10 @@
-pytest>=8.3,<9
+pytest>=9.0.3,<9.1
 httpx>=0.28,<0.29
 psycopg[binary]>=3.2,<3.3
 redis>=5.2,<6
 openapi-core>=0.19,<0.20
 PyYAML>=6.0,<7
+# Comes with openapi-core; the floor keeps out the safe_join advisories fixed in 3.1.4 to 3.1.9 (docs/integrations/DEPENDENCIES.md).
+werkzeug>=3.1.9,<3.2
+# Imported by the tests to check answers against the contract (tests/integration_case.py); also comes with openapi-core.
+openapi-schema-validator>=0.6,<0.7

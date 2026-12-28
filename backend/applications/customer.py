@@ -11,6 +11,7 @@ from core.security._js import js_string, js_truthy
 from core.settings_store import get_setting
 from staff.db import fetch_all
 from staff.views.users import js_to_number
+from integrations.effective import products_in_force
 from .lms import get_lms
 from .terms import summarize_terms
 from .products import build_products
@@ -27,6 +28,10 @@ def vocabulary():
 def product_names(stored):
     """The name projection of buildProducts; retired products still name old cases."""
     return {product["id"]: product.get("name") for product in build_products(stored)}
+
+
+def names_in_force():
+    return {product["id"]: product.get("name") for product in products_in_force()}
 
 
 def summary(application, names):
@@ -82,7 +87,7 @@ def list_mine(request):
     viewer = require_user(request, roles=["customer"])
     rows = [camelize(row) for row in fetch_all("SELECT * FROM applications WHERE customer_id = %s OR applicant_email = %s ORDER BY submitted_at DESC", [viewer["id"], viewer["email"]])]
     known = {row["lmsReference"] for row in rows if js_truthy(row.get("lmsReference"))}
-    names = product_names(get_setting("products"))
+    names = names_in_force()
     return {"applications": [summary(row, names) for row in rows], "earlier": legacy_applications(viewer["email"], known)}
 
 
@@ -102,7 +107,7 @@ def read_mine(request, id):
     documents = fetch_all('SELECT id,label,filename,created_at AS "createdAt",source FROM application_documents WHERE application_id=%s ORDER BY created_at ASC', [application["id"]])
     offer_documents = customer_offer_documents(application)
     decision = fetch_one("SELECT conditions FROM appraisals WHERE application_id=%s AND verdict='approve' ORDER BY created_at DESC LIMIT 1", [application["id"]])
-    result = summary(application, product_names(get_setting("products")))
+    result = summary(application, names_in_force())
     if result["offer"]:
         result["offer"].update({"conditions": (decision or {}).get("conditions") or None, "requireSignature": get_setting("offers")["requireSignature"]})
         flow, state = (case_workflow(application)[key] for key in ("flow", "state"))

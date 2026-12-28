@@ -25,7 +25,8 @@ from core.settings_store import get_setting, merge_deep, set_setting
 from staff.db import execute, fetch_all, fetch_one, now
 from staff.inputs import text
 from staff.views.users import js_to_number
-from .products import build_products, obj
+from integrations.effective import products_in_force
+from .products import obj
 
 SETTING = "loanPurposes"
 NORMAL, CLEARANCE, NPA_BUYOUT, TOP_UP = "NORMAL_LOAN", "NON_PERFORMING_ACCOUNT_CLEARANCE", "NON_PERFORMING_ACCOUNT_BUYOUT", "BUYOUT_WITH_TOPUP"
@@ -224,7 +225,7 @@ def validate(value):
             raise ValueError(f"{label} is a path on the LMS address, starting with /.")
         return path
 
-    products, roles = {product["id"] for product in build_products(get_setting("products"))}, list_roles()
+    products, roles = {product["id"] for product in products_in_force()}, list_roles()
     deciders, staff = [role["key"] for role in roles if "cases.decide" in role["permissions"]], [role["key"] for role in roles if role["key"] != "customer"]
     sent = obj(obj(value).get("nonPerforming"))  # sent whole, so a product left out of it loses its own rules
     by_product = {id: obj(values) for id, values in obj((sent if "products" in sent else accounts).get("products")).items() if obj(values)}

@@ -86,7 +86,8 @@ def figure(application, documents, manual_key, doc_type, field):
     return parse_amount(obj(obj(document.get("aiAnalysis")).get("extracted")).get(field))
 
 
-def compute_facts(application, documents, extras=None, *, now=None):
+def compute_facts(application, documents, extras=None, *, now=None, catalog=None):
+    """`catalog` values pledges that weren't stamped with their terms at submission (a draft's); None is the built-in one."""
     extras, data = obj(extras), obj(application.get("data"))
     form = application.get("loanType")
     personal = form == "personal"
@@ -118,7 +119,7 @@ def compute_facts(application, documents, extras=None, *, now=None):
     facts["collateral_value"] = collateral_value(pledged) if pledged else None
     facts["collateral_cover"] = ratio(facts["collateral_value"], application.get("amount"))
     appraised = appraised_items(data, application.get("valuations"))
-    facts["collateral_lending_value"] = collateral_lending_value(appraised) if pledged else None
+    facts["collateral_lending_value"] = collateral_lending_value(appraised, catalog) if pledged else None
     facts["collateral_unvalued"] = sum(not item["valued"] for item in appraised) if pledged else None
     facts["collateral_lending_cover"] = ratio(facts["collateral_lending_value"], application.get("amount"))
     analysed = [document for document in documents if js_truthy(document.get("aiAnalysis"))]

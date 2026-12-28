@@ -34,6 +34,7 @@ __all__ = [
     "PREFIX",
     "SecretsKeyMissing",
     "decrypt_secret",
+    "decrypt_with_key",
     "encrypt_secret",
     "is_encrypted",
     "next_secret_value",
@@ -129,6 +130,16 @@ def encrypt_secret(plain: Any, *, _iv: bytes | None = None) -> str | None:
 
 def decrypt_secret(stored: Any) -> str | None:
     """The plain value, or None if missing, not ``enc:v1:``, or undecryptable. Never raises."""
+    return _decrypt(stored, _key)
+
+
+def decrypt_with_key(stored: Any, key_material: str) -> str | None:
+    """As :func:`decrypt_secret`, with a key that isn't ``LOS_SECRETS_KEY``: a previous one, while credentials are
+    written again under a new key (integrations/credentials.py). Never raises."""
+    return _decrypt(stored, lambda: hashlib.sha256(utf8(js_trim(str(key_material)))).digest())
+
+
+def _decrypt(stored: Any, key) -> str | None:
     if not is_encrypted(stored):
         return None
     try:
@@ -138,7 +149,7 @@ def decrypt_secret(stored: Any) -> str | None:
         iv, tag, data = (_b64decode(part) for part in parts[:3])
         if not iv or len(tag) not in _NODE_TAG_LENGTHS:
             return None
-        decryptor = Cipher(algorithms.AES(_key()), modes.GCM(iv, tag, min_tag_length=4)).decryptor()
+        decryptor = Cipher(algorithms.AES(key()), modes.GCM(iv, tag, min_tag_length=4)).decryptor()
         plain = decryptor.update(data) + decryptor.finalize()
         return plain.decode("utf-8", errors="replace")
     except Exception:  # noqa: BLE001 - Node's catch-all: wrong key, tampering, odd IV length.

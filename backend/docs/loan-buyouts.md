@@ -270,7 +270,7 @@ The setting is `loanPurposes`. [LOAN_BUYOUT_ADMIN_CONFIGURATION.md](LOAN_BUYOUT_
 
 ## API
 
-Requests, answers, permissions and errors are in `contract/openapi.django.yaml` and in Swagger. There are 38 operations that only Django has; all but one (`GET /applications/{id}/crb`) are for this feature. Paths start with `/api/v1`.
+Requests, answers, permissions and errors are in `contract/openapi.django.yaml` and in Swagger. That file has 38 operations that only Django has; all but one (`GET /applications/{id}/crb`) are for this feature. (The 45 for configuration from other systems are in `contract/openapi.integrations.yaml`: [integrations/README.md](integrations/README.md).) Paths start with `/api/v1`.
 
 | Endpoint | Purpose |
 |---|---|

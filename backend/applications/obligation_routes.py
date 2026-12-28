@@ -15,10 +15,10 @@ from core.http import body, fail
 from core.rbac import require_user
 from core.security.client_ip import client_ip
 from core.security._js import js_truthy, now_ms
-from core.settings_store import get_setting
 from staff.db import fetch_one
 from staff.views.users import js_to_number
 from workflow.runtime import case_workflow
+from integrations.effective import products_in_force
 from . import booking, buyouts, non_performing, reapprovals, settlements
 from .buyout_math import amount_and_tenure
 from .buyouts import name_of
@@ -32,7 +32,7 @@ from .obligation_views import CLOSED, READERS, applicant_view, split_view, staff
 from .obligations import affordability_views, load_obligations, settles_loans, split_of
 from .own_loans import loans_of_application, with_balance
 from .preapproval import assert_not_held
-from .products import build_products, obj, product_for
+from .products import obj, product_for
 from .records import find_application, find_visible_application
 
 
@@ -150,7 +150,7 @@ def my_letter(request, id, accountId):
 def read_obligations(request, id):
     viewer = require_user(request, any_permission=READERS)
     application = find_visible_application(viewer, id)
-    product = product_for(application, build_products(get_setting("products")))
+    product = product_for(application, products_in_force(application))
     return {**staff_view(viewer, application), "purposes": [{"key": key, "label": PURPOSES[key]["label"]} for key in purposes_for(product, get_policy())]}
 
 
@@ -158,7 +158,7 @@ def read_obligations(request, id):
 def change_purpose(request, id):
     viewer = require_user(request, permission="cases.work")
     application = worked_case(viewer, id)
-    product = product_for(application, build_products(get_setting("products")))
+    product = product_for(application, products_in_force(application))
     with transaction.atomic():
         before, after = buyouts.change_purpose(viewer, application, body(request), get_policy(), product)
         note(request, viewer, application, "purpose_changed", before=before, after=after)

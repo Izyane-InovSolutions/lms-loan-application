@@ -8,8 +8,8 @@ import datetime as dt
 
 from core.http import fail
 from core.json import camelize
-from core.settings_store import get_setting
 from staff.db import fetch_one, now
+from integrations.effective import products_in_force
 from .applicant_rules import crb_applies
 from .buyout_math import ZERO, amount_and_tenure, assess, deductions_of, money, record_assessment, same_split, split_loan, total
 from .buyouts import LIVE, PAID, buyouts_of, lock_case, name_of, paid_in_full, paid_to, rows, settlements_of, verification_of
@@ -21,7 +21,7 @@ from .lms import get_lms
 from .loan_policy import policy_of, treatment_of_category
 from .loan_purposes import CLEARANCE, CONSOLIDATION, NORMAL, NPA_BUYOUT, SETTLES, allows_top_up, get_policy, purpose_row, switched_on
 from .non_performing import accounts_of, describe, latest_report, letters_of, record_reported, standing
-from .products import build_products, obj, product_for
+from .products import obj, product_for
 from .terms import default_terms
 
 
@@ -46,7 +46,7 @@ def settles_loans(case):
 
 
 def product_of(application):
-    return product_for(application, build_products(get_setting("products")))
+    return product_for(application, products_in_force(application))
 
 
 # ---------------------------------------------------------------------------

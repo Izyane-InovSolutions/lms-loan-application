@@ -8,21 +8,21 @@ from core.http import fail
 from core.json import dumps
 from core.rbac import require_user
 from core.security._js import now_ms
-from core.settings_store import get_setting
 from staff.db import fetch_one
 from staff.inputs import text
 from applications.cases import load_case
 from applications.documents import requestable_slots
 from applications.prescreen import run_prescreen
-from applications.products import build_products, obj, product_for
+from applications.products import obj, product_for
 from applications.records import add_event, find_visible_application
+from integrations.effective import products_in_force
 from .customer_routes import assert_awaiting_customer
 
 
 def upload_slot(application, slot, allowed=None):
     if not slot or allowed is not None and slot not in allowed:
         return None
-    product = product_for(application, build_products(get_setting("products")))
+    product = product_for(application, products_in_force(application))
     return next((entry for entry in requestable_slots(product, application.get("data")) if entry["slot"] == slot), None)
 
 

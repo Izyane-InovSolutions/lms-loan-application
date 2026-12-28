@@ -10,14 +10,15 @@ from core.settings_store import get_setting
 from staff.db import execute, fetch_all, fetch_one
 from staff.inputs import text
 from staff.views.users import js_to_number
+from integrations.effective import products_in_force
 from .policy import evaluate_rules, flatten_policies, rules_to_policies, validate_policies, vocabulary
 from .product_eligibility import ruleset_eligibility, validate_eligibility_rules
-from .products import build_loan_types, build_products
+from .products import build_loan_types
 from .rulesets import COLUMNS, get_draft_ruleset, get_published_ruleset, list_history, publish_draft_ruleset, save_draft_ruleset
 
 
 def live_products():
-    return [product for product in build_products(get_setting("products")) if not product["deleted"]]
+    return [product for product in products_in_force() if not product["deleted"]]
 
 
 def clean_eligibility(value):

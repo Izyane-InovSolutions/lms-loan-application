@@ -6,8 +6,8 @@ from core.http import body, fail
 from core.kv import kv
 from core.security._js import js_string, now_ms
 from configuration.upload import MAX_FILE_SIZE, formidable_reads, original_filename, sniff_type
-from core.settings_store import get_setting
-from applications.products import build_products, obj
+from applications.products import obj
+from integrations.effective import products_in_force
 from .content import vocabulary
 from .documents import analyze_document
 from .engine import can_read_mime_type, get_provider, get_providers, insights_enabled
@@ -66,7 +66,7 @@ def analyze(request):
         expected = None
         if kind == "custom":
             product_id = (fields.getlist("productId")[0] if fields.getlist("productId") else "")[:40]
-            product = next((entry for entry in build_products(get_setting("products")) if entry["id"] == product_id), None)
+            product = next((entry for entry in products_in_force() if entry["id"] == product_id), None)
             expected = next((entry for entry in product["documents"] if entry["slot"] == field_key and entry["docType"] == "custom"), None) if product else None
             if expected is None:
                 return {"status": "skipped", "reason": "This document isn’t one the product asks for."}

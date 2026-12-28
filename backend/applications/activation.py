@@ -25,13 +25,13 @@ from core.middleware import PROBE_HEADER, probe_signature
 from core.rbac import require_user
 from core.routing import standalone_router, v1_router
 from core.security._js import iso_string
-from core.settings_store import get_setting, set_setting
+from core.settings_store import set_setting
 from staff.db import fetch_all, now
 from staff.inputs import text
 from staff.notify import credit_staff_ids, notify_users
+from integrations.effective import products_in_force
 from .lms import get_lms
 from .loan_policy import PURPOSE_KEYS, SETTING, approved, get_policy, overview, saved_version, switched_on
-from .products import build_products
 
 log = logging.getLogger(__name__)
 TRIGGERS = {"los_obligations_guard": 1, "los_added_only": 2, "los_payment_fixed": 1, "los_policy_fixed": 1}
@@ -173,7 +173,7 @@ def lms_checks(policy):
 def readiness():
     """Every check, the slow ones last. The feature can be switched on when no blocking one fails."""
     policy = get_policy()
-    products = {product["id"] for product in build_products(get_setting("products")) if product["enabled"]}
+    products = {product["id"] for product in products_in_force() if product["enabled"]}
     offered = [key for key in PURPOSE_KEYS if policy["purposes"][key]["enabled"] and (not policy["purposes"][key]["products"] or products & set(policy["purposes"][key]["products"]))]
     checks = [policy_check(policy), check("purposes", "At least one purpose is offered", offered, f"{len(offered)} of {len(PURPOSE_KEYS)} purposes are offered." if offered else "Every purpose is off, or its products are."),
         people_check(), *lms_checks(policy), database_check(), *background_checks(), routes_check()]
