@@ -45,10 +45,10 @@ export function BranchesTab({ settings, notify, onSaved }) {
             <li key={branch.id || `new-${index}`} className={cn("rounded-lg border p-4", branch.active === false && "bg-muted/30")}>
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field id={`branch-name-${index}`} label="Branch name">
-                  <Input id={`branch-name-${index}`} value={branch.name} onChange={(event) => update(index, { name: event.target.value })} placeholder="Lusaka Main" />
+                  <Input autoCapitalize="words" id={`branch-name-${index}`} value={branch.name} onChange={(event) => update(index, { name: event.target.value })} placeholder="Lusaka Main" />
                 </Field>
                 <Field id={`branch-town-${index}`} label="Town">
-                  <Input id={`branch-town-${index}`} value={branch.town} onChange={(event) => update(index, { town: event.target.value })} placeholder="Lusaka" />
+                  <Input autoCapitalize="words" id={`branch-town-${index}`} value={branch.town} onChange={(event) => update(index, { town: event.target.value })} placeholder="Lusaka" />
                 </Field>
                 <Field id={`branch-phone-${index}`} label="Phone">
                   <Input id={`branch-phone-${index}`} type="tel" value={branch.phone} onChange={(event) => update(index, { phone: event.target.value })} placeholder="0211 000000" />

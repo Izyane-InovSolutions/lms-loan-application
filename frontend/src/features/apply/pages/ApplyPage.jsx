@@ -24,6 +24,7 @@ import { useApplyDocuments } from '../hooks/useApplyDocuments'
 import { usePrefill } from '../hooks/usePrefill'
 import { useApplySubmit } from '../hooks/useApplySubmit'
 import { useApplyPurpose } from '../hooks/useApplyPurpose'
+import { UppercaseFields } from '@/shared/form/UppercaseFields'
 
 function DashboardPage() {
   const flow = useApplyFlow()
@@ -445,4 +446,14 @@ function DashboardPage() {
   )
 }
 
-export default DashboardPage
+// The application form is the one place where what is typed is turned into capitals
+// (shared/lib/upperCaseInput.js).
+function ApplyPage() {
+  return (
+    <UppercaseFields>
+      <DashboardPage />
+    </UppercaseFields>
+  )
+}
+
+export default ApplyPage

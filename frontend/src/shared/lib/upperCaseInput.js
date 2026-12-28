@@ -1,42 +1,68 @@
 /*
- * Everything typed into a text field is kept in capital letters, across the whole app.
+ * The letter case of what is typed, applied as it is typed.
  *
- * One capture-phase `input` listener on the document upper-cases the field's value before React
+ *  - Capitals: the loan application form. A field marked UPPERCASE is upper-cased: the shared
+ *    <Input> adds it to every field rendered inside <UppercaseFields> (shared/form/UppercaseFields),
+ *    which wraps the apply page. A raw <input> or <textarea> can opt in by carrying the attribute
+ *    itself, or by sitting inside an element that has it.
+ *  - Capital first letters: elsewhere, a field with autoCapitalize="words" (names of people, places
+ *    and organisations) gets the first letter of each word capitalised, "john doe" → "John Doe".
+ *    The rest of each word is left as typed, so "McDonald" or "ZESCO" stay as they are. The same
+ *    attribute already makes phone keyboards start each word with a capital.
+ *  - Every other field (sign-in, admin, settings, …) is left as typed.
+ *
+ * One capture-phase `input` listener on the document converts the field's value before React
  * (whose listeners sit on #root, below the document) reads it, so each onChange, the form state
- * and the request payload all see capitals without any field opting in.
+ * and the request payload all see the converted text without each call site doing it.
  *
- * Upper-cased: <textarea> and <input> of type text (the default), search and tel.
- * Left as typed: password, email (the backend lower-cases it), number, date and every other type;
- * read-only and disabled fields; and anything inside an element carrying PRESERVE_CASE, for
- * values that break when their case changes (URLs, API usernames, header names, JSON, hex colours).
+ * Even when marked, these are left alone: password, url, number, date and every other non-text
+ * type; fields whose autocomplete or inputmode is a URL, password or one-time code; read-only and
+ * disabled fields; and anything inside an element carrying PRESERVE_CASE.
  */
 
+export const UPPERCASE = 'data-uppercase'
 export const PRESERVE_CASE = 'data-preserve-case'
 
-const UPPER_CASED_TYPES = new Set(['text', 'search', 'tel'])
+// Email is included: the backend lower-cases addresses when it reads them, so capitals are safe.
+// Inside the application form <Input> renders email fields as text, so the caret can be kept in
+// place (browsers give no caret position on type="email").
+const TEXT_TYPES = new Set(['text', 'search', 'tel', 'email'])
+const CASE_SENSITIVE_HINT = /\b(url|password|one-time-code)\b/i
 
-/** Whether a field's typed value should be upper-cased. */
-export function shouldUpperCase(el) {
-  if (!el || el.readOnly || el.disabled) return false
+/** "chipo mwale" → "CHIPO MWALE". */
+export const toUpperCase = (value) => value.toUpperCase()
+
+/** "john doe" → "John Doe": the first letter of each word, after a space or a hyphen. */
+export const capitaliseWords = (value) => value.replace(/(^|[\s-])(\p{Ll})/gu, (_, before, letter) => before + letter.toUpperCase())
+
+const attribute = (el, name) => (typeof el.getAttribute === 'function' ? el.getAttribute(name) || '' : '')
+const within = (el, name) => typeof el.closest === 'function' && el.closest(`[${name}]`) !== null
+
+/** The conversion a field's typed value gets, or null to leave it as typed. */
+export function conversionFor(el) {
+  if (!el || el.readOnly || el.disabled) return null
   const tag = String(el.tagName || '').toUpperCase()
-  if (tag === 'TEXTAREA') return !preservesCase(el)
-  if (tag !== 'INPUT') return false
   // A missing or unknown type attribute reads back as "text".
-  return UPPER_CASED_TYPES.has(String(el.type || 'text').toLowerCase()) && !preservesCase(el)
-}
-
-function preservesCase(el) {
-  return typeof el.closest === 'function' && el.closest(`[${PRESERVE_CASE}]`) !== null
+  if (tag === 'INPUT') {
+    if (!TEXT_TYPES.has(String(el.type || 'text').toLowerCase())) return null
+  } else if (tag !== 'TEXTAREA') {
+    return null
+  }
+  if (CASE_SENSITIVE_HINT.test(attribute(el, 'autocomplete')) || CASE_SENSITIVE_HINT.test(attribute(el, 'inputmode'))) return null
+  if (within(el, PRESERVE_CASE)) return null
+  if (within(el, UPPERCASE)) return toUpperCase
+  if (attribute(el, 'autocapitalize').toLowerCase() === 'words') return capitaliseWords
+  return null
 }
 
 /**
- * Where the caret goes once `before` becomes `after`. Upper-casing can lengthen text (ß → SS), so
- * the caret goes after the upper-cased text that was in front of it.
+ * Where the caret goes once `before` is converted. Upper-casing can lengthen text (ß → SS), so the
+ * caret goes after the converted text that was in front of it.
  */
-export function caretAfterUpperCase(before, after, caret) {
+export function caretAfter(before, after, caret, convert = toUpperCase) {
   if (caret == null) return null
   if (before.length === after.length) return caret
-  return Math.min(after.length, before.slice(0, caret).toUpperCase().length)
+  return Math.min(after.length, convert(before.slice(0, caret)).length)
 }
 
 /**
@@ -50,10 +76,10 @@ function setNativeValue(el, value) {
   else el.value = value
 }
 
-/** Upper-cases one field in place, keeping the caret and selection where the user had them. */
-export function upperCaseField(el) {
+/** Converts one field in place, keeping the caret and selection where the user had them. */
+export function convertField(el, convert) {
   const before = String(el.value ?? '')
-  const after = before.toUpperCase()
+  const after = convert(before)
   if (after === before) return false
   let start = null
   let end = null
@@ -66,7 +92,7 @@ export function upperCaseField(el) {
   setNativeValue(el, after)
   if (start != null && end != null && typeof el.setSelectionRange === 'function') {
     try {
-      el.setSelectionRange(caretAfterUpperCase(before, after, start), caretAfterUpperCase(before, after, end))
+      el.setSelectionRange(caretAfter(before, after, start, convert), caretAfter(before, after, end, convert))
     } catch {
       // As above.
     }
@@ -82,14 +108,15 @@ export function installUpperCaseInput(doc = globalThis.document) {
     // Mid-composition (an IME or a dead key), changing the value would break what is being composed;
     // compositionend handles it once the text is final.
     if (event.isComposing) return
-    const el = event.target
-    if (shouldUpperCase(el)) upperCaseField(el)
+    const convert = conversionFor(event.target)
+    if (convert) convertField(event.target, convert)
   }
 
   const onCompositionEnd = (event) => {
     const el = event.target
-    if (shouldUpperCase(el) && upperCaseField(el)) {
-      // The composition's last input event has already gone by: send one more so onChange sees capitals.
+    const convert = conversionFor(el)
+    if (convert && convertField(el, convert)) {
+      // The composition's last input event has already gone by: send one more so onChange sees it.
       el.dispatchEvent(new Event('input', { bubbles: true }))
     }
   }

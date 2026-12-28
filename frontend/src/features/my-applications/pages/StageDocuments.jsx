@@ -118,7 +118,7 @@ function SignDocument({ application, document }) {
       </label>
       <div className="space-y-1.5">
         <Label htmlFor={`${id}-name`}>Your full name</Label>
-        <Input id={`${id}-name`} value={name} maxLength={100} autoComplete="name" onChange={(event) => setName(event.target.value)} />
+        <Input autoCapitalize="words" id={`${id}-name`} value={name} maxLength={100} autoComplete="name" onChange={(event) => setName(event.target.value)} />
       </div>
       <div className="space-y-1.5">
         <p className="font-medium">Your signature</p>

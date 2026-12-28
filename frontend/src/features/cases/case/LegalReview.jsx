@@ -212,7 +212,7 @@ function Valuation({ valuation, stated, report, canValue, onSave, onUpload, onVi
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="space-y-1 text-xs text-muted-foreground">
             Valuer or firm
-            <Input value={values.valuer} onChange={set('valuer')} className="h-9 text-sm" placeholder="e.g. Knight Frank Zambia" />
+            <Input autoCapitalize="words" value={values.valuer} onChange={set('valuer')} className="h-9 text-sm" placeholder="e.g. Knight Frank Zambia" />
           </label>
           <label className="space-y-1 text-xs text-muted-foreground">
             Valued on

@@ -188,7 +188,7 @@ export function LegalCard({ record, entry, editable, documentOf, onView, onSave,
               <Input value={values.title.number} onChange={setPart('title', 'number')} className="h-9 text-sm" />
             </Labelled>
             <Labelled label="Registered owner">
-              <Input value={values.title.owner} onChange={setPart('title', 'owner')} className="h-9 text-sm" />
+              <Input autoCapitalize="words" value={values.title.owner} onChange={setPart('title', 'owner')} className="h-9 text-sm" />
             </Labelled>
             <Labelled label="Registration details" className="sm:col-span-2">
               <textarea rows={2} value={values.title.details} onChange={setPart('title', 'details')} maxLength={1000} className={textareaClass} />
@@ -200,10 +200,10 @@ export function LegalCard({ record, entry, editable, documentOf, onView, onSave,
           <SubHeading>Verified by</SubHeading>
           <div className="grid gap-3 sm:grid-cols-2">
             <Labelled label="Name">
-              <Input value={values.verifiedBy.name} onChange={setPart('verifiedBy', 'name')} className="h-9 text-sm" />
+              <Input autoCapitalize="words" value={values.verifiedBy.name} onChange={setPart('verifiedBy', 'name')} className="h-9 text-sm" />
             </Labelled>
             <Labelled label="Firm">
-              <Input value={values.verifiedBy.firm} onChange={setPart('verifiedBy', 'firm')} className="h-9 text-sm" />
+              <Input autoCapitalize="words" value={values.verifiedBy.firm} onChange={setPart('verifiedBy', 'firm')} className="h-9 text-sm" />
             </Labelled>
             <Labelled label="Role">
               <Select value={values.verifiedBy.role} onChange={setPart('verifiedBy', 'role')} className="h-9 text-sm">

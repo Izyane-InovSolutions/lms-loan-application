@@ -1,15 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { caretAfterUpperCase, installUpperCaseInput, shouldUpperCase, upperCaseField } from '../src/shared/lib/upperCaseInput.js'
+import {
+  capitaliseWords,
+  caretAfter,
+  conversionFor,
+  convertField,
+  installUpperCaseInput,
+  toUpperCase,
+} from '../src/shared/lib/upperCaseInput.js'
 
-// A stand-in for a form field: the unit tests run in Node, without a DOM.
-function field({ tag = 'INPUT', type, preserved = false, value = '', selection = [value.length, value.length], ...rest } = {}) {
+// A stand-in for a form field: the unit tests run in Node, without a DOM. `inside` lists the
+// marker attributes found on the field or an element around it.
+function field({ tag = 'INPUT', type, inside = [], attrs = {}, value = '', selection = [value.length, value.length], ...rest } = {}) {
   const el = {
     tagName: tag,
     type,
     value,
     selectionStart: selection[0],
     selectionEnd: selection[1],
-    closest: (selector) => (preserved && selector === '[data-preserve-case]' ? {} : null),
+    closest: (selector) => (inside.some((name) => selector === `[${name}]`) ? {} : null),
+    getAttribute: (name) => attrs[name] ?? null,
     setSelectionRange(start, end) {
       el.selectionStart = start
       el.selectionEnd = end
@@ -19,59 +28,102 @@ function field({ tag = 'INPUT', type, preserved = false, value = '', selection =
   return el
 }
 
-describe('shouldUpperCase', () => {
-  it('takes text, search and tel inputs, inputs without a type, and textareas', () => {
-    expect(shouldUpperCase(field({ type: 'text' }))).toBe(true)
-    expect(shouldUpperCase(field({ type: 'search' }))).toBe(true)
-    expect(shouldUpperCase(field({ type: 'tel' }))).toBe(true)
-    expect(shouldUpperCase(field({}))).toBe(true)
-    expect(shouldUpperCase(field({ tag: 'TEXTAREA' }))).toBe(true)
+const inForm = (options = {}) => field({ inside: ['data-uppercase'], ...options })
+const nameField = (options = {}) => field({ attrs: { autocapitalize: 'words' }, ...options })
+
+describe('conversionFor', () => {
+  it('upper-cases text fields of the application form, emails included', () => {
+    for (const type of [undefined, 'text', 'search', 'tel', 'email']) {
+      expect(conversionFor(inForm({ type })), type).toBe(toUpperCase)
+    }
+    expect(conversionFor(inForm({ tag: 'TEXTAREA' }))).toBe(toUpperCase)
   })
 
-  it('leaves passwords, emails, numbers, dates and other controls as typed', () => {
-    for (const type of ['password', 'email', 'number', 'date', 'time', 'url', 'checkbox', 'radio', 'file', 'color']) {
-      expect(shouldUpperCase(field({ type })), type).toBe(false)
+  it('capitalises the words of name fields outside the application form', () => {
+    expect(conversionFor(nameField({ type: 'text' }))).toBe(capitaliseWords)
+    expect(conversionFor(nameField({ type: 'text', attrs: { autocapitalize: 'WORDS' } }))).toBe(capitaliseWords)
+  })
+
+  it('upper-cases a name field inside the application form', () => {
+    expect(conversionFor(inForm({ type: 'text', attrs: { autocapitalize: 'words' } }))).toBe(toUpperCase)
+  })
+
+  it('leaves every other field as typed, sign-in forms included', () => {
+    expect(conversionFor(field({ type: 'text' }))).toBe(null)
+    expect(conversionFor(field({ type: 'email' }))).toBe(null)
+    expect(conversionFor(field({ tag: 'TEXTAREA' }))).toBe(null)
+    expect(conversionFor(field({ type: 'text', attrs: { autocapitalize: 'sentences' } }))).toBe(null)
+  })
+
+  it('leaves passwords, numbers, dates and other controls as typed, even in the form', () => {
+    for (const type of ['password', 'number', 'date', 'time', 'url', 'checkbox', 'radio', 'file', 'color']) {
+      expect(conversionFor(inForm({ type })), type).toBe(null)
     }
-    expect(shouldUpperCase(field({ tag: 'SELECT' }))).toBe(false)
-    expect(shouldUpperCase(null)).toBe(false)
+    expect(conversionFor(inForm({ tag: 'SELECT' }))).toBe(null)
+    expect(conversionFor(null)).toBe(null)
+  })
+
+  it('leaves one-time codes, URLs and passwords named by autocomplete or inputmode as typed', () => {
+    expect(conversionFor(inForm({ type: 'text', attrs: { autocomplete: 'one-time-code' } }))).toBe(null)
+    expect(conversionFor(inForm({ type: 'text', attrs: { inputmode: 'url' } }))).toBe(null)
+    expect(conversionFor(inForm({ type: 'text', attrs: { autocomplete: 'current-password' } }))).toBe(null)
   })
 
   it('leaves read-only, disabled and preserve-case fields as they are', () => {
-    expect(shouldUpperCase(field({ type: 'text', readOnly: true }))).toBe(false)
-    expect(shouldUpperCase(field({ type: 'text', disabled: true }))).toBe(false)
-    expect(shouldUpperCase(field({ type: 'text', preserved: true }))).toBe(false)
-    expect(shouldUpperCase(field({ tag: 'TEXTAREA', preserved: true }))).toBe(false)
+    expect(conversionFor(inForm({ type: 'text', readOnly: true }))).toBe(null)
+    expect(conversionFor(inForm({ type: 'text', disabled: true }))).toBe(null)
+    expect(conversionFor(inForm({ type: 'text', inside: ['data-uppercase', 'data-preserve-case'] }))).toBe(null)
+    expect(conversionFor(nameField({ type: 'text', inside: ['data-preserve-case'] }))).toBe(null)
   })
 })
 
-describe('caretAfterUpperCase', () => {
+describe('capitaliseWords', () => {
+  it('capitalises the first letter of each word and leaves the rest as typed', () => {
+    expect(capitaliseWords('john doe')).toBe('John Doe')
+    expect(capitaliseWords('new york')).toBe('New York')
+    expect(capitaliseWords('mary mcDonald of ZESCO')).toBe('Mary McDonald Of ZESCO')
+  })
+
+  it('starts a word after a hyphen or any space', () => {
+    expect(capitaliseWords('jean-luc  banda\tmwale')).toBe('Jean-Luc  Banda\tMwale')
+    expect(capitaliseWords('plot 12, cairo road')).toBe('Plot 12, Cairo Road')
+  })
+})
+
+describe('caretAfter', () => {
   it('keeps the caret where it was when the length is unchanged', () => {
-    expect(caretAfterUpperCase('chipo', 'CHIPO', 2)).toBe(2)
+    expect(caretAfter('chipo', 'CHIPO', 2)).toBe(2)
+    expect(caretAfter('john doe', 'John Doe', 4, capitaliseWords)).toBe(4)
   })
 
   it('moves past the extra letters when upper-casing lengthens the text', () => {
     // "straße" → "STRASSE": a caret before the "e" stays before it.
-    expect(caretAfterUpperCase('straße', 'STRASSE', 5)).toBe(6)
-    expect(caretAfterUpperCase('ßa', 'SSA', 0)).toBe(0)
-    expect(caretAfterUpperCase('aß', 'ASS', 1)).toBe(1)
+    expect(caretAfter('straße', 'STRASSE', 5)).toBe(6)
+    expect(caretAfter('ßa', 'SSA', 0)).toBe(0)
+    expect(caretAfter('aß', 'ASS', 1)).toBe(1)
   })
 
   it('passes an unknown caret through', () => {
-    expect(caretAfterUpperCase('a', 'A', null)).toBe(null)
+    expect(caretAfter('a', 'A', null)).toBe(null)
   })
 })
 
-describe('upperCaseField', () => {
-  it('upper-cases the value and keeps the selection', () => {
-    const el = field({ type: 'text', value: 'mwale road', selection: [2, 5] })
-    expect(upperCaseField(el)).toBe(true)
+describe('convertField', () => {
+  it('converts the value and keeps the selection', () => {
+    const el = inForm({ type: 'text', value: 'mwale road', selection: [2, 5] })
+    expect(convertField(el, toUpperCase)).toBe(true)
     expect(el.value).toBe('MWALE ROAD')
     expect([el.selectionStart, el.selectionEnd]).toEqual([2, 5])
+
+    const name = nameField({ type: 'text', value: 'john doe', selection: [1, 1] })
+    expect(convertField(name, capitaliseWords)).toBe(true)
+    expect(name.value).toBe('John Doe')
+    expect([name.selectionStart, name.selectionEnd]).toEqual([1, 1])
   })
 
-  it('does nothing when the value is already in capitals', () => {
-    const el = field({ type: 'text', value: 'NRC 123456/10/1' })
-    expect(upperCaseField(el)).toBe(false)
+  it('does nothing when the value is already converted', () => {
+    const el = inForm({ type: 'text', value: 'NRC 123456/10/1' })
+    expect(convertField(el, toUpperCase)).toBe(false)
     expect(el.value).toBe('NRC 123456/10/1')
   })
 })
@@ -90,13 +142,22 @@ describe('installUpperCaseInput', () => {
     const doc = fakeDocument()
     const remove = installUpperCaseInput(doc)
     expect(doc.listeners.input.capture).toBe(true)
+    const type = (el) => doc.listeners.input.fn({ target: el, isComposing: false })
 
-    const el = field({ type: 'text', value: 'chipo' })
-    doc.listeners.input.fn({ target: el, isComposing: false })
-    expect(el.value).toBe('CHIPO')
+    const applicant = inForm({ type: 'text', value: 'chipo' })
+    type(applicant)
+    expect(applicant.value).toBe('CHIPO')
 
-    const password = field({ type: 'password', value: 'secret' })
-    doc.listeners.input.fn({ target: password, isComposing: false })
+    const staff = nameField({ type: 'text', value: 'john doe' })
+    type(staff)
+    expect(staff.value).toBe('John Doe')
+
+    const note = field({ type: 'text', value: 'paper copy received' })
+    type(note)
+    expect(note.value).toBe('paper copy received')
+
+    const password = inForm({ type: 'password', value: 'secret' })
+    type(password)
     expect(password.value).toBe('secret')
 
     remove()
@@ -106,7 +167,7 @@ describe('installUpperCaseInput', () => {
   it('waits for a composition to finish', () => {
     const doc = fakeDocument()
     installUpperCaseInput(doc)
-    const el = field({ type: 'text', value: 'é' })
+    const el = inForm({ type: 'text', value: 'é' })
     doc.listeners.input.fn({ target: el, isComposing: true })
     expect(el.value).toBe('é')
   })

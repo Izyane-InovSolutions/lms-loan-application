@@ -272,7 +272,7 @@ function PersonDialog({ partner, person, onClose, onSaved }) {
               <Input id="staff-employee" autoComplete="off" value={values.employeeNumber} onChange={set('employeeNumber')} />
             </Field>
             <Field id="staff-name" label="Name (optional)">
-              <Input id="staff-name" autoComplete="off" value={values.name} onChange={set('name')} />
+              <Input autoCapitalize="words" id="staff-name" autoComplete="off" value={values.name} onChange={set('name')} />
             </Field>
           </div>
           <FormError message={error} />

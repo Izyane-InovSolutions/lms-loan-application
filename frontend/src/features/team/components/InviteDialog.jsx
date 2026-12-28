@@ -66,7 +66,7 @@ export function InviteDialog({ open, onOpenChange, managers, partners = [], bran
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <Field id="invite-name" label="Full name">
-              <Input id="invite-name" autoFocus value={form.name} onChange={update('name')} />
+              <Input autoCapitalize="words" id="invite-name" autoFocus value={form.name} onChange={update('name')} />
             </Field>
             <Field id="invite-email" label="Work email">
               <Input id="invite-email" type="email" value={form.email} onChange={update('email')} />

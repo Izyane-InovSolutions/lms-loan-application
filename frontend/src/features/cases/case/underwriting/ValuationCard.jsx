@@ -147,10 +147,10 @@ export function ValuationCard({ item, valuation, entry, catalog, editable, repor
               <Input value={values.asset.assetId} onChange={setAsset('assetId')} className="h-9 text-sm" placeholder="e.g. plate or plot number" />
             </Labelled>
             <Labelled label="Registered owner (optional)">
-              <Input value={values.asset.owner} onChange={setAsset('owner')} className="h-9 text-sm" />
+              <Input autoCapitalize="words" value={values.asset.owner} onChange={setAsset('owner')} className="h-9 text-sm" />
             </Labelled>
             <Labelled label="Location (optional)">
-              <Input value={values.asset.location} onChange={setAsset('location')} className="h-9 text-sm" />
+              <Input autoCapitalize="words" value={values.asset.location} onChange={setAsset('location')} className="h-9 text-sm" />
             </Labelled>
             <Labelled label="Description" error={errors.description} className="sm:col-span-2">
               <textarea rows={2} value={values.asset.description} onChange={setAsset('description')} maxLength={500} className={textareaClass} />
@@ -187,10 +187,10 @@ export function ValuationCard({ item, valuation, entry, catalog, editable, repor
               <Input type="date" max={today()} value={values.valuedOn} onChange={set('valuedOn')} className="h-9 text-sm" />
             </Labelled>
             <Labelled label="Valuer name (optional)">
-              <Input value={values.valuer} onChange={set('valuer')} className="h-9 text-sm" />
+              <Input autoCapitalize="words" value={values.valuer} onChange={set('valuer')} className="h-9 text-sm" />
             </Labelled>
             <Labelled label="Valuer company (optional)">
-              <Input value={values.valuerCompany} onChange={set('valuerCompany')} className="h-9 text-sm" />
+              <Input autoCapitalize="words" value={values.valuerCompany} onChange={set('valuerCompany')} className="h-9 text-sm" />
             </Labelled>
             <Labelled label="Licence no. (optional)">
               <Input value={values.valuerLicence} onChange={set('valuerLicence')} className="h-9 text-sm" />
