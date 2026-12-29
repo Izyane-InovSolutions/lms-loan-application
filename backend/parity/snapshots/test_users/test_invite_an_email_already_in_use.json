@@ -1,0 +1,46 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/users",
+      "body": {
+        "email": "rm@parity.test",
+        "name": "Nora New",
+        "role": "loan_officer"
+      }
+    },
+    "status": 409,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "email_taken",
+      "message": "Someone with this email already has an account."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/users",
+      "body": {
+        "email": "customer@parity.test",
+        "name": "Nora New",
+        "role": "loan_officer"
+      }
+    },
+    "status": 409,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "email_taken",
+      "message": "This email is registered as a customer. Staff need a separate work email."
+    }
+  }
+]

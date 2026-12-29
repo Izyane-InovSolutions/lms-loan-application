@@ -1,0 +1,71 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/referrals/daniel1"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "referrer": {
+        "code": "<code>",
+        "firstName": "Daniel",
+        "role": "dsa",
+        "roleLabel": "Direct sales agent"
+      }
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/referrals/ADA1"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "referrer": null
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/referrals/NOBODY"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "referrer": null
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/referrals/DANIEL1"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "referrer": null
+    }
+  }
+]

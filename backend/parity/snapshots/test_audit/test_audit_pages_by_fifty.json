@@ -1,0 +1,795 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=auth.sessions_revoked"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 55,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 54,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 53,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 52,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 51,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 50,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 49,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 48,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 47,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 46,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 45,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 44,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 43,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 42,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 41,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 40,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 39,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 38,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 37,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 36,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 35,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 34,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 33,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 32,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 31,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 30,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 29,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 28,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 27,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 26,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 25,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 24,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 23,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 22,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 21,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 20,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 19,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 18,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 17,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 16,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 15,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 14,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 13,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 12,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 11,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 10,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 9,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 8,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 7,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 6,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": 6
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=auth.sessions_revoked&before=6"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 5,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 4,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit/actions"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "actions": [
+        {
+          "action": "auth.login",
+          "count": 2
+        },
+        {
+          "action": "auth.logout",
+          "count": 1
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "count": 52
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,77 @@
+[
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/me/preferences",
+      "body": {
+        "email": false
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "notificationPrefs": {
+        "email": false
+      }
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/auth/me"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "demoEnabled": true,
+      "features": {
+        "dataWipe": true,
+        "retentionSettings": true
+      },
+      "user": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "officer@parity.test",
+        "id": "<id:1>",
+        "isDemo": false,
+        "lastLoginAt": "<timestamp>",
+        "managerId": null,
+        "name": "Oscar Officer",
+        "notificationPrefs": {
+          "email": false
+        },
+        "partnerId": null,
+        "permissions": [
+          "applications.note",
+          "offers.record",
+          "cases.work",
+          "cases.recommend",
+          "cases.decide",
+          "cases.disburse",
+          "offers.issue",
+          "rules.view"
+        ],
+        "phone": null,
+        "referralCode": null,
+        "role": "loan_officer",
+        "roleLabel": "Loan officer",
+        "scope": "all",
+        "status": "active",
+        "twoFactorEnabled": false,
+        "twoFactorSetupRequired": false
+      }
+    }
+  }
+]

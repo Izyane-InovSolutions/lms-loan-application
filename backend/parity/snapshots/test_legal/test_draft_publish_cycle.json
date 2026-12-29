@@ -1,0 +1,242 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/admin/legal/terms/draft",
+      "body": {
+        "body": "These terms apply to every application made from 1 January 2027.",
+        "title": "Loan terms, 2027 edition"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "draft": {
+        "body": "These terms apply to every application made from 1 January 2027.",
+        "createdAt": "<timestamp>",
+        "id": "<id:1>",
+        "kind": "terms",
+        "publishedAt": null,
+        "publishedBy": null,
+        "status": "draft",
+        "title": "Loan terms, 2027 edition",
+        "updatedAt": "<timestamp>",
+        "version": null
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/admin/legal/terms/draft",
+      "body": {
+        "body": "These terms apply to every application made from 1 January 2027.",
+        "title": "  Loan terms (2027)  "
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "draft": {
+        "body": "These terms apply to every application made from 1 January 2027.",
+        "createdAt": "<timestamp>",
+        "id": "<id:1>",
+        "kind": "terms",
+        "publishedAt": null,
+        "publishedBy": null,
+        "status": "draft",
+        "title": "Loan terms (2027)",
+        "updatedAt": "<timestamp>",
+        "version": null
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/legal/terms"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "draft": {
+        "body": "These terms apply to every application made from 1 January 2027.",
+        "createdAt": "<timestamp>",
+        "id": "<id:1>",
+        "kind": "terms",
+        "publishedAt": null,
+        "publishedBy": null,
+        "status": "draft",
+        "title": "Loan terms (2027)",
+        "updatedAt": "<timestamp>",
+        "version": null
+      },
+      "history": [
+        {
+          "id": "<id:2>",
+          "publishedAt": "<timestamp>",
+          "status": "published",
+          "title": "Loan terms and conditions",
+          "version": 1
+        }
+      ],
+      "placeholder": true,
+      "published": {
+        "body": "These terms apply to your application and to any loan offered to you.\n\n## Your application\n- The information and documents you give must be true and complete. Giving false information may lead to your application being declined or any loan being recalled.\n- Submitting an application does not mean it will be approved. We assess every application against our lending policy.\n\n## If we make you an offer\n- The offer states the amount, tenure, interest, facility fee, total repayable and monthly instalment. Nothing is paid out until you accept it.\n- The offer lapses if you do not accept it within the time stated.\n\n## Repayment\n- You agree to repay the total amount in the monthly instalments shown in your offer, on the dates agreed.\n- Tell us straight away if you expect to have difficulty repaying, so we can discuss your options.\n\n## Contact\n- We will contact you about your application by email, and by phone or text message where you have given a number.",
+        "createdAt": "<timestamp>",
+        "id": "<id:2>",
+        "kind": "terms",
+        "publishedAt": "<timestamp>",
+        "publishedBy": null,
+        "status": "published",
+        "title": "Loan terms and conditions",
+        "updatedAt": "<timestamp>",
+        "version": 1
+      }
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/legal/terms"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "body": "These terms apply to your application and to any loan offered to you.\n\n## Your application\n- The information and documents you give must be true and complete. Giving false information may lead to your application being declined or any loan being recalled.\n- Submitting an application does not mean it will be approved. We assess every application against our lending policy.\n\n## If we make you an offer\n- The offer states the amount, tenure, interest, facility fee, total repayable and monthly instalment. Nothing is paid out until you accept it.\n- The offer lapses if you do not accept it within the time stated.\n\n## Repayment\n- You agree to repay the total amount in the monthly instalments shown in your offer, on the dates agreed.\n- Tell us straight away if you expect to have difficulty repaying, so we can discuss your options.\n\n## Contact\n- We will contact you about your application by email, and by phone or text message where you have given a number.",
+      "kind": "terms",
+      "publishedAt": "<timestamp>",
+      "title": "Loan terms and conditions",
+      "version": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/legal/terms/publish"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "published": {
+        "body": "These terms apply to every application made from 1 January 2027.",
+        "createdAt": "<timestamp>",
+        "id": "<id:1>",
+        "kind": "terms",
+        "publishedAt": "<timestamp>",
+        "publishedBy": "<id:3>",
+        "status": "published",
+        "title": "Loan terms (2027)",
+        "updatedAt": "<timestamp>",
+        "version": 2
+      }
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/legal/terms"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "body": "These terms apply to every application made from 1 January 2027.",
+      "kind": "terms",
+      "publishedAt": "<timestamp>",
+      "title": "Loan terms (2027)",
+      "version": 2
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/legal/terms"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "draft": null,
+      "history": [
+        {
+          "id": "<id:1>",
+          "publishedAt": "<timestamp>",
+          "status": "published",
+          "title": "Loan terms (2027)",
+          "version": 2
+        },
+        {
+          "id": "<id:2>",
+          "publishedAt": "<timestamp>",
+          "status": "archived",
+          "title": "Loan terms and conditions",
+          "version": 1
+        }
+      ],
+      "placeholder": false,
+      "published": {
+        "body": "These terms apply to every application made from 1 January 2027.",
+        "createdAt": "<timestamp>",
+        "id": "<id:1>",
+        "kind": "terms",
+        "publishedAt": "<timestamp>",
+        "publishedBy": "<id:3>",
+        "status": "published",
+        "title": "Loan terms (2027)",
+        "updatedAt": "<timestamp>",
+        "version": 2
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/legal/terms/publish"
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "no_draft",
+      "message": "Save a draft before publishing."
+    }
+  }
+]

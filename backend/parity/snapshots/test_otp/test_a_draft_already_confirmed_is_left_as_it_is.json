@@ -1,0 +1,32 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/otp/verify",
+      "body": {
+        "code": "<code>",
+        "email": "applicant@parity.test"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "draft": {
+        "data": {},
+        "filingBranch": null,
+        "id": "<id:1>",
+        "loanType": "business",
+        "verified": {
+          "at": 1,
+          "channel": "phone",
+          "value": "+260971234567"
+        }
+      },
+      "draftToken": "<draftToken>"
+    }
+  }
+]

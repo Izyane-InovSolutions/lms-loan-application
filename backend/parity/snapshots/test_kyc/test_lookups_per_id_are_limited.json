@@ -1,0 +1,120 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup",
+      "body": {
+        "id": "111111111",
+        "idType": "nrc"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "contacts": {
+        "email": "z…@example.com",
+        "mobile": "+260 97…567"
+      },
+      "found": true,
+      "id": "111111/11/1",
+      "otherContactAllowed": true,
+      "reference": "<id:1>"
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup",
+      "body": {
+        "id": "111111111",
+        "idType": "nrc"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "contacts": {
+        "email": "z…@example.com",
+        "mobile": "+260 97…567"
+      },
+      "found": true,
+      "id": "111111/11/1",
+      "otherContactAllowed": true,
+      "reference": "<id:2>"
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup",
+      "body": {
+        "id": "111111111",
+        "idType": "nrc"
+      }
+    },
+    "status": 429,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "rate_limited",
+      "message": "Too many lookups. Please try again later, or fill the form in yourself."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup",
+      "body": {
+        "id": "12",
+        "idType": "nrc"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_id",
+      "message": "Enter your NRC as 123456/78/9."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup",
+      "body": {
+        "id": "999999/99/9",
+        "idType": "nrc"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "found": false,
+      "id": "999999/99/9",
+      "reference": "<id:3>"
+    }
+  }
+]

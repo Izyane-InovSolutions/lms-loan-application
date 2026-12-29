@@ -1,0 +1,22 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/roles/loan_officer",
+      "body": {
+        "label": " x "
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Give the role a name."
+    }
+  }
+]

@@ -1,0 +1,112 @@
+[
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/officers"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "officers": [
+        {
+          "approvalMax": null,
+          "approvalMin": 0,
+          "id": "<id:1>",
+          "name": "Ada Admin",
+          "role": "admin"
+        },
+        {
+          "approvalMax": null,
+          "approvalMin": 0,
+          "id": "<id:2>",
+          "name": "Mapalo Manager",
+          "role": "sales_manager"
+        },
+        {
+          "approvalMax": null,
+          "approvalMin": 0,
+          "id": "<id:3>",
+          "name": "Oscar Officer",
+          "role": "loan_officer"
+        }
+      ]
+    }
+  },
+  {
+    "actor": "dsa",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/officers"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "officers": [
+        {
+          "approvalMax": null,
+          "approvalMin": 0,
+          "id": "<id:1>",
+          "name": "Ada Admin",
+          "role": "admin"
+        },
+        {
+          "approvalMax": null,
+          "approvalMin": 0,
+          "id": "<id:2>",
+          "name": "Mapalo Manager",
+          "role": "sales_manager"
+        },
+        {
+          "approvalMax": null,
+          "approvalMin": 0,
+          "id": "<id:3>",
+          "name": "Oscar Officer",
+          "role": "loan_officer"
+        }
+      ]
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/officers"
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "unauthenticated",
+      "message": "Please sign in to continue."
+    }
+  },
+  {
+    "actor": "customer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/officers"
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "This area is for staff."
+    }
+  }
+]

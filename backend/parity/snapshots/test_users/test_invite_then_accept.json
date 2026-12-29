@@ -1,0 +1,240 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/users",
+      "body": {
+        "approvalMax": 50000,
+        "approvalMin": "1000",
+        "email": "Nora@Parity.test",
+        "name": "  Nora New ",
+        "phone": "0977 000 111",
+        "role": "loan_officer"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "emailed": true,
+      "user": {
+        "approvalMax": 50000,
+        "approvalMin": 1000,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "nora@parity.test",
+        "id": "<id:1>",
+        "isDemo": false,
+        "lastLoginAt": null,
+        "managerId": null,
+        "name": "Nora New",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "phone": "0977 000 111",
+        "referralCode": null,
+        "role": "loan_officer",
+        "status": "invited",
+        "twoFactorEnabled": false
+      }
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/auth/password/token?token=<token>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "email": "nora@parity.test",
+      "name": "Nora New",
+      "purpose": "invite",
+      "role": "loan_officer"
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/password/set",
+      "body": {
+        "password": "a-brand-new-password-456",
+        "token": "<token>"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [
+      "los_session=<value>; HttpOnly; Max-Age=43200; Path=/; SameSite=Lax"
+    ],
+    "body": {
+      "user": {
+        "approvalMax": 50000,
+        "approvalMin": 1000,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "nora@parity.test",
+        "id": "<id:1>",
+        "isDemo": false,
+        "lastLoginAt": null,
+        "managerId": null,
+        "name": "Nora New",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "phone": "0977 000 111",
+        "referralCode": null,
+        "role": "loan_officer",
+        "status": "active",
+        "twoFactorEnabled": false
+      }
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/auth/me"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "demoEnabled": true,
+      "features": {
+        "dataWipe": true,
+        "retentionSettings": true
+      },
+      "user": {
+        "approvalMax": 50000,
+        "approvalMin": 1000,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "nora@parity.test",
+        "id": "<id:1>",
+        "isDemo": false,
+        "lastLoginAt": "<timestamp>",
+        "managerId": null,
+        "name": "Nora New",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "permissions": [
+          "applications.note",
+          "offers.record",
+          "cases.work",
+          "cases.recommend",
+          "cases.decide",
+          "cases.disburse",
+          "offers.issue",
+          "rules.view"
+        ],
+        "phone": "0977 000 111",
+        "referralCode": null,
+        "role": "loan_officer",
+        "roleLabel": "Loan officer",
+        "scope": "all",
+        "status": "active",
+        "twoFactorEnabled": false,
+        "twoFactorSetupRequired": false
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/users?q=nora"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "users": [
+        {
+          "approvalMax": 50000,
+          "approvalMin": 1000,
+          "branchId": null,
+          "createdAt": "<timestamp>",
+          "email": "nora@parity.test",
+          "id": "<id:1>",
+          "isDemo": false,
+          "lastLoginAt": "<timestamp>",
+          "managerId": null,
+          "managerName": null,
+          "name": "Nora New",
+          "notificationPrefs": {},
+          "partnerId": null,
+          "phone": "0977 000 111",
+          "referralCode": null,
+          "role": "loan_officer",
+          "status": "active",
+          "twoFactorEnabled": false
+        }
+      ]
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?q=nora"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "auth.invite_accepted",
+          "actorId": "<id:1>",
+          "actorLabel": "Nora New <nora@parity.test>",
+          "at": "<timestamp>",
+          "detail": {},
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 5,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "user.invited",
+          "actorId": "<id:2>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "email": "nora@parity.test",
+            "emailed": true,
+            "managerId": null,
+            "role": "loan_officer"
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 4,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

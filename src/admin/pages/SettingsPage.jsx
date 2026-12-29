@@ -5,6 +5,7 @@ import {
   Archive,
   BookOpen,
   Check,
+  Combine,
   Database,
   DatabaseZap,
   FileText,
@@ -54,6 +55,7 @@ import {
 import { DocumentTemplatesTab } from "./DocumentTemplatesTab";
 import { BrandingTab } from "./BrandingTab";
 import { CrbTab } from "./CrbTab";
+import { LoanPoliciesTab } from "./LoanPoliciesTab";
 import { KycTab } from "./KycTab";
 import { ProductsTab } from "./ProductsTab";
 import { PartnersTab } from "./PartnersTab";
@@ -74,6 +76,8 @@ const TAB_GROUPS = [
       { id: "workflow", label: "Credit workflow", icon: Workflow, hint: "Stages, approvals, offers and what applicants are offered." },
       { id: "products", label: "Loan products", icon: Package, hint: "The loans you offer, their pricing, documents and eligibility." },
       { id: "partners", label: "Partners", icon: Handshake, hint: "MoU partners and their staff lists." },
+      // Shown only where the server has these rules (GET /settings/loanPurposes).
+      { id: "buyouts", label: "Buyouts and clearance", icon: Combine, hint: "Loans that settle other loans, clearance letters, and who approves the rules for them.", loanPolicies: true },
     ],
   },
   {
@@ -207,6 +211,8 @@ export function SettingsPage() {
   const [params, setParams] = useSearchParams();
   const [state, setState] = useState({ status: "loading" });
   const tab = params.get("tab") || "workflow";
+  // The rules for buyouts and clearance letters; null on a server without them, and while they load.
+  const [loanPolicies, setLoanPolicies] = useState(null);
 
   const load = useCallback(() => {
     api("/settings")
@@ -218,7 +224,16 @@ export function SettingsPage() {
     load();
   }, [load]);
 
+  useEffect(() => {
+    api("/settings/loanPurposes")
+      .then(setLoanPolicies)
+      .catch((error) => {
+        if (![403, 404].includes(error.status)) notify(`The rules for buyouts couldn’t be loaded. ${error.message}`, { tone: "error" });
+      });
+  }, [notify]);
+
   const allowed = (entry) =>
+    (!entry.loanPolicies || loanPolicies) &&
     (!entry.demoOnly || demoEnabled) &&
     (!entry.adminOnly || user?.role === "admin") &&
     (!entry.feature || features?.[entry.feature]);
@@ -322,6 +337,9 @@ export function SettingsPage() {
           ) : null}
           {tab === "partners" ? (
             <PartnersTab settings={state.settings} notify={notify} onSaved={load} />
+          ) : null}
+          {tab === "buyouts" && loanPolicies ? (
+            <LoanPoliciesTab initial={loanPolicies} notify={notify} />
           ) : null}
           {tab === "lms" ? (
             <LmsTab

@@ -1,0 +1,25 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/settings/ai/test",
+      "body": {
+        "service": "gemini",
+        "values": {
+          "geminiModel": "not a model"
+        }
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Google Gemini (AI Studio): Model should be a model id such as gemini-3.8-flash or mistral-small-latest."
+    }
+  }
+]

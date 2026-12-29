@@ -1,0 +1,4438 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [
+        {
+          "acceptedAt": null,
+          "amount": 5000,
+          "applicantEmail": "applicant@parity.test",
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "approvedAmount": null,
+          "approvedTenure": null,
+          "assignedOfficer": null,
+          "assignedOfficerName": null,
+          "assignedRm": null,
+          "branchId": null,
+          "branchName": "No branch",
+          "channel": "self",
+          "checks": {},
+          "closedReason": null,
+          "companyName": null,
+          "contactVerification": {
+            "at": "<at>",
+            "channel": "email",
+            "value": "applicant@parity.test"
+          },
+          "createdAt": "<timestamp>",
+          "customerId": null,
+          "decidedAt": null,
+          "id": "<id:1>",
+          "identityFlags": [],
+          "infoRequest": null,
+          "kyc": null,
+          "lmsAttempts": 0,
+          "lmsError": null,
+          "lmsReference": null,
+          "lmsSyncStatus": "not_configured",
+          "lmsSyncedAt": null,
+          "loanType": "personal",
+          "monthlyInstalment": 904.17,
+          "offerExpiresAt": null,
+          "preApproval": null,
+          "prescreenOutcome": "refer",
+          "productId": "personal",
+          "productName": "Personal Loan",
+          "reference": "<reference>",
+          "referralCode": null,
+          "sourcedBy": null,
+          "sourcedByName": null,
+          "stageProgress": {},
+          "state": "submitted",
+          "stateAssignee": null,
+          "stateEnteredAt": "<timestamp>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "terms": null,
+          "totalRepayable": 5425,
+          "updatedAt": "<timestamp>",
+          "valuations": {},
+          "verifications": {},
+          "version": 0,
+          "withdrawnAt": null,
+          "workflowVersion": 1
+        }
+      ],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {
+        "submitted": 1
+      },
+      "statusCounts": {
+        "submitted": 1
+      },
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?page=2&pageSize=1"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [],
+      "page": 2,
+      "pageSize": 1,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {
+        "submitted": 1
+      },
+      "statusCounts": {
+        "submitted": 1
+      },
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?pageSize=0"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [
+        {
+          "acceptedAt": null,
+          "amount": 5000,
+          "applicantEmail": "applicant@parity.test",
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "approvedAmount": null,
+          "approvedTenure": null,
+          "assignedOfficer": null,
+          "assignedOfficerName": null,
+          "assignedRm": null,
+          "branchId": null,
+          "branchName": "No branch",
+          "channel": "self",
+          "checks": {},
+          "closedReason": null,
+          "companyName": null,
+          "contactVerification": {
+            "at": "<at>",
+            "channel": "email",
+            "value": "applicant@parity.test"
+          },
+          "createdAt": "<timestamp>",
+          "customerId": null,
+          "decidedAt": null,
+          "id": "<id:1>",
+          "identityFlags": [],
+          "infoRequest": null,
+          "kyc": null,
+          "lmsAttempts": 0,
+          "lmsError": null,
+          "lmsReference": null,
+          "lmsSyncStatus": "not_configured",
+          "lmsSyncedAt": null,
+          "loanType": "personal",
+          "monthlyInstalment": 904.17,
+          "offerExpiresAt": null,
+          "preApproval": null,
+          "prescreenOutcome": "refer",
+          "productId": "personal",
+          "productName": "Personal Loan",
+          "reference": "<reference>",
+          "referralCode": null,
+          "sourcedBy": null,
+          "sourcedByName": null,
+          "stageProgress": {},
+          "state": "submitted",
+          "stateAssignee": null,
+          "stateEnteredAt": "<timestamp>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "terms": null,
+          "totalRepayable": 5425,
+          "updatedAt": "<timestamp>",
+          "valuations": {},
+          "verifications": {},
+          "version": 0,
+          "withdrawnAt": null,
+          "workflowVersion": 1
+        }
+      ],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {
+        "submitted": 1
+      },
+      "statusCounts": {
+        "submitted": 1
+      },
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?pageSize=500&page=-3"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [
+        {
+          "acceptedAt": null,
+          "amount": 5000,
+          "applicantEmail": "applicant@parity.test",
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "approvedAmount": null,
+          "approvedTenure": null,
+          "assignedOfficer": null,
+          "assignedOfficerName": null,
+          "assignedRm": null,
+          "branchId": null,
+          "branchName": "No branch",
+          "channel": "self",
+          "checks": {},
+          "closedReason": null,
+          "companyName": null,
+          "contactVerification": {
+            "at": "<at>",
+            "channel": "email",
+            "value": "applicant@parity.test"
+          },
+          "createdAt": "<timestamp>",
+          "customerId": null,
+          "decidedAt": null,
+          "id": "<id:1>",
+          "identityFlags": [],
+          "infoRequest": null,
+          "kyc": null,
+          "lmsAttempts": 0,
+          "lmsError": null,
+          "lmsReference": null,
+          "lmsSyncStatus": "not_configured",
+          "lmsSyncedAt": null,
+          "loanType": "personal",
+          "monthlyInstalment": 904.17,
+          "offerExpiresAt": null,
+          "preApproval": null,
+          "prescreenOutcome": "refer",
+          "productId": "personal",
+          "productName": "Personal Loan",
+          "reference": "<reference>",
+          "referralCode": null,
+          "sourcedBy": null,
+          "sourcedByName": null,
+          "stageProgress": {},
+          "state": "submitted",
+          "stateAssignee": null,
+          "stateEnteredAt": "<timestamp>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "terms": null,
+          "totalRepayable": 5425,
+          "updatedAt": "<timestamp>",
+          "valuations": {},
+          "verifications": {},
+          "version": 0,
+          "withdrawnAt": null,
+          "workflowVersion": 1
+        }
+      ],
+      "page": 1,
+      "pageSize": 200,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {
+        "submitted": 1
+      },
+      "statusCounts": {
+        "submitted": 1
+      },
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?status=open"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [
+        {
+          "acceptedAt": null,
+          "amount": 5000,
+          "applicantEmail": "applicant@parity.test",
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "approvedAmount": null,
+          "approvedTenure": null,
+          "assignedOfficer": null,
+          "assignedOfficerName": null,
+          "assignedRm": null,
+          "branchId": null,
+          "branchName": "No branch",
+          "channel": "self",
+          "checks": {},
+          "closedReason": null,
+          "companyName": null,
+          "contactVerification": {
+            "at": "<at>",
+            "channel": "email",
+            "value": "applicant@parity.test"
+          },
+          "createdAt": "<timestamp>",
+          "customerId": null,
+          "decidedAt": null,
+          "id": "<id:1>",
+          "identityFlags": [],
+          "infoRequest": null,
+          "kyc": null,
+          "lmsAttempts": 0,
+          "lmsError": null,
+          "lmsReference": null,
+          "lmsSyncStatus": "not_configured",
+          "lmsSyncedAt": null,
+          "loanType": "personal",
+          "monthlyInstalment": 904.17,
+          "offerExpiresAt": null,
+          "preApproval": null,
+          "prescreenOutcome": "refer",
+          "productId": "personal",
+          "productName": "Personal Loan",
+          "reference": "<reference>",
+          "referralCode": null,
+          "sourcedBy": null,
+          "sourcedByName": null,
+          "stageProgress": {},
+          "state": "submitted",
+          "stateAssignee": null,
+          "stateEnteredAt": "<timestamp>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "terms": null,
+          "totalRepayable": 5425,
+          "updatedAt": "<timestamp>",
+          "valuations": {},
+          "verifications": {},
+          "version": 0,
+          "withdrawnAt": null,
+          "workflowVersion": 1
+        }
+      ],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {
+        "submitted": 1
+      },
+      "statusCounts": {
+        "submitted": 1
+      },
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?status=submitted&state=submitted"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [
+        {
+          "acceptedAt": null,
+          "amount": 5000,
+          "applicantEmail": "applicant@parity.test",
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "approvedAmount": null,
+          "approvedTenure": null,
+          "assignedOfficer": null,
+          "assignedOfficerName": null,
+          "assignedRm": null,
+          "branchId": null,
+          "branchName": "No branch",
+          "channel": "self",
+          "checks": {},
+          "closedReason": null,
+          "companyName": null,
+          "contactVerification": {
+            "at": "<at>",
+            "channel": "email",
+            "value": "applicant@parity.test"
+          },
+          "createdAt": "<timestamp>",
+          "customerId": null,
+          "decidedAt": null,
+          "id": "<id:1>",
+          "identityFlags": [],
+          "infoRequest": null,
+          "kyc": null,
+          "lmsAttempts": 0,
+          "lmsError": null,
+          "lmsReference": null,
+          "lmsSyncStatus": "not_configured",
+          "lmsSyncedAt": null,
+          "loanType": "personal",
+          "monthlyInstalment": 904.17,
+          "offerExpiresAt": null,
+          "preApproval": null,
+          "prescreenOutcome": "refer",
+          "productId": "personal",
+          "productName": "Personal Loan",
+          "reference": "<reference>",
+          "referralCode": null,
+          "sourcedBy": null,
+          "sourcedByName": null,
+          "stageProgress": {},
+          "state": "submitted",
+          "stateAssignee": null,
+          "stateEnteredAt": "<timestamp>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "terms": null,
+          "totalRepayable": 5425,
+          "updatedAt": "<timestamp>",
+          "valuations": {},
+          "verifications": {},
+          "version": 0,
+          "withdrawnAt": null,
+          "workflowVersion": 1
+        }
+      ],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {
+        "submitted": 1
+      },
+      "statusCounts": {
+        "submitted": 1
+      },
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?status=declined"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {
+        "submitted": 1
+      },
+      "statusCounts": {
+        "submitted": 1
+      },
+      "total": 0
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?loanType=personal"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [
+        {
+          "acceptedAt": null,
+          "amount": 5000,
+          "applicantEmail": "applicant@parity.test",
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "approvedAmount": null,
+          "approvedTenure": null,
+          "assignedOfficer": null,
+          "assignedOfficerName": null,
+          "assignedRm": null,
+          "branchId": null,
+          "branchName": "No branch",
+          "channel": "self",
+          "checks": {},
+          "closedReason": null,
+          "companyName": null,
+          "contactVerification": {
+            "at": "<at>",
+            "channel": "email",
+            "value": "applicant@parity.test"
+          },
+          "createdAt": "<timestamp>",
+          "customerId": null,
+          "decidedAt": null,
+          "id": "<id:1>",
+          "identityFlags": [],
+          "infoRequest": null,
+          "kyc": null,
+          "lmsAttempts": 0,
+          "lmsError": null,
+          "lmsReference": null,
+          "lmsSyncStatus": "not_configured",
+          "lmsSyncedAt": null,
+          "loanType": "personal",
+          "monthlyInstalment": 904.17,
+          "offerExpiresAt": null,
+          "preApproval": null,
+          "prescreenOutcome": "refer",
+          "productId": "personal",
+          "productName": "Personal Loan",
+          "reference": "<reference>",
+          "referralCode": null,
+          "sourcedBy": null,
+          "sourcedByName": null,
+          "stageProgress": {},
+          "state": "submitted",
+          "stateAssignee": null,
+          "stateEnteredAt": "<timestamp>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "terms": null,
+          "totalRepayable": 5425,
+          "updatedAt": "<timestamp>",
+          "valuations": {},
+          "verifications": {},
+          "version": 0,
+          "withdrawnAt": null,
+          "workflowVersion": 1
+        }
+      ],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {
+        "submitted": 1
+      },
+      "statusCounts": {
+        "submitted": 1
+      },
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?loanType=business"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {},
+      "statusCounts": {},
+      "total": 0
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?product=personal"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [
+        {
+          "acceptedAt": null,
+          "amount": 5000,
+          "applicantEmail": "applicant@parity.test",
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "approvedAmount": null,
+          "approvedTenure": null,
+          "assignedOfficer": null,
+          "assignedOfficerName": null,
+          "assignedRm": null,
+          "branchId": null,
+          "branchName": "No branch",
+          "channel": "self",
+          "checks": {},
+          "closedReason": null,
+          "companyName": null,
+          "contactVerification": {
+            "at": "<at>",
+            "channel": "email",
+            "value": "applicant@parity.test"
+          },
+          "createdAt": "<timestamp>",
+          "customerId": null,
+          "decidedAt": null,
+          "id": "<id:1>",
+          "identityFlags": [],
+          "infoRequest": null,
+          "kyc": null,
+          "lmsAttempts": 0,
+          "lmsError": null,
+          "lmsReference": null,
+          "lmsSyncStatus": "not_configured",
+          "lmsSyncedAt": null,
+          "loanType": "personal",
+          "monthlyInstalment": 904.17,
+          "offerExpiresAt": null,
+          "preApproval": null,
+          "prescreenOutcome": "refer",
+          "productId": "personal",
+          "productName": "Personal Loan",
+          "reference": "<reference>",
+          "referralCode": null,
+          "sourcedBy": null,
+          "sourcedByName": null,
+          "stageProgress": {},
+          "state": "submitted",
+          "stateAssignee": null,
+          "stateEnteredAt": "<timestamp>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "terms": null,
+          "totalRepayable": 5425,
+          "updatedAt": "<timestamp>",
+          "valuations": {},
+          "verifications": {},
+          "version": 0,
+          "withdrawnAt": null,
+          "workflowVersion": 1
+        }
+      ],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {
+        "submitted": 1
+      },
+      "statusCounts": {
+        "submitted": 1
+      },
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?product=business"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {},
+      "statusCounts": {},
+      "total": 0
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?channel=self"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [
+        {
+          "acceptedAt": null,
+          "amount": 5000,
+          "applicantEmail": "applicant@parity.test",
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "approvedAmount": null,
+          "approvedTenure": null,
+          "assignedOfficer": null,
+          "assignedOfficerName": null,
+          "assignedRm": null,
+          "branchId": null,
+          "branchName": "No branch",
+          "channel": "self",
+          "checks": {},
+          "closedReason": null,
+          "companyName": null,
+          "contactVerification": {
+            "at": "<at>",
+            "channel": "email",
+            "value": "applicant@parity.test"
+          },
+          "createdAt": "<timestamp>",
+          "customerId": null,
+          "decidedAt": null,
+          "id": "<id:1>",
+          "identityFlags": [],
+          "infoRequest": null,
+          "kyc": null,
+          "lmsAttempts": 0,
+          "lmsError": null,
+          "lmsReference": null,
+          "lmsSyncStatus": "not_configured",
+          "lmsSyncedAt": null,
+          "loanType": "personal",
+          "monthlyInstalment": 904.17,
+          "offerExpiresAt": null,
+          "preApproval": null,
+          "prescreenOutcome": "refer",
+          "productId": "personal",
+          "productName": "Personal Loan",
+          "reference": "<reference>",
+          "referralCode": null,
+          "sourcedBy": null,
+          "sourcedByName": null,
+          "stageProgress": {},
+          "state": "submitted",
+          "stateAssignee": null,
+          "stateEnteredAt": "<timestamp>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "terms": null,
+          "totalRepayable": 5425,
+          "updatedAt": "<timestamp>",
+          "valuations": {},
+          "verifications": {},
+          "version": 0,
+          "withdrawnAt": null,
+          "workflowVersion": 1
+        }
+      ],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {
+        "submitted": 1
+      },
+      "statusCounts": {
+        "submitted": 1
+      },
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?channel=dsa"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {},
+      "statusCounts": {},
+      "total": 0
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?assigned=me"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {},
+      "statusCounts": {},
+      "total": 0
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?assigned=unassigned"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [
+        {
+          "acceptedAt": null,
+          "amount": 5000,
+          "applicantEmail": "applicant@parity.test",
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "approvedAmount": null,
+          "approvedTenure": null,
+          "assignedOfficer": null,
+          "assignedOfficerName": null,
+          "assignedRm": null,
+          "branchId": null,
+          "branchName": "No branch",
+          "channel": "self",
+          "checks": {},
+          "closedReason": null,
+          "companyName": null,
+          "contactVerification": {
+            "at": "<at>",
+            "channel": "email",
+            "value": "applicant@parity.test"
+          },
+          "createdAt": "<timestamp>",
+          "customerId": null,
+          "decidedAt": null,
+          "id": "<id:1>",
+          "identityFlags": [],
+          "infoRequest": null,
+          "kyc": null,
+          "lmsAttempts": 0,
+          "lmsError": null,
+          "lmsReference": null,
+          "lmsSyncStatus": "not_configured",
+          "lmsSyncedAt": null,
+          "loanType": "personal",
+          "monthlyInstalment": 904.17,
+          "offerExpiresAt": null,
+          "preApproval": null,
+          "prescreenOutcome": "refer",
+          "productId": "personal",
+          "productName": "Personal Loan",
+          "reference": "<reference>",
+          "referralCode": null,
+          "sourcedBy": null,
+          "sourcedByName": null,
+          "stageProgress": {},
+          "state": "submitted",
+          "stateAssignee": null,
+          "stateEnteredAt": "<timestamp>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "terms": null,
+          "totalRepayable": 5425,
+          "updatedAt": "<timestamp>",
+          "valuations": {},
+          "verifications": {},
+          "version": 0,
+          "withdrawnAt": null,
+          "workflowVersion": 1
+        }
+      ],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {
+        "submitted": 1
+      },
+      "statusCounts": {
+        "submitted": 1
+      },
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?assigned=queue"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [
+        {
+          "acceptedAt": null,
+          "amount": 5000,
+          "applicantEmail": "applicant@parity.test",
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "approvedAmount": null,
+          "approvedTenure": null,
+          "assignedOfficer": null,
+          "assignedOfficerName": null,
+          "assignedRm": null,
+          "branchId": null,
+          "branchName": "No branch",
+          "channel": "self",
+          "checks": {},
+          "closedReason": null,
+          "companyName": null,
+          "contactVerification": {
+            "at": "<at>",
+            "channel": "email",
+            "value": "applicant@parity.test"
+          },
+          "createdAt": "<timestamp>",
+          "customerId": null,
+          "decidedAt": null,
+          "id": "<id:1>",
+          "identityFlags": [],
+          "infoRequest": null,
+          "kyc": null,
+          "lmsAttempts": 0,
+          "lmsError": null,
+          "lmsReference": null,
+          "lmsSyncStatus": "not_configured",
+          "lmsSyncedAt": null,
+          "loanType": "personal",
+          "monthlyInstalment": 904.17,
+          "offerExpiresAt": null,
+          "preApproval": null,
+          "prescreenOutcome": "refer",
+          "productId": "personal",
+          "productName": "Personal Loan",
+          "reference": "<reference>",
+          "referralCode": null,
+          "sourcedBy": null,
+          "sourcedByName": null,
+          "stageProgress": {},
+          "state": "submitted",
+          "stateAssignee": null,
+          "stateEnteredAt": "<timestamp>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "terms": null,
+          "totalRepayable": 5425,
+          "updatedAt": "<timestamp>",
+          "valuations": {},
+          "verifications": {},
+          "version": 0,
+          "withdrawnAt": null,
+          "workflowVersion": 1
+        }
+      ],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {
+        "submitted": 1
+      },
+      "statusCounts": {
+        "submitted": 1
+      },
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?lms=not_configured"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [
+        {
+          "acceptedAt": null,
+          "amount": 5000,
+          "applicantEmail": "applicant@parity.test",
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "approvedAmount": null,
+          "approvedTenure": null,
+          "assignedOfficer": null,
+          "assignedOfficerName": null,
+          "assignedRm": null,
+          "branchId": null,
+          "branchName": "No branch",
+          "channel": "self",
+          "checks": {},
+          "closedReason": null,
+          "companyName": null,
+          "contactVerification": {
+            "at": "<at>",
+            "channel": "email",
+            "value": "applicant@parity.test"
+          },
+          "createdAt": "<timestamp>",
+          "customerId": null,
+          "decidedAt": null,
+          "id": "<id:1>",
+          "identityFlags": [],
+          "infoRequest": null,
+          "kyc": null,
+          "lmsAttempts": 0,
+          "lmsError": null,
+          "lmsReference": null,
+          "lmsSyncStatus": "not_configured",
+          "lmsSyncedAt": null,
+          "loanType": "personal",
+          "monthlyInstalment": 904.17,
+          "offerExpiresAt": null,
+          "preApproval": null,
+          "prescreenOutcome": "refer",
+          "productId": "personal",
+          "productName": "Personal Loan",
+          "reference": "<reference>",
+          "referralCode": null,
+          "sourcedBy": null,
+          "sourcedByName": null,
+          "stageProgress": {},
+          "state": "submitted",
+          "stateAssignee": null,
+          "stateEnteredAt": "<timestamp>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "terms": null,
+          "totalRepayable": 5425,
+          "updatedAt": "<timestamp>",
+          "valuations": {},
+          "verifications": {},
+          "version": 0,
+          "withdrawnAt": null,
+          "workflowVersion": 1
+        }
+      ],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {
+        "submitted": 1
+      },
+      "statusCounts": {
+        "submitted": 1
+      },
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?sourcedBy=<id:2>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {},
+      "statusCounts": {},
+      "total": 0
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?branch=none"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [
+        {
+          "acceptedAt": null,
+          "amount": 5000,
+          "applicantEmail": "applicant@parity.test",
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "approvedAmount": null,
+          "approvedTenure": null,
+          "assignedOfficer": null,
+          "assignedOfficerName": null,
+          "assignedRm": null,
+          "branchId": null,
+          "branchName": "No branch",
+          "channel": "self",
+          "checks": {},
+          "closedReason": null,
+          "companyName": null,
+          "contactVerification": {
+            "at": "<at>",
+            "channel": "email",
+            "value": "applicant@parity.test"
+          },
+          "createdAt": "<timestamp>",
+          "customerId": null,
+          "decidedAt": null,
+          "id": "<id:1>",
+          "identityFlags": [],
+          "infoRequest": null,
+          "kyc": null,
+          "lmsAttempts": 0,
+          "lmsError": null,
+          "lmsReference": null,
+          "lmsSyncStatus": "not_configured",
+          "lmsSyncedAt": null,
+          "loanType": "personal",
+          "monthlyInstalment": 904.17,
+          "offerExpiresAt": null,
+          "preApproval": null,
+          "prescreenOutcome": "refer",
+          "productId": "personal",
+          "productName": "Personal Loan",
+          "reference": "<reference>",
+          "referralCode": null,
+          "sourcedBy": null,
+          "sourcedByName": null,
+          "stageProgress": {},
+          "state": "submitted",
+          "stateAssignee": null,
+          "stateEnteredAt": "<timestamp>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "terms": null,
+          "totalRepayable": 5425,
+          "updatedAt": "<timestamp>",
+          "valuations": {},
+          "verifications": {},
+          "version": 0,
+          "withdrawnAt": null,
+          "workflowVersion": 1
+        }
+      ],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {
+        "submitted": 1
+      },
+      "statusCounts": {
+        "submitted": 1
+      },
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?branch=lusaka"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {},
+      "statusCounts": {},
+      "total": 0
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?q=thandiwe"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [
+        {
+          "acceptedAt": null,
+          "amount": 5000,
+          "applicantEmail": "applicant@parity.test",
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "approvedAmount": null,
+          "approvedTenure": null,
+          "assignedOfficer": null,
+          "assignedOfficerName": null,
+          "assignedRm": null,
+          "branchId": null,
+          "branchName": "No branch",
+          "channel": "self",
+          "checks": {},
+          "closedReason": null,
+          "companyName": null,
+          "contactVerification": {
+            "at": "<at>",
+            "channel": "email",
+            "value": "applicant@parity.test"
+          },
+          "createdAt": "<timestamp>",
+          "customerId": null,
+          "decidedAt": null,
+          "id": "<id:1>",
+          "identityFlags": [],
+          "infoRequest": null,
+          "kyc": null,
+          "lmsAttempts": 0,
+          "lmsError": null,
+          "lmsReference": null,
+          "lmsSyncStatus": "not_configured",
+          "lmsSyncedAt": null,
+          "loanType": "personal",
+          "monthlyInstalment": 904.17,
+          "offerExpiresAt": null,
+          "preApproval": null,
+          "prescreenOutcome": "refer",
+          "productId": "personal",
+          "productName": "Personal Loan",
+          "reference": "<reference>",
+          "referralCode": null,
+          "sourcedBy": null,
+          "sourcedByName": null,
+          "stageProgress": {},
+          "state": "submitted",
+          "stateAssignee": null,
+          "stateEnteredAt": "<timestamp>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "terms": null,
+          "totalRepayable": 5425,
+          "updatedAt": "<timestamp>",
+          "valuations": {},
+          "verifications": {},
+          "version": 0,
+          "withdrawnAt": null,
+          "workflowVersion": 1
+        }
+      ],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {
+        "submitted": 1
+      },
+      "statusCounts": {
+        "submitted": 1
+      },
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?q=LOS-"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [
+        {
+          "acceptedAt": null,
+          "amount": 5000,
+          "applicantEmail": "applicant@parity.test",
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "approvedAmount": null,
+          "approvedTenure": null,
+          "assignedOfficer": null,
+          "assignedOfficerName": null,
+          "assignedRm": null,
+          "branchId": null,
+          "branchName": "No branch",
+          "channel": "self",
+          "checks": {},
+          "closedReason": null,
+          "companyName": null,
+          "contactVerification": {
+            "at": "<at>",
+            "channel": "email",
+            "value": "applicant@parity.test"
+          },
+          "createdAt": "<timestamp>",
+          "customerId": null,
+          "decidedAt": null,
+          "id": "<id:1>",
+          "identityFlags": [],
+          "infoRequest": null,
+          "kyc": null,
+          "lmsAttempts": 0,
+          "lmsError": null,
+          "lmsReference": null,
+          "lmsSyncStatus": "not_configured",
+          "lmsSyncedAt": null,
+          "loanType": "personal",
+          "monthlyInstalment": 904.17,
+          "offerExpiresAt": null,
+          "preApproval": null,
+          "prescreenOutcome": "refer",
+          "productId": "personal",
+          "productName": "Personal Loan",
+          "reference": "<reference>",
+          "referralCode": null,
+          "sourcedBy": null,
+          "sourcedByName": null,
+          "stageProgress": {},
+          "state": "submitted",
+          "stateAssignee": null,
+          "stateEnteredAt": "<timestamp>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "terms": null,
+          "totalRepayable": 5425,
+          "updatedAt": "<timestamp>",
+          "valuations": {},
+          "verifications": {},
+          "version": 0,
+          "withdrawnAt": null,
+          "workflowVersion": 1
+        }
+      ],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {
+        "submitted": 1
+      },
+      "statusCounts": {
+        "submitted": 1
+      },
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?q=%25"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {},
+      "statusCounts": {},
+      "total": 0
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?sort=oldest"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [
+        {
+          "acceptedAt": null,
+          "amount": 5000,
+          "applicantEmail": "applicant@parity.test",
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "approvedAmount": null,
+          "approvedTenure": null,
+          "assignedOfficer": null,
+          "assignedOfficerName": null,
+          "assignedRm": null,
+          "branchId": null,
+          "branchName": "No branch",
+          "channel": "self",
+          "checks": {},
+          "closedReason": null,
+          "companyName": null,
+          "contactVerification": {
+            "at": "<at>",
+            "channel": "email",
+            "value": "applicant@parity.test"
+          },
+          "createdAt": "<timestamp>",
+          "customerId": null,
+          "decidedAt": null,
+          "id": "<id:1>",
+          "identityFlags": [],
+          "infoRequest": null,
+          "kyc": null,
+          "lmsAttempts": 0,
+          "lmsError": null,
+          "lmsReference": null,
+          "lmsSyncStatus": "not_configured",
+          "lmsSyncedAt": null,
+          "loanType": "personal",
+          "monthlyInstalment": 904.17,
+          "offerExpiresAt": null,
+          "preApproval": null,
+          "prescreenOutcome": "refer",
+          "productId": "personal",
+          "productName": "Personal Loan",
+          "reference": "<reference>",
+          "referralCode": null,
+          "sourcedBy": null,
+          "sourcedByName": null,
+          "stageProgress": {},
+          "state": "submitted",
+          "stateAssignee": null,
+          "stateEnteredAt": "<timestamp>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "terms": null,
+          "totalRepayable": 5425,
+          "updatedAt": "<timestamp>",
+          "valuations": {},
+          "verifications": {},
+          "version": 0,
+          "withdrawnAt": null,
+          "workflowVersion": 1
+        }
+      ],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {
+        "submitted": 1
+      },
+      "statusCounts": {
+        "submitted": 1
+      },
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?sort=amount"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [
+        {
+          "acceptedAt": null,
+          "amount": 5000,
+          "applicantEmail": "applicant@parity.test",
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "approvedAmount": null,
+          "approvedTenure": null,
+          "assignedOfficer": null,
+          "assignedOfficerName": null,
+          "assignedRm": null,
+          "branchId": null,
+          "branchName": "No branch",
+          "channel": "self",
+          "checks": {},
+          "closedReason": null,
+          "companyName": null,
+          "contactVerification": {
+            "at": "<at>",
+            "channel": "email",
+            "value": "applicant@parity.test"
+          },
+          "createdAt": "<timestamp>",
+          "customerId": null,
+          "decidedAt": null,
+          "id": "<id:1>",
+          "identityFlags": [],
+          "infoRequest": null,
+          "kyc": null,
+          "lmsAttempts": 0,
+          "lmsError": null,
+          "lmsReference": null,
+          "lmsSyncStatus": "not_configured",
+          "lmsSyncedAt": null,
+          "loanType": "personal",
+          "monthlyInstalment": 904.17,
+          "offerExpiresAt": null,
+          "preApproval": null,
+          "prescreenOutcome": "refer",
+          "productId": "personal",
+          "productName": "Personal Loan",
+          "reference": "<reference>",
+          "referralCode": null,
+          "sourcedBy": null,
+          "sourcedByName": null,
+          "stageProgress": {},
+          "state": "submitted",
+          "stateAssignee": null,
+          "stateEnteredAt": "<timestamp>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "terms": null,
+          "totalRepayable": 5425,
+          "updatedAt": "<timestamp>",
+          "valuations": {},
+          "verifications": {},
+          "version": 0,
+          "withdrawnAt": null,
+          "workflowVersion": 1
+        }
+      ],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {
+        "submitted": 1
+      },
+      "statusCounts": {
+        "submitted": 1
+      },
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?sort=updated"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [
+        {
+          "acceptedAt": null,
+          "amount": 5000,
+          "applicantEmail": "applicant@parity.test",
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "approvedAmount": null,
+          "approvedTenure": null,
+          "assignedOfficer": null,
+          "assignedOfficerName": null,
+          "assignedRm": null,
+          "branchId": null,
+          "branchName": "No branch",
+          "channel": "self",
+          "checks": {},
+          "closedReason": null,
+          "companyName": null,
+          "contactVerification": {
+            "at": "<at>",
+            "channel": "email",
+            "value": "applicant@parity.test"
+          },
+          "createdAt": "<timestamp>",
+          "customerId": null,
+          "decidedAt": null,
+          "id": "<id:1>",
+          "identityFlags": [],
+          "infoRequest": null,
+          "kyc": null,
+          "lmsAttempts": 0,
+          "lmsError": null,
+          "lmsReference": null,
+          "lmsSyncStatus": "not_configured",
+          "lmsSyncedAt": null,
+          "loanType": "personal",
+          "monthlyInstalment": 904.17,
+          "offerExpiresAt": null,
+          "preApproval": null,
+          "prescreenOutcome": "refer",
+          "productId": "personal",
+          "productName": "Personal Loan",
+          "reference": "<reference>",
+          "referralCode": null,
+          "sourcedBy": null,
+          "sourcedByName": null,
+          "stageProgress": {},
+          "state": "submitted",
+          "stateAssignee": null,
+          "stateEnteredAt": "<timestamp>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "terms": null,
+          "totalRepayable": 5425,
+          "updatedAt": "<timestamp>",
+          "valuations": {},
+          "verifications": {},
+          "version": 0,
+          "withdrawnAt": null,
+          "workflowVersion": 1
+        }
+      ],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {
+        "submitted": 1
+      },
+      "statusCounts": {
+        "submitted": 1
+      },
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/applications?sort=nonsense"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [
+        {
+          "acceptedAt": null,
+          "amount": 5000,
+          "applicantEmail": "applicant@parity.test",
+          "applicantName": "Thandiwe Banda",
+          "applicantPhone": "971234567",
+          "approvedAmount": null,
+          "approvedTenure": null,
+          "assignedOfficer": null,
+          "assignedOfficerName": null,
+          "assignedRm": null,
+          "branchId": null,
+          "branchName": "No branch",
+          "channel": "self",
+          "checks": {},
+          "closedReason": null,
+          "companyName": null,
+          "contactVerification": {
+            "at": "<at>",
+            "channel": "email",
+            "value": "applicant@parity.test"
+          },
+          "createdAt": "<timestamp>",
+          "customerId": null,
+          "decidedAt": null,
+          "id": "<id:1>",
+          "identityFlags": [],
+          "infoRequest": null,
+          "kyc": null,
+          "lmsAttempts": 0,
+          "lmsError": null,
+          "lmsReference": null,
+          "lmsSyncStatus": "not_configured",
+          "lmsSyncedAt": null,
+          "loanType": "personal",
+          "monthlyInstalment": 904.17,
+          "offerExpiresAt": null,
+          "preApproval": null,
+          "prescreenOutcome": "refer",
+          "productId": "personal",
+          "productName": "Personal Loan",
+          "reference": "<reference>",
+          "referralCode": null,
+          "sourcedBy": null,
+          "sourcedByName": null,
+          "stageProgress": {},
+          "state": "submitted",
+          "stateAssignee": null,
+          "stateEnteredAt": "<timestamp>",
+          "status": "submitted",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "terms": null,
+          "totalRepayable": 5425,
+          "updatedAt": "<timestamp>",
+          "valuations": {},
+          "verifications": {},
+          "version": 0,
+          "withdrawnAt": null,
+          "workflowVersion": 1
+        }
+      ],
+      "page": 1,
+      "pageSize": 25,
+      "products": [
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "personal",
+          "name": "Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": true,
+          "id": "business",
+          "name": "Business Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "unsecured-personal-loan",
+          "name": "Unsecured Personal Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "vehicle-loan",
+          "name": "Vehicle Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "home-loan",
+          "name": "Home Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "education-loan",
+          "name": "Education Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "medical-loan",
+          "name": "Medical Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "debt-consolidation-loan",
+          "name": "Debt-Consolidation Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "personal-line-of-credit",
+          "name": "Personal Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "working-capital-loan",
+          "name": "Working-Capital Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-term-loan",
+          "name": "Business Term Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-line-of-credit",
+          "name": "Business Line of Credit"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "asset-finance-loan",
+          "name": "Equipment & Asset Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "commercial-property-loan",
+          "name": "Commercial Property Loan"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "inventory-invoice-finance",
+          "name": "Inventory & Invoice Finance"
+        },
+        {
+          "deleted": false,
+          "enabled": false,
+          "id": "business-microloan",
+          "name": "Start-Up & Microloan"
+        }
+      ],
+      "slaDays": 3,
+      "stateCounts": {
+        "submitted": 1
+      },
+      "statusCounts": {
+        "submitted": 1
+      },
+      "total": 1
+    }
+  }
+]

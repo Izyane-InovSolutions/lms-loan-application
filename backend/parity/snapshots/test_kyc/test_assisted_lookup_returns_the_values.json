@@ -1,0 +1,161 @@
+[
+  {
+    "actor": "dsa",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup/assisted",
+      "body": {
+        "id": "111111111",
+        "idType": "nrc"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "failed": false,
+      "found": true,
+      "from": "records",
+      "id": "111111/11/1",
+      "idField": "personalInfo.nrc",
+      "reference": "<id:1>",
+      "values": {
+        "employmentInfo.employerName": "ZAMBIA BREWERIES",
+        "employmentInfo.nationality": "Zambia",
+        "employmentInfo.nextOfKinName": "Mapalo Phiri",
+        "employmentInfo.nextOfKinPhone": "966000111",
+        "employmentInfo.nextOfKinRelationship": "Spouse",
+        "employmentInfo.occupation": "Employed",
+        "employmentInfo.residentialAddress": "Plot 12, Kabulonga, Lusaka",
+        "personalInfo.birthDate": "<date>",
+        "personalInfo.email": "zawadi.phiri@example.com",
+        "personalInfo.firstName": "Zawadi",
+        "personalInfo.gender": "Female",
+        "personalInfo.maritalStatus": "Married",
+        "personalInfo.phone": "971234567",
+        "personalInfo.surname": "Phiri"
+      }
+    }
+  },
+  {
+    "actor": "dsa",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup/assisted",
+      "body": {
+        "id": "999999/99/9",
+        "idType": "nrc"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "failed": false,
+      "found": false,
+      "from": null,
+      "id": "999999/99/9",
+      "idField": "personalInfo.nrc",
+      "reference": "<id:2>",
+      "values": {}
+    }
+  },
+  {
+    "actor": "dsa",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup/assisted",
+      "body": {
+        "id": "333333/33/3",
+        "idType": "nrc"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "failed": true,
+      "found": false,
+      "from": null,
+      "id": "333333/33/3",
+      "idField": "personalInfo.nrc",
+      "reference": "<id:3>",
+      "values": {}
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=kyc.looked_up"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "kyc.looked_up",
+          "actorId": "<id:4>",
+          "actorLabel": "Daniel Agent <dsa@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "failed": true,
+            "found": false,
+            "idType": "nrc"
+          },
+          "entityId": "nrc:33/3",
+          "entityType": "customer",
+          "id": 8,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "kyc.looked_up",
+          "actorId": "<id:4>",
+          "actorLabel": "Daniel Agent <dsa@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "failed": false,
+            "found": false,
+            "idType": "nrc"
+          },
+          "entityId": "nrc:99/9",
+          "entityType": "customer",
+          "id": 7,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "kyc.looked_up",
+          "actorId": "<id:4>",
+          "actorLabel": "Daniel Agent <dsa@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "failed": false,
+            "found": true,
+            "idType": "nrc"
+          },
+          "entityId": "nrc:11/1",
+          "entityType": "customer",
+          "id": 6,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

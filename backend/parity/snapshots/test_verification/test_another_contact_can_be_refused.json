@@ -1,0 +1,69 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/verification/start",
+      "body": {
+        "channel": "email",
+        "code": "<code>",
+        "email": "applicant@parity.test",
+        "reference": "<id:1>"
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "other_contact_refused",
+      "message": "Use one of the contacts on your record. If they’re out of date, please contact us."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/verification/check",
+      "body": {
+        "channel": "email",
+        "code": "<code>",
+        "email": "applicant@parity.test",
+        "reference": "<id:1>"
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "other_contact_refused",
+      "message": "Use one of the contacts on your record. If they’re out of date, please contact us."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/verification/start",
+      "body": {
+        "channel": "email",
+        "email": "applicant@parity.test",
+        "reference": "<id:2>"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "sent": true
+    }
+  }
+]

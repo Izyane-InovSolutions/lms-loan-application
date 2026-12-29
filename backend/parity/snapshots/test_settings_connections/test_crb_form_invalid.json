@@ -1,0 +1,32 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/settings/crb/test",
+      "body": {
+        "code": "<code>",
+        "infinityCode": "INF01",
+        "messagePassword": "message-pass",
+        "messageUsername": "message",
+        "provider": "product109",
+        "reportReason": 0,
+        "reportSector": 2,
+        "timeoutSeconds": 5,
+        "transportPassword": "transport-pass",
+        "transportUsername": "transport",
+        "wsdlUrl": ""
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "The report reason must be a whole number from 1 to 99."
+    }
+  }
+]

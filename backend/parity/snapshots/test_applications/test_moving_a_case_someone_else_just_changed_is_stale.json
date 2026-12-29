@@ -1,0 +1,22 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/applications/<id:1>/branch",
+      "body": {
+        "branchId": "lusaka"
+      }
+    },
+    "status": 409,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "stale",
+      "message": "Someone else has updated this case. Refresh and try again."
+    }
+  }
+]

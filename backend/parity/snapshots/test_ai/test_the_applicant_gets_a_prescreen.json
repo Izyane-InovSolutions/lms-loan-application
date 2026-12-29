@@ -1,0 +1,66 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/ai/prescreen",
+      "body": {
+        "applicant": {
+          "employmentInfo": {
+            "occupation": "Employed"
+          },
+          "personalInfo": {
+            "firstName": "Thandiwe"
+          }
+        },
+        "documents": [],
+        "loan": {
+          "amount": 5000,
+          "commitments": 0,
+          "income": 25000,
+          "tenure": 6
+        },
+        "loanType": "personal"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "prescreen": {
+        "applicantGuidance": [
+          "Upload your latest payslip."
+        ],
+        "documentFindings": [],
+        "flags": [
+          {
+            "category": "affordability",
+            "detail": "Stub flag.",
+            "documents": [],
+            "severity": "medium"
+          }
+        ],
+        "generatedAt": "<timestamp>",
+        "metrics": {
+          "amount": 5000,
+          "averageMonthlyCredits": null,
+          "monthlyRepayment": 904.17,
+          "netPay": null,
+          "repaymentToAverageMonthlyCredits": null,
+          "repaymentToNetPay": null,
+          "tenureMonths": 6,
+          "totalRepayable": 5425
+        },
+        "missingInformation": [],
+        "model": "stub-ok",
+        "provider": "openai-compatible",
+        "recommendation": "review",
+        "riskLevel": "medium",
+        "score": 64,
+        "summary": "A stub review: the figures need a closer look."
+      }
+    }
+  }
+]

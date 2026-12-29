@@ -1,0 +1,192 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/roles",
+      "body": {
+        "label": "Field agent",
+        "permissions": [],
+        "scope": "own"
+      }
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "unauthenticated",
+      "message": "Please sign in to continue."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/roles/loan_officer",
+      "body": {
+        "label": "Field agent",
+        "permissions": [],
+        "scope": "own"
+      }
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "unauthenticated",
+      "message": "Please sign in to continue."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/roles/loan_officer/reset"
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "unauthenticated",
+      "message": "Please sign in to continue."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/v1/roles/partner_staff"
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "unauthenticated",
+      "message": "Please sign in to continue."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/roles/partner_staff/restore"
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "unauthenticated",
+      "message": "Please sign in to continue."
+    }
+  },
+  {
+    "actor": "sales_manager",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/roles",
+      "body": {
+        "label": "Field agent",
+        "permissions": [],
+        "scope": "own"
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "Your role does not have access to this."
+    }
+  },
+  {
+    "actor": "sales_manager",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/roles/loan_officer",
+      "body": {
+        "label": "Field agent",
+        "permissions": [],
+        "scope": "own"
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "Your role does not have access to this."
+    }
+  },
+  {
+    "actor": "sales_manager",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/roles/loan_officer/reset"
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "Your role does not have access to this."
+    }
+  },
+  {
+    "actor": "sales_manager",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/v1/roles/partner_staff"
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "Your role does not have access to this."
+    }
+  },
+  {
+    "actor": "sales_manager",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/roles/partner_staff/restore"
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "Your role does not have access to this."
+    }
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/ai",
+      "body": {
+        "openaiCompatibleBaseUrl": "ftp://gpu.parity.test"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Self-hosted (OpenAI-compatible): Base URL must start with https:// (or http:// on your own network)."
+    }
+  }
+]

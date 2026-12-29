@@ -1,0 +1,110 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/stages"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "requireAcceptance": true,
+      "stages": {
+        "approval": [],
+        "checklist": [
+          {
+            "hint": "NRC matches the applicant and the photo.",
+            "key": "identity",
+            "label": "Identity verified",
+            "requiredToApprove": false
+          },
+          {
+            "hint": "Every document is present, genuine and current.",
+            "key": "documents",
+            "label": "Documents reviewed",
+            "requiredToApprove": false
+          },
+          {
+            "hint": "Payslips or bank statements support the repayment.",
+            "key": "income",
+            "label": "Income or cash flow verified",
+            "requiredToApprove": false
+          },
+          {
+            "hint": "No adverse listings, or they are explained.",
+            "key": "crb",
+            "label": "Credit bureau reviewed",
+            "requiredToApprove": false
+          },
+          {
+            "hint": "Business premises or residence visited.",
+            "key": "site_visit",
+            "label": "Site visit",
+            "requiredToApprove": false
+          }
+        ],
+        "closing": [],
+        "labels": {},
+        "review": []
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/stages"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "requireAcceptance": true,
+      "stages": {
+        "approval": [],
+        "checklist": [
+          {
+            "hint": "NRC matches the applicant and the photo.",
+            "key": "identity",
+            "label": "Identity verified",
+            "requiredToApprove": false
+          },
+          {
+            "hint": "Every document is present, genuine and current.",
+            "key": "documents",
+            "label": "Documents reviewed",
+            "requiredToApprove": false
+          },
+          {
+            "hint": "Payslips or bank statements support the repayment.",
+            "key": "income",
+            "label": "Income or cash flow verified",
+            "requiredToApprove": false
+          },
+          {
+            "hint": "No adverse listings, or they are explained.",
+            "key": "crb",
+            "label": "Credit bureau reviewed",
+            "requiredToApprove": false
+          },
+          {
+            "hint": "Business premises or residence visited.",
+            "key": "site_visit",
+            "label": "Site visit",
+            "requiredToApprove": false
+          }
+        ],
+        "closing": [],
+        "labels": {},
+        "review": []
+      }
+    }
+  }
+]

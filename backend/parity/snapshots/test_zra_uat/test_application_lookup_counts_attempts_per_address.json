@@ -1,0 +1,46 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/zra/application-lookup",
+      "body": {
+        "consent": true,
+        "lookupType": "NRC",
+        "lookupValue": "123456/10/1"
+      }
+    },
+    "status": 502,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "zra_upstream_error",
+      "message": "ZRA returned an unsuccessful response."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/zra/application-lookup",
+      "body": {
+        "consent": true,
+        "lookupType": "NRC",
+        "lookupValue": "123456/10/1"
+      }
+    },
+    "status": 429,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "zra_rate_limited",
+      "message": "Too many ZRA lookups from this connection. Try again later."
+    }
+  }
+]

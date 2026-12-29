@@ -1,0 +1,52 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/wipe",
+      "body": {
+        "categories": [
+          "customers"
+        ],
+        "confirm": "WIPE",
+        "password": "parity-password-123"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "removed": {
+        "customers": 1
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/wipe"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "counts": {
+        "applications": 0,
+        "auditLog": 4,
+        "customers": 0,
+        "dataRequests": 0,
+        "drafts": 0,
+        "errorReports": 0,
+        "notifications": 0
+      },
+      "needsPassword": true
+    }
+  }
+]

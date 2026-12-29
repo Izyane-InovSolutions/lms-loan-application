@@ -21,6 +21,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from '@/lib/utils'
 import { LOAN_TYPE_LABELS, OPEN_STATUSES, WITHDRAWABLE_STATUSES, channelLabel, requestableSlots, statusLabel } from '@/config/applications'
 import { hasPermission, roleLabel } from '@/config/roles'
+import { hasObligations } from '@/config/obligations'
 import { checklistOf } from '@/config/stages'
 import { SignaturePad } from '@/components/application/SignaturePad'
 import { findFormMismatches } from '@/utils/documentChecks'
@@ -54,6 +55,7 @@ import { CoverWarning, UnderwritingPanel } from './UnderwritingPanel'
 import { PreApprovalPanel } from './PreApprovalPanel'
 import { KycPanel } from './KycPanel'
 import { PrescreenStats } from './PrescreenStats'
+import { ObligationsPanel, useObligations } from './ObligationsPanel'
 import { allowsCreditCheck } from '@/config/consent'
 import { crbApplies } from '@/config/applicantRules'
 import { MouBadge } from '@/components/MouBadge'
@@ -156,6 +158,8 @@ export function CasePage() {
       cancelled = true
     }
   }, [may.assign, caseKey, id])
+  // The loans this one settles and the accounts it has to clear, read again whenever the case moves on.
+  const obligations = useObligations({ applicationId: id, user, version: caseKey })
 
   /** Posts a workflow action against the version on screen; a stale screen is told to refresh. */
   const act = useCallback(
@@ -266,7 +270,10 @@ export function CasePage() {
     tabs.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
   const checklistEditable = may.work && (['submitted', 'in_review', 'info_requested'].includes(application.status) || workflow?.state.checks.length > 0)
-  const { tabs: tabList, initial: initialTab } = caseTabs({ application, documents, workflow, user })
+  // An ordinary case has the tab only while its purpose could still be changed, and only where the feature is on.
+  const changeable = may.work && ['submitted', 'in_review', 'info_requested'].includes(application.status)
+  const showSettlements = obligations.status === 'error' || hasObligations(obligations.view) || Boolean(obligations.view?.enabled && changeable)
+  const { tabs: tabList, initial: initialTab } = caseTabs({ application, documents, workflow, user, showSettlements })
   const currentTab = tab && tabList.some(([value]) => value === tab) ? tab : initialTab
   const caseOpen = OPEN_STATUSES.includes(application.status)
   const terms = application.terms
@@ -503,6 +510,9 @@ export function CasePage() {
           />
         ) : null}
 
+        {/* A loan that settles others, or an applicant with reported accounts: the figures, letters and payments. */}
+        {currentTab === 'settlements' ? <ObligationsPanel obligations={obligations} user={user} may={may} held={held} onChanged={load} /> : null}
+
         {/* Underwriting: each asset's valuation and legal verification, and the required documents. */}
         {currentTab === 'underwriting' ? (
           <UnderwritingPanel
@@ -719,7 +729,7 @@ const uploadStaffDocument = async (id, form, setState, notify) => {
  * on workflow versions without those stages. The stage's own work opens by default (a legal
  * officer, who only verifies, starts on the collateral).
  */
-const caseTabs = ({ application, documents, workflow, user }) => {
+const caseTabs = ({ application, documents, workflow, user, showSettlements = false }) => {
   const stages = workflow?.workStages || {}
   // Pre-screening's figures get their own tab while the case is at that stage, like Loan terms and Underwriting.
   const atPrescreening = application.status === 'submitted'
@@ -735,13 +745,17 @@ const caseTabs = ({ application, documents, workflow, user }) => {
     ['details', 'Details'],
     ['documents', `Documents (${documents.length})`],
     ...(showTerms ? [['terms', 'Loan terms']] : []),
+    ...(showSettlements ? [['settlements', 'Settlements']] : []),
     ...(showUnderwriting ? [['underwriting', 'Underwriting']] : []),
     ...(oldFlow ? [['legal', 'Collateral']] : []),
     ['workflow', 'Workflow'],
   ]
   const verifierOnly = hasPermission(user, 'legal.verify') && !hasPermission(user, 'cases.work')
-  const initial =
-    stages.terms === 'current' && showTerms && !verifierOnly
+  // Whoever only verifies settlements and clearance letters has nothing to do on the other tabs.
+  const settlementsOnly = showSettlements && hasPermission(user, 'obligations.verify') && !['cases.work', 'cases.decide', 'legal.verify'].some((permission) => hasPermission(user, permission))
+  const initial = settlementsOnly
+    ? 'settlements'
+    : stages.terms === 'current' && showTerms && !verifierOnly
       ? 'terms'
       : stages.underwriting === 'current'
         ? 'underwriting'

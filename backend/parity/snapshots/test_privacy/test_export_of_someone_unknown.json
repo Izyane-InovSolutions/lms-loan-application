@@ -1,0 +1,28 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/export?email=Odd%2BName%40Parity.Test"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "private, no-store",
+      "content-disposition": "attachment; filename=\"personal-data-odd_name@parity.test.json\""
+    },
+    "cookies": [],
+    "body": {
+      "account": null,
+      "applications": [],
+      "consents": [],
+      "creditReports": [],
+      "documents": [],
+      "exportedAt": "<timestamp>",
+      "locations": [],
+      "subject": "odd+name@parity.test",
+      "timeline": [],
+      "unfinishedDraft": null
+    }
+  }
+]

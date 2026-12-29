@@ -70,6 +70,8 @@ export function createMemoryKv() {
         expiresAt = existing.expiresAt
       } else if (options.ex) {
         expiresAt = Date.now() + options.ex * 1000
+      } else if (options.px) {
+        expiresAt = Date.now() + options.px
       }
       entries.set(key, { value, expiresAt })
       persist()

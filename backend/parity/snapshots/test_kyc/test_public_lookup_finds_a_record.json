@@ -1,0 +1,29 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup",
+      "body": {
+        "id": " 111111 / 11 / 1 ",
+        "idType": "nrc"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "contacts": {
+        "email": "z…@example.com",
+        "mobile": "+260 97…567"
+      },
+      "found": true,
+      "id": "111111/11/1",
+      "otherContactAllowed": true,
+      "reference": "<id:1>"
+    }
+  }
+]

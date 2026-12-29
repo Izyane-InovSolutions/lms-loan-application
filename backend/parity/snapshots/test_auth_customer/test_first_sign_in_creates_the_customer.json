@@ -1,0 +1,193 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/customer",
+      "body": {
+        "code": "<code>",
+        "email": "  NEW.CUSTOMER@PARITY.TEST "
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [
+      "los_session=<value>; HttpOnly; Max-Age=43200; Path=/; SameSite=Lax"
+    ],
+    "body": {
+      "user": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "new.customer@parity.test",
+        "id": "<id:1>",
+        "isDemo": false,
+        "lastLoginAt": null,
+        "managerId": null,
+        "name": "new.customer",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "phone": null,
+        "referralCode": null,
+        "role": "customer",
+        "status": "active",
+        "twoFactorEnabled": false
+      }
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/auth/me"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "demoEnabled": true,
+      "features": {
+        "dataWipe": true,
+        "retentionSettings": true
+      },
+      "user": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "email": "new.customer@parity.test",
+        "id": "<id:1>",
+        "isDemo": false,
+        "lastLoginAt": "<timestamp>",
+        "managerId": null,
+        "name": "new.customer",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "permissions": [],
+        "phone": null,
+        "referralCode": null,
+        "role": "customer",
+        "roleLabel": "Customer",
+        "scope": "own",
+        "status": "active",
+        "twoFactorEnabled": false,
+        "twoFactorSetupRequired": false
+      }
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/customer",
+      "body": {
+        "code": "<code>",
+        "email": "new.customer@parity.test"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_code",
+      "message": "That code has expired. Please request a new one."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=auth.customer_login"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "auth.customer_login",
+          "actorId": "<id:1>",
+          "actorLabel": "new.customer <new.customer@parity.test>",
+          "at": "<timestamp>",
+          "detail": {},
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 3,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/users?role=customer"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "users": [
+        {
+          "approvalMax": null,
+          "approvalMin": 0,
+          "branchId": null,
+          "createdAt": "<timestamp>",
+          "email": "new.customer@parity.test",
+          "id": "<id:1>",
+          "isDemo": false,
+          "lastLoginAt": "<timestamp>",
+          "managerId": null,
+          "managerName": null,
+          "name": "new.customer",
+          "notificationPrefs": {},
+          "partnerId": null,
+          "phone": null,
+          "referralCode": null,
+          "role": "customer",
+          "status": "active",
+          "twoFactorEnabled": false
+        },
+        {
+          "approvalMax": null,
+          "approvalMin": 0,
+          "branchId": null,
+          "createdAt": "<timestamp>",
+          "email": "customer@parity.test",
+          "id": "<id:2>",
+          "isDemo": false,
+          "lastLoginAt": null,
+          "managerId": null,
+          "managerName": null,
+          "name": "Chipo Customer",
+          "notificationPrefs": {},
+          "partnerId": null,
+          "phone": null,
+          "referralCode": null,
+          "role": "customer",
+          "status": "active",
+          "twoFactorEnabled": false
+        }
+      ]
+    }
+  }
+]

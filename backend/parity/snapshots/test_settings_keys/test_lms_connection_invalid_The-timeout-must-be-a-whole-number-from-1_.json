@@ -1,0 +1,30 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/lmsConnection",
+      "body": {
+        "baseUrl": "https://lms.example.test",
+        "enabled": true,
+        "methods": {
+          "byEmail": "/api/method/by_email",
+          "create": "/api/method/create",
+          "login": "/api/method/login",
+          "upload": "/api/method/upload_file"
+        },
+        "timeoutSeconds": null
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "The timeout must be a whole number from 5 to 300."
+    }
+  }
+]

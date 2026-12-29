@@ -1,0 +1,29 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/branches",
+      "body": {
+        "list": [
+          {
+            "id": "none",
+            "name": "Lusaka Main",
+            "phone": "0211 000000",
+            "town": "Lusaka"
+          }
+        ]
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Lusaka Main: \"none\" is reserved. Choose another name or id."
+    }
+  }
+]

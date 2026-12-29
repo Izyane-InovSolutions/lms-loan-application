@@ -188,6 +188,17 @@ const verifyAcceptanceCode = async (req, viewer, application, input) => {
   return true
 }
 
+/** A pre-approved offer refused for its credit report (crb/usable.js): the refusal rolled back, so it is recorded here. */
+const auditBlockedOffer = (req, viewer, application, { refusal, reportId, message }) =>
+  recordAudit({
+    req,
+    actor: viewer,
+    action: 'application.pre_approval_blocked',
+    entityType: 'application',
+    entityId: application.id,
+    detail: { reference: application.reference, creditReport: refusal, creditReportId: reportId, message },
+  })
+
 const act = async (req, res, { params }) => {
   const viewer = await requireUser(req, { staff: true })
   // Withdrawing, recording the customer's acceptance, adding a note and handing the case to
@@ -210,6 +221,7 @@ const act = async (req, res, { params }) => {
     outcome = await applyAction(viewer, application.id, input, { codeVerified })
   } catch (error) {
     await discardSignature(signed)
+    if (error.creditReport) await auditBlockedOffer(req, viewer, application, error.creditReport)
     throw error
   }
   const { application: updated, result } = outcome

@@ -1,0 +1,56 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/stages",
+      "body": {
+        "approval": [
+          {
+            "label": "Stage 0"
+          },
+          {
+            "label": "Stage 1"
+          },
+          {
+            "label": "Stage 2"
+          },
+          {
+            "label": "Stage 3"
+          },
+          {
+            "label": "Stage 4"
+          },
+          {
+            "label": "Stage 5"
+          },
+          {
+            "label": "Stage 6"
+          },
+          {
+            "label": "Stage 7"
+          },
+          {
+            "label": "Stage 8"
+          },
+          {
+            "label": "Stage 9"
+          },
+          {
+            "label": "Stage 10"
+          }
+        ]
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Each part of the flow can have at most 10 stages."
+    }
+  }
+]

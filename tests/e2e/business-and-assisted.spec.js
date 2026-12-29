@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { acceptTermsAndSubmit, attachAll, choose, fieldId, emailedCode, fill, next, signInAs, startFromFinder, typeDate } from './helpers.js'
+import { acceptTermsAndSubmit, attachAll, choose, confirmStart, fieldId, emailedCode, fill, next, signInAs, startFromFinder, typeDate } from './helpers.js'
 
 /** Fills the two business steps; the documents step and after are left to the caller. */
 const fillBusiness = async (page, { email, company, selfService = false }) => {
@@ -22,7 +22,9 @@ const fillBusiness = async (page, { email, company, selfService = false }) => {
   await fill(page, 'directorInfo.applicantFirstName', 'Mutale')
   await fill(page, 'directorInfo.applicantLastName', 'Chanda')
   await fill(page, 'directorInfo.applicantPhone', '971234569')
-  await fill(page, 'directorInfo.applicantEmail', email)
+  // Confirmed at the start ("First, confirm it’s you"), the applicant's email is filled in and read-only.
+  if (selfService) await expect(page.locator(fieldId('directorInfo.applicantEmail'))).toHaveValue(email)
+  else await fill(page, 'directorInfo.applicantEmail', email)
   await page.locator(fieldId('directorInfo.applicantNationality')).selectOption('Zambia')
   await fill(page, 'directorInfo.applicantNrc', '234567891')
   await typeDate(page, '06011985')
@@ -32,8 +34,9 @@ const fillBusiness = async (page, { email, company, selfService = false }) => {
   await page.locator(fieldId('directorInfo.applicantPosition')).selectOption('Director')
   await next(page)
 
-  // The loan chosen in the finder is already selected on the Loan type step.
-  await expect(page.getByRole('radio', { checked: true })).toBeVisible()
+  // The loan chosen in the finder is shown alone on the Loan type step; an agent's choice is a selected option.
+  if (selfService) await expect(page.getByRole('heading', { name: 'Your loan', exact: true })).toBeVisible()
+  else await expect(page.getByRole('radio', { checked: true })).toBeVisible()
   await next(page)
 
   await attachAll(page)
@@ -46,8 +49,7 @@ const fillBusiness = async (page, { email, company, selfService = false }) => {
 test('a business applies online and the case shows its directors and documents', async ({ page, browser }) => {
   await page.goto('/')
   await startFromFinder(page, { category: 'Business loans', subcategory: 'Working capital', income: 150000, product: 'Business Loan' })
-  await page.locator('#start-email').fill('mutale@kafueagro.com')
-  await page.getByRole('button', { name: /^Continue$/ }).click()
+  await confirmStart(page, 'mutale@kafueagro.com')
   await page.waitForURL('**/apply/business/business-information')
   await fillBusiness(page, { email: 'mutale@kafueagro.com', company: 'Kafue Agro Supplies', selfService: true })
   const reference = await acceptTermsAndSubmit(page)

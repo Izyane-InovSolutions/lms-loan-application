@@ -1,0 +1,25 @@
+# Django API under gunicorn on 127.0.0.1:8000. Install as /etc/systemd/system/los-api.service
+# (backend/deploy/linux/install-django.sh). Same user, env file and documents folder as los.service.
+[Unit]
+Description=Loan Origination API (Django)
+After=network.target postgresql.service redis-server.service
+Wants=redis-server.service
+
+[Service]
+User=los
+WorkingDirectory=/opt/los/app/backend
+EnvironmentFile=/etc/los.env
+Environment=DJANGO_SETTINGS_MODULE=los.settings PYTHONUNBUFFERED=1
+# 130 s like nginx: AI checks take up to 85 s. 20 s to finish in-flight requests, as Node did.
+ExecStart=/opt/los/app/backend/.venv/bin/gunicorn los.wsgi:application --bind 127.0.0.1:8000 --workers 3 --threads 4 --timeout 130 --graceful-timeout 20 --access-logfile -
+ExecReload=/bin/kill -HUP $MAINPID
+KillMode=mixed
+TimeoutStopSec=30
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/los
+
+[Install]
+WantedBy=multi-user.target

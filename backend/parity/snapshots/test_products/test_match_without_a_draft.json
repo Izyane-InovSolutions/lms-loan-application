@@ -1,0 +1,166 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/match",
+      "body": {
+        "commitments": "1000",
+        "data": {
+          "collateral": {
+            "items": []
+          },
+          "documents": {
+            "bankStatements": {
+              "__draftFile__": "personal.documents.bankStatements"
+            },
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": {
+              "__draftFile__": "personal.documents.nrcCopy"
+            },
+            "passportPhoto": {
+              "__draftFile__": "personal.documents.passportPhoto"
+            },
+            "payslips": {
+              "__draftFile__": "personal.documents.payslips"
+            },
+            "tpin": {
+              "__draftFile__": "personal.documents.tpin"
+            }
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "guarantors": [],
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "applicant@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        },
+        "income": "25000",
+        "loanType": "personal"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "documentProblems": [],
+      "income": {
+        "income": 25000,
+        "label": "Net monthly pay",
+        "source": "stated"
+      },
+      "products": [
+        {
+          "budget": 9000,
+          "canContinue": false,
+          "id": "personal",
+          "maxAmount": 100000,
+          "reasons": [],
+          "status": "eligible",
+          "unchecked": []
+        }
+      ]
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/match",
+      "body": {
+        "data": {},
+        "loanType": "business"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "documentProblems": [],
+      "income": {
+        "income": null,
+        "label": "Average monthly revenue",
+        "source": null
+      },
+      "products": [
+        {
+          "budget": null,
+          "canContinue": false,
+          "id": "business",
+          "maxAmount": null,
+          "reasons": [],
+          "status": "unknown",
+          "unchecked": [
+            "Applicant age is at least 18 years"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/match",
+      "body": {
+        "data": "not an object",
+        "income": 300,
+        "loanType": "personal"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "documentProblems": [],
+      "income": {
+        "income": 300,
+        "label": "Net monthly pay",
+        "source": "stated"
+      },
+      "products": [
+        {
+          "budget": 120,
+          "canContinue": false,
+          "id": "personal",
+          "maxAmount": 2500,
+          "reasons": [],
+          "status": "eligible",
+          "unchecked": [
+            "Applicant age is at least 18 years"
+          ]
+        }
+      ]
+    }
+  }
+]

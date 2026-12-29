@@ -1,0 +1,80 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/admin/workflow/draft",
+      "body": {
+        "definition": "nonsense"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "draft": {
+        "definition": {
+          "checklist": [],
+          "start": "",
+          "states": []
+        },
+        "note": null,
+        "updatedAt": "<timestamp>"
+      },
+      "validation": {
+        "categories": {},
+        "errors": [
+          {
+            "actionId": null,
+            "message": "The workflow has no states.",
+            "stateId": null
+          }
+        ],
+        "order": [],
+        "phases": {},
+        "warnings": []
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/admin/workflow/draft",
+      "body": {}
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "draft": {
+        "definition": {
+          "checklist": [],
+          "start": "",
+          "states": []
+        },
+        "note": null,
+        "updatedAt": "<timestamp>"
+      },
+      "validation": {
+        "categories": {},
+        "errors": [
+          {
+            "actionId": null,
+            "message": "The workflow has no states.",
+            "stateId": null
+          }
+        ],
+        "order": [],
+        "phases": {},
+        "warnings": []
+      }
+    }
+  }
+]

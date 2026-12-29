@@ -1,0 +1,24 @@
+# Celery worker: the background follow-ups (13 call sites) and the maintenance queue.
+# Install as /etc/systemd/system/los-worker.service (install-django.sh).
+[Unit]
+Description=Loan Origination background worker (Celery)
+After=network.target postgresql.service redis-server.service
+Requires=redis-server.service
+
+[Service]
+User=los
+WorkingDirectory=/opt/los/app/backend
+EnvironmentFile=/etc/los.env
+Environment=DJANGO_SETTINGS_MODULE=los.settings PYTHONUNBUFFERED=1
+ExecStart=/opt/los/app/backend/.venv/bin/celery -A los worker -Q los,los-maintenance --concurrency 2 --loglevel INFO
+# On SIGTERM Celery finishes the task in hand; the longest ordinary task takes about 2 minutes.
+KillMode=mixed
+TimeoutStopSec=150
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/los
+
+[Install]
+WantedBy=multi-user.target

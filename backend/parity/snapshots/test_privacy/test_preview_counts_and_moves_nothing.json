@@ -1,0 +1,93 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/preview?email=customer%40parity.test&requestId=<id:1>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "canErase": true,
+      "counts": {
+        "account": 1,
+        "applications": 1,
+        "consents": 4,
+        "crbReports": 1,
+        "documents": 5,
+        "draft": 0,
+        "locations": 1
+      },
+      "email": "customer@parity.test",
+      "keptDetails": []
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:2>",
+          "handledBy": "<id:3>",
+          "id": "<id:1>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "open",
+          "type": "erasure"
+        }
+      ],
+      "overdue": 0,
+      "page": 1,
+      "pageSize": 20,
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=privacy.previewed"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "privacy.previewed",
+          "actorId": "<id:3>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "email": "customer@parity.test"
+          },
+          "entityId": null,
+          "entityType": null,
+          "id": 8,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

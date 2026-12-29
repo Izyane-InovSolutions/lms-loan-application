@@ -1,0 +1,23 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/customer",
+      "body": {
+        "code": "<code>",
+        "email": "officer@parity.test"
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "staff_account",
+      "message": "This email belongs to a staff account. Sign in on the staff page instead."
+    }
+  }
+]

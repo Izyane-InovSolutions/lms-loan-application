@@ -15,5 +15,12 @@ test-results/
 playwright-report/
 **/.turbo/
 
+# Django backend: virtualenv; parity test runs (server folders, baselines, logs)
+.venv/
+backend/parity/.run/
+backend/deploy/rehearsal/.run/
+backend/parity/.node.log
+.pytest_cache/
+
 # Docker deployment: database and document backups
 deploy/docker/backups/

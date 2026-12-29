@@ -1,0 +1,46 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/verification/check",
+      "body": {
+        "channel": "email",
+        "code": "<code>",
+        "email": "bad"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Enter a valid email address."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/verification/check",
+      "body": {
+        "channel": "email",
+        "code": "<code>",
+        "email": "applicant@parity.test"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_code",
+      "message": "That code has expired. Please request a new one."
+    }
+  }
+]

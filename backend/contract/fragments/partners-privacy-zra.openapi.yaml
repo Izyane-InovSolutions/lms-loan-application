@@ -1,0 +1,1673 @@
+# Group "partners-privacy-zra": api/_handlers/partners.js, api/_handlers/privacy.js,
+# api/_handlers/zra.js (all mounted under /api/v1) and the standalone cron endpoint
+# api/cron/purge-expired-drafts.js. Conventions: backend/contract/README.md.
+#
+# Applies to every operation below unless it says otherwise:
+#   - Router headers (api/_lib/http.js:126-127): Cache-Control: no-store, X-Content-Type-Options: nosniff.
+#     server.js:72-81 also sets X-Frame-Options: SAMEORIGIN, Referrer-Policy: strict-origin-when-cross-origin
+#     and (APP_URL https) Strict-Transport-Security: max-age=31536000 on every response.
+#   - Mutating methods (POST/PATCH/DELETE) go through the same-origin check: 403 `cross_origin` (http.js:89-100, 140).
+#   - server.js:102-117 parses JSON bodies before the router: invalid JSON gives 400 `{"message":"Invalid JSON body."}`
+#     and a body over 6 MB gives 413 `{"message":"The request is too large."}` (both WITHOUT a `code` key).
+#   - A path that matches but with another method gives 405 `method_not_allowed` with an `Allow` header (http.js:136-139).
+#     HEAD is not mapped to GET: HEAD on these GET routes is a 405.
+#   - Any uncaught error gives 500 `{"code":"server_error","message":"Something went wrong on our side. Please try again."}`
+#     and is written to the error log (http.js:151-158).
+#   - Postgres `numeric` columns in these tables are declared `mode: 'number'` (api/_lib/db/schema.js:174 `money`,
+#     locations.latitude/longitude), so amounts, instalments and coordinates are JSON NUMBERS here, not strings.
+tags:
+  - name: Partners
+    description: Settings → Partners. A partner's staff list (upload, look-up, page, edit by hand) and the partner names (api/_handlers/partners.js).
+  - name: Partner requests
+    description: The partner's own staff confirm or refuse that pre-approved applicants work there (api/_handlers/partners.js, api/_lib/preApproval.js).
+  - name: Privacy
+    description: Data subject requests under the Data Protection Act. Search, export, preview, erase, and the request ledger (api/_handlers/privacy.js).
+  - name: ZRA
+    description: ZRA taxpayer look-ups (api/_handlers/zra.js, api/_lib/zra/*), plus a local-only UAT Swagger UI.
+  - name: Cron
+    description: The daily maintenance run (api/cron/purge-expired-drafts.js → api/_lib/maintenance.js).
+
+paths:
+  # ---------------------------------------------------------------------------------------------
+  # Partners: staff list (settings.manage)
+  # ---------------------------------------------------------------------------------------------
+  /api/v1/admin/partners/{id}/staff:
+    parameters:
+      - &partnerIdPath
+        name: id
+        in: path
+        required: true
+        description: A partner id from `settings.partners.list` (pattern `^[a-z0-9][a-z0-9-]{1,39}$`, src/config/partners.js:59). Unknown → 404 `not_found`.
+        schema: { type: string, pattern: '^[a-z0-9][a-z0-9-]{1,39}$' }
+    post:
+      operationId: partnerStaffListUpload
+      tags: [Partners]
+      summary: Replace a partner's staff list
+      description: |
+        Replaces the partner's whole staff list with the rows of `csv` (a new `listVersion`; rows of every other version
+        are deleted in the same transaction). The body is JSON, NOT multipart: the browser turns an .xlsx into CSV text
+        first (src/admin/staffListFile.js `readStaffFile` / `staffCsvFromWorkbook`) and sends `{ "csv": "..." }`.
+
+        Order of checks (partners.js:20-31):
+        1. requireUser `settings.manage`.
+        2. Partner `id` must exist in `settings.partners.list` → else 404 `not_found` "Partner not found.".
+        3. `String(body.csv ?? '')` blank after trim → 400 `invalid_input` "Choose the CSV file with the partner’s staff.".
+        4. `parseStaffCsv` (src/config/partners.js:126-154), see `PartnerStaffUploadRequest.csv` for the exact rules.
+           No `nrc` column in row 1 → 400 `invalid_csv` "The first row must name the columns, with one called “nrc”.".
+        5. No valid row → 400 `invalid_csv` "No row has a valid NRC (123456/78/9).".
+        6. More than 20000 rows (STAFF_LIST_MAX_ROWS, after de-duplication) → 400 `too_large`
+           "A staff list can have up to 20,000 people." (the number is `toLocaleString()`-formatted).
+        7. `replaceStaffList` (preApproval.js:148-163) re-reads the setting and 404s `not_found` if the partner vanished.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/partners.js:20
+      x-side-effects:
+        - "DB transaction (preApproval.js:154-159): INSERT partner_staff rows (partnerId, listVersion = previous version + 1, nrc, employeeNumber, name) in chunks of 500, then DELETE partner_staff rows of this partner with any other listVersion."
+        - "settings row `partners` rewritten via setSetting (updatedBy = actor): the partner entry's `staffList` becomes { version, uploadedAt, uploadedByName, count } (previous editedAt/editedByName are dropped)."
+        - "audit `partner.staff_list_uploaded` entityType=partner entityId=<id> detail { partnerName, count, skipped, version } (no NRCs)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PartnerStaffUploadRequest' }
+      responses:
+        '200':
+          description: The list was replaced.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PartnerStaffUploadResponse' }
+        '400':
+          description: "`invalid_input` (no csv), `invalid_csv` (no nrc column / no valid row), `too_large` (> 20000 rows)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: "`not_found`: Partner not found."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '413':
+          description: "Body over 6 MB (server.js:108). Body is `{\"message\":\"The request is too large.\"}` with NO `code`. On Vercel the platform refuses > 4.5 MB first."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PartnerBareMessage' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    get:
+      operationId: partnerStaffLookup
+      tags: [Partners]
+      summary: Look up one NRC on a partner's current staff list
+      description: |
+        Checks whether one NRC is on the partner's current list version (preApproval.js:34-45 `staffMatch`).
+        The NRC is `text(query.nrc, 20)` (trimmed, cut to 20 chars) and must match `^\d{6}/\d{2}/\d$` once all
+        whitespace is removed. A partner with no list (version 0) always answers `found: false`.
+        Order: auth → 404 partner → 400 NRC.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/partners.js:34
+      x-side-effects:
+        - "audit `partner.staff_looked_up` entityType=partner entityId=<id> detail { partnerName, found } (the NRC is never logged)."
+      parameters:
+        - name: nrc
+          in: query
+          required: true
+          description: NRC as 123456/78/9; spaces anywhere are ignored. Trimmed and cut to 20 characters before checking.
+          schema: { type: string, maxLength: 20, example: 145131/10/1 }
+      responses:
+        '200':
+          description: The look-up result.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PartnerStaffLookupResponse' }
+        '400':
+          description: "`invalid_input`: Enter an NRC as 123456/78/9."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: "`not_found`: Partner not found."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/partners/{id}/staff/people:
+    parameters:
+      - *partnerIdPath
+    get:
+      operationId: partnerStaffListPage
+      tags: [Partners]
+      summary: A page of the partner's staff list
+      description: |
+        One page of the current list version (preApproval.js:51-72 `staffListPage`), ordered by `name asc nulls last, nrc`.
+        `q` matches any part of name, employee number or NRC, case-insensitively (ILIKE '%q%' with `\`, `%`, `_` escaped).
+        The whole list is never returned at once.
+
+        Parsing (partners.js:50-52): `q = text(q, 60)`; `page = max(1, Number(page) || 1)`;
+        `pageSize = min(100, max(1, Number(pageSize) || 25))` (so `0` or junk → 25, negatives → 1).
+        When the partner has no list yet (version 0) the response is `{ people: [], total: 0, page: 1, pageSize }`:
+        `page` is forced to 1 whatever was asked.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/partners.js:46
+      x-side-effects:
+        - "audit `partner.staff_list_viewed` entityType=partner entityId=<id> detail { partnerName, page, shown, total, searched: Boolean(q) } (the search text itself is not kept)."
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Search text; trimmed and cut to 60 characters.
+          schema: { type: string, maxLength: 60 }
+        - name: page
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: pageSize
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+      responses:
+        '200':
+          description: The page.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PartnerStaffPage' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: "`not_found`: Partner not found."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+    post:
+      operationId: partnerStaffAdd
+      tags: [Partners]
+      summary: Add one person to the partner's staff list
+      description: |
+        Adds one person to the current list version (preApproval.js:107-114). A partner without a list gets version 1
+        (`staffList.version || 1`). NRC is normalised (all whitespace removed) and must be 123456/78/9.
+        Order: auth → 404 partner → 400 `invalid_nrc` → 409 `already_listed` (same NRC already in this version).
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/partners.js:68
+      x-side-effects:
+        - "INSERT partner_staff (partnerId, listVersion, nrc, employeeNumber, name)."
+        - "settings row `partners` rewritten via setSetting: the partner's staffList = { ...previous, version, count (recounted), editedAt: now, editedByName: actor.name, uploadedAt: previous.uploadedAt || now } (preApproval.js:86-93)."
+        - "audit `partner.staff_added` entityType=partner entityId=<id> detail { partnerName, count }."
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PartnerStaffPersonInput' }
+      responses:
+        '200':
+          description: Added.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PartnerStaffChangeResponse' }
+        '400':
+          description: "`invalid_nrc`: Enter the NRC as 123456/78/9."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: "`not_found`: Partner not found."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: "`already_listed`: Someone with this NRC is already on the list."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/partners/{id}/staff/people/{personId}:
+    parameters:
+      - *partnerIdPath
+      - name: personId
+        in: path
+        required: true
+        description: partner_staff.id. Anything not matching `^[0-9a-f-]{36}$` (case-insensitive) is a 404 before any query.
+        schema: { type: string, format: uuid }
+    patch:
+      operationId: partnerStaffEdit
+      tags: [Partners]
+      summary: Edit one person on the partner's staff list
+      description: |
+        Partial update (preApproval.js:128-135). The stored row is merged with the body
+        (`{ nrc, employeeNumber, name, ...body }`) and re-validated, so omitted fields are kept, `""`/`null` clears
+        employeeNumber/name, and a `null`/blank `nrc` fails with `invalid_nrc`. The person must be on the partner's
+        CURRENT list version, else 404.
+        Order: auth → 404 partner → 404 person → 400 `invalid_nrc` → 409 `already_listed` (another row in this version has the NRC).
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/partners.js:75
+      x-side-effects:
+        - "UPDATE partner_staff SET nrc, employeeNumber, name."
+        - "settings row `partners` rewritten (staffList recount, editedAt, editedByName), as for POST."
+        - "audit `partner.staff_edited` entityType=partner entityId=<id> detail { partnerName, count }."
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PartnerStaffPersonPatch' }
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PartnerStaffChangeResponse' }
+        '400':
+          description: "`invalid_nrc`: Enter the NRC as 123456/78/9."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: "`not_found`: Partner not found. / That person isn’t on the list."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: "`already_listed`: Someone with this NRC is already on the list."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+    delete:
+      operationId: partnerStaffRemove
+      tags: [Partners]
+      summary: Remove one person from the partner's staff list
+      description: Deletes the row (preApproval.js:137-142). Must be on the partner's current list version, else 404.
+      security: [{ sessionCookie: [] }]
+      x-permission: [settings.manage]
+      x-source: api/_handlers/partners.js:82
+      x-side-effects:
+        - "DELETE partner_staff row."
+        - "settings row `partners` rewritten (staffList recount, editedAt, editedByName)."
+        - "audit `partner.staff_removed` entityType=partner entityId=<id> detail { partnerName, count }."
+      responses:
+        '200':
+          description: Removed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PartnerStaffRemoveResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: "`not_found`: Partner not found. / That person isn’t on the list."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/partners:
+    get:
+      operationId: partnerNameList
+      tags: [Partners]
+      summary: The partners by id and name
+      description: |
+        For choosing which partner a partner-staff user belongs to (Team) and for Settings. Returns
+        `settings.partners.list` mapped to `{ id, name }`, in stored order. Requires ANY ONE of the listed permissions
+        (`requireUser({ anyPermission: [...] })`).
+      security: [{ sessionCookie: [] }]
+      x-permission: [users.manage, settings.manage]
+      x-permission-mode: any
+      x-source: api/_handlers/partners.js:90
+      x-side-effects: []
+      responses:
+        '200':
+          description: The partners.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PartnerNameList' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ---------------------------------------------------------------------------------------------
+  # Partner requests (partner.confirm)
+  # ---------------------------------------------------------------------------------------------
+  /api/v1/partner/requests:
+    get:
+      operationId: partnerRequestList
+      tags: [Partner requests]
+      summary: The partner's pre-approval requests
+      description: |
+        `view=recent` → the last 50 applications whose `pre_approval->'partnerDecision'` is not null, newest
+        `updated_at` first. Anything else (default) → `pending`: `pre_approval->>'stage' = 'partner'` and
+        `status = 'submitted'`, oldest `submitted_at` first, at most 200 (preApproval.js:305-318).
+
+        Partner scoping (preApproval.js:276-280 `partnerFilter`): role scope `all` sees every application with a
+        non-null `pre_approval`; scope `partner` with a `users.partner_id` sees only `pre_approval->>'partnerId' = partnerId`;
+        any other scope (own/team) or a partner-scope user without partnerId sees nothing (empty list, not 403).
+      security: [{ sessionCookie: [] }]
+      x-permission: [partner.confirm]
+      x-source: api/_handlers/partners.js:95
+      x-side-effects: []
+      parameters:
+        - name: view
+          in: query
+          required: false
+          description: "`recent` for answered requests; any other value (or none) means pending."
+          schema: { type: string, enum: [pending, recent], default: pending }
+      responses:
+        '200':
+          description: The requests.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PartnerRequestList' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/partner/requests/{id}:
+    parameters:
+      - &partnerRequestIdPath
+        name: id
+        in: path
+        required: true
+        description: The application id. Anything not matching `^[0-9a-f-]{36}$` (case-insensitive) is a 404.
+        schema: { type: string, format: uuid }
+    get:
+      operationId: partnerRequestGet
+      tags: [Partner requests]
+      summary: One pending request, with the applicant's identity and documents
+      description: |
+        Only while the request waits for the partner (`pre_approval.stage = 'partner'` and `status = 'submitted'`)
+        and only within the viewer's partner scope (same `partnerFilter` as the list). Once answered it is a 404:
+        the partner no longer sees the application's details (preApproval.js:321-364).
+        Documents: rows of application_documents with slot in nrcCopy/passportCopy/passportPhoto/payslips, excluding
+        `source = 'system'`, newest per slot only (`currentDocuments`: for sources applicant/info_response/staff the
+        newest `createdAt` per slot wins).
+      security: [{ sessionCookie: [] }]
+      x-permission: [partner.confirm]
+      x-source: api/_handlers/partners.js:107
+      x-side-effects:
+        - "audit `partner.request_viewed` entityType=application entityId=<id> detail { reference, partner: partnerId, partnerName }."
+      responses:
+        '200':
+          description: The request.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PartnerRequestDetailEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: "`not_found`: Request not found. (bad id) / Request not found, or already answered."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+    post:
+      operationId: partnerRequestAnswer
+      tags: [Partner requests]
+      summary: Confirm or refuse that the applicant works at the partner
+      description: |
+        `decideRequest` (preApproval.js:380-422). Order of checks:
+        1. id not `^[0-9a-f-]{36}$` or not in the viewer's partner scope → 404 `not_found` "Request not found.".
+        2. `pre_approval.stage != 'partner'` or `status != 'submitted'` → 409 `invalid_state`.
+        3. `Number(body.version) != applications.version` → 409 `stale`.
+        4. `decision` not `confirm`/`refuse` → 400 `invalid_input` "Confirm or refuse the request.".
+        5. `refuse` with `note` (trimmed, max 500) shorter than 3 chars → 400 `note_required`.
+        6. Optimistic UPDATE ... WHERE version = old version affects no row → 409 `stale`.
+
+        Outcome on `pre_approval`: refuse → stage `review`, reason "<partnerName> did not confirm employment: <note>";
+        confirm with `overLimit` set → stage `review`, reason = overLimit; confirm otherwise → stage `issue`.
+        `partnerDecision` = { confirmed, note|null, employeeNumber (confirm only: body value (max 40) || staffMatch.employeeNumber || null; refuse: null), byName, by, at }.
+        Response is the updated request (toRequest), wrapped as `{ request }`.
+      security: [{ sessionCookie: [] }]
+      x-permission: [partner.confirm]
+      x-source: api/_handlers/partners.js:100
+      x-side-effects:
+        - "UPDATE applications SET pre_approval, version = version + 1, updated_at = now() WHERE id AND version = old."
+        - "INSERT application_events type=status actor=viewer (not visible to customer) with the confirm/refuse message."
+        - "Confirmed and not over the limit: notifyUsers(creditStaffIds({ permission: 'offers.issue', branchId: application.branchId }), type `pre_approval_ready`, title `Issue the offer: <reference>`, body `<applicantName>, confirmed by <partnerName>`), i.e. bell rows + staff emails (notify.js:16-47) with links built from appOrigin(req)."
+        - "audit `partner.employment_confirmed` or `partner.employment_refused` entityType=application entityId=<id> detail { reference, partner: partnerId, partnerName }."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PartnerRequestAnswer' }
+      responses:
+        '200':
+          description: Answered.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PartnerRequestEnvelope' }
+        '400':
+          description: "`invalid_input` (decision), `note_required` (refusal without a reason)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: "`not_found`: Request not found."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: "`invalid_state` (already answered / case moved on), `stale` (version mismatch or concurrent change)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/partner/requests/{id}/documents/{documentId}:
+    parameters:
+      - *partnerRequestIdPath
+      - name: documentId
+        in: path
+        required: true
+        description: application_documents.id; must be one of the partner-visible current documents of this request.
+        schema: { type: string, format: uuid }
+    get:
+      operationId: partnerRequestDocument
+      tags: [Partner requests]
+      summary: Download one of the request's identity or payslip documents
+      description: |
+        Streams the file (api/_handlers/applications.js:697-707 `sendFile`). Only while the request is pending and in
+        the viewer's partner scope (as GET /partner/requests/{id}). Content type comes from the document row, else the
+        store's; `application/pdf`, `image/jpeg`, `image/png`, `image/webp`, `image/gif` are sent `inline` with that type,
+        anything else as `application/octet-stream` + `attachment`. The filename has `"`, `\`, CR and LF removed
+        (default `document`).
+      security: [{ sessionCookie: [] }]
+      x-permission: [partner.confirm]
+      x-source: api/_handlers/partners.js:114
+      x-side-effects:
+        - "Reads the blob (Vercel Blob or local folder, api/_lib/blob.js:124)."
+        - "audit `partner.document_viewed` entityType=application entityId=<application id> detail { reference, document: label } (written only when the file was found)."
+      responses:
+        '200':
+          description: The file.
+          headers:
+            Content-Type:
+              description: The inline type (pdf/jpeg/png/webp/gif) or `application/octet-stream`.
+              schema: { type: string }
+            Content-Disposition:
+              description: '`inline; filename="<name>"` for the inline types, else `attachment; filename="<name>"`.'
+              schema: { type: string }
+            Content-Length:
+              schema: { type: integer }
+            Cache-Control:
+              description: '`private, no-store`'
+              schema: { type: string }
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+            application/pdf:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+            image/webp:
+              schema: { type: string, format: binary }
+            image/gif:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: "`not_found`: Request not found. / Request not found, or already answered. / Document not found."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '410':
+          description: "`gone`: This file is no longer in storage."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ---------------------------------------------------------------------------------------------
+  # Privacy (privacy.manage)
+  # ---------------------------------------------------------------------------------------------
+  /api/v1/admin/data-requests:
+    get:
+      operationId: privacySearch
+      tags: [Privacy]
+      summary: What is held about an email address
+      description: |
+        Finds the customer account, applications (by `applications.applicant_email`, newest `submitted_at` first),
+        documents and the Redis draft for an email (privacy.js:84-101 `collect`, 103-122).
+        Order of checks: auth → email (`text(v,254).toLowerCase()` then `^[^\s@]+@[^\s@]+\.[^\s@]+$`) → 400 `invalid_input`
+        → `requestId` (if given, non-empty): not a UUID → 400 `invalid_input`; not in the ledger → 404 `not_found`;
+        ledger entry's emailHash != HMAC(email) → 400 `request_mismatch` → the email belongs to a staff account
+        (role != customer) → 400 `staff_account`.
+        `canErase` is false while any application is `approved`, `accepted` or `disbursed`; those are listed in
+        `blockedBy` and explained in `keptDetails`.
+      security: [{ sessionCookie: [] }]
+      x-permission: [privacy.manage]
+      x-source: api/_handlers/privacy.js:103
+      x-side-effects:
+        - "audit `privacy.searched` (no entity) detail { email (in clear), requestId? }."
+        - "If a linked ledger entry is `open`: UPDATE data_requests SET status='in_progress', handled_by=actor, updated_at=now() (markStarted, privacy.js:58-62)."
+      parameters:
+        - &privacyEmailQuery
+          name: email
+          in: query
+          required: true
+          description: Trimmed, cut to 254 characters, lower-cased, then must match `^[^\s@]+@[^\s@]+\.[^\s@]+$` (http.js:164-170).
+          schema: { type: string, format: email, maxLength: 254 }
+        - &privacyRequestIdQuery
+          name: requestId
+          in: query
+          required: false
+          description: Optional ledger entry (data_requests.id) this work is for. Empty is the same as absent. Must be a UUID, exist, and belong to the same email (HMAC match).
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The summary.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PrivacySummary' }
+        '400':
+          description: "`invalid_input` (email or requestId), `request_mismatch` (ledger entry is for someone else), `staff_account` (This is a staff account. Manage staff from Team.)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: "`not_found`: That request isn’t in the ledger."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/data-requests/export:
+    get:
+      operationId: privacyExport
+      tags: [Privacy]
+      summary: Download everything held about an email address (JSON file)
+      description: |
+        Same input checks as GET /admin/data-requests (email, requestId, staff_account), then writes the file itself
+        (privacy.js:125-152): `JSON.stringify(payload, null, 2)` (2-space indent, no trailing newline).
+        Every row is the full Drizzle row (camelCase keys, schema column order) with these keys removed from account,
+        applications and documents: `submissionKey`, `url`, `pathname`, `lmsFileUrl`, `passwordHash`, `totpSecret`,
+        `recoveryCodes`. `timeline` holds only application_events with `visibleToCustomer = true`, unstripped.
+        Documents are listed, not embedded.
+      security: [{ sessionCookie: [] }]
+      x-permission: [privacy.manage]
+      x-source: api/_handlers/privacy.js:125
+      x-side-effects:
+        - "audit `privacy.exported` detail { email (in clear), applications: count, requestId? }."
+        - "Linked ledger entry `open` → `in_progress` (markStarted)."
+      parameters:
+        - *privacyEmailQuery
+        - *privacyRequestIdQuery
+      responses:
+        '200':
+          description: The export file.
+          headers:
+            Content-Type:
+              description: '`application/json; charset=utf-8`'
+              schema: { type: string }
+            Content-Disposition:
+              description: '`attachment; filename="personal-data-<email>.json"` where every character of the (lower-cased) email outside `[a-z0-9@._-]` is replaced by `_` (e.g. `ada+x@y.zm` → `personal-data-ada_x@y.zm.json`).'
+              schema: { type: string }
+            Cache-Control:
+              description: '`private, no-store` (replaces the router default).'
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PrivacyExport' }
+        '400':
+          description: "`invalid_input`, `request_mismatch`, `staff_account`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: "`not_found`: That request isn’t in the ledger."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/data-requests/preview:
+    get:
+      operationId: privacyErasePreview
+      tags: [Privacy]
+      summary: What an erasure would remove, without removing anything
+      description: |
+        Counts per category (privacy.js:155-176). Takes no `requestId` (it is ignored) and does NOT move a ledger
+        entry to in_progress. Errors: 400 `invalid_input` (email), 400 `staff_account`.
+      security: [{ sessionCookie: [] }]
+      x-permission: [privacy.manage]
+      x-source: api/_handlers/privacy.js:155
+      x-side-effects:
+        - "audit `privacy.previewed` detail { email (in clear) }."
+      parameters:
+        - *privacyEmailQuery
+      responses:
+        '200':
+          description: The preview.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PrivacyPreview' }
+        '400':
+          description: "`invalid_input`, `staff_account`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/data-requests/erase:
+    post:
+      operationId: privacyErase
+      tags: [Privacy]
+      summary: Erase everything held about an email address
+      description: |
+        privacy.js:179-211. Order of checks:
+        1. auth; 2. `email` parsed as for search, and `body.confirm` must be EXACTLY equal (===) to the parsed
+           (trimmed, lower-cased) email → else 400 `invalid_input` "Type the email address again to confirm.";
+        3. `requestId` (optional) as for search → 400 `invalid_input` / 404 `not_found` / 400 `request_mismatch`;
+        4. staff account → 400 `staff_account`;
+        5. any application `approved`/`accepted`/`disbursed` → 409 `retention_required`
+           "Can’t erase: <refs> is a loan record|are loan records that must be kept. <first keptDetails reason>".
+
+        Cascade, in order:
+        - `deleteApplications(ids)` (retention.js:128-141): delete stored files of every application_documents row
+          except pathnames starting `demo/` (errors only logged), then DELETE applications → FK cascade removes
+          application_documents, application_events, prescreens, appraisals, consents, locations, crb_reports,
+          notifications (application_id) and signatures.
+        - Draft (if `kv draft:<email>` exists): delete its document blobs (errors ignored), `kv.del('draft:<key>')` for
+          the email and every `draft.aliases` entry, DELETE application_drafts WHERE id = draft.id (never throws).
+        - Customer account (if any): UPDATE audit_log SET actor_label='Erased customer' WHERE actor_id = account.id
+          (actor_id is kept), then DELETE users → FK cascade sessions, password_tokens, notifications(user_id);
+          SET NULL on applications.customer_id/sourced_by/... of any other rows.
+        Kept: audit_log rows (incl. earlier `privacy.*` entries holding the email in clear), the data_requests ledger
+        (HMAC only), applications filed under a different applicant_email (their customer_id becomes null).
+      security: [{ sessionCookie: [] }]
+      x-permission: [privacy.manage]
+      x-source: api/_handlers/privacy.js:179
+      x-side-effects:
+        - "DELETE applications (+ cascades listed above) and their blob files."
+        - "kv DEL draft:<email> and draft:<alias>…; blob delete of draft documents; DELETE application_drafts row."
+        - "UPDATE audit_log actor_label='Erased customer' for the account; DELETE users row."
+        - "audit `privacy.erased` detail { applications: removedCount, account: bool, requestId? } (no email)."
+        - "Linked ledger entry of type `erasure` with status open/in_progress → status `completed`, handled_by=actor, completed_at=now, outcome `Erased N application(s)[ and the account].` An `access` entry is left unchanged."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PrivacyEraseRequest' }
+      responses:
+        '200':
+          description: Erased.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PrivacyEraseResponse' }
+        '400':
+          description: "`invalid_input`, `request_mismatch`, `staff_account`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: "`not_found`: That request isn’t in the ledger."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: "`retention_required`: loan records that must be kept."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/data-requests/ledger:
+    get:
+      operationId: privacyLedgerList
+      tags: [Privacy]
+      summary: The data request ledger
+      description: |
+        privacy.js:214-234. Filters: `status=active` → open + in_progress; one of the four statuses → that status;
+        anything else → no status filter. `type` access/erasure filters, anything else ignored.
+        Order: `sort=received` → received_at, else due_at; `dir=desc` → descending, else ascending; then created_at desc.
+        `page = max(1, Number(page) || 1)`, `pageSize = min(100, max(1, Number(pageSize) || 20))`.
+        `overdue` counts ALL open/in_progress entries with due_at < now(), ignoring the filters.
+      security: [{ sessionCookie: [] }]
+      x-permission: [privacy.manage]
+      x-source: api/_handlers/privacy.js:214
+      x-side-effects: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { type: string, enum: [active, open, in_progress, completed, rejected] }
+        - name: type
+          in: query
+          required: false
+          schema: { type: string, enum: [access, erasure] }
+        - name: sort
+          in: query
+          required: false
+          schema: { type: string, enum: [due, received], default: due }
+        - name: dir
+          in: query
+          required: false
+          schema: { type: string, enum: [asc, desc], default: asc }
+        - name: page
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: pageSize
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: One page of the ledger.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PrivacyLedgerPage' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    post:
+      operationId: privacyLedgerCreate
+      tags: [Privacy]
+      summary: Log a data request in the ledger
+      description: |
+        privacy.js:236-254. Stores only `HMAC-SHA256(sealKey('data-request-subject'), lower(trim(email)))` hex, never
+        the address. `receivedAt` (optional) is parsed with `new Date(value)`; invalid, or later than now + 24 h →
+        400 `invalid_input` "The date received isn’t valid.". due_at = receivedAt + 30 days; status `open`;
+        handled_by = actor. Answers 200 (not 201) with the new entry.
+      security: [{ sessionCookie: [] }]
+      x-permission: [privacy.manage]
+      x-source: api/_handlers/privacy.js:236
+      x-side-effects:
+        - "INSERT data_requests."
+        - "audit `privacy.request_logged` entityType=data_request entityId=<id> detail { type, dueAt } (no email)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PrivacyLedgerCreateRequest' }
+      responses:
+        '200':
+          description: The new ledger entry.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PrivacyDataRequest' }
+        '400':
+          description: "`invalid_input`: email / type (Choose whether this is an access or an erasure request.) / receivedAt."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/data-requests/ledger/{id}:
+    patch:
+      operationId: privacyLedgerUpdate
+      tags: [Privacy]
+      summary: Change a ledger entry's status
+      description: |
+        privacy.js:256-274. Order: auth → id not a UUID → 404 `not_found` → status not one of the four → 400 `invalid_input`
+        "Choose a status." → `rejected` without an outcome → 400 `invalid_input` "Say why the request was rejected."
+        → entry missing → 404 `not_found`.
+        Any transition is allowed (including re-opening). outcome = `text(outcome, 1000)` || existing outcome;
+        completed_at = now() for completed/rejected, else NULL; handled_by = actor.
+      security: [{ sessionCookie: [] }]
+      x-permission: [privacy.manage]
+      x-source: api/_handlers/privacy.js:256
+      x-side-effects:
+        - "UPDATE data_requests SET status, outcome, handled_by, completed_at, updated_at."
+        - "audit `privacy.request_updated` entityType=data_request entityId=<id> detail { from, to }."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PrivacyLedgerUpdateRequest' }
+      responses:
+        '200':
+          description: The updated entry.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PrivacyDataRequest' }
+        '400':
+          description: "`invalid_input`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: "`not_found`: That request isn’t in the ledger."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ---------------------------------------------------------------------------------------------
+  # ZRA
+  # ---------------------------------------------------------------------------------------------
+  /api/v1/zra/docs:
+    get:
+      operationId: zraUatSwaggerUi
+      tags: [ZRA]
+      summary: Swagger UI for the ZRA UAT endpoints (local UAT only)
+      description: |
+        Served only when `uatEnabled(req)` (zra.js:28-34): ZRA_UAT_MODE=true AND ZRA_UAT_SMOKE_ENABLED=true AND
+        NODE_ENV in {development, test} AND VERCEL_ENV != production AND VERCEL unset AND the TCP peer
+        (`req.socket.remoteAddress`, not X-Forwarded-For) is 127.0.0.1, ::1 or ::ffff:127.0.0.1. Otherwise a 404
+        identical to an unknown route. No sign-in.
+        The HTML (zra.js:187-207) loads `/api/v1/zra/assets/swagger-ui.css`, `/api/v1/zra/assets/swagger-ui-bundle.js`
+        (with the nonce) and an inline nonce'd script calling `SwaggerUIBundle({ url: '/api/v1/zra/openapi.json',
+        dom_id: '#swagger-ui', persistAuthorization: false, requestInterceptor: credentials 'same-origin' })`.
+      security: []
+      x-permission: public
+      x-gate: local-uat-loopback
+      x-source: api/_handlers/zra.js:181
+      x-side-effects: []
+      responses:
+        '200':
+          description: The Swagger UI page.
+          headers:
+            Content-Type:
+              description: '`text/html; charset=utf-8`'
+              schema: { type: string }
+            Cache-Control:
+              description: '`no-store`'
+              schema: { type: string }
+            Content-Security-Policy:
+              description: "Exactly `default-src 'none'; script-src 'self' 'nonce-<nonce>'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'` where <nonce> = base64 of 18 fresh random bytes (24 chars) per response, also used as the `nonce` attribute of both script tags."
+              schema: { type: string }
+          content:
+            text/html:
+              schema: { type: string }
+        '404':
+          description: "`not_found`: Not found. (UAT gate closed)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/zra/assets/{asset}:
+    get:
+      operationId: zraUatSwaggerAsset
+      tags: [ZRA]
+      summary: A static Swagger UI file (local UAT only)
+      description: |
+        Same UAT gate as /zra/docs. Reads the named file from the `swagger-ui-dist` package directory
+        (`getAbsoluteFSPath()`); only the five allow-listed names are served. Unknown name or unreadable file → 404.
+      security: []
+      x-permission: public
+      x-gate: local-uat-loopback
+      x-source: api/_handlers/zra.js:210
+      x-side-effects: []
+      parameters:
+        - name: asset
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [swagger-ui.css, swagger-ui-bundle.js, swagger-ui-standalone-preset.js, favicon-16x16.png, favicon-32x32.png]
+      responses:
+        '200':
+          description: The file.
+          headers:
+            Content-Type:
+              description: "`text/css; charset=utf-8` (.css), `application/javascript; charset=utf-8` (.js), `image/png` (.png)."
+              schema: { type: string }
+            Cache-Control:
+              description: '`no-store`'
+              schema: { type: string }
+          content:
+            text/css:
+              schema: { type: string }
+            application/javascript:
+              schema: { type: string }
+            image/png:
+              schema: { type: string, format: binary }
+        '404':
+          description: "`not_found`: Not found."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/zra/openapi.json:
+    get:
+      operationId: zraUatOpenApi
+      tags: [ZRA]
+      summary: The ZRA UAT OpenAPI document (local UAT only)
+      description: |
+        Same UAT gate as /zra/docs. Returns the constant object in zra.js:40-179 verbatim (openapi 3.0.3, title
+        "ZRA UAT Taxpayer Lookup", servers [{url: /api/v1}], paths /zra/authenticate, /zra/lookup,
+        /zra/application-lookup). Django must serve the same document (copy it, don't regenerate it).
+      security: []
+      x-permission: public
+      x-gate: local-uat-loopback
+      x-source: api/_handlers/zra.js:225
+      x-side-effects: []
+      responses:
+        '200':
+          description: The OpenAPI document.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ZraUatOpenApiDocument' }
+        '404':
+          description: "`not_found`: Not found."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/zra/authenticate:
+    post:
+      operationId: zraUatAuthenticate
+      tags: [ZRA]
+      summary: Authenticate the backend with ZRA using credentials typed into Swagger (local UAT only)
+      description: |
+        Same UAT gate as /zra/docs (404 otherwise). No sign-in. Strings only: `baseUrl` and `username` are trimmed,
+        `apiKey` must be non-blank, `password` non-empty → else 400 `invalid_input`.
+        Clears the process-wide in-memory UAT client first, then `createZraClient({ config })` and `client.authenticate()`
+        (api/_lib/zra/client.js:288-291 → accessToken without forceLogin): if valid tokens for the same
+        (baseUrl, apiKey, username) are already stored in the `settings` table, NO call to ZRA is made.
+        On success the client is kept in memory (per process) for /zra/lookup and /zra/application-lookup.
+        ZraError → status mapping (zra.js:250-254): zra_not_configured, zra_token_store_failed, zra_rate_gate_failed,
+        zra_auth_busy → 503; zra_timeout → 504; zra_rate_limited → 429; every other code → 502. The error message is
+        ZRA client's own text. Non-ZraError → 500.
+      security: []
+      x-permission: public
+      x-gate: local-uat-loopback
+      x-source: api/_handlers/zra.js:230
+      x-side-effects:
+        - "Outbound ZRA call(s): POST <baseUrl>/zws/auth/login {username,password} (or /zws/auth/refresh-token {refreshToken}) with X-Api-Key, unless stored tokens are still valid."
+        - "KV `los:zra:request-gate` SET NX EX 2 before each outbound call (polled every 100 ms up to the request timeout)."
+        - "KV lock `los:zra:tokens:<h>:lock` SET NX EX 60 while renewing; tokens AES-GCM-encrypted into settings row key `los:zra:tokens:<h>` value {encrypted} (see ZraTokenStore gotcha)."
+        - "In-memory module state `uatClient` replaced (cleared on failure)."
+        - "audit `zra.uat_authenticated` actor=null (label System) entityType=integration entityId=zra detail { authenticated: true }."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ZraAuthenticationRequest' }
+      responses:
+        '200':
+          description: Authenticated.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ZraAuthenticationResponse' }
+        '400':
+          description: "`invalid_input`: Enter the HTTPS base URL, API key, username, and password."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: "`not_found`: Not found. (UAT gate closed)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429':
+          description: "`zra_rate_limited` (ZRA answered 429, or the request gate timed out)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '502':
+          description: "`zra_auth_failed`, `zra_unauthorized`, `zra_upstream_error`, `zra_unreachable`, `zra_malformed_response`, `zra_invalid_endpoint`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '503':
+          description: "`zra_not_configured` (bad/non-HTTPS baseUrl, missing LOS_SECRETS_KEY), `zra_token_store_failed`, `zra_rate_gate_failed`, `zra_auth_busy`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '504':
+          description: "`zra_timeout`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/zra/lookup:
+    post:
+      operationId: zraUatLookup
+      tags: [ZRA]
+      summary: Look up a taxpayer in ZRA UAT (local UAT only)
+      description: |
+        Same UAT gate as /zra/docs (404 otherwise). No sign-in. `lookupType` trimmed + upper-cased, must be
+        TPIN/NRC/PASSPORT/BRN; `lookupValue` trimmed, 1..100 chars → else 400 `invalid_input`.
+        Then a global 2-second gate: KV `SET los:zra:uat-lookup-rate 1 NX EX 2` returning null → 429 `zra_rate_limited`
+        "Wait two seconds before making another ZRA lookup.".
+        Uses the in-memory UAT client, creating and caching one from `getZraConfig()` (settings `zra` when enabled, else
+        ZRA_* environment) if none. Error mapping as /zra/authenticate plus `zra_invalid_lookup` → 400.
+        ZRA HTTP 404 on taxpayer-lookup, or `header.errorCode == "5000"` → `{ "found": false }`.
+      security: []
+      x-permission: public
+      x-gate: local-uat-loopback
+      x-source: api/_handlers/zra.js:269
+      x-side-effects:
+        - "KV `los:zra:uat-lookup-rate` SET NX EX 2."
+        - "Outbound POST <baseUrl>/zws/v1/taxpayer-lookup {lookupType, lookupValue} with X-Api-Key + Bearer token; on 401 one forced re-login and retry (client.js:278-285). Token login/refresh as for /zra/authenticate."
+        - "audit `zra.uat_lookup` actor=null entityType=integration entityId=zra detail { lookupType, found } (never the value)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ZraLookupRequest' }
+      responses:
+        '200':
+          description: "Lookup done; `found: false` means ZRA did not find the taxpayer."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ZraLookupResponse' }
+        '400':
+          description: "`invalid_input`, `zra_invalid_lookup`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: "`not_found`: Not found. (UAT gate closed)"
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429':
+          description: "`zra_rate_limited` (2-second local gate, ZRA 429, or request-gate timeout)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '502':
+          description: "`zra_auth_failed`, `zra_unauthorized`, `zra_upstream_error`, `zra_unreachable`, `zra_malformed_response`, `zra_lookup_failed`, `zra_invalid_endpoint`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '503':
+          description: "`zra_not_configured`, `zra_token_store_failed`, `zra_rate_gate_failed`, `zra_auth_busy`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '504':
+          description: "`zra_timeout`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/v1/zra/application-lookup:
+    post:
+      operationId: zraApplicantLookup
+      tags: [ZRA]
+      summary: Verify an applicant's identifier with ZRA (application form)
+      description: |
+        Public (no sign-in; used by the application wizard). Order of checks (zra.js:306-350):
+        1. Enabled when env ZRA_APPLICATION_LOOKUP_ENABLED === 'true' OR the local UAT gate is open → else 404 `not_found`
+           "ZRA application lookup is not enabled.".
+        2. `consent` must be the JSON boolean `true` → else 400 `zra_consent_required`.
+        3. `lookupType` trimmed + upper-cased in TPIN/NRC/PASSPORT/BRN, `lookupValue` trimmed 1..100 → else 400 `invalid_input`.
+        4. Per-IP fixed window: KV INCR `los:zra-applicant:<sha256(clientIp)>` (EXPIRE 900 s on first hit); count > 5
+           → 429 `zra_rate_limited` "Too many ZRA lookups from this connection. Try again later.". The count is
+           taken even when the lookup later fails.
+        5. Client: the in-memory UAT client when the UAT gate is open and one exists, else a NEW client from
+           `getZraConfig()` per request (tokens are shared via the settings table, not memory).
+        Error mapping as /zra/lookup.
+      security: []
+      x-permission: public
+      x-source: api/_handlers/zra.js:306
+      x-side-effects:
+        - "KV INCR/EXPIRE `los:zra-applicant:<sha256(ip)>` (5 per 15 min)."
+        - "Outbound ZRA taxpayer-lookup (and login/refresh when needed), paced by KV `los:zra:request-gate`."
+        - "audit `zra.applicant_lookup` actor=null entityType=integration entityId=zra detail { lookupType, found, consented: true } (never the value)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ZraApplicationLookupRequest' }
+      responses:
+        '200':
+          description: "Lookup done; `found: false` means not found."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ZraLookupResponse' }
+        '400':
+          description: "`zra_consent_required`, `invalid_input`, `zra_invalid_lookup`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: "`not_found`: ZRA application lookup is not enabled."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429':
+          description: "`zra_rate_limited` (per-IP limit, ZRA 429, or request-gate timeout)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '502':
+          description: "`zra_auth_failed`, `zra_unauthorized`, `zra_upstream_error`, `zra_unreachable`, `zra_malformed_response`, `zra_lookup_failed`, `zra_invalid_endpoint`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '503':
+          description: "`zra_not_configured` (missing ZRA_* / settings, bad base URL, LOS_SECRETS_KEY unset), `zra_token_store_failed`, `zra_rate_gate_failed`, `zra_auth_busy`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '504':
+          description: "`zra_timeout`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  # ---------------------------------------------------------------------------------------------
+  # Cron (standalone, outside the /api/v1 router)
+  # ---------------------------------------------------------------------------------------------
+  /api/cron/purge-expired-drafts:
+    get:
+      operationId: cronDailyMaintenance
+      tags: [Cron]
+      summary: Run the daily maintenance
+      description: |
+        api/cron/purge-expired-drafts.js. NOT behind the /api/v1 router: no same-origin check, no `Cache-Control: no-store`,
+        no `code` in error bodies, and the METHOD IS NOT CHECKED (GET, POST, … all run it; Vercel cron and deploy/los-cron
+        use GET). Responses are written with `res.status(n).json(...)` → `Content-Type: application/json`.
+
+        Auth (purge-expired-drafts.js:6-10, 15-21): header `Authorization` must equal `Bearer ${CRON_SECRET}` byte for byte
+        (constant-time compare, length checked first).
+        - CRON_SECRET unset and deployed (VERCEL set or NODE_ENV=production) → 503 `{ "message": "Set CRON_SECRET to enable the scheduled maintenance." }`.
+        - CRON_SECRET unset and NOT deployed (local dev) → runs with no auth.
+        - CRON_SECRET set and header wrong/missing → 401 `{ "message": "Unauthorized" }`.
+
+        Exposure: deploy/nginx.conf:15 `location = /api/cron/purge-expired-drafts { return 404; }` and
+        deploy/docker/Caddyfile:12-13 `@cron path /api/cron/*` → `respond @cron 404`, so it is reachable only directly on
+        127.0.0.1:3001 (deploy/los-cron: daily 03:00, `curl -H "Authorization: Bearer $CRON_SECRET"`). On Vercel,
+        vercel.json crons call it daily at 03:00 UTC (maxDuration 60 s). Docker deployments instead run the same work
+        in-process (LOS_SCHEDULER=true, api/_lib/scheduler.js; KV lock `los:cron:daily:<YYYY-MM-DD>`).
+
+        The work (api/_lib/maintenance.js:20-86 runDailyMaintenance) runs each step independently; a failing step is
+        logged and reported as null/false, never as an error response. `origin` for email links = appOrigin(req)
+        (APP_URL, else Vercel URL, else the request's Host).
+      security: []
+      x-permission: cron-secret
+      x-auth: "Authorization: Bearer <CRON_SECRET> (see description; no securityScheme exists for it in openapi.base.yaml)"
+      x-source: api/cron/purge-expired-drafts.js:15
+      x-side-effects:
+        - "DELETE sessions expired or idle past the staff idle limit (auth/sessions.js:131)."
+        - "DELETE application_drafts WHERE expires_at < now() (drafts.js:89)."
+        - "Offers: applications status=approved with offer_expires_at < now() → workflow transition to `expired` (closedReason 'Offer not accepted in time', customer-visible event) + customer email (workflow.js:928)."
+        - "Overdue digest: per (assigned officer, branch) group of open cases older than settings.workflow.slaDays → notifyUsers type `overdue` (bell + staff email) (notify.js:80)."
+        - "Retention (retention.js:156): per settings.retention, delete declined/withdrawn/expired/disbursed applications past their period (max 500 per status per run, with blob files) and audit_log rows older than auditLogDays; if anything was removed, INSERT audit_log `retention.purged` actor System detail = counts."
+        - "LMS: releaseStaleSends, retryDueSyncs, pullDisbursements (api/_lib/lms/sync.js) — outbound LMS calls."
+        - "Draft file sweep: list blobs under drafts/, delete files older than 7 days whose folder has no live indexed draft and no KV `draft:<folder>`."
+        - "KV SET `los:cron:last-run` = { at, ...summary } EX 30 days (read by Admin → System health)."
+      responses:
+        '200':
+          description: The run's summary (the `at` timestamp is stored in KV only, not returned).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CronMaintenanceSummary' }
+        '401':
+          description: "Wrong or missing bearer token. Body exactly `{\"message\":\"Unauthorized\"}` (no `code`)."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CronMessage' }
+        '500':
+          description: "Uncaught error (server.js:120-123): `{\"message\":\"Something went wrong on our side.\"}` (no `code`)."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CronMessage' }
+        '503':
+          description: "Deployed without CRON_SECRET: `{\"message\":\"Set CRON_SECRET to enable the scheduled maintenance.\"}` (no `code`)."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CronMessage' }
+
+components:
+  schemas:
+    # ------------------------------------------------------------------ Partners
+    PartnerBareMessage:
+      type: object
+      description: Errors written by server.js before the router (413 / invalid JSON). No `code` key.
+      required: [message]
+      additionalProperties: false
+      properties:
+        message: { type: string }
+    PartnerStaffUploadRequest:
+      type: object
+      required: [csv]
+      properties:
+        csv:
+          type: string
+          description: |
+            CSV text, parsed by parseStaffCsv (src/config/partners.js:89-154):
+            - A leading UTF-8 BOM is removed; lines split on `\r?\n` (a newline inside quotes is NOT supported: it splits the row).
+            - Cells split on `,` OR `;` (both, anywhere outside quotes). `"` toggles quoting anywhere in a cell; `""` inside
+              quotes is a literal `"`. Every cell is trimmed.
+            - Row 1 is the header, lower-cased and matched exactly (first matching column wins) against:
+              nrc: `nrc`, `nrc number`, `nrc_number`, `national id`;
+              employeeNumber: `employee_number`, `employee number`, `employee no`, `employee no.`, `staff number`, `staff_number`, `man number`, `man_number`;
+              name: `name`, `full name`, `full_name`, `employee name`. Only `nrc` is required.
+            - Whitespace-only lines are skipped silently. The NRC has all whitespace removed and must match `^\d{6}/\d{2}/\d$`;
+              otherwise the 1-based file line number (data index + 2) goes to `errors`.
+            - A repeated NRC keeps the first occurrence; later ones are dropped silently (not counted in errors).
+            - employeeNumber cut to 40 chars, name to 120; empty → null.
+            The workspace sends XLSX as CSV produced in the browser (src/admin/staffListFile.js): the sheet named
+            "Staff list", else the first sheet not named "Instructions"; empty rows dropped; each row has
+            max(cellCount, 3) cells; dates as YYYY-MM-DD, rich text joined, formula results, hyperlink text; a cell containing
+            `"` `,` `;` CR or LF is quoted with `""` escaping. `.xls` is refused client-side. Samples: samples/staff-list-sample.csv|.xlsx.
+          example: "nrc,employee_number,name\n145131/10/1,EMP-01001,Mwila Banda"
+    PartnerStaffList:
+      type: object
+      description: The `staffList` stored on the partner in `settings.partners.list[]`.
+      required: [version, count]
+      properties:
+        version: { type: integer, minimum: 1, description: "partner_staff.list_version currently in force." }
+        uploadedAt: { type: string, format: date-time, description: "ISO string with ms and Z." }
+        uploadedByName: { type: string, nullable: true, description: "Present after an upload." }
+        count: { type: integer, minimum: 0 }
+        editedAt: { type: string, format: date-time, description: "Present after a change by hand (removed again by the next upload)." }
+        editedByName: { type: string, nullable: true, description: "Present after a change by hand." }
+    PartnerStaffUploadResponse:
+      type: object
+      required: [staffList, count, errors, skipped]
+      additionalProperties: false
+      properties:
+        staffList:
+          type: object
+          required: [version, uploadedAt, uploadedByName, count]
+          additionalProperties: false
+          properties:
+            version: { type: integer, minimum: 1 }
+            uploadedAt: { type: string, format: date-time }
+            uploadedByName: { type: string, nullable: true }
+            count: { type: integer }
+        count: { type: integer, description: "Rows stored (after de-duplication)." }
+        errors:
+          type: array
+          maxItems: 50
+          description: The first 50 file line numbers (1-based, header = line 1) without a valid NRC.
+          items: { type: integer, minimum: 2 }
+        skipped: { type: integer, description: "Total number of lines without a valid NRC." }
+    PartnerStaffLookupResponse:
+      type: object
+      required: [found, employeeNumber, name]
+      additionalProperties: false
+      properties:
+        found: { type: boolean }
+        employeeNumber: { type: string, nullable: true }
+        name: { type: string, nullable: true }
+    PartnerStaffPerson:
+      type: object
+      required: [id, nrc, employeeNumber, name]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        nrc: { type: string, pattern: '^\d{6}/\d{2}/\d$' }
+        employeeNumber: { type: string, nullable: true, maxLength: 40 }
+        name: { type: string, nullable: true, maxLength: 120 }
+    PartnerStaffPage:
+      type: object
+      required: [people, total, page, pageSize]
+      additionalProperties: false
+      properties:
+        people:
+          type: array
+          items: { $ref: '#/components/schemas/PartnerStaffPerson' }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+    PartnerStaffPersonInput:
+      type: object
+      required: [nrc]
+      properties:
+        nrc: { type: string, description: 'Whitespace removed, then `^\d{6}/\d{2}/\d$` → else 400 `invalid_nrc`.' }
+        employeeNumber: { type: string, nullable: true, description: "Trimmed, cut to 40; empty → null." }
+        name: { type: string, nullable: true, description: "Trimmed, cut to 120; empty → null." }
+    PartnerStaffPersonPatch:
+      type: object
+      description: Any subset; omitted fields keep their stored value.
+      properties:
+        nrc: { type: string }
+        employeeNumber: { type: string, nullable: true }
+        name: { type: string, nullable: true }
+    PartnerStaffChangeResponse:
+      type: object
+      required: [person, staffList]
+      additionalProperties: false
+      properties:
+        person: { $ref: '#/components/schemas/PartnerStaffPerson' }
+        staffList: { $ref: '#/components/schemas/PartnerStaffList' }
+    PartnerStaffRemoveResponse:
+      type: object
+      required: [staffList]
+      additionalProperties: false
+      properties:
+        staffList: { $ref: '#/components/schemas/PartnerStaffList' }
+    PartnerNameList:
+      type: object
+      required: [partners]
+      additionalProperties: false
+      properties:
+        partners:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            additionalProperties: false
+            properties:
+              id: { type: string }
+              name: { type: string }
+    PartnerStaffMatch:
+      type: object
+      description: Snapshot taken when the case entered the partner stage (preApproval.js:34-45).
+      required: [onList, employeeNumber, name, listVersion]
+      properties:
+        onList: { type: boolean }
+        employeeNumber: { type: string, nullable: true }
+        name: { type: string, nullable: true }
+        listVersion: { type: integer }
+    PartnerDecision:
+      type: object
+      required: [confirmed, note, employeeNumber, byName, by, at]
+      properties:
+        confirmed: { type: boolean }
+        note: { type: string, nullable: true, maxLength: 500 }
+        employeeNumber: { type: string, nullable: true, maxLength: 40 }
+        byName: { type: string }
+        by: { type: string, format: uuid }
+        at: { type: string, format: date-time }
+    PartnerRequest:
+      type: object
+      description: toRequest (preApproval.js:283-302). Only what the partner needs.
+      required: [id, reference, version, applicantName, nrc, passportNumber, employerName, amount, tenure, monthlyInstalment, submittedAt, partnerId, partnerName, stage, staffMatch, partnerDecision, overLimit]
+      properties:
+        id: { type: string, format: uuid }
+        reference: { type: string, example: LOS-2026-000123 }
+        version: { type: integer, description: "Send back as `version` when answering." }
+        applicantName: { type: string }
+        nrc: { type: string, nullable: true, description: "Only for Zambians (nationality blank or \"Zambia\"), from data.personalInfo.nrc." }
+        passportNumber: { type: string, nullable: true, description: "Only for non-Zambians, from data.personalInfo.passportNumber." }
+        employerName: { type: string, nullable: true }
+        amount: { type: number, description: "numeric(14,2) in mode number → JSON number." }
+        tenure: { type: integer }
+        monthlyInstalment: { type: number }
+        submittedAt: { type: string, format: date-time }
+        partnerId: { type: string, description: "pre_approval.partnerId (omitted from JSON if absent on the row)." }
+        partnerName: { type: string, nullable: true }
+        stage: { type: string, enum: [prescreen, partner, issue, issued, review] }
+        staffMatch:
+          allOf: [{ $ref: '#/components/schemas/PartnerStaffMatch' }]
+          nullable: true
+        partnerDecision:
+          allOf: [{ $ref: '#/components/schemas/PartnerDecision' }]
+          nullable: true
+        overLimit: { type: string, nullable: true, description: "Set when the amount is above the product's pre-approved limit; confirming then sends it to the usual review." }
+    PartnerRequestList:
+      type: object
+      required: [requests]
+      additionalProperties: false
+      properties:
+        requests:
+          type: array
+          items: { $ref: '#/components/schemas/PartnerRequest' }
+    PartnerRequestDocument:
+      type: object
+      required: [id, slot, label, filename, contentType]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        slot: { type: string, enum: [nrcCopy, passportCopy, passportPhoto, payslips] }
+        label: { type: string }
+        filename: { type: string }
+        contentType: { type: string, nullable: true }
+    PartnerRequestDetail:
+      allOf:
+        - $ref: '#/components/schemas/PartnerRequest'
+        - type: object
+          required: [applicant, documents]
+          properties:
+            applicant:
+              type: object
+              required: [firstName, middleName, surname, nationality, birthDate, phone, occupation, employerName]
+              additionalProperties: false
+              properties:
+                firstName: { type: string, nullable: true }
+                middleName: { type: string, nullable: true }
+                surname: { type: string, nullable: true }
+                nationality: { type: string, description: "data.employmentInfo.nationality, default \"Zambia\"." }
+                birthDate: { type: string, nullable: true }
+                phone: { type: string, nullable: true }
+                occupation: { type: string, nullable: true }
+                employerName: { type: string, nullable: true }
+            documents:
+              type: array
+              items: { $ref: '#/components/schemas/PartnerRequestDocument' }
+    PartnerRequestEnvelope:
+      type: object
+      required: [request]
+      additionalProperties: false
+      properties:
+        request: { $ref: '#/components/schemas/PartnerRequest' }
+    PartnerRequestDetailEnvelope:
+      type: object
+      required: [request]
+      additionalProperties: false
+      properties:
+        request: { $ref: '#/components/schemas/PartnerRequestDetail' }
+    PartnerRequestAnswer:
+      type: object
+      required: [version, decision]
+      properties:
+        version: { type: integer, description: 'The request''s `version`; compared with `Number(version)`.' }
+        decision: { type: string, enum: [confirm, refuse] }
+        note: { type: string, maxLength: 500, description: "Trimmed, cut to 500. Required (>= 3 chars) to refuse." }
+        employeeNumber: { type: string, maxLength: 40, description: "Trimmed, cut to 40. Used on confirm only; falls back to the staff-list match." }
+
+    # ------------------------------------------------------------------ Privacy
+    PrivacyKeptDetail:
+      type: object
+      description: explainKept (privacy.js:68-82).
+      required: [reference, status, reason, keptUntil]
+      additionalProperties: false
+      properties:
+        reference: { type: string }
+        status: { type: string, enum: [approved, accepted, disbursed] }
+        reason:
+          type: string
+          description: |
+            disbursed + retention.disbursedDays set: "A paid-out loan, kept for N days under the data retention settings."
+            disbursed, no period: "A paid-out loan. The data retention settings keep these indefinitely."
+            approved/accepted: "An <status> loan that hasn’t been paid out yet. It becomes a loan record when it is, and the retention settings don’t remove it automatically."
+        keptUntil: { type: string, format: date-time, nullable: true, description: 'Disbursed with a period only: updatedAt + disbursedDays.' }
+    PrivacySummary:
+      type: object
+      required: [email, account, applications, documents, hasDraft, canErase, blockedBy, keptDetails]
+      additionalProperties: false
+      properties:
+        email: { type: string, description: "The normalised (lower-cased) address." }
+        account:
+          type: object
+          nullable: true
+          required: [id, createdAt, lastLoginAt]
+          additionalProperties: false
+          properties:
+            id: { type: string, format: uuid }
+            createdAt: { type: string, format: date-time }
+            lastLoginAt: { type: string, format: date-time, nullable: true }
+        applications:
+          type: array
+          description: Newest submittedAt first.
+          items:
+            type: object
+            required: [id, reference, status, loanType, amount, submittedAt]
+            additionalProperties: false
+            properties:
+              id: { type: string, format: uuid }
+              reference: { type: string }
+              status: { type: string }
+              loanType: { type: string }
+              amount: { type: number }
+              submittedAt: { type: string, format: date-time }
+        documents: { type: integer, description: "Count of application_documents rows." }
+        hasDraft: { type: boolean }
+        canErase: { type: boolean }
+        blockedBy: { type: array, items: { type: string }, description: "References of approved/accepted/disbursed applications." }
+        keptDetails:
+          type: array
+          items: { $ref: '#/components/schemas/PrivacyKeptDetail' }
+    PrivacyExport:
+      type: object
+      description: The downloaded file's content (privacy.js:132-143). Rows are full table rows minus the stripped keys.
+      required: [exportedAt, subject, account, applications, documents, timeline, consents, locations, creditReports, unfinishedDraft]
+      additionalProperties: false
+      properties:
+        exportedAt: { type: string, format: date-time }
+        subject: { type: string, description: "The normalised email." }
+        account:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: users row without passwordHash, totpSecret, recoveryCodes (id, email, name, phone, role, status, managerId, referralCode, partnerId, branchId, approvalMin, approvalMax, isDemo, totpEnabledAt, notificationPrefs, createdBy, lastLoginAt, createdAt, updatedAt).
+        applications:
+          type: array
+          description: Full applications rows without submissionKey, newest submittedAt first.
+          items: { type: object, additionalProperties: true }
+        documents:
+          type: array
+          description: application_documents rows without url, pathname, lmsFileUrl.
+          items: { type: object, additionalProperties: true }
+        timeline:
+          type: array
+          description: application_events rows with visibleToCustomer = true (all columns).
+          items: { type: object, additionalProperties: true }
+        consents:
+          type: array
+          items: { type: object, additionalProperties: true }
+        locations:
+          type: array
+          description: latitude/longitude are JSON numbers.
+          items: { type: object, additionalProperties: true }
+        creditReports:
+          type: array
+          description: crb_reports rows (all columns, including the `report` jsonb).
+          items: { type: object, additionalProperties: true }
+        unfinishedDraft:
+          type: object
+          nullable: true
+          description: |
+            `{ savedAt, loanType, personalData, businessData }` read from the KV draft and passed to JSON.stringify,
+            so a field the draft doesn't hold is LEFT OUT (undefined), not null: a personal draft has no
+            `businessData` key, a business draft no `personalData` (verified against Node by the parity tests).
+          required: [savedAt]
+          properties:
+            savedAt: { type: number, description: "Epoch milliseconds (Date.now() as saved in Redis), not an ISO string." }
+            loanType: { type: string }
+            personalData: { type: object, additionalProperties: true, nullable: true }
+            businessData: { type: object, additionalProperties: true, nullable: true }
+    PrivacyPreview:
+      type: object
+      required: [email, canErase, counts, keptDetails]
+      additionalProperties: false
+      properties:
+        email: { type: string }
+        canErase: { type: boolean }
+        counts:
+          type: object
+          required: [applications, documents, consents, locations, crbReports, draft, account]
+          additionalProperties: false
+          properties:
+            applications: { type: integer }
+            documents: { type: integer }
+            consents: { type: integer }
+            locations: { type: integer }
+            crbReports: { type: integer }
+            draft: { type: integer, enum: [0, 1] }
+            account: { type: integer, enum: [0, 1] }
+        keptDetails:
+          type: array
+          items: { $ref: '#/components/schemas/PrivacyKeptDetail' }
+    PrivacyEraseRequest:
+      type: object
+      required: [email, confirm]
+      properties:
+        email: { type: string, format: email }
+        confirm: { type: string, description: "Must equal the normalised (trimmed, lower-cased) email exactly." }
+        requestId: { type: string, format: uuid, description: "Optional ledger entry; an erasure entry is completed by this call." }
+    PrivacyEraseResponse:
+      type: object
+      required: [erased]
+      additionalProperties: false
+      properties:
+        erased:
+          type: object
+          required: [applications, account, draft]
+          additionalProperties: false
+          properties:
+            applications: { type: integer, description: "Rows actually deleted." }
+            account: { type: boolean }
+            draft: { type: boolean }
+    PrivacyDataRequest:
+      type: object
+      description: publicRequest (privacy.js:34-44).
+      required: [id, emailHash, type, status, receivedAt, dueAt, handledBy, outcome, completedAt]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        emailHash: { type: string, pattern: '^[0-9a-f]{64}$', description: 'HMAC-SHA256 hex of lower(trim(email)), key = HMAC-SHA256(LOS_SECRETS_KEY or dev key, "los-seal:data-request-subject").' }
+        type: { type: string, enum: [access, erasure] }
+        status: { type: string, enum: [open, in_progress, completed, rejected] }
+        receivedAt: { type: string, format: date-time }
+        dueAt: { type: string, format: date-time }
+        handledBy: { type: string, format: uuid, nullable: true }
+        outcome: { type: string, nullable: true }
+        completedAt: { type: string, format: date-time, nullable: true }
+    PrivacyLedgerPage:
+      type: object
+      required: [items, total, page, pageSize, overdue]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/PrivacyDataRequest' }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        overdue: { type: integer, description: "All open/in_progress entries past due, regardless of filters." }
+    PrivacyLedgerCreateRequest:
+      type: object
+      required: [email, type]
+      properties:
+        email: { type: string, format: email }
+        type: { type: string, enum: [access, erasure] }
+        receivedAt: { type: string, format: date-time, description: "Optional; any string `new Date()` accepts; not more than 24 h in the future. Defaults to now." }
+    PrivacyLedgerUpdateRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [open, in_progress, completed, rejected] }
+        outcome: { type: string, maxLength: 1000, description: "Required for `rejected`. Blank keeps the stored outcome." }
+
+    # ------------------------------------------------------------------ ZRA
+    ZraUatOpenApiDocument:
+      type: object
+      additionalProperties: true
+      description: The constant OpenAPI 3.0.3 document in api/_handlers/zra.js:40-179, served verbatim.
+      required: [openapi, info, tags, servers, components, paths]
+      properties:
+        openapi: { type: string, enum: ['3.0.3'] }
+        info: { type: object, additionalProperties: true }
+        tags: { type: array, items: { type: object, additionalProperties: true } }
+        servers: { type: array, items: { type: object, additionalProperties: true } }
+        components: { type: object, additionalProperties: true }
+        paths: { type: object, additionalProperties: true }
+    ZraAuthenticationRequest:
+      type: object
+      required: [baseUrl, apiKey, username, password]
+      properties:
+        baseUrl:
+          type: string
+          format: uri
+          description: 'Trimmed. Must parse as a URL with protocol https: (http: only with ZRA_ALLOW_HTTP_UAT=true + UAT flags + dev/test), no user/password, path exactly "/", no query or hash; else 503 `zra_not_configured`.'
+          example: https://zws.zra.org.zm
+        apiKey: { type: string, writeOnly: true, description: "Sent as X-Api-Key. Must not be blank (not trimmed when used)." }
+        username: { type: string, writeOnly: true, description: "Trimmed." }
+        password: { type: string, format: password, writeOnly: true }
+    ZraAuthenticationResponse:
+      type: object
+      required: [authenticated, message]
+      additionalProperties: false
+      properties:
+        authenticated: { type: boolean, enum: [true] }
+        message: { type: string, enum: ['Authenticated with ZRA.'] }
+    ZraLookupRequest:
+      type: object
+      required: [lookupType, lookupValue]
+      properties:
+        lookupType: { type: string, enum: [TPIN, NRC, PASSPORT, BRN], description: "Trimmed and upper-cased before checking, so `nrc` is accepted." }
+        lookupValue: { type: string, minLength: 1, maxLength: 100, description: "Trimmed; 1..100 chars after trimming." }
+    ZraApplicationLookupRequest:
+      type: object
+      required: [lookupType, lookupValue, consent]
+      properties:
+        lookupType: { type: string, enum: [NRC, TPIN, PASSPORT, BRN], description: "Trimmed and upper-cased." }
+        lookupValue: { type: string, minLength: 1, maxLength: 100 }
+        consent: { type: boolean, enum: [true], description: "Must be the JSON boolean true (strict ===)." }
+    ZraTaxpayer:
+      type: object
+      required: [tpin, name, idType, idNumber, brn]
+      additionalProperties: false
+      properties:
+        tpin: { type: string, description: "Trimmed." }
+        name: { type: string, description: "Trimmed." }
+        idType: { type: string, nullable: true }
+        idNumber: { type: string, nullable: true }
+        brn: { type: string, nullable: true }
+    ZraLookupResponse:
+      type: object
+      required: [found]
+      additionalProperties: false
+      description: '`{ "found": false }` (no taxpayer key) or `{ "found": true, "taxpayer": {...} }`.'
+      properties:
+        found: { type: boolean }
+        taxpayer: { $ref: '#/components/schemas/ZraTaxpayer' }
+
+    # ------------------------------------------------------------------ Cron
+    CronMessage:
+      type: object
+      description: Bare error body of the standalone cron endpoint. No `code` key.
+      required: [message]
+      additionalProperties: false
+      properties:
+        message: { type: string }
+    CronMaintenanceSummary:
+      type: object
+      description: runDailyMaintenance's return value (maintenance.js:85), key order as listed.
+      required: [scanned, deleted, sessionsPurged, draftsExpired, lms, offersExpired, retention, overdue]
+      additionalProperties: false
+      properties:
+        scanned: { type: integer, description: "Draft blob files examined (0 if the sweep failed)." }
+        deleted: { type: integer, description: "Orphaned draft blob files deleted (0 if the sweep failed)." }
+        sessionsPurged: { type: boolean, description: "False when the session purge threw." }
+        draftsExpired: { type: integer, nullable: true, description: "application_drafts rows removed; null if the step failed." }
+        lms:
+          type: object
+          nullable: true
+          description: "null when the LMS step failed. Without an LMS, `{ \"attempted\": 0, \"checked\": 0, \"disbursed\": 0 }`."
+          required: [attempted, checked, disbursed]
+          additionalProperties: false
+          properties:
+            attempted: { type: integer }
+            checked: { type: integer }
+            disbursed: { type: integer }
+        offersExpired: { type: integer, nullable: true }
+        retention:
+          type: object
+          nullable: true
+          description: Deleted counts, only for periods that are set (declined, withdrawn, expired, disbursed, auditEntries). `{}` when no period is set; null if the step failed.
+          additionalProperties: false
+          properties:
+            declined: { type: integer }
+            withdrawn: { type: integer }
+            expired: { type: integer }
+            disbursed: { type: integer }
+            auditEntries: { type: integer }
+        overdue: { type: integer, nullable: true, description: "Open cases past the SLA that were notified about." }

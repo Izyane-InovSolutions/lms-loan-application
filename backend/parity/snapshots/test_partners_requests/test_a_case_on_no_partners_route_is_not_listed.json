@@ -1,0 +1,34 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/partner/requests"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "requests": []
+    }
+  },
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/partner/requests"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "requests": []
+    }
+  }
+]

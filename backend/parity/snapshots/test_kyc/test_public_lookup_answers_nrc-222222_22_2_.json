@@ -1,0 +1,24 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup",
+      "body": {
+        "id": "222222/22/2",
+        "idType": "nrc"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "found": false,
+      "id": "222222/22/2",
+      "reference": "<id:1>"
+    }
+  }
+]

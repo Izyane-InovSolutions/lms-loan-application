@@ -1,0 +1,74 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/kyc",
+      "body": {
+        "apiKeyHeader": "",
+        "authType": "apiKey",
+        "baseUrl": " https://kyc.parity.test ",
+        "enabled": true,
+        "foundPath": "found",
+        "foundValue": "true",
+        "headers": [
+          {
+            "name": "X-Tenant",
+            "value": "parity"
+          },
+          {
+            "name": "bad header",
+            "value": "x"
+          }
+        ],
+        "limits": {
+          "perIdPerHour": "3",
+          "perIpPerHour": null
+        },
+        "lookups": {
+          "nrc": {
+            "enabled": false
+          }
+        },
+        "mappings": {
+          "business": [],
+          "personal": [
+            {
+              "field": "personalInfo.firstName",
+              "path": "firstName"
+            },
+            {
+              "field": "contact.mobile",
+              "path": "phone",
+              "tidy": "phone"
+            },
+            {
+              "field": "",
+              "path": "x"
+            }
+          ]
+        },
+        "otherContact": {
+          "fields": [
+            "personalInfo.firstName",
+            "nonsense"
+          ],
+          "policy": "fields"
+        },
+        "preset": "nonsense",
+        "recordPath": "data",
+        "timeoutSeconds": 99
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Turn on at least one lookup."
+    }
+  }
+]

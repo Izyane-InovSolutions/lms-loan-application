@@ -1,0 +1,120 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests?email=customer%40parity.test&requestId=<id:2>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "account": {
+        "createdAt": "<timestamp>",
+        "id": "<id:1>",
+        "lastLoginAt": null
+      },
+      "applications": [],
+      "blockedBy": [],
+      "canErase": true,
+      "documents": 0,
+      "email": "customer@parity.test",
+      "hasDraft": false,
+      "keptDetails": []
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:3>",
+          "handledBy": "<id:4>",
+          "id": "<id:2>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "in_progress",
+          "type": "access"
+        }
+      ],
+      "overdue": 0,
+      "page": 1,
+      "pageSize": 20,
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests?email=customer%40parity.test&requestId=<id:2>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "account": {
+        "createdAt": "<timestamp>",
+        "id": "<id:1>",
+        "lastLoginAt": null
+      },
+      "applications": [],
+      "blockedBy": [],
+      "canErase": true,
+      "documents": 0,
+      "email": "customer@parity.test",
+      "hasDraft": false,
+      "keptDetails": []
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:3>",
+          "handledBy": "<id:4>",
+          "id": "<id:2>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "in_progress",
+          "type": "access"
+        }
+      ],
+      "overdue": 0,
+      "page": 1,
+      "pageSize": 20,
+      "total": 1
+    }
+  }
+]

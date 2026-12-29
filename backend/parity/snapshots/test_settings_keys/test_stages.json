@@ -1,0 +1,473 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/stages",
+      "body": {
+        "approval": [
+          {
+            "id": "credit committee",
+            "label": "Credit committee",
+            "products": [
+              "business",
+              "car"
+            ]
+          }
+        ],
+        "checklist": [
+          {
+            "hint": "NRC matches.",
+            "key": "identity",
+            "label": "Identity verified",
+            "requiredToApprove": true
+          },
+          {
+            "label": "Employer called"
+          },
+          {
+            "key": "identity",
+            "label": "Second identity check"
+          }
+        ],
+        "closing": [
+          {
+            "differentPerson": false,
+            "label": "Booking"
+          }
+        ],
+        "labels": {
+          "in_review": "  Checking  ",
+          "nonsense": "x",
+          "submitted": "Received"
+        },
+        "review": [
+          {
+            "checks": [
+              "identity",
+              "nope"
+            ],
+            "label": "Branch review",
+            "products": [
+              "personal",
+              "business"
+            ],
+            "roles": [
+              "loan_officer",
+              "nope"
+            ]
+          }
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "stages": {
+        "approval": [
+          {
+            "checks": [],
+            "description": "",
+            "differentPerson": true,
+            "id": "credit_committee",
+            "label": "Credit committee",
+            "products": [
+              "business"
+            ],
+            "roles": []
+          }
+        ],
+        "checklist": [
+          {
+            "hint": "NRC matches.",
+            "key": "identity",
+            "label": "Identity verified",
+            "requiredToApprove": true
+          },
+          {
+            "hint": "",
+            "key": "employer_called",
+            "label": "Employer called",
+            "requiredToApprove": false
+          },
+          {
+            "hint": "",
+            "key": "second_identity_check",
+            "label": "Second identity check",
+            "requiredToApprove": false
+          }
+        ],
+        "closing": [
+          {
+            "checks": [],
+            "description": "",
+            "differentPerson": false,
+            "id": "booking",
+            "label": "Booking",
+            "products": [],
+            "roles": []
+          }
+        ],
+        "labels": {
+          "accepted": "",
+          "approved": "",
+          "declined": "",
+          "disbursed": "",
+          "expired": "",
+          "in_review": "Checking",
+          "info_requested": "",
+          "pending_approval": "",
+          "submitted": "Received",
+          "withdrawn": ""
+        },
+        "review": [
+          {
+            "checks": [
+              "identity"
+            ],
+            "description": "",
+            "differentPerson": false,
+            "id": "branch_review",
+            "label": "Branch review",
+            "products": [],
+            "roles": [
+              "loan_officer"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/stages"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "requireAcceptance": true,
+      "stages": {
+        "approval": [
+          {
+            "checks": [],
+            "description": "",
+            "differentPerson": true,
+            "id": "credit_committee",
+            "label": "Credit committee",
+            "products": [
+              "business"
+            ],
+            "roles": []
+          }
+        ],
+        "checklist": [
+          {
+            "hint": "NRC matches.",
+            "key": "identity",
+            "label": "Identity verified",
+            "requiredToApprove": true
+          },
+          {
+            "hint": "",
+            "key": "employer_called",
+            "label": "Employer called",
+            "requiredToApprove": false
+          },
+          {
+            "hint": "",
+            "key": "second_identity_check",
+            "label": "Second identity check",
+            "requiredToApprove": false
+          }
+        ],
+        "closing": [
+          {
+            "checks": [],
+            "description": "",
+            "differentPerson": false,
+            "id": "booking",
+            "label": "Booking",
+            "products": [],
+            "roles": []
+          }
+        ],
+        "labels": {
+          "accepted": "",
+          "approved": "",
+          "declined": "",
+          "disbursed": "",
+          "expired": "",
+          "in_review": "Checking",
+          "info_requested": "",
+          "pending_approval": "",
+          "submitted": "Received",
+          "withdrawn": ""
+        },
+        "review": [
+          {
+            "checks": [
+              "identity"
+            ],
+            "description": "",
+            "differentPerson": false,
+            "id": "branch_review",
+            "label": "Branch review",
+            "products": [],
+            "roles": [
+              "loan_officer"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/workflow"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "current": {
+        "categories": {
+          "accepted": "accepted",
+          "appraisal": "in_review",
+          "approved": "approved",
+          "booking": "accepted",
+          "branch_review": "in_review",
+          "credit_committee": "pending_approval",
+          "decision": "in_review",
+          "declined": "declined",
+          "expired": "expired",
+          "in_review": "in_review",
+          "paid_out": "disbursed",
+          "pending_approval": "pending_approval",
+          "submitted": "submitted",
+          "withdrawn": "withdrawn"
+        },
+        "legacy": true,
+        "order": [
+          "submitted",
+          "appraisal",
+          "branch_review",
+          "in_review",
+          "decision",
+          "credit_committee",
+          "pending_approval",
+          "approved",
+          "booking",
+          "accepted",
+          "expired",
+          "withdrawn",
+          "declined",
+          "paid_out"
+        ],
+        "phases": {
+          "accepted": "accepted",
+          "appraisal": "review",
+          "approved": "decided",
+          "booking": "accepted",
+          "branch_review": "review",
+          "credit_committee": "review",
+          "decision": "review",
+          "in_review": "review",
+          "pending_approval": "review",
+          "submitted": "review"
+        },
+        "start": "submitted",
+        "states": [
+          {
+            "appraisal": false,
+            "askApplicant": true,
+            "disabled": false,
+            "id": "submitted",
+            "label": "Received",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "work",
+            "work": null
+          },
+          {
+            "appraisal": false,
+            "askApplicant": true,
+            "disabled": false,
+            "id": "appraisal",
+            "label": "Appraisal",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "work",
+            "work": "terms"
+          },
+          {
+            "appraisal": false,
+            "askApplicant": true,
+            "disabled": false,
+            "id": "branch_review",
+            "label": "Checking: Branch review",
+            "products": [],
+            "roles": [
+              "loan_officer"
+            ],
+            "trackProgress": true,
+            "type": "work",
+            "work": null
+          },
+          {
+            "appraisal": false,
+            "askApplicant": true,
+            "disabled": false,
+            "id": "in_review",
+            "label": "Checking",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "work",
+            "work": "underwriting"
+          },
+          {
+            "appraisal": false,
+            "askApplicant": true,
+            "disabled": false,
+            "id": "decision",
+            "label": "Credit decision",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "work",
+            "work": null
+          },
+          {
+            "appraisal": false,
+            "askApplicant": false,
+            "disabled": false,
+            "id": "credit_committee",
+            "label": "Underwriting: approval: Credit committee",
+            "products": [
+              "business"
+            ],
+            "roles": [],
+            "trackProgress": true,
+            "type": "work",
+            "work": null
+          },
+          {
+            "appraisal": false,
+            "askApplicant": true,
+            "disabled": false,
+            "id": "pending_approval",
+            "label": "Underwriting: approval: ready for a decision",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "work",
+            "work": null
+          },
+          {
+            "appraisal": false,
+            "askApplicant": false,
+            "disabled": false,
+            "id": "approved",
+            "label": "Offer Issuance",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "offer",
+            "work": null
+          },
+          {
+            "appraisal": false,
+            "askApplicant": false,
+            "disabled": false,
+            "id": "booking",
+            "label": "Loan Booking: Booking",
+            "products": [],
+            "roles": [],
+            "trackProgress": true,
+            "type": "work",
+            "work": null
+          },
+          {
+            "appraisal": false,
+            "askApplicant": false,
+            "disabled": false,
+            "id": "accepted",
+            "label": "Loan Booking: ready to pay out",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "work",
+            "work": null
+          },
+          {
+            "appraisal": false,
+            "askApplicant": false,
+            "disabled": false,
+            "id": "paid_out",
+            "label": "Paid out",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "final",
+            "work": null
+          },
+          {
+            "appraisal": false,
+            "askApplicant": false,
+            "disabled": false,
+            "id": "declined",
+            "label": "Declined",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "final",
+            "work": null
+          },
+          {
+            "appraisal": false,
+            "askApplicant": false,
+            "disabled": false,
+            "id": "withdrawn",
+            "label": "Withdrawn",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "final",
+            "work": null
+          },
+          {
+            "appraisal": false,
+            "askApplicant": false,
+            "disabled": false,
+            "id": "expired",
+            "label": "Offer expired",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "final",
+            "work": null
+          }
+        ],
+        "version": 219221
+      },
+      "versions": []
+    }
+  }
+]

@@ -1,0 +1,252 @@
+[
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/partner/requests/<id:1>",
+      "body": {
+        "decision": "maybe",
+        "version": 6
+      }
+    },
+    "status": 409,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "stale",
+      "message": "This request has changed. Refresh and try again."
+    }
+  },
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/partner/requests/<id:1>",
+      "body": {
+        "decision": "confirm"
+      }
+    },
+    "status": 409,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "stale",
+      "message": "This request has changed. Refresh and try again."
+    }
+  },
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/partner/requests/<id:1>",
+      "body": {
+        "decision": "maybe",
+        "version": 1
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Confirm or refuse the request."
+    }
+  },
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/partner/requests/<id:1>",
+      "body": {
+        "decision": "confirm",
+        "employeeNumber": " EMP-0001-B ",
+        "note": "Works in finance",
+        "version": "1"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "request": {
+        "amount": 5000,
+        "applicantName": "Thandiwe Banda",
+        "employerName": "Acme Mining",
+        "id": "<id:1>",
+        "monthlyInstalment": 904.17,
+        "nrc": "123456/10/1",
+        "overLimit": null,
+        "partnerDecision": {
+          "at": "<timestamp>",
+          "by": "<id:2>",
+          "byName": "Hilda Acme-HR",
+          "confirmed": true,
+          "employeeNumber": "EMP-0001-B",
+          "note": "Works in finance"
+        },
+        "partnerId": "acme-mining",
+        "partnerName": "Acme Mining",
+        "passportNumber": null,
+        "reference": "LOS-<year>-000001",
+        "staffMatch": {
+          "employeeNumber": "EMP-0001",
+          "listVersion": 1,
+          "name": "Thandiwe Banda",
+          "onList": true
+        },
+        "stage": "issue",
+        "submittedAt": "<timestamp>",
+        "tenure": 6,
+        "version": 2
+      }
+    }
+  },
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/partner/requests"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "requests": []
+    }
+  },
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/partner/requests?view=recent"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "requests": [
+        {
+          "amount": 5000,
+          "applicantName": "Thandiwe Banda",
+          "employerName": "Acme Mining",
+          "id": "<id:1>",
+          "monthlyInstalment": 904.17,
+          "nrc": "123456/10/1",
+          "overLimit": null,
+          "partnerDecision": {
+            "at": "<timestamp>",
+            "by": "<id:2>",
+            "byName": "Hilda Acme-HR",
+            "confirmed": true,
+            "employeeNumber": "EMP-0001-B",
+            "note": "Works in finance"
+          },
+          "partnerId": "acme-mining",
+          "partnerName": "Acme Mining",
+          "passportNumber": null,
+          "reference": "LOS-<year>-000001",
+          "staffMatch": {
+            "employeeNumber": "EMP-0001",
+            "listVersion": 1,
+            "name": "Thandiwe Banda",
+            "onList": true
+          },
+          "stage": "issue",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "version": 2
+        }
+      ]
+    }
+  },
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/partner/requests/<id:1>"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Request not found, or already answered."
+    }
+  },
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/partner/requests/<id:1>",
+      "body": {
+        "decision": "confirm",
+        "version": 2
+      }
+    },
+    "status": 409,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_state",
+      "message": "This request has already been answered, or the case has moved on."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=partner.employment_confirmed"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "partner.employment_confirmed",
+          "actorId": "<id:2>",
+          "actorLabel": "Hilda Acme-HR <hr@acme.parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "partner": "acme-mining",
+            "partnerName": "Acme Mining",
+            "reference": "LOS-<year>-000001"
+          },
+          "entityId": "<id:1>",
+          "entityType": "application",
+          "id": 11,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

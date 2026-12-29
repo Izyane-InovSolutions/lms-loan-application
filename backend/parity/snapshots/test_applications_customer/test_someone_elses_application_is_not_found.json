@@ -1,0 +1,53 @@
+[
+  {
+    "actor": "customer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/me/applications/<id:1>"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Application not found."
+    }
+  },
+  {
+    "actor": "customer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/me/applications/<id:2>"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Application not found."
+    }
+  },
+  {
+    "actor": "customer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/me/applications/not-a-uuid"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Application not found."
+    }
+  }
+]

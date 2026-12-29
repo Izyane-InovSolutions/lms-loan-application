@@ -1,0 +1,87 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/kyc",
+      "body": {
+        "apiKeyHeader": "",
+        "authType": "apiKey",
+        "baseUrl": "http://kyc.parity.test",
+        "enabled": true,
+        "foundPath": "found",
+        "foundValue": "true",
+        "headers": [
+          {
+            "name": "X-Tenant",
+            "value": "parity"
+          },
+          {
+            "name": "bad header",
+            "value": "x"
+          }
+        ],
+        "limits": {
+          "perIdPerHour": "3",
+          "perIpPerHour": null
+        },
+        "lookups": {
+          "nrc": {
+            "enabled": true,
+            "method": "GET",
+            "path": "/person/{id}"
+          },
+          "passport": {
+            "enabled": false,
+            "method": "PUT",
+            "path": "/passport"
+          },
+          "tpin": {
+            "body": "{\"tpin\":\"{id}\"}",
+            "enabled": true,
+            "method": "POST",
+            "path": "/business/{id}"
+          }
+        },
+        "mappings": {
+          "business": [],
+          "personal": [
+            {
+              "field": "personalInfo.firstName",
+              "path": "firstName"
+            },
+            {
+              "field": "contact.mobile",
+              "path": "phone",
+              "tidy": "phone"
+            },
+            {
+              "field": "",
+              "path": "x"
+            }
+          ]
+        },
+        "otherContact": {
+          "fields": [
+            "personalInfo.firstName",
+            "nonsense"
+          ],
+          "policy": "fields"
+        },
+        "preset": "nonsense",
+        "recordPath": "data",
+        "timeoutSeconds": 99
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "The base URL must start with https://."
+    }
+  }
+]

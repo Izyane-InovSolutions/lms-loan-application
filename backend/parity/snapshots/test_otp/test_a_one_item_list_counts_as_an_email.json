@@ -1,0 +1,22 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/otp/request",
+      "body": {
+        "email": [
+          "applicant@parity.test"
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "OTP sent."
+    }
+  }
+]

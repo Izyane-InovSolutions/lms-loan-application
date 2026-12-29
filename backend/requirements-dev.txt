@@ -1,0 +1,5 @@
+-r requirements.txt
+-r parity/requirements.txt
+pytest-django>=4.9,<5
+# A WSGI server that also runs on Windows, for the parity stacks (production uses gunicorn).
+waitress>=3.0,<4

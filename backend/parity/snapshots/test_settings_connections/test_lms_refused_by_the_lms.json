@@ -1,0 +1,32 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/settings/lms/test",
+      "body": {
+        "apiKey": "key-1",
+        "apiSecret": "wrong",
+        "authMethod": "token",
+        "baseUrl": "<stub>",
+        "methods": {
+          "byEmail": "/s4/lms/denied/by-email",
+          "create": "/s4/lms/denied/create",
+          "login": "/s4/lms/denied/login",
+          "upload": "/s4/lms/denied/upload"
+        },
+        "timeoutSeconds": 5
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "message": "Invalid API key or secret.",
+      "ok": false
+    }
+  }
+]

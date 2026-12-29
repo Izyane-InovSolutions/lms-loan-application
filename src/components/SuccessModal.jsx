@@ -4,7 +4,7 @@ import { CheckCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 /** Confirmation after submit, carrying the reference the applicant quotes from now on. */
-function SuccessModal({ open, onClose, loanType, productName, amount, tenure, monthlyRepayment, totalRepayable, reference, assisted }) {
+function SuccessModal({ open, onClose, loanType, productName, amount, tenure, monthlyRepayment, totalRepayable, reference, assisted, notice = '' }) {
   if (!open) return null
 
   return (
@@ -26,6 +26,11 @@ function SuccessModal({ open, onClose, loanType, productName, amount, tenure, mo
               : 'We’ll email you when there’s news. You can follow it any time from “My applications”.'}
           </p>
         </div>
+        {notice ? (
+          <p role="alert" className="mt-4 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm text-foreground">
+            {notice}
+          </p>
+        ) : null}
 
         <dl className="mt-6 divide-y rounded-xl border bg-muted/30 px-4 text-sm">
           {[

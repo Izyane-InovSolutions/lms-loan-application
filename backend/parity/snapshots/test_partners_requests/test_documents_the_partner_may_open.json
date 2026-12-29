@@ -1,0 +1,80 @@
+[
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/partner/requests/<id:1>/documents/<id:2>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/pdf",
+      "cache-control": "private, no-store",
+      "content-disposition": "inline; filename=\"nrcCopy.pdf\""
+    },
+    "cookies": [],
+    "body": "<77 bytes>"
+  },
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/partner/requests/<id:1>/documents/<id:3>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "image/png",
+      "cache-control": "private, no-store",
+      "content-disposition": "inline; filename=\"passportPhoto.png\""
+    },
+    "cookies": [],
+    "body": "<66 bytes>"
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=partner.document_viewed"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "partner.document_viewed",
+          "actorId": "<id:4>",
+          "actorLabel": "Hilda Acme-HR <hr@acme.parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "document": "Passport-sized photo",
+            "reference": "LOS-<year>-000001"
+          },
+          "entityId": "<id:1>",
+          "entityType": "application",
+          "id": 13,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "partner.document_viewed",
+          "actorId": "<id:4>",
+          "actorLabel": "Hilda Acme-HR <hr@acme.parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "document": "NRC copy",
+            "reference": "LOS-<year>-000001"
+          },
+          "entityId": "<id:1>",
+          "entityType": "application",
+          "id": 12,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

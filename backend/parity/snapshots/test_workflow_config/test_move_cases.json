@@ -1,0 +1,401 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/workflow/move-cases"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "kept": 0,
+      "moved": 0
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/workflow"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "current": {
+        "categories": {
+          "accepted": "accepted",
+          "appraisal": "in_review",
+          "approved": "approved",
+          "decision": "in_review",
+          "declined": "declined",
+          "expired": "expired",
+          "in_review": "in_review",
+          "paid_out": "disbursed",
+          "pending_approval": "pending_approval",
+          "submitted": "submitted",
+          "withdrawn": "withdrawn"
+        },
+        "legacy": false,
+        "order": [
+          "submitted",
+          "appraisal",
+          "in_review",
+          "decision",
+          "pending_approval",
+          "approved",
+          "accepted",
+          "expired",
+          "withdrawn",
+          "declined",
+          "paid_out"
+        ],
+        "phases": {
+          "accepted": "accepted",
+          "appraisal": "review",
+          "approved": "decided",
+          "decision": "review",
+          "in_review": "review",
+          "pending_approval": "review",
+          "submitted": "review"
+        },
+        "start": "submitted",
+        "states": [
+          {
+            "appraisal": false,
+            "askApplicant": true,
+            "disabled": false,
+            "id": "submitted",
+            "label": "Pre-screening",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "work",
+            "work": null
+          },
+          {
+            "appraisal": false,
+            "askApplicant": true,
+            "disabled": false,
+            "id": "appraisal",
+            "label": "Appraisal",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "work",
+            "work": "terms"
+          },
+          {
+            "appraisal": false,
+            "askApplicant": true,
+            "disabled": false,
+            "id": "in_review",
+            "label": "Underwriting",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "work",
+            "work": "underwriting"
+          },
+          {
+            "appraisal": false,
+            "askApplicant": true,
+            "disabled": false,
+            "id": "decision",
+            "label": "Credit committee",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "work",
+            "work": null
+          },
+          {
+            "appraisal": false,
+            "askApplicant": true,
+            "disabled": false,
+            "id": "pending_approval",
+            "label": "Underwriting: approval",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "work",
+            "work": null
+          },
+          {
+            "appraisal": false,
+            "askApplicant": false,
+            "disabled": false,
+            "id": "approved",
+            "label": "Offer Issuance",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "offer",
+            "work": null
+          },
+          {
+            "appraisal": false,
+            "askApplicant": false,
+            "disabled": false,
+            "id": "accepted",
+            "label": "Loan Booking",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "work",
+            "work": null
+          },
+          {
+            "appraisal": false,
+            "askApplicant": false,
+            "disabled": false,
+            "id": "paid_out",
+            "label": "Paid out",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "final",
+            "work": null
+          },
+          {
+            "appraisal": false,
+            "askApplicant": false,
+            "disabled": false,
+            "id": "declined",
+            "label": "Declined",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "final",
+            "work": null
+          },
+          {
+            "appraisal": false,
+            "askApplicant": false,
+            "disabled": false,
+            "id": "withdrawn",
+            "label": "Withdrawn",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "final",
+            "work": null
+          },
+          {
+            "appraisal": false,
+            "askApplicant": false,
+            "disabled": false,
+            "id": "expired",
+            "label": "Offer expired",
+            "products": [],
+            "roles": [],
+            "trackProgress": false,
+            "type": "final",
+            "work": null
+          }
+        ],
+        "version": 931761
+      },
+      "versions": [
+        {
+          "categories": {
+            "accepted": "accepted",
+            "appraisal": "in_review",
+            "approved": "approved",
+            "decision": "in_review",
+            "declined": "declined",
+            "expired": "expired",
+            "in_review": "in_review",
+            "paid_out": "disbursed",
+            "pending_approval": "pending_approval",
+            "submitted": "submitted",
+            "withdrawn": "withdrawn"
+          },
+          "legacy": true,
+          "order": [
+            "submitted",
+            "appraisal",
+            "in_review",
+            "decision",
+            "pending_approval",
+            "approved",
+            "accepted",
+            "expired",
+            "withdrawn",
+            "declined",
+            "paid_out"
+          ],
+          "phases": {
+            "accepted": "accepted",
+            "appraisal": "review",
+            "approved": "decided",
+            "decision": "review",
+            "in_review": "review",
+            "pending_approval": "review",
+            "submitted": "review"
+          },
+          "start": "submitted",
+          "states": [
+            {
+              "appraisal": false,
+              "askApplicant": true,
+              "disabled": false,
+              "id": "submitted",
+              "label": "Pre-screening",
+              "products": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "work",
+              "work": null
+            },
+            {
+              "appraisal": false,
+              "askApplicant": true,
+              "disabled": false,
+              "id": "appraisal",
+              "label": "Appraisal",
+              "products": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "work",
+              "work": "terms"
+            },
+            {
+              "appraisal": false,
+              "askApplicant": true,
+              "disabled": false,
+              "id": "in_review",
+              "label": "Underwriting",
+              "products": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "work",
+              "work": "underwriting"
+            },
+            {
+              "appraisal": false,
+              "askApplicant": true,
+              "disabled": false,
+              "id": "decision",
+              "label": "Credit decision",
+              "products": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "work",
+              "work": null
+            },
+            {
+              "appraisal": false,
+              "askApplicant": true,
+              "disabled": false,
+              "id": "pending_approval",
+              "label": "Underwriting: approval",
+              "products": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "work",
+              "work": null
+            },
+            {
+              "appraisal": false,
+              "askApplicant": false,
+              "disabled": false,
+              "id": "approved",
+              "label": "Offer Issuance",
+              "products": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "offer",
+              "work": null
+            },
+            {
+              "appraisal": false,
+              "askApplicant": false,
+              "disabled": false,
+              "id": "accepted",
+              "label": "Loan Booking",
+              "products": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "work",
+              "work": null
+            },
+            {
+              "appraisal": false,
+              "askApplicant": false,
+              "disabled": false,
+              "id": "paid_out",
+              "label": "Paid out",
+              "products": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "final",
+              "work": null
+            },
+            {
+              "appraisal": false,
+              "askApplicant": false,
+              "disabled": false,
+              "id": "declined",
+              "label": "Declined",
+              "products": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "final",
+              "work": null
+            },
+            {
+              "appraisal": false,
+              "askApplicant": false,
+              "disabled": false,
+              "id": "withdrawn",
+              "label": "Withdrawn",
+              "products": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "final",
+              "work": null
+            },
+            {
+              "appraisal": false,
+              "askApplicant": false,
+              "disabled": false,
+              "id": "expired",
+              "label": "Offer expired",
+              "products": [],
+              "roles": [],
+              "trackProgress": false,
+              "type": "final",
+              "work": null
+            }
+          ],
+          "version": 931760
+        }
+      ]
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/workflow/move-cases"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "kept": 1,
+      "moved": 1
+    }
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/v1/branding"
+    },
+    "status": 405,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "allow": "GET"
+    },
+    "cookies": [],
+    "body": {
+      "code": "method_not_allowed",
+      "message": "Method not allowed."
+    }
+  }
+]

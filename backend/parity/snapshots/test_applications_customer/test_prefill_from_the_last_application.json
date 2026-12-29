@@ -1,0 +1,142 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/prefill?type=personal"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "formState": {
+        "businessData": {
+          "businessInfo": {
+            "businessType": "",
+            "collateralPledged": "",
+            "companyName": "",
+            "establishedDate": "",
+            "natureOfBusiness": "",
+            "purposeOfLoan": "",
+            "registeredOffice": ""
+          },
+          "directorInfo": {
+            "applicantAddress": "",
+            "applicantBirthDate": "",
+            "applicantEmail": "",
+            "applicantFirstName": "",
+            "applicantGender": "",
+            "applicantLastName": "",
+            "applicantMaritalStatus": "",
+            "applicantMiddleName": "",
+            "applicantNationality": "",
+            "applicantNrc": "",
+            "applicantPhone": "",
+            "applicantPosition": "",
+            "directors": [
+              {
+                "email": "",
+                "name": "",
+                "nrc": "",
+                "phone": ""
+              }
+            ],
+            "nextOfKinRelationship": ""
+          },
+          "documents": {
+            "bankStatements": null,
+            "boardResolution": null,
+            "directorUploads": [
+              {
+                "nrc": null,
+                "passportPhoto": null
+              }
+            ],
+            "form2": null,
+            "latestTaxComplianceReturn": null,
+            "orderOrInvoice": null,
+            "pacraCertificate": null,
+            "passportPhoto": null,
+            "taxClearance": null
+          }
+        },
+        "loanData": {
+          "amount": 4000,
+          "tenure": 6
+        },
+        "personalData": {
+          "documents": {
+            "bankStatements": null,
+            "collateral": [],
+            "custom": {},
+            "nrcCopy": null,
+            "passportPhoto": null,
+            "payslips": null,
+            "tpin": null
+          },
+          "eligibility": {
+            "budget": 10000,
+            "commitments": 0,
+            "documentIncome": null,
+            "documentIssuesAccepted": false,
+            "failed": [],
+            "income": 25000,
+            "incomeSource": "stated",
+            "maxAmount": 100000,
+            "repaymentShare": 0.4,
+            "route": "finder",
+            "unchecked": []
+          },
+          "employmentInfo": {
+            "employerName": "Parity Mining Ltd",
+            "nationality": "Zambia",
+            "nextOfKinEmail": "",
+            "nextOfKinName": "Mwila Banda",
+            "nextOfKinPhone": "961234567",
+            "nextOfKinRelationship": "Sibling",
+            "occupation": "Employed",
+            "principalObjectiveOfLoan": "School fees",
+            "residentialAddress": "Plot 12, Kabulonga, Lusaka"
+          },
+          "personalInfo": {
+            "birthDate": "<date>",
+            "email": "applicant@parity.test",
+            "firstName": "Thandiwe",
+            "gender": "Female",
+            "maritalStatus": "Single",
+            "middleName": "",
+            "nrc": "123456/10/1",
+            "passportNumber": "",
+            "phone": "971234567",
+            "surname": "Banda",
+            "tpin": "1001234567",
+            "zraVerifiedName": ""
+          }
+        }
+      },
+      "from": {
+        "reference": "<reference>",
+        "submittedAt": "<timestamp>"
+      }
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/prefill?type=business"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "formState": null
+    }
+  }
+]

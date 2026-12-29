@@ -1,0 +1,18 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "PUT",
+      "path": "/api/otp/request"
+    },
+    "status": 405,
+    "headers": {
+      "content-type": "application/json",
+      "allow": "POST"
+    },
+    "cookies": [],
+    "body": {
+      "message": "Method not allowed"
+    }
+  }
+]

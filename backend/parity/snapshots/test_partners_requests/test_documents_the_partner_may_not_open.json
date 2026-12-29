@@ -1,0 +1,104 @@
+[
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/partner/requests/<id:1>/documents/<id:2>"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Document not found."
+    }
+  },
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/partner/requests/<id:1>/documents/<id:3>"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Document not found."
+    }
+  },
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/partner/requests/<id:1>/documents/<id:4>"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Document not found."
+    }
+  },
+  {
+    "actor": "zamco_staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/partner/requests/<id:1>/documents/<id:5>"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Request not found, or already answered."
+    }
+  },
+  {
+    "actor": "acme_staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/partner/requests/not-a-uuid/documents/<id:5>"
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "not_found",
+      "message": "Request not found."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=partner.document_viewed"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [],
+      "nextCursor": null
+    }
+  }
+]

@@ -1,0 +1,332 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/loanTypes",
+      "body": {
+        "types": [
+          {
+            "description": "Borrowed by an individual for personal, family or household needs.",
+            "form": "personal",
+            "key": "personal",
+            "label": "Personal loans",
+            "subcategories": [
+              {
+                "description": "To buy an asset you own — a vehicle or a home — usually pledged against the loan.",
+                "key": "asset",
+                "label": "Asset loans"
+              },
+              {
+                "description": "For needs like school fees, medical costs or bills, with nothing bought to pledge.",
+                "key": "non-asset",
+                "label": "Non-asset loans"
+              }
+            ]
+          },
+          {
+            "description": "Borrowed for business expenses, investment or growth.",
+            "form": "business",
+            "key": "business",
+            "label": "Business loans",
+            "subcategories": [
+              {
+                "description": "Equipment, vehicles, premises and longer-term investment in the business.",
+                "key": "asset-finance",
+                "label": "Asset & investment finance"
+              },
+              {
+                "description": "Stock, wages, orders and the day-to-day cash flow of the business.",
+                "key": "working-capital",
+                "label": "Working capital"
+              }
+            ]
+          },
+          {
+            "description": "Farming.",
+            "form": "business",
+            "key": "agri",
+            "label": "Agricultural loans"
+          }
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "loanTypes": {
+        "types": [
+          {
+            "description": "Borrowed by an individual for personal, family or household needs.",
+            "form": "personal",
+            "key": "personal",
+            "label": "Personal loans",
+            "subcategories": [
+              {
+                "description": "To buy an asset you own — a vehicle or a home — usually pledged against the loan.",
+                "key": "asset",
+                "label": "Asset loans"
+              },
+              {
+                "description": "For needs like school fees, medical costs or bills, with nothing bought to pledge.",
+                "key": "non-asset",
+                "label": "Non-asset loans"
+              }
+            ]
+          },
+          {
+            "description": "Borrowed for business expenses, investment or growth.",
+            "form": "business",
+            "key": "business",
+            "label": "Business loans",
+            "subcategories": [
+              {
+                "description": "Equipment, vehicles, premises and longer-term investment in the business.",
+                "key": "asset-finance",
+                "label": "Asset & investment finance"
+              },
+              {
+                "description": "Stock, wages, orders and the day-to-day cash flow of the business.",
+                "key": "working-capital",
+                "label": "Working capital"
+              }
+            ]
+          },
+          {
+            "description": "Farming.",
+            "form": "business",
+            "key": "agri",
+            "label": "Agricultural loans",
+            "subcategories": [
+              {
+                "description": "",
+                "key": "general",
+                "label": "Agricultural loans"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/loanTypes",
+      "body": {
+        "types": [
+          {
+            "description": "Borrowed by an individual for personal, family or household needs.",
+            "form": "business",
+            "key": "personal",
+            "label": "Personal",
+            "subcategories": [
+              {
+                "description": "To buy an asset you own — a vehicle or a home — usually pledged against the loan.",
+                "key": "asset",
+                "label": "Asset loans"
+              },
+              {
+                "description": "For needs like school fees, medical costs or bills, with nothing bought to pledge.",
+                "key": "non-asset",
+                "label": "Non-asset loans"
+              }
+            ]
+          },
+          {
+            "description": "Borrowed for business expenses, investment or growth.",
+            "form": "business",
+            "key": "business",
+            "label": "Business loans",
+            "subcategories": [
+              {
+                "description": "Equipment, vehicles, premises and longer-term investment in the business.",
+                "key": "asset-finance",
+                "label": "Asset & investment finance"
+              },
+              {
+                "description": "Stock, wages, orders and the day-to-day cash flow of the business.",
+                "key": "working-capital",
+                "label": "Working capital"
+              }
+            ]
+          },
+          {
+            "description": "Farming.",
+            "form": "business",
+            "key": "agri",
+            "label": "Agricultural loans",
+            "subcategories": [
+              {
+                "description": "",
+                "key": "general",
+                "label": "Agricultural loans"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "loanTypes": {
+        "types": [
+          {
+            "description": "Borrowed by an individual for personal, family or household needs.",
+            "form": "personal",
+            "key": "personal",
+            "label": "Personal",
+            "subcategories": [
+              {
+                "description": "To buy an asset you own — a vehicle or a home — usually pledged against the loan.",
+                "key": "asset",
+                "label": "Asset loans"
+              },
+              {
+                "description": "For needs like school fees, medical costs or bills, with nothing bought to pledge.",
+                "key": "non-asset",
+                "label": "Non-asset loans"
+              }
+            ]
+          },
+          {
+            "description": "Borrowed for business expenses, investment or growth.",
+            "form": "business",
+            "key": "business",
+            "label": "Business loans",
+            "subcategories": [
+              {
+                "description": "Equipment, vehicles, premises and longer-term investment in the business.",
+                "key": "asset-finance",
+                "label": "Asset & investment finance"
+              },
+              {
+                "description": "Stock, wages, orders and the day-to-day cash flow of the business.",
+                "key": "working-capital",
+                "label": "Working capital"
+              }
+            ]
+          },
+          {
+            "description": "Farming.",
+            "form": "business",
+            "key": "agri",
+            "label": "Agricultural loans",
+            "subcategories": [
+              {
+                "description": "",
+                "key": "general",
+                "label": "Agricultural loans"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/loanTypes",
+      "body": {
+        "types": [
+          {
+            "description": "Borrowed by an individual for personal, family or household needs.",
+            "form": "personal",
+            "key": "personal",
+            "label": "Personal loans",
+            "subcategories": [
+              {
+                "description": "To buy an asset you own — a vehicle or a home — usually pledged against the loan.",
+                "key": "asset",
+                "label": "Asset loans"
+              },
+              {
+                "description": "For needs like school fees, medical costs or bills, with nothing bought to pledge.",
+                "key": "non-asset",
+                "label": "Non-asset loans"
+              }
+            ]
+          },
+          {
+            "description": "Borrowed for business expenses, investment or growth.",
+            "form": "business",
+            "key": "business",
+            "label": "Business loans",
+            "subcategories": [
+              {
+                "description": "Equipment, vehicles, premises and longer-term investment in the business.",
+                "key": "asset-finance",
+                "label": "Asset & investment finance"
+              },
+              {
+                "description": "Stock, wages, orders and the day-to-day cash flow of the business.",
+                "key": "working-capital",
+                "label": "Working capital"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "loanTypes": {
+        "types": [
+          {
+            "description": "Borrowed by an individual for personal, family or household needs.",
+            "form": "personal",
+            "key": "personal",
+            "label": "Personal loans",
+            "subcategories": [
+              {
+                "description": "To buy an asset you own — a vehicle or a home — usually pledged against the loan.",
+                "key": "asset",
+                "label": "Asset loans"
+              },
+              {
+                "description": "For needs like school fees, medical costs or bills, with nothing bought to pledge.",
+                "key": "non-asset",
+                "label": "Non-asset loans"
+              }
+            ]
+          },
+          {
+            "description": "Borrowed for business expenses, investment or growth.",
+            "form": "business",
+            "key": "business",
+            "label": "Business loans",
+            "subcategories": [
+              {
+                "description": "Equipment, vehicles, premises and longer-term investment in the business.",
+                "key": "asset-finance",
+                "label": "Asset & investment finance"
+              },
+              {
+                "description": "Stock, wages, orders and the day-to-day cash flow of the business.",
+                "key": "working-capital",
+                "label": "Working capital"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+]

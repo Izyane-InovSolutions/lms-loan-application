@@ -1,0 +1,32 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/crb",
+      "body": {
+        "askConsent": true,
+        "code": "<code>",
+        "infinityCode": "INF01",
+        "messageUsername": "message",
+        "provider": "product109",
+        "reportReason": "3",
+        "reportSector": 4,
+        "testIdentity": "",
+        "timeoutSeconds": 40,
+        "transportUsername": " transport ",
+        "wsdlUrl": "http://crb.example.test/service?wsdl"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "The WSDL address must use HTTPS and carry no credentials."
+    }
+  }
+]

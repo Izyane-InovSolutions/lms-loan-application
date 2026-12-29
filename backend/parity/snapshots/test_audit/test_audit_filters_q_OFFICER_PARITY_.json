@@ -1,0 +1,95 @@
+[
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/sessions/revoke",
+      "body": {
+        "all": true
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "revoked": 0
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/logout"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [
+      "los_session=<cleared>; HttpOnly; Max-Age=0; Path=/; SameSite=Lax"
+    ],
+    "body": {
+      "ok": true
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?q=OFFICER%40PARITY"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "auth.logout",
+          "actorId": "<id:1>",
+          "actorLabel": "Oscar Officer <officer@parity.test>",
+          "at": "<timestamp>",
+          "detail": {},
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 5,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.sessions_revoked",
+          "actorId": "<id:1>",
+          "actorLabel": "Oscar Officer <officer@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "count": 0
+          },
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 4,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "auth.login",
+          "actorId": "<id:1>",
+          "actorLabel": "Oscar Officer <officer@parity.test>",
+          "at": "<timestamp>",
+          "detail": {},
+          "entityId": "<id:1>",
+          "entityType": "user",
+          "id": 3,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

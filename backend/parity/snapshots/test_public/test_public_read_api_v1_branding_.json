@@ -1,0 +1,31 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/branding"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "contact": {
+        "address": "",
+        "email": "",
+        "phone": "",
+        "website": ""
+      },
+      "logoUrl": null,
+      "name": "Loan Origination",
+      "theme": {
+        "colour": "#1b4f72",
+        "font": "inter",
+        "radius": "rounded",
+        "sidebar": "brand"
+      }
+    }
+  }
+]

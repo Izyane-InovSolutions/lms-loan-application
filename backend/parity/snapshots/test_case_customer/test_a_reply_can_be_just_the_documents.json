@@ -1,0 +1,44 @@
+[
+  {
+    "actor": "customer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/me/applications/<id:2>/documents",
+      "body": "<multipart 323 bytes>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "document": {
+        "check": {
+          "checked": false
+        },
+        "filename": "may.pdf",
+        "id": "<id:1>",
+        "label": "May statement",
+        "slot": "<slot>"
+      }
+    }
+  },
+  {
+    "actor": "customer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/me/applications/<id:2>/respond",
+      "body": {}
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "ok": true
+    }
+  }
+]

@@ -1,0 +1,82 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/data-requests/erase",
+      "body": {
+        "confirm": "thandiwe@parity.test",
+        "email": "thandiwe@parity.test",
+        "requestId": "<id:1>"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "erased": {
+        "account": false,
+        "applications": 0,
+        "draft": true
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests?email=thandiwe%40parity.test"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "account": null,
+      "applications": [],
+      "blockedBy": [],
+      "canErase": true,
+      "documents": 0,
+      "email": "thandiwe@parity.test",
+      "hasDraft": false,
+      "keptDetails": []
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": "<timestamp>",
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:2>",
+          "handledBy": "<id:3>",
+          "id": "<id:1>",
+          "outcome": "Erased 0 applications.",
+          "receivedAt": "<timestamp>",
+          "status": "completed",
+          "type": "erasure"
+        }
+      ],
+      "overdue": 0,
+      "page": 1,
+      "pageSize": 20,
+      "total": 1
+    }
+  }
+]

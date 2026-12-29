@@ -1,0 +1,121 @@
+[
+  {
+    "actor": "customer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/me/applications"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "applications": [
+        {
+          "amount": 5000,
+          "canWithdraw": true,
+          "decidedAt": null,
+          "id": "<id:1>",
+          "infoRequest": null,
+          "loanType": "personal",
+          "monthlyInstalment": 904.17,
+          "offer": null,
+          "productName": "Personal Loan",
+          "reference": "<reference>",
+          "repaymentFrequency": "monthly",
+          "status": "submitted",
+          "statusDetail": "We have your application and it is waiting for a loan officer.",
+          "statusLabel": "Received",
+          "submittedAt": "<timestamp>",
+          "tenure": 6,
+          "totalRepayable": 5425
+        }
+      ],
+      "earlier": []
+    }
+  },
+  {
+    "actor": "customer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/me/applications/<id:1>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "application": {
+        "amount": 5000,
+        "canWithdraw": true,
+        "decidedAt": null,
+        "id": "<id:1>",
+        "infoRequest": null,
+        "loanType": "personal",
+        "monthlyInstalment": 904.17,
+        "offer": null,
+        "productName": "Personal Loan",
+        "reference": "<reference>",
+        "repaymentFrequency": "monthly",
+        "status": "submitted",
+        "statusDetail": "We have your application and it is waiting for a loan officer.",
+        "statusLabel": "Received",
+        "submittedAt": "<timestamp>",
+        "tenure": 6,
+        "totalRepayable": 5425
+      },
+      "documents": [
+        {
+          "createdAt": "<timestamp>",
+          "filename": "payslips.pdf",
+          "id": "<id:2>",
+          "label": "Latest three payslips",
+          "source": "applicant"
+        },
+        {
+          "createdAt": "<timestamp>",
+          "filename": "bankStatements.pdf",
+          "id": "<id:3>",
+          "label": "Bank statements (3 months)",
+          "source": "applicant"
+        },
+        {
+          "createdAt": "<timestamp>",
+          "filename": "nrcCopy.pdf",
+          "id": "<id:4>",
+          "label": "NRC copy",
+          "source": "applicant"
+        },
+        {
+          "createdAt": "<timestamp>",
+          "filename": "tpin.pdf",
+          "id": "<id:5>",
+          "label": "TPIN certificate",
+          "source": "applicant"
+        },
+        {
+          "createdAt": "<timestamp>",
+          "filename": "passportPhoto.png",
+          "id": "<id:6>",
+          "label": "Passport-sized photo",
+          "source": "applicant"
+        }
+      ],
+      "events": [
+        {
+          "at": "<at>",
+          "id": 2,
+          "message": "Application submitted",
+          "toStatus": "submitted",
+          "type": "status"
+        }
+      ],
+      "offerDocuments": [],
+      "stageDocuments": []
+    }
+  }
+]

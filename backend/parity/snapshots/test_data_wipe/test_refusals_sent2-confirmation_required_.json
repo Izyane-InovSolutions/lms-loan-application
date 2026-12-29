@@ -1,0 +1,26 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/wipe",
+      "body": {
+        "categories": [
+          "drafts"
+        ],
+        "confirm": "wipe",
+        "password": "parity-password-123"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "confirmation_required",
+      "message": "Type WIPE to confirm."
+    }
+  }
+]

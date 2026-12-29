@@ -1,0 +1,49 @@
+[
+  {
+    "actor": "sales_manager",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/prescreen",
+      "body": {
+        "autoDecline": false
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "prescreen": {
+        "autoDecline": false
+      }
+    }
+  },
+  {
+    "actor": "sales_manager",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/branches",
+      "body": {
+        "list": [
+          {
+            "name": "Lusaka Main",
+            "phone": "0211 000000",
+            "town": "Lusaka"
+          }
+        ]
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "Only an administrator can change the branches."
+    }
+  }
+]

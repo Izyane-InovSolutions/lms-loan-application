@@ -1,0 +1,25 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/users",
+      "body": {
+        "approvalMin": "1.5",
+        "email": "n@parity.test",
+        "name": "Nora New",
+        "role": "loan_officer"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "The minimum approval amount must be a whole number of 0 or more."
+    }
+  }
+]

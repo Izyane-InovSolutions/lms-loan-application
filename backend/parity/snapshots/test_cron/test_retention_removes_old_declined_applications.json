@@ -1,0 +1,96 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/cron/purge-expired-drafts"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "deleted": 0,
+      "draftsExpired": 0,
+      "lms": {
+        "attempted": 0,
+        "checked": 0,
+        "disbursed": 0
+      },
+      "offersExpired": 0,
+      "overdue": 0,
+      "retention": {
+        "declined": 1,
+        "expired": 0,
+        "withdrawn": 0
+      },
+      "scanned": "<scanned>",
+      "sessionsPurged": true
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=retention.purged"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "retention.purged",
+          "actorId": null,
+          "actorLabel": "System",
+          "at": "<timestamp>",
+          "detail": {
+            "declined": 1,
+            "expired": 0,
+            "withdrawn": 0
+          },
+          "entityId": null,
+          "entityType": null,
+          "id": 10,
+          "ip": null,
+          "userAgent": null
+        }
+      ],
+      "nextCursor": null
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/cron/purge-expired-drafts"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "deleted": 0,
+      "draftsExpired": 0,
+      "lms": {
+        "attempted": 0,
+        "checked": 0,
+        "disbursed": 0
+      },
+      "offersExpired": 0,
+      "overdue": 0,
+      "retention": {
+        "declined": 0,
+        "expired": 0,
+        "withdrawn": 0
+      },
+      "scanned": "<scanned>",
+      "sessionsPurged": true
+    }
+  }
+]

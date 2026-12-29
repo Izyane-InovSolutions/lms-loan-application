@@ -1,0 +1,25 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/zra/authenticate",
+      "body": {
+        "apiKey": "parity-zra-api-key",
+        "baseUrl": "http://127.0.0.1:57011",
+        "password": 12345,
+        "username": "parity-zra-user"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Enter the HTTPS base URL, API key, username, and password."
+    }
+  }
+]

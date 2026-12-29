@@ -1,0 +1,133 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/branding",
+      "body": {
+        "colour": "#AA3300",
+        "font": "plex",
+        "name": "  Parity   Lending  ",
+        "radius": "sharp",
+        "sidebar": "neutral"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "branding": {
+        "address": "",
+        "colour": "#aa3300",
+        "email": "",
+        "font": "plex",
+        "logo": null,
+        "name": "Parity Lending",
+        "phone": "",
+        "radius": "sharp",
+        "sidebar": "neutral",
+        "website": ""
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/branding",
+      "body": {
+        "address": "Plot 1, Cairo Road",
+        "email": "hello@parity.test",
+        "phone": "+260 97 000 0000",
+        "website": "parity.test"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "branding": {
+        "address": "Plot 1, Cairo Road",
+        "colour": "#aa3300",
+        "email": "hello@parity.test",
+        "font": "plex",
+        "logo": null,
+        "name": "Parity Lending",
+        "phone": "+260 97 000 0000",
+        "radius": "sharp",
+        "sidebar": "neutral",
+        "website": "parity.test"
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/branding",
+      "body": {
+        "font": "comic",
+        "logo": {
+          "pathname": "x"
+        },
+        "radius": "blob",
+        "sidebar": "rainbow"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "branding": {
+        "address": "Plot 1, Cairo Road",
+        "colour": "#aa3300",
+        "email": "hello@parity.test",
+        "font": "inter",
+        "logo": null,
+        "name": "Parity Lending",
+        "phone": "+260 97 000 0000",
+        "radius": "rounded",
+        "sidebar": "brand",
+        "website": "parity.test"
+      }
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/branding"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "contact": {
+        "address": "Plot 1, Cairo Road",
+        "email": "hello@parity.test",
+        "phone": "+260 97 000 0000",
+        "website": "parity.test"
+      },
+      "logoUrl": null,
+      "name": "Parity Lending",
+      "theme": {
+        "colour": "#aa3300",
+        "font": "inter",
+        "radius": "rounded",
+        "sidebar": "brand"
+      }
+    }
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/settings/zra/test",
+      "body": {
+        "apiKey": "zra-key",
+        "baseUrl": "https://127.0.0.1:1",
+        "password": "zra-pass",
+        "timeoutSeconds": 5,
+        "username": "zra-user"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "message": "ZRA could not be reached. Check the server network and VPN access.",
+      "ok": false
+    }
+  }
+]

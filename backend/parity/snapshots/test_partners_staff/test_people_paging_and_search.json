@@ -1,0 +1,1267 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "page": 1,
+      "pageSize": 25,
+      "people": [
+        {
+          "employeeNumber": null,
+          "id": "<id:1>",
+          "name": "50%_off\\name",
+          "nrc": "100002/02/1"
+        },
+        {
+          "employeeNumber": "EMP-01003",
+          "id": "<id:2>",
+          "name": "Bwalya Mwale",
+          "nrc": "303517/84/1"
+        },
+        {
+          "employeeNumber": "EMP-01002",
+          "id": "<id:3>",
+          "name": "Chanda Phiri",
+          "nrc": "224324/47/1"
+        },
+        {
+          "employeeNumber": "EMP-01009",
+          "id": "<id:4>",
+          "name": "Chileshe Chanda",
+          "nrc": "778675/39/1"
+        },
+        {
+          "employeeNumber": "EMP-01015",
+          "id": "<id:5>",
+          "name": "Chipo Sichone",
+          "nrc": "353833/83/1"
+        },
+        {
+          "employeeNumber": "EMP-01029",
+          "id": "<id:6>",
+          "name": "Chisomo Kangwa",
+          "nrc": "562535/67/1"
+        },
+        {
+          "employeeNumber": "EMP-01023",
+          "id": "<id:7>",
+          "name": "Choolwe Siame",
+          "nrc": "987377/23/1"
+        },
+        {
+          "employeeNumber": "EMP-01019",
+          "id": "<id:8>",
+          "name": "Inonge Simwanza",
+          "nrc": "670605/53/1"
+        },
+        {
+          "employeeNumber": "EMP-01020",
+          "id": "<id:9>",
+          "name": "Kabwe Chisanga",
+          "nrc": "749798/90/1"
+        },
+        {
+          "employeeNumber": "EMP-01021",
+          "id": "<id:10>",
+          "name": "Kasonde Mwanza",
+          "nrc": "828991/38/1"
+        },
+        {
+          "employeeNumber": "EMP-01007",
+          "id": "<id:11>",
+          "name": "Kelvin Sakala",
+          "nrc": "620289/54/1"
+        },
+        {
+          "employeeNumber": "EMP-01014",
+          "id": "<id:12>",
+          "name": "Kondwani Daka",
+          "nrc": "274640/46/1"
+        },
+        {
+          "employeeNumber": "EMP-01011",
+          "id": "<id:13>",
+          "name": "Lubinda Kalaba",
+          "nrc": "937061/24/1"
+        },
+        {
+          "employeeNumber": "EMP-01016",
+          "id": "<id:14>",
+          "name": "Luyando Mutale",
+          "nrc": "433026/31/1"
+        },
+        {
+          "employeeNumber": "EMP-01024",
+          "id": "<id:15>",
+          "name": "Lweendo Kapembwa",
+          "nrc": "166570/60/1"
+        },
+        {
+          "employeeNumber": "EMP-01013",
+          "id": "<id:16>",
+          "name": "Mapalo Ngoma",
+          "nrc": "195447/98/1"
+        },
+        {
+          "employeeNumber": "EMP-01025",
+          "id": "<id:17>",
+          "name": "Mubanga Bwalya",
+          "nrc": "245763/97/1"
+        },
+        {
+          "employeeNumber": "EMP-01004",
+          "id": "<id:18>",
+          "name": "Mulenga Zulu",
+          "nrc": "382710/32/1"
+        },
+        {
+          "employeeNumber": "EMP-01010",
+          "id": "<id:19>",
+          "name": "Musonda Musonda",
+          "nrc": "857868/76/1"
+        },
+        {
+          "employeeNumber": "EMP-01008",
+          "id": "<id:20>",
+          "name": "Mutale Mbewe",
+          "nrc": "699482/91/1"
+        },
+        {
+          "employeeNumber": "EMP-01017",
+          "id": "<id:21>",
+          "name": "Mwansa Kunda",
+          "nrc": "512219/68/1"
+        },
+        {
+          "employeeNumber": "EMP-01030",
+          "id": "<id:22>",
+          "name": "Mwiche Sinkala",
+          "nrc": "641728/15/1"
+        },
+        {
+          "employeeNumber": "EMP-01001",
+          "id": "<id:23>",
+          "name": "Mwila Banda",
+          "nrc": "145131/10/1"
+        },
+        {
+          "employeeNumber": "EMP-01022",
+          "id": "<id:24>",
+          "name": "Namakau Hamoonga",
+          "nrc": "908184/75/1"
+        },
+        {
+          "employeeNumber": "EMP-01005",
+          "id": "<id:25>",
+          "name": "Natasha Tembo",
+          "nrc": "461903/69/1"
+        }
+      ],
+      "total": 32
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people?page=2&pageSize=10"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "page": 2,
+      "pageSize": 10,
+      "people": [
+        {
+          "employeeNumber": "EMP-01007",
+          "id": "<id:11>",
+          "name": "Kelvin Sakala",
+          "nrc": "620289/54/1"
+        },
+        {
+          "employeeNumber": "EMP-01014",
+          "id": "<id:12>",
+          "name": "Kondwani Daka",
+          "nrc": "274640/46/1"
+        },
+        {
+          "employeeNumber": "EMP-01011",
+          "id": "<id:13>",
+          "name": "Lubinda Kalaba",
+          "nrc": "937061/24/1"
+        },
+        {
+          "employeeNumber": "EMP-01016",
+          "id": "<id:14>",
+          "name": "Luyando Mutale",
+          "nrc": "433026/31/1"
+        },
+        {
+          "employeeNumber": "EMP-01024",
+          "id": "<id:15>",
+          "name": "Lweendo Kapembwa",
+          "nrc": "166570/60/1"
+        },
+        {
+          "employeeNumber": "EMP-01013",
+          "id": "<id:16>",
+          "name": "Mapalo Ngoma",
+          "nrc": "195447/98/1"
+        },
+        {
+          "employeeNumber": "EMP-01025",
+          "id": "<id:17>",
+          "name": "Mubanga Bwalya",
+          "nrc": "245763/97/1"
+        },
+        {
+          "employeeNumber": "EMP-01004",
+          "id": "<id:18>",
+          "name": "Mulenga Zulu",
+          "nrc": "382710/32/1"
+        },
+        {
+          "employeeNumber": "EMP-01010",
+          "id": "<id:19>",
+          "name": "Musonda Musonda",
+          "nrc": "857868/76/1"
+        },
+        {
+          "employeeNumber": "EMP-01008",
+          "id": "<id:20>",
+          "name": "Mutale Mbewe",
+          "nrc": "699482/91/1"
+        }
+      ],
+      "total": 32
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people?page=99&pageSize=10"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "page": 99,
+      "pageSize": 10,
+      "people": [],
+      "total": 32
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people?pageSize=1000"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "page": 1,
+      "pageSize": 100,
+      "people": [
+        {
+          "employeeNumber": null,
+          "id": "<id:1>",
+          "name": "50%_off\\name",
+          "nrc": "100002/02/1"
+        },
+        {
+          "employeeNumber": "EMP-01003",
+          "id": "<id:2>",
+          "name": "Bwalya Mwale",
+          "nrc": "303517/84/1"
+        },
+        {
+          "employeeNumber": "EMP-01002",
+          "id": "<id:3>",
+          "name": "Chanda Phiri",
+          "nrc": "224324/47/1"
+        },
+        {
+          "employeeNumber": "EMP-01009",
+          "id": "<id:4>",
+          "name": "Chileshe Chanda",
+          "nrc": "778675/39/1"
+        },
+        {
+          "employeeNumber": "EMP-01015",
+          "id": "<id:5>",
+          "name": "Chipo Sichone",
+          "nrc": "353833/83/1"
+        },
+        {
+          "employeeNumber": "EMP-01029",
+          "id": "<id:6>",
+          "name": "Chisomo Kangwa",
+          "nrc": "562535/67/1"
+        },
+        {
+          "employeeNumber": "EMP-01023",
+          "id": "<id:7>",
+          "name": "Choolwe Siame",
+          "nrc": "987377/23/1"
+        },
+        {
+          "employeeNumber": "EMP-01019",
+          "id": "<id:8>",
+          "name": "Inonge Simwanza",
+          "nrc": "670605/53/1"
+        },
+        {
+          "employeeNumber": "EMP-01020",
+          "id": "<id:9>",
+          "name": "Kabwe Chisanga",
+          "nrc": "749798/90/1"
+        },
+        {
+          "employeeNumber": "EMP-01021",
+          "id": "<id:10>",
+          "name": "Kasonde Mwanza",
+          "nrc": "828991/38/1"
+        },
+        {
+          "employeeNumber": "EMP-01007",
+          "id": "<id:11>",
+          "name": "Kelvin Sakala",
+          "nrc": "620289/54/1"
+        },
+        {
+          "employeeNumber": "EMP-01014",
+          "id": "<id:12>",
+          "name": "Kondwani Daka",
+          "nrc": "274640/46/1"
+        },
+        {
+          "employeeNumber": "EMP-01011",
+          "id": "<id:13>",
+          "name": "Lubinda Kalaba",
+          "nrc": "937061/24/1"
+        },
+        {
+          "employeeNumber": "EMP-01016",
+          "id": "<id:14>",
+          "name": "Luyando Mutale",
+          "nrc": "433026/31/1"
+        },
+        {
+          "employeeNumber": "EMP-01024",
+          "id": "<id:15>",
+          "name": "Lweendo Kapembwa",
+          "nrc": "166570/60/1"
+        },
+        {
+          "employeeNumber": "EMP-01013",
+          "id": "<id:16>",
+          "name": "Mapalo Ngoma",
+          "nrc": "195447/98/1"
+        },
+        {
+          "employeeNumber": "EMP-01025",
+          "id": "<id:17>",
+          "name": "Mubanga Bwalya",
+          "nrc": "245763/97/1"
+        },
+        {
+          "employeeNumber": "EMP-01004",
+          "id": "<id:18>",
+          "name": "Mulenga Zulu",
+          "nrc": "382710/32/1"
+        },
+        {
+          "employeeNumber": "EMP-01010",
+          "id": "<id:19>",
+          "name": "Musonda Musonda",
+          "nrc": "857868/76/1"
+        },
+        {
+          "employeeNumber": "EMP-01008",
+          "id": "<id:20>",
+          "name": "Mutale Mbewe",
+          "nrc": "699482/91/1"
+        },
+        {
+          "employeeNumber": "EMP-01017",
+          "id": "<id:21>",
+          "name": "Mwansa Kunda",
+          "nrc": "512219/68/1"
+        },
+        {
+          "employeeNumber": "EMP-01030",
+          "id": "<id:22>",
+          "name": "Mwiche Sinkala",
+          "nrc": "641728/15/1"
+        },
+        {
+          "employeeNumber": "EMP-01001",
+          "id": "<id:23>",
+          "name": "Mwila Banda",
+          "nrc": "145131/10/1"
+        },
+        {
+          "employeeNumber": "EMP-01022",
+          "id": "<id:24>",
+          "name": "Namakau Hamoonga",
+          "nrc": "908184/75/1"
+        },
+        {
+          "employeeNumber": "EMP-01005",
+          "id": "<id:25>",
+          "name": "Natasha Tembo",
+          "nrc": "461903/69/1"
+        },
+        {
+          "employeeNumber": "EMP-01012",
+          "id": "<id:26>",
+          "name": "Nkandu Mumba",
+          "nrc": "116254/61/1"
+        },
+        {
+          "employeeNumber": "EMP-01026",
+          "id": "<id:27>",
+          "name": "Sepo Chilufya",
+          "nrc": "324956/45/1"
+        },
+        {
+          "employeeNumber": "EMP-01027",
+          "id": "<id:28>",
+          "name": "Taonga Mweemba",
+          "nrc": "404149/82/1"
+        },
+        {
+          "employeeNumber": "EMP-01006",
+          "id": "<id:29>",
+          "name": "Thandiwe Lungu",
+          "nrc": "541096/17/1"
+        },
+        {
+          "employeeNumber": "EMP-01018",
+          "id": "<id:30>",
+          "name": "Tiza Nyirenda",
+          "nrc": "591412/16/1"
+        },
+        {
+          "employeeNumber": "EMP-01028",
+          "id": "<id:31>",
+          "name": "Wila Habeenzu",
+          "nrc": "483342/30/1"
+        },
+        {
+          "employeeNumber": "EMP-9",
+          "id": "<id:32>",
+          "name": null,
+          "nrc": "100001/01/1"
+        }
+      ],
+      "total": 32
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people?page=-4&pageSize=0"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "page": 1,
+      "pageSize": 25,
+      "people": [
+        {
+          "employeeNumber": null,
+          "id": "<id:1>",
+          "name": "50%_off\\name",
+          "nrc": "100002/02/1"
+        },
+        {
+          "employeeNumber": "EMP-01003",
+          "id": "<id:2>",
+          "name": "Bwalya Mwale",
+          "nrc": "303517/84/1"
+        },
+        {
+          "employeeNumber": "EMP-01002",
+          "id": "<id:3>",
+          "name": "Chanda Phiri",
+          "nrc": "224324/47/1"
+        },
+        {
+          "employeeNumber": "EMP-01009",
+          "id": "<id:4>",
+          "name": "Chileshe Chanda",
+          "nrc": "778675/39/1"
+        },
+        {
+          "employeeNumber": "EMP-01015",
+          "id": "<id:5>",
+          "name": "Chipo Sichone",
+          "nrc": "353833/83/1"
+        },
+        {
+          "employeeNumber": "EMP-01029",
+          "id": "<id:6>",
+          "name": "Chisomo Kangwa",
+          "nrc": "562535/67/1"
+        },
+        {
+          "employeeNumber": "EMP-01023",
+          "id": "<id:7>",
+          "name": "Choolwe Siame",
+          "nrc": "987377/23/1"
+        },
+        {
+          "employeeNumber": "EMP-01019",
+          "id": "<id:8>",
+          "name": "Inonge Simwanza",
+          "nrc": "670605/53/1"
+        },
+        {
+          "employeeNumber": "EMP-01020",
+          "id": "<id:9>",
+          "name": "Kabwe Chisanga",
+          "nrc": "749798/90/1"
+        },
+        {
+          "employeeNumber": "EMP-01021",
+          "id": "<id:10>",
+          "name": "Kasonde Mwanza",
+          "nrc": "828991/38/1"
+        },
+        {
+          "employeeNumber": "EMP-01007",
+          "id": "<id:11>",
+          "name": "Kelvin Sakala",
+          "nrc": "620289/54/1"
+        },
+        {
+          "employeeNumber": "EMP-01014",
+          "id": "<id:12>",
+          "name": "Kondwani Daka",
+          "nrc": "274640/46/1"
+        },
+        {
+          "employeeNumber": "EMP-01011",
+          "id": "<id:13>",
+          "name": "Lubinda Kalaba",
+          "nrc": "937061/24/1"
+        },
+        {
+          "employeeNumber": "EMP-01016",
+          "id": "<id:14>",
+          "name": "Luyando Mutale",
+          "nrc": "433026/31/1"
+        },
+        {
+          "employeeNumber": "EMP-01024",
+          "id": "<id:15>",
+          "name": "Lweendo Kapembwa",
+          "nrc": "166570/60/1"
+        },
+        {
+          "employeeNumber": "EMP-01013",
+          "id": "<id:16>",
+          "name": "Mapalo Ngoma",
+          "nrc": "195447/98/1"
+        },
+        {
+          "employeeNumber": "EMP-01025",
+          "id": "<id:17>",
+          "name": "Mubanga Bwalya",
+          "nrc": "245763/97/1"
+        },
+        {
+          "employeeNumber": "EMP-01004",
+          "id": "<id:18>",
+          "name": "Mulenga Zulu",
+          "nrc": "382710/32/1"
+        },
+        {
+          "employeeNumber": "EMP-01010",
+          "id": "<id:19>",
+          "name": "Musonda Musonda",
+          "nrc": "857868/76/1"
+        },
+        {
+          "employeeNumber": "EMP-01008",
+          "id": "<id:20>",
+          "name": "Mutale Mbewe",
+          "nrc": "699482/91/1"
+        },
+        {
+          "employeeNumber": "EMP-01017",
+          "id": "<id:21>",
+          "name": "Mwansa Kunda",
+          "nrc": "512219/68/1"
+        },
+        {
+          "employeeNumber": "EMP-01030",
+          "id": "<id:22>",
+          "name": "Mwiche Sinkala",
+          "nrc": "641728/15/1"
+        },
+        {
+          "employeeNumber": "EMP-01001",
+          "id": "<id:23>",
+          "name": "Mwila Banda",
+          "nrc": "145131/10/1"
+        },
+        {
+          "employeeNumber": "EMP-01022",
+          "id": "<id:24>",
+          "name": "Namakau Hamoonga",
+          "nrc": "908184/75/1"
+        },
+        {
+          "employeeNumber": "EMP-01005",
+          "id": "<id:25>",
+          "name": "Natasha Tembo",
+          "nrc": "461903/69/1"
+        }
+      ],
+      "total": 32
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people?page=abc&pageSize=abc"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "page": 1,
+      "pageSize": 25,
+      "people": [
+        {
+          "employeeNumber": null,
+          "id": "<id:1>",
+          "name": "50%_off\\name",
+          "nrc": "100002/02/1"
+        },
+        {
+          "employeeNumber": "EMP-01003",
+          "id": "<id:2>",
+          "name": "Bwalya Mwale",
+          "nrc": "303517/84/1"
+        },
+        {
+          "employeeNumber": "EMP-01002",
+          "id": "<id:3>",
+          "name": "Chanda Phiri",
+          "nrc": "224324/47/1"
+        },
+        {
+          "employeeNumber": "EMP-01009",
+          "id": "<id:4>",
+          "name": "Chileshe Chanda",
+          "nrc": "778675/39/1"
+        },
+        {
+          "employeeNumber": "EMP-01015",
+          "id": "<id:5>",
+          "name": "Chipo Sichone",
+          "nrc": "353833/83/1"
+        },
+        {
+          "employeeNumber": "EMP-01029",
+          "id": "<id:6>",
+          "name": "Chisomo Kangwa",
+          "nrc": "562535/67/1"
+        },
+        {
+          "employeeNumber": "EMP-01023",
+          "id": "<id:7>",
+          "name": "Choolwe Siame",
+          "nrc": "987377/23/1"
+        },
+        {
+          "employeeNumber": "EMP-01019",
+          "id": "<id:8>",
+          "name": "Inonge Simwanza",
+          "nrc": "670605/53/1"
+        },
+        {
+          "employeeNumber": "EMP-01020",
+          "id": "<id:9>",
+          "name": "Kabwe Chisanga",
+          "nrc": "749798/90/1"
+        },
+        {
+          "employeeNumber": "EMP-01021",
+          "id": "<id:10>",
+          "name": "Kasonde Mwanza",
+          "nrc": "828991/38/1"
+        },
+        {
+          "employeeNumber": "EMP-01007",
+          "id": "<id:11>",
+          "name": "Kelvin Sakala",
+          "nrc": "620289/54/1"
+        },
+        {
+          "employeeNumber": "EMP-01014",
+          "id": "<id:12>",
+          "name": "Kondwani Daka",
+          "nrc": "274640/46/1"
+        },
+        {
+          "employeeNumber": "EMP-01011",
+          "id": "<id:13>",
+          "name": "Lubinda Kalaba",
+          "nrc": "937061/24/1"
+        },
+        {
+          "employeeNumber": "EMP-01016",
+          "id": "<id:14>",
+          "name": "Luyando Mutale",
+          "nrc": "433026/31/1"
+        },
+        {
+          "employeeNumber": "EMP-01024",
+          "id": "<id:15>",
+          "name": "Lweendo Kapembwa",
+          "nrc": "166570/60/1"
+        },
+        {
+          "employeeNumber": "EMP-01013",
+          "id": "<id:16>",
+          "name": "Mapalo Ngoma",
+          "nrc": "195447/98/1"
+        },
+        {
+          "employeeNumber": "EMP-01025",
+          "id": "<id:17>",
+          "name": "Mubanga Bwalya",
+          "nrc": "245763/97/1"
+        },
+        {
+          "employeeNumber": "EMP-01004",
+          "id": "<id:18>",
+          "name": "Mulenga Zulu",
+          "nrc": "382710/32/1"
+        },
+        {
+          "employeeNumber": "EMP-01010",
+          "id": "<id:19>",
+          "name": "Musonda Musonda",
+          "nrc": "857868/76/1"
+        },
+        {
+          "employeeNumber": "EMP-01008",
+          "id": "<id:20>",
+          "name": "Mutale Mbewe",
+          "nrc": "699482/91/1"
+        },
+        {
+          "employeeNumber": "EMP-01017",
+          "id": "<id:21>",
+          "name": "Mwansa Kunda",
+          "nrc": "512219/68/1"
+        },
+        {
+          "employeeNumber": "EMP-01030",
+          "id": "<id:22>",
+          "name": "Mwiche Sinkala",
+          "nrc": "641728/15/1"
+        },
+        {
+          "employeeNumber": "EMP-01001",
+          "id": "<id:23>",
+          "name": "Mwila Banda",
+          "nrc": "145131/10/1"
+        },
+        {
+          "employeeNumber": "EMP-01022",
+          "id": "<id:24>",
+          "name": "Namakau Hamoonga",
+          "nrc": "908184/75/1"
+        },
+        {
+          "employeeNumber": "EMP-01005",
+          "id": "<id:25>",
+          "name": "Natasha Tembo",
+          "nrc": "461903/69/1"
+        }
+      ],
+      "total": 32
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people?q=banda"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "page": 1,
+      "pageSize": 25,
+      "people": [
+        {
+          "employeeNumber": "EMP-01001",
+          "id": "<id:23>",
+          "name": "Mwila Banda",
+          "nrc": "145131/10/1"
+        }
+      ],
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people?q=EMP-0101"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "page": 1,
+      "pageSize": 25,
+      "people": [
+        {
+          "employeeNumber": "EMP-01015",
+          "id": "<id:5>",
+          "name": "Chipo Sichone",
+          "nrc": "353833/83/1"
+        },
+        {
+          "employeeNumber": "EMP-01019",
+          "id": "<id:8>",
+          "name": "Inonge Simwanza",
+          "nrc": "670605/53/1"
+        },
+        {
+          "employeeNumber": "EMP-01014",
+          "id": "<id:12>",
+          "name": "Kondwani Daka",
+          "nrc": "274640/46/1"
+        },
+        {
+          "employeeNumber": "EMP-01011",
+          "id": "<id:13>",
+          "name": "Lubinda Kalaba",
+          "nrc": "937061/24/1"
+        },
+        {
+          "employeeNumber": "EMP-01016",
+          "id": "<id:14>",
+          "name": "Luyando Mutale",
+          "nrc": "433026/31/1"
+        },
+        {
+          "employeeNumber": "EMP-01013",
+          "id": "<id:16>",
+          "name": "Mapalo Ngoma",
+          "nrc": "195447/98/1"
+        },
+        {
+          "employeeNumber": "EMP-01010",
+          "id": "<id:19>",
+          "name": "Musonda Musonda",
+          "nrc": "857868/76/1"
+        },
+        {
+          "employeeNumber": "EMP-01017",
+          "id": "<id:21>",
+          "name": "Mwansa Kunda",
+          "nrc": "512219/68/1"
+        },
+        {
+          "employeeNumber": "EMP-01012",
+          "id": "<id:26>",
+          "name": "Nkandu Mumba",
+          "nrc": "116254/61/1"
+        },
+        {
+          "employeeNumber": "EMP-01018",
+          "id": "<id:30>",
+          "name": "Tiza Nyirenda",
+          "nrc": "591412/16/1"
+        }
+      ],
+      "total": 10
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people?q=145131"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "page": 1,
+      "pageSize": 25,
+      "people": [
+        {
+          "employeeNumber": "EMP-01001",
+          "id": "<id:23>",
+          "name": "Mwila Banda",
+          "nrc": "145131/10/1"
+        }
+      ],
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people?q=%25"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "page": 1,
+      "pageSize": 25,
+      "people": [
+        {
+          "employeeNumber": null,
+          "id": "<id:1>",
+          "name": "50%_off\\name",
+          "nrc": "100002/02/1"
+        }
+      ],
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people?q=_"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "page": 1,
+      "pageSize": 25,
+      "people": [
+        {
+          "employeeNumber": null,
+          "id": "<id:1>",
+          "name": "50%_off\\name",
+          "nrc": "100002/02/1"
+        }
+      ],
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/partners/acme-mining/staff/people?q=%5C"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "page": 1,
+      "pageSize": 25,
+      "people": [
+        {
+          "employeeNumber": null,
+          "id": "<id:1>",
+          "name": "50%_off\\name",
+          "nrc": "100002/02/1"
+        }
+      ],
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=partner.staff_list_viewed"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "partner.staff_list_viewed",
+          "actorId": "<id:33>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "page": 1,
+            "partnerName": "Acme Mining",
+            "searched": true,
+            "shown": 1,
+            "total": 1
+          },
+          "entityId": "acme-mining",
+          "entityType": "partner",
+          "id": 17,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "partner.staff_list_viewed",
+          "actorId": "<id:33>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "page": 1,
+            "partnerName": "Acme Mining",
+            "searched": true,
+            "shown": 1,
+            "total": 1
+          },
+          "entityId": "acme-mining",
+          "entityType": "partner",
+          "id": 16,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "partner.staff_list_viewed",
+          "actorId": "<id:33>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "page": 1,
+            "partnerName": "Acme Mining",
+            "searched": true,
+            "shown": 1,
+            "total": 1
+          },
+          "entityId": "acme-mining",
+          "entityType": "partner",
+          "id": 15,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "partner.staff_list_viewed",
+          "actorId": "<id:33>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "page": 1,
+            "partnerName": "Acme Mining",
+            "searched": true,
+            "shown": 1,
+            "total": 1
+          },
+          "entityId": "acme-mining",
+          "entityType": "partner",
+          "id": 14,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "partner.staff_list_viewed",
+          "actorId": "<id:33>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "page": 1,
+            "partnerName": "Acme Mining",
+            "searched": true,
+            "shown": 10,
+            "total": 10
+          },
+          "entityId": "acme-mining",
+          "entityType": "partner",
+          "id": 13,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "partner.staff_list_viewed",
+          "actorId": "<id:33>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "page": 1,
+            "partnerName": "Acme Mining",
+            "searched": true,
+            "shown": 1,
+            "total": 1
+          },
+          "entityId": "acme-mining",
+          "entityType": "partner",
+          "id": 12,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "partner.staff_list_viewed",
+          "actorId": "<id:33>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "page": 1,
+            "partnerName": "Acme Mining",
+            "searched": false,
+            "shown": 25,
+            "total": 32
+          },
+          "entityId": "acme-mining",
+          "entityType": "partner",
+          "id": 11,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "partner.staff_list_viewed",
+          "actorId": "<id:33>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "page": 1,
+            "partnerName": "Acme Mining",
+            "searched": false,
+            "shown": 25,
+            "total": 32
+          },
+          "entityId": "acme-mining",
+          "entityType": "partner",
+          "id": 10,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "partner.staff_list_viewed",
+          "actorId": "<id:33>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "page": 1,
+            "partnerName": "Acme Mining",
+            "searched": false,
+            "shown": 32,
+            "total": 32
+          },
+          "entityId": "acme-mining",
+          "entityType": "partner",
+          "id": 9,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "partner.staff_list_viewed",
+          "actorId": "<id:33>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "page": 99,
+            "partnerName": "Acme Mining",
+            "searched": false,
+            "shown": 0,
+            "total": 32
+          },
+          "entityId": "acme-mining",
+          "entityType": "partner",
+          "id": 8,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "partner.staff_list_viewed",
+          "actorId": "<id:33>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "page": 2,
+            "partnerName": "Acme Mining",
+            "searched": false,
+            "shown": 10,
+            "total": 32
+          },
+          "entityId": "acme-mining",
+          "entityType": "partner",
+          "id": 7,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        },
+        {
+          "action": "partner.staff_list_viewed",
+          "actorId": "<id:33>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "page": 1,
+            "partnerName": "Acme Mining",
+            "searched": false,
+            "shown": 25,
+            "total": 32
+          },
+          "entityId": "acme-mining",
+          "entityType": "partner",
+          "id": 6,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

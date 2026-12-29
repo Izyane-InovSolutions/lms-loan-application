@@ -1,0 +1,25 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/zra/authenticate",
+      "body": {
+        "apiKey": "parity-zra-api-key",
+        "baseUrl": "http://127.0.0.1:57011",
+        "password": "parity-zra-password",
+        "username": "parity-zra-user"
+      }
+    },
+    "status": 502,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "zra_unreachable",
+      "message": "ZRA could not be reached. Check the server network and VPN access."
+    }
+  }
+]

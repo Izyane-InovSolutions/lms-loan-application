@@ -1,0 +1,571 @@
+{
+  "about": "What the latest credit report must hold for a pre-approved offer. tests/offerCreditReport.test.js (Node) and backend/tests/test_offer_credit_report.py (Django) both issue an offer on every case here and must get the same answer. `answers` are the bureau's, as each system's own buildStoredReport receives them; `reports` lists a case's stored reports, oldest first. `sample` is the sample bureau's report, and `testPerson` is the bureau's test person's.",
+  "nrc": "123456/78/9",
+  "answers": {
+    "fullProfile": {
+      "responseCode": 200,
+      "reportData": {
+        "personalProfile": {
+          "nationalID": "123456/78/9",
+          "surname": "Banda",
+          "otherNames": "Ada"
+        },
+        "scoreOutput": {
+          "positiveScore": "640",
+          "grade": "BB"
+        },
+        "summary": {
+          "openAccounts": {
+            "mySector": 0,
+            "otherSectors": 0
+          },
+          "npaAccounts": {
+            "mySector": 0,
+            "otherSectors": 0
+          }
+        },
+        "accountList": [
+          {
+            "accountStatus": "Active",
+            "currency": "ZMW",
+            "balanceAmount": "5000",
+            "scheduledPaymentAmount": "450",
+            "arrearAmount": "0"
+          }
+        ]
+      }
+    },
+    "noDebts": {
+      "responseCode": 200,
+      "reportData": {
+        "personalProfile": {
+          "nationalID": "123456/78/9",
+          "surname": "Banda",
+          "otherNames": "Ada"
+        },
+        "scoreOutput": {
+          "positiveScore": "640",
+          "grade": "BB"
+        },
+        "summary": {
+          "openAccounts": {
+            "mySector": 0,
+            "otherSectors": 0
+          },
+          "npaAccounts": {
+            "mySector": 0,
+            "otherSectors": 0
+          }
+        },
+        "accountList": []
+      }
+    },
+    "noDebtsNoScore": {
+      "responseCode": 200,
+      "reportData": {
+        "personalProfile": {
+          "nationalID": "123456/78/9",
+          "surname": "Banda",
+          "otherNames": "Ada"
+        },
+        "scoreOutput": {},
+        "summary": {
+          "openAccounts": {
+            "mySector": 0,
+            "otherSectors": 0
+          },
+          "npaAccounts": {
+            "mySector": 0,
+            "otherSectors": 0
+          }
+        },
+        "accountList": []
+      }
+    },
+    "fullProfileCode109": {
+      "responseCode": 109,
+      "reportData": {
+        "personalProfile": {
+          "nationalID": "123456/78/9",
+          "surname": "Banda",
+          "otherNames": "Ada"
+        },
+        "scoreOutput": {
+          "positiveScore": "640",
+          "grade": "BB"
+        },
+        "summary": {
+          "openAccounts": {
+            "mySector": 0,
+            "otherSectors": 0
+          },
+          "npaAccounts": {
+            "mySector": 0,
+            "otherSectors": 0
+          }
+        },
+        "accountList": [
+          {
+            "accountStatus": "Active",
+            "currency": "ZMW",
+            "balanceAmount": "5000",
+            "scheduledPaymentAmount": "450",
+            "arrearAmount": "0"
+          }
+        ]
+      }
+    },
+    "fullProfileNoCode": {
+      "reportData": {
+        "personalProfile": {
+          "nationalID": "123456/78/9",
+          "surname": "Banda",
+          "otherNames": "Ada"
+        },
+        "scoreOutput": {
+          "positiveScore": "640",
+          "grade": "BB"
+        },
+        "summary": {
+          "openAccounts": {
+            "mySector": 0,
+            "otherSectors": 0
+          },
+          "npaAccounts": {
+            "mySector": 0,
+            "otherSectors": 0
+          }
+        },
+        "accountList": [
+          {
+            "accountStatus": "Active",
+            "currency": "ZMW",
+            "balanceAmount": "5000",
+            "scheduledPaymentAmount": "450",
+            "arrearAmount": "0"
+          }
+        ]
+      }
+    },
+    "only109": {
+      "responseCode": 109
+    },
+    "only200": {
+      "responseCode": 200
+    },
+    "only202": {
+      "responseCode": 202
+    },
+    "empty": {
+      "reportData": {}
+    },
+    "headerOnly": {
+      "responseCode": 200,
+      "reportData": {
+        "header": {
+          "reportDate": "2026-12-10",
+          "requestNo": "77"
+        }
+      }
+    },
+    "zerosWithoutProfile": {
+      "responseCode": 200,
+      "reportData": {
+        "summary": {
+          "openAccounts": {
+            "mySector": 0,
+            "otherSectors": 0
+          },
+          "npaAccounts": {
+            "mySector": 0,
+            "otherSectors": 0
+          }
+        }
+      }
+    },
+    "placeholders": {
+      "responseCode": 200,
+      "reportData": {
+        "personalProfile": {
+          "nationalID": "N/A",
+          "surname": "-"
+        },
+        "scoreOutput": {
+          "positiveScore": "",
+          "grade": "N/A"
+        },
+        "summary": {
+          "openAccounts": {
+            "mySector": 0,
+            "otherSectors": 0
+          },
+          "npaAccounts": {
+            "mySector": 0,
+            "otherSectors": 0
+          }
+        },
+        "accountList": []
+      }
+    },
+    "scoreWithoutProfile": {
+      "responseCode": 200,
+      "reportData": {
+        "scoreOutput": {
+          "positiveScore": "640",
+          "grade": "BB"
+        },
+        "summary": {
+          "openAccounts": {
+            "mySector": 0,
+            "otherSectors": 0
+          },
+          "npaAccounts": {
+            "mySector": 0,
+            "otherSectors": 0
+          }
+        }
+      }
+    },
+    "profileWithoutNrc": {
+      "responseCode": 200,
+      "reportData": {
+        "personalProfile": {
+          "surname": "Banda",
+          "otherNames": "Ada"
+        },
+        "scoreOutput": {
+          "positiveScore": "640",
+          "grade": "BB"
+        },
+        "accountList": [
+          {
+            "accountStatus": "Active",
+            "currency": "ZMW",
+            "balanceAmount": "5000",
+            "scheduledPaymentAmount": "450",
+            "arrearAmount": "0"
+          }
+        ]
+      }
+    },
+    "profileWithoutName": {
+      "responseCode": 200,
+      "reportData": {
+        "personalProfile": {
+          "nationalID": "123456/78/9"
+        },
+        "scoreOutput": {
+          "positiveScore": "640",
+          "grade": "BB"
+        },
+        "accountList": [
+          {
+            "accountStatus": "Active",
+            "currency": "ZMW",
+            "balanceAmount": "5000",
+            "scheduledPaymentAmount": "450",
+            "arrearAmount": "0"
+          }
+        ]
+      }
+    },
+    "profileWithoutCredit": {
+      "responseCode": 200,
+      "reportData": {
+        "personalProfile": {
+          "nationalID": "123456/78/9",
+          "surname": "Banda",
+          "otherNames": "Ada"
+        },
+        "scoreOutput": {
+          "grade": "N/A"
+        },
+        "summary": {
+          "openAccounts": null
+        },
+        "accountList": []
+      }
+    },
+    "otherPerson": {
+      "responseCode": 200,
+      "reportData": {
+        "personalProfile": {
+          "nationalID": "999999/99/9",
+          "surname": "Banda",
+          "otherNames": "Ada"
+        },
+        "scoreOutput": {
+          "positiveScore": "640",
+          "grade": "BB"
+        },
+        "accountList": [
+          {
+            "accountStatus": "Active",
+            "currency": "ZMW",
+            "balanceAmount": "5000",
+            "scheduledPaymentAmount": "450",
+            "arrearAmount": "0"
+          }
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a full profile about the applicant",
+      "reports": [
+        "fullProfile"
+      ],
+      "refusal": null
+    },
+    {
+      "name": "a full profile, in production",
+      "reports": [
+        "fullProfile"
+      ],
+      "refusal": null,
+      "production": true
+    },
+    {
+      "name": "a real profile with no debts",
+      "reports": [
+        "noDebts"
+      ],
+      "refusal": null
+    },
+    {
+      "name": "a real profile with no debts and no score",
+      "reports": [
+        "noDebtsNoScore"
+      ],
+      "refusal": null
+    },
+    {
+      "name": "a full profile with responseCode 109",
+      "reports": [
+        "fullProfileCode109"
+      ],
+      "refusal": null
+    },
+    {
+      "name": "a full profile with no responseCode",
+      "reports": [
+        "fullProfileNoCode"
+      ],
+      "refusal": null
+    },
+    {
+      "name": "an NRC typed with spaces on the application",
+      "reports": [
+        "fullProfile"
+      ],
+      "refusal": null,
+      "applicant": {
+        "nrc": "123456 78 9"
+      }
+    },
+    {
+      "name": "a newer good report after an unusable one",
+      "reports": [
+        "only109",
+        "fullProfile"
+      ],
+      "refusal": null
+    },
+    {
+      "name": "no report",
+      "reports": [],
+      "refusal": "no_report"
+    },
+    {
+      "name": "only responseCode 109",
+      "reports": [
+        "only109"
+      ],
+      "refusal": "no_profile"
+    },
+    {
+      "name": "only responseCode 200",
+      "reports": [
+        "only200"
+      ],
+      "refusal": "no_profile"
+    },
+    {
+      "name": "only responseCode 202",
+      "reports": [
+        "only202"
+      ],
+      "refusal": "no_profile"
+    },
+    {
+      "name": "an empty answer",
+      "reports": [
+        "empty"
+      ],
+      "refusal": "no_profile"
+    },
+    {
+      "name": "only a header",
+      "reports": [
+        "headerOnly"
+      ],
+      "refusal": "no_profile"
+    },
+    {
+      "name": "zero totals without a profile",
+      "reports": [
+        "zerosWithoutProfile"
+      ],
+      "refusal": "no_profile"
+    },
+    {
+      "name": "a profile of placeholders",
+      "reports": [
+        "placeholders"
+      ],
+      "refusal": "incomplete"
+    },
+    {
+      "name": "a score without a profile",
+      "reports": [
+        "scoreWithoutProfile"
+      ],
+      "refusal": "incomplete"
+    },
+    {
+      "name": "a profile without an NRC",
+      "reports": [
+        "profileWithoutNrc"
+      ],
+      "refusal": "incomplete"
+    },
+    {
+      "name": "a profile without a name",
+      "reports": [
+        "profileWithoutName"
+      ],
+      "refusal": "incomplete"
+    },
+    {
+      "name": "a profile with nothing about credit",
+      "reports": [
+        "profileWithoutCredit"
+      ],
+      "refusal": "incomplete"
+    },
+    {
+      "name": "another person’s report",
+      "reports": [
+        "otherPerson"
+      ],
+      "refusal": "identity_mismatch"
+    },
+    {
+      "name": "the applicant’s NRC changed since the report",
+      "reports": [
+        "fullProfile"
+      ],
+      "refusal": "identity_mismatch",
+      "applicant": {
+        "nrc": "654321/10/1"
+      }
+    },
+    {
+      "name": "no NRC on the application",
+      "reports": [
+        "fullProfile"
+      ],
+      "refusal": "applicant_unverified",
+      "applicant": {
+        "nrc": ""
+      }
+    },
+    {
+      "name": "an unusable NRC on the application",
+      "reports": [
+        "fullProfile"
+      ],
+      "refusal": "applicant_unverified",
+      "applicant": {
+        "nrc": "12345"
+      }
+    },
+    {
+      "name": "no surname on the application",
+      "reports": [
+        "fullProfile"
+      ],
+      "refusal": "applicant_unverified",
+      "applicant": {
+        "surname": ""
+      }
+    },
+    {
+      "name": "a passport holder with a leftover NRC",
+      "reports": [
+        "fullProfile"
+      ],
+      "refusal": "applicant_unverified",
+      "applicant": {
+        "nationality": "Kenya",
+        "passportNumber": "AK1234567"
+      }
+    },
+    {
+      "name": "an unusable report after a good one",
+      "reports": [
+        "fullProfile",
+        "only109"
+      ],
+      "refusal": "no_profile"
+    },
+    {
+      "name": "another person’s report after a good one",
+      "reports": [
+        "fullProfile",
+        "otherPerson"
+      ],
+      "refusal": "identity_mismatch"
+    },
+    {
+      "name": "sample data while testing",
+      "reports": [
+        "sample"
+      ],
+      "refusal": null
+    },
+    {
+      "name": "sample data, in production",
+      "reports": [
+        "sample"
+      ],
+      "refusal": "sample",
+      "production": true
+    },
+    {
+      "name": "sample data after a good report, in production",
+      "reports": [
+        "fullProfile",
+        "sample"
+      ],
+      "refusal": "sample",
+      "production": true
+    },
+    {
+      "name": "the bureau’s test person while testing",
+      "reports": [
+        "testPerson"
+      ],
+      "refusal": "identity_mismatch"
+    },
+    {
+      "name": "the bureau’s test person, in production",
+      "reports": [
+        "testPerson"
+      ],
+      "refusal": "sample",
+      "production": true
+    }
+  ]
+}

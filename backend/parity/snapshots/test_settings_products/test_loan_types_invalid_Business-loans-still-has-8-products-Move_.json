@@ -1,0 +1,41 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/loanTypes",
+      "body": {
+        "types": [
+          {
+            "description": "Borrowed by an individual for personal, family or household needs.",
+            "form": "personal",
+            "key": "personal",
+            "label": "Personal loans",
+            "subcategories": [
+              {
+                "description": "To buy an asset you own — a vehicle or a home — usually pledged against the loan.",
+                "key": "asset",
+                "label": "Asset loans"
+              },
+              {
+                "description": "For needs like school fees, medical costs or bills, with nothing bought to pledge.",
+                "key": "non-asset",
+                "label": "Non-asset loans"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "“Business loans” still has 8 products. Move them to another loan category first."
+    }
+  }
+]

@@ -1,0 +1,79 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/collateral",
+      "body": {
+        "items": [
+          {
+            "code": "<code>",
+            "name": "Thing",
+            "type": "other"
+          }
+        ],
+        "types": [
+          {
+            "haircut": 0.2,
+            "key": "land_buildings",
+            "label": "Land and buildings",
+            "ltv": 0.8,
+            "retired": false
+          },
+          {
+            "haircut": 0.3,
+            "key": "motor_vehicle",
+            "label": "Motor vehicle",
+            "ltv": 0.7,
+            "retired": false
+          },
+          {
+            "haircut": 0.4,
+            "key": "equipment",
+            "label": "Equipment and machinery",
+            "ltv": 0.6,
+            "retired": false
+          },
+          {
+            "haircut": 0.5,
+            "key": "stock",
+            "label": "Stock / inventory",
+            "ltv": 0.5,
+            "retired": false
+          },
+          {
+            "haircut": 0,
+            "key": "cash_deposit",
+            "label": "Cash or fixed deposit",
+            "ltv": 0.9,
+            "retired": false
+          },
+          {
+            "haircut": 0.4,
+            "key": "receivables",
+            "label": "Receivables / invoices",
+            "ltv": 0.6,
+            "retired": false
+          },
+          {
+            "haircut": 0.5,
+            "key": "other",
+            "label": "Other",
+            "ltv": 0.5,
+            "retired": false
+          }
+        ]
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "\"X\" can’t be a collateral code: use 2 to 20 capital letters, numbers and dashes."
+    }
+  }
+]

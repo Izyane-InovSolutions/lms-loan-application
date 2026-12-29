@@ -1,0 +1,350 @@
+[
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/notifications"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "notifications": [
+        {
+          "applicationId": null,
+          "body": "Body 32",
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:1>",
+          "readAt": null,
+          "title": "Notification 32",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:3>",
+          "readAt": null,
+          "title": "Notification 31",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": "Body 30",
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:4>",
+          "readAt": null,
+          "title": "Notification 30",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:5>",
+          "readAt": null,
+          "title": "Notification 29",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": "Body 28",
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:6>",
+          "readAt": null,
+          "title": "Notification 28",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:7>",
+          "readAt": null,
+          "title": "Notification 27",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": "Body 26",
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:8>",
+          "readAt": null,
+          "title": "Notification 26",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:9>",
+          "readAt": null,
+          "title": "Notification 25",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": "Body 24",
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:10>",
+          "readAt": null,
+          "title": "Notification 24",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:11>",
+          "readAt": null,
+          "title": "Notification 23",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": "Body 22",
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:12>",
+          "readAt": null,
+          "title": "Notification 22",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:13>",
+          "readAt": null,
+          "title": "Notification 21",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": "Body 20",
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:14>",
+          "readAt": null,
+          "title": "Notification 20",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:15>",
+          "readAt": null,
+          "title": "Notification 19",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": "Body 18",
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:16>",
+          "readAt": null,
+          "title": "Notification 18",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:17>",
+          "readAt": null,
+          "title": "Notification 17",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": "Body 16",
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:18>",
+          "readAt": null,
+          "title": "Notification 16",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:19>",
+          "readAt": null,
+          "title": "Notification 15",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": "Body 14",
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:20>",
+          "readAt": null,
+          "title": "Notification 14",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:21>",
+          "readAt": null,
+          "title": "Notification 13",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": "Body 12",
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:22>",
+          "readAt": null,
+          "title": "Notification 12",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:23>",
+          "readAt": null,
+          "title": "Notification 11",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": "Body 10",
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:24>",
+          "readAt": null,
+          "title": "Notification 10",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:25>",
+          "readAt": null,
+          "title": "Notification 9",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": "Body 8",
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:26>",
+          "readAt": null,
+          "title": "Notification 8",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:27>",
+          "readAt": null,
+          "title": "Notification 7",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": "Body 6",
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:28>",
+          "readAt": null,
+          "title": "Notification 6",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:29>",
+          "readAt": null,
+          "title": "Notification 5",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": "Body 4",
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:30>",
+          "readAt": null,
+          "title": "Notification 4",
+          "type": "assigned",
+          "userId": "<id:2>"
+        },
+        {
+          "applicationId": null,
+          "body": null,
+          "createdAt": "<timestamp>",
+          "emailedAt": null,
+          "id": "<id:31>",
+          "readAt": null,
+          "title": "Notification 3",
+          "type": "assigned",
+          "userId": "<id:2>"
+        }
+      ],
+      "unread": 32
+    }
+  }
+]

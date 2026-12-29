@@ -1,0 +1,534 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/zra",
+      "body": {
+        "baseUrl": "https://zra.example.test/",
+        "enabled": true,
+        "timeoutSeconds": 20
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "zra": {
+        "apiKey": "",
+        "apiKeySet": false,
+        "baseUrl": "https://zra.example.test",
+        "enabled": true,
+        "password": "",
+        "passwordSet": false,
+        "timeoutSeconds": 20,
+        "username": "",
+        "usernameSet": false
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/settings"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "integrations": {
+        "ai": {
+          "active": null,
+          "choice": "gemini",
+          "environment": {
+            "provider": "gemini",
+            "set": []
+          },
+          "fallbacks": [],
+          "ocr": null
+        },
+        "crb": {
+          "kind": "demo",
+          "missing": [],
+          "ok": true,
+          "source": "environment"
+        },
+        "email": true,
+        "geocoder": null,
+        "lms": {
+          "connected": false,
+          "source": null
+        },
+        "secretsKey": true,
+        "sms": false,
+        "virusScan": false,
+        "zra": {
+          "configured": false,
+          "source": "database"
+        }
+      },
+      "legalPlaceholders": {
+        "privacy": true,
+        "terms": true
+      },
+      "settings": {
+        "ai": {
+          "anthropicApiKey": "",
+          "anthropicApiKeySet": false,
+          "anthropicModel": "",
+          "awsAccessKeyId": "",
+          "awsRegion": "",
+          "awsSecretAccessKey": "",
+          "awsSecretAccessKeySet": false,
+          "azureDocumentIntelligenceApiKey": "",
+          "azureDocumentIntelligenceApiKeySet": false,
+          "azureDocumentIntelligenceEndpoint": "",
+          "azureDocumentIntelligenceModel": "",
+          "azureOpenaiApiKey": "",
+          "azureOpenaiApiKeySet": false,
+          "azureOpenaiDeployment": "",
+          "azureOpenaiEndpoint": "",
+          "bedrockModel": "",
+          "documentAiLocation": "",
+          "documentAiProcessorId": "",
+          "enabled": true,
+          "fallback": true,
+          "fallbacks": [
+            "gemini",
+            "mistral"
+          ],
+          "geminiApiKey": "",
+          "geminiApiKeySet": false,
+          "geminiModel": "",
+          "googleProject": "",
+          "googleServiceAccount": "",
+          "googleServiceAccountSet": false,
+          "insights": true,
+          "mistralApiKey": "",
+          "mistralApiKeySet": false,
+          "mistralModel": "",
+          "mistralOcrModel": "",
+          "ocr": "off",
+          "ocrMode": "when_needed",
+          "openaiApiKey": "",
+          "openaiApiKeySet": false,
+          "openaiCompatibleApiKey": "",
+          "openaiCompatibleApiKeySet": false,
+          "openaiCompatibleBaseUrl": "",
+          "openaiCompatibleModel": "",
+          "openaiModel": "",
+          "provider": "environment",
+          "vertexLocation": "",
+          "vertexModel": ""
+        },
+        "branches": {
+          "list": []
+        },
+        "branding": {
+          "address": "",
+          "colour": "#1b4f72",
+          "email": "",
+          "font": "inter",
+          "logo": null,
+          "name": "Loan Origination",
+          "phone": "",
+          "radius": "rounded",
+          "sidebar": "brand",
+          "website": ""
+        },
+        "collateral": {
+          "items": [
+            {
+              "code": "<code>",
+              "name": "Residential property",
+              "retired": false,
+              "type": "land_buildings"
+            },
+            {
+              "code": "<code>",
+              "name": "Commercial property",
+              "retired": false,
+              "type": "land_buildings"
+            },
+            {
+              "code": "<code>",
+              "name": "Vacant plot",
+              "retired": false,
+              "type": "land_buildings"
+            },
+            {
+              "code": "<code>",
+              "name": "Passenger vehicle",
+              "retired": false,
+              "type": "motor_vehicle"
+            },
+            {
+              "code": "<code>",
+              "name": "Commercial vehicle or truck",
+              "retired": false,
+              "type": "motor_vehicle"
+            },
+            {
+              "code": "<code>",
+              "name": "Equipment and machinery",
+              "retired": false,
+              "type": "equipment"
+            },
+            {
+              "code": "<code>",
+              "name": "Stock / inventory",
+              "retired": false,
+              "type": "stock"
+            },
+            {
+              "code": "<code>",
+              "name": "Fixed deposit",
+              "retired": false,
+              "type": "cash_deposit"
+            },
+            {
+              "code": "<code>",
+              "name": "Unpaid invoices",
+              "retired": false,
+              "type": "receivables"
+            },
+            {
+              "code": "<code>",
+              "name": "Other asset",
+              "retired": false,
+              "type": "other"
+            }
+          ],
+          "types": [
+            {
+              "haircut": 0.2,
+              "key": "land_buildings",
+              "label": "Land and buildings",
+              "ltv": 0.8,
+              "retired": false
+            },
+            {
+              "haircut": 0.3,
+              "key": "motor_vehicle",
+              "label": "Motor vehicle",
+              "ltv": 0.7,
+              "retired": false
+            },
+            {
+              "haircut": 0.4,
+              "key": "equipment",
+              "label": "Equipment and machinery",
+              "ltv": 0.6,
+              "retired": false
+            },
+            {
+              "haircut": 0.5,
+              "key": "stock",
+              "label": "Stock / inventory",
+              "ltv": 0.5,
+              "retired": false
+            },
+            {
+              "haircut": 0,
+              "key": "cash_deposit",
+              "label": "Cash or fixed deposit",
+              "ltv": 0.9,
+              "retired": false
+            },
+            {
+              "haircut": 0.4,
+              "key": "receivables",
+              "label": "Receivables / invoices",
+              "ltv": 0.6,
+              "retired": false
+            },
+            {
+              "haircut": 0.5,
+              "key": "other",
+              "label": "Other",
+              "ltv": 0.5,
+              "retired": false
+            }
+          ]
+        },
+        "crb": {
+          "askConsent": false,
+          "autoPull": true,
+          "code": "",
+          "infinityCode": "",
+          "messagePassword": "",
+          "messagePasswordSet": false,
+          "messageUsername": "",
+          "provider": "environment",
+          "reportReason": 2,
+          "reportSector": 2,
+          "testIdentity": "",
+          "timeoutSeconds": 30,
+          "transportPassword": "",
+          "transportPasswordSet": false,
+          "transportUsername": "",
+          "wsdlUrl": ""
+        },
+        "customerOptions": {
+          "assistedConsentCode": true,
+          "helpWithFinishing": true,
+          "prefillFromLastLoan": true,
+          "verifyAtStart": true
+        },
+        "documents": {
+          "kinds": []
+        },
+        "kyc": {
+          "apiKey": "",
+          "apiKeyHeader": "X-API-Key",
+          "apiKeySet": false,
+          "authType": "none",
+          "baseUrl": "",
+          "bearerToken": "",
+          "bearerTokenSet": false,
+          "clientId": "",
+          "clientSecret": "",
+          "clientSecretSet": false,
+          "enabled": false,
+          "foundPath": "",
+          "foundValue": "",
+          "headers": [],
+          "limits": {
+            "perIdPerHour": 5,
+            "perIpPerHour": 20
+          },
+          "lookups": {
+            "nrc": {
+              "body": "",
+              "enabled": false,
+              "method": "GET",
+              "path": ""
+            },
+            "passport": {
+              "body": "",
+              "enabled": false,
+              "method": "GET",
+              "path": ""
+            },
+            "tpin": {
+              "body": "",
+              "enabled": false,
+              "method": "GET",
+              "path": ""
+            }
+          },
+          "mappings": {
+            "business": [],
+            "personal": []
+          },
+          "otherContact": {
+            "fields": [],
+            "policy": "none"
+          },
+          "password": "",
+          "passwordSet": false,
+          "preset": "custom",
+          "recordPath": "",
+          "scope": "",
+          "timeoutSeconds": 10,
+          "tokenUrl": "",
+          "username": ""
+        },
+        "lms": {
+          "sendPrescreen": false,
+          "syncOn": "approval"
+        },
+        "lmsConnection": {
+          "apiKey": "",
+          "apiSecret": "",
+          "apiSecretSet": false,
+          "authMethod": "token",
+          "baseUrl": "",
+          "disbursedStatuses": [
+            "Disbursed"
+          ],
+          "enabled": false,
+          "methods": {
+            "byEmail": "/api/method/rolaface_lms_app.modules.loan.custom_api.loanApplication.api.get_custom_loan_application_by_email",
+            "create": "/api/method/rolaface_lms_app.modules.loan.custom_api.loanApplication.api.create_custom_loan_application",
+            "login": "/api/method/auth_api.user_management.api.auth.login",
+            "upload": "/api/method/upload_file"
+          },
+          "password": "",
+          "passwordSet": false,
+          "provider": "frappe",
+          "referenceField": "los_reference",
+          "sendSecurity": false,
+          "statusField": "loan_application_status",
+          "timeoutSeconds": 60,
+          "username": ""
+        },
+        "loanTypes": {
+          "types": [
+            {
+              "description": "Borrowed by an individual for personal, family or household needs.",
+              "form": "personal",
+              "key": "personal",
+              "label": "Personal loans",
+              "subcategories": [
+                {
+                  "description": "To buy an asset you own — a vehicle or a home — usually pledged against the loan.",
+                  "key": "asset",
+                  "label": "Asset loans"
+                },
+                {
+                  "description": "For needs like school fees, medical costs or bills, with nothing bought to pledge.",
+                  "key": "non-asset",
+                  "label": "Non-asset loans"
+                }
+              ]
+            },
+            {
+              "description": "Borrowed for business expenses, investment or growth.",
+              "form": "business",
+              "key": "business",
+              "label": "Business loans",
+              "subcategories": [
+                {
+                  "description": "Equipment, vehicles, premises and longer-term investment in the business.",
+                  "key": "asset-finance",
+                  "label": "Asset & investment finance"
+                },
+                {
+                  "description": "Stock, wages, orders and the day-to-day cash flow of the business.",
+                  "key": "working-capital",
+                  "label": "Working capital"
+                }
+              ]
+            }
+          ]
+        },
+        "notifications": {
+          "customerSms": false,
+          "staffEmail": true
+        },
+        "offers": {
+          "expiryDays": 14,
+          "requireAcceptance": true,
+          "requireSignature": true
+        },
+        "partners": {
+          "list": []
+        },
+        "prescreen": {
+          "autoDecline": false
+        },
+        "products": {
+          "business": {
+            "defaultTenure": 12,
+            "enabled": true,
+            "exampleAmount": 25000,
+            "facilityFee": 175,
+            "facilityFeeType": "fixed",
+            "interestBasis": "loan",
+            "interestRate": 0.05,
+            "maxAmount": 500000,
+            "maxTenure": 36,
+            "minAmount": 5000,
+            "minTenure": 1
+          },
+          "personal": {
+            "defaultTenure": 6,
+            "enabled": true,
+            "exampleAmount": 5000,
+            "facilityFee": 175,
+            "facilityFeeType": "fixed",
+            "interestBasis": "loan",
+            "interestRate": 0.05,
+            "maxAmount": 100000,
+            "maxTenure": 24,
+            "minAmount": 500,
+            "minTenure": 1
+          }
+        },
+        "removedRoles": {
+          "keys": []
+        },
+        "retention": {
+          "auditLogDays": null,
+          "declinedDays": 180,
+          "disbursedDays": null,
+          "expiredDays": 90,
+          "withdrawnDays": 90
+        },
+        "security": {
+          "requireTwoFactorRoles": []
+        },
+        "sms": {
+          "apiKey": "",
+          "apiKeySet": false,
+          "provider": "none",
+          "senderId": "",
+          "username": ""
+        },
+        "stages": {
+          "approval": [],
+          "checklist": [
+            {
+              "hint": "NRC matches the applicant and the photo.",
+              "key": "identity",
+              "label": "Identity verified",
+              "requiredToApprove": false
+            },
+            {
+              "hint": "Every document is present, genuine and current.",
+              "key": "documents",
+              "label": "Documents reviewed",
+              "requiredToApprove": false
+            },
+            {
+              "hint": "Payslips or bank statements support the repayment.",
+              "key": "income",
+              "label": "Income or cash flow verified",
+              "requiredToApprove": false
+            },
+            {
+              "hint": "No adverse listings, or they are explained.",
+              "key": "crb",
+              "label": "Credit bureau reviewed",
+              "requiredToApprove": false
+            },
+            {
+              "hint": "Business premises or residence visited.",
+              "key": "site_visit",
+              "label": "Site visit",
+              "requiredToApprove": false
+            }
+          ],
+          "closing": [],
+          "labels": {},
+          "review": []
+        },
+        "workflow": {
+          "requireLegalReview": true,
+          "requireSecondApproval": true,
+          "requireValuation": true,
+          "slaDays": 3
+        },
+        "zra": {
+          "apiKey": "",
+          "apiKeySet": false,
+          "baseUrl": "https://zra.example.test",
+          "enabled": true,
+          "password": "",
+          "passwordSet": false,
+          "timeoutSeconds": 20,
+          "username": "",
+          "usernameSet": false
+        }
+      }
+    }
+  }
+]

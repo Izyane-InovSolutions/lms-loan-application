@@ -1,0 +1,26 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/retention",
+      "body": {
+        "auditLogDays": null,
+        "declinedDays": 0,
+        "disbursedDays": null,
+        "expiredDays": 90,
+        "withdrawnDays": 90
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "Declined applications must be a whole number from 1 to 3650."
+    }
+  }
+]

@@ -61,6 +61,11 @@ export const PERMISSION_GROUPS = [
         label: 'Verify collateral',
         description: 'In underwriting: mark each pledged collateral item and its proof documents verified, or record an issue with them, on the case’s Collateral tab.',
       },
+      {
+        key: 'obligations.verify',
+        label: 'Verify settlements and clearance letters',
+        description: 'For loan buyouts and non-performing accounts: confirm settlement figures and clearance letters with the institution that issued them. Never on a case they brought in, recommended or uploaded the document for.',
+      },
     ],
   },
   {

@@ -1,0 +1,22 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/client-errors",
+      "body": {
+        "message": "x"
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "cross_origin",
+      "message": "Cross-origin requests are not allowed."
+    }
+  }
+]

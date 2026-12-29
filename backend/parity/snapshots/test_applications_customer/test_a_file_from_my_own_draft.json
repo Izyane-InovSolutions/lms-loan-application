@@ -1,0 +1,17 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/drafts/file?path=personal.documents.payslips"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/pdf",
+      "cache-control": "private, no-store",
+      "content-disposition": "inline; filename=\"My payslips (2026).pdf\""
+    },
+    "cookies": [],
+    "body": "<77 bytes>"
+  }
+]

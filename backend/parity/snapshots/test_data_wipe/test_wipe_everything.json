@@ -1,0 +1,88 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/wipe",
+      "body": {
+        "categories": [
+          "auditLog",
+          "errorReports",
+          "dataRequests",
+          "notifications",
+          "customers",
+          "drafts",
+          "applications"
+        ],
+        "confirm": "WIPE",
+        "password": "parity-password-123"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "removed": {
+        "applications": 0,
+        "auditLog": 3,
+        "customers": 1,
+        "dataRequests": 0,
+        "drafts": 0,
+        "errorReports": 0,
+        "notifications": 0
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=data.wiped"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "data.wiped",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "labels": [
+              "Applications",
+              "Unfinished applications",
+              "Customer accounts",
+              "Notifications",
+              "Data protection requests",
+              "Error log",
+              "Audit log"
+            ],
+            "removed": {
+              "applications": 0,
+              "auditLog": 3,
+              "customers": 1,
+              "dataRequests": 0,
+              "drafts": 0,
+              "errorReports": 0,
+              "notifications": 0
+            }
+          },
+          "entityId": null,
+          "entityType": null,
+          "id": 4,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

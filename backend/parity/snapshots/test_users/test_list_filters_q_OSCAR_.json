@@ -1,0 +1,39 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/users?q=OSCAR"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "users": [
+        {
+          "approvalMax": null,
+          "approvalMin": 0,
+          "branchId": null,
+          "createdAt": "<timestamp>",
+          "email": "officer@parity.test",
+          "id": "<id:1>",
+          "isDemo": false,
+          "lastLoginAt": null,
+          "managerId": null,
+          "managerName": null,
+          "name": "Oscar Officer",
+          "notificationPrefs": {},
+          "partnerId": null,
+          "phone": null,
+          "referralCode": null,
+          "role": "loan_officer",
+          "status": "active",
+          "twoFactorEnabled": false
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,70 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/settings/kyc/test",
+      "body": {
+        "form": {
+          "apiKey": "kyc-key",
+          "apiKeyHeader": "X-Parity-Key",
+          "authType": "apiKey",
+          "baseUrl": "<stub>/s4/kyc",
+          "foundPath": "found",
+          "foundValue": "true",
+          "lookups": {
+            "nrc": {
+              "enabled": true,
+              "method": "GET",
+              "path": "/person/{id}"
+            },
+            "passport": {
+              "enabled": true,
+              "path": "/missing/{id}"
+            },
+            "tpin": {
+              "enabled": true,
+              "path": "/broken/{id}"
+            }
+          },
+          "mappings": {
+            "personal": [
+              {
+                "field": "personalInfo.firstName",
+                "path": "firstName"
+              },
+              {
+                "field": "personalInfo.surname",
+                "path": "surname",
+                "tidy": "upper"
+              },
+              {
+                "field": "contact.mobile",
+                "path": "phone",
+                "tidy": "phone"
+              }
+            ]
+          },
+          "recordPath": "data"
+        },
+        "id": "ZN000123",
+        "idType": "passport"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "contacts": {},
+      "error": null,
+      "httpStatus": 404,
+      "ms": "<ms>",
+      "raw": null,
+      "status": "not_found",
+      "values": {}
+    }
+  }
+]

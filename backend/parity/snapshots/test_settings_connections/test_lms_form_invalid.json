@@ -1,0 +1,32 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/settings/lms/test",
+      "body": {
+        "apiKey": "key-1",
+        "apiSecret": "s",
+        "authMethod": "token",
+        "baseUrl": "http://lms.example.test",
+        "methods": {
+          "byEmail": "/s4/lms/ok/by-email",
+          "create": "/s4/lms/ok/create",
+          "login": "/s4/lms/ok/login",
+          "upload": "/s4/lms/ok/upload"
+        },
+        "timeoutSeconds": 5
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_input",
+      "message": "The LMS address must start with https:// (http:// only for localhost)."
+    }
+  }
+]

@@ -1,4 +1,5 @@
 import kv from '../_lib/kv.js'
+import { DraftBusyError, busyResponse, withDraftLock } from '../_lib/draftLock.js'
 import { checkOtp, consumeOtp } from '../_lib/otp.js'
 import { normalizeEmail, generateToken } from '../_lib/token.js'
 import { filingBranchOf } from '../_lib/branches.js'
@@ -22,7 +23,7 @@ export default async function handler(req, res) {
     return res.status(otpError.status).json({ message: otpError.message })
   }
 
-  const draft = await kv.get(`draft:${email}`)
+  let draft = await kv.get(`draft:${email}`)
   if (!draft) {
     return res.status(404).json({ message: 'No in-progress application found for this email.' })
   }
@@ -35,9 +36,20 @@ export default async function handler(req, res) {
 
   // The code proved the email: a draft started before codes were asked for counts as confirmed by it.
   if (!draft.verified && draft.id) {
-    draft.verified = { channel: 'email', value: email, at: Date.now() }
-    const keys = [...new Set([...(draft.aliases || []), email])]
-    await Promise.all(keys.map((key) => kv.set(`draft:${key}`, draft, { ex: DRAFT_TTL_SECONDS })))
+    try {
+      // Re-read under the lock: the copy read above may lack documents uploaded since.
+      draft = await withDraftLock(email, async () => {
+        const current = (await kv.get(`draft:${email}`)) || draft
+        if (current.verified) return current
+        current.verified = { channel: 'email', value: email, at: Date.now() }
+        const keys = [...new Set([...(current.aliases || []), email])]
+        await Promise.all(keys.map((key) => kv.set(`draft:${key}`, current, { ex: DRAFT_TTL_SECONDS })))
+        return current
+      })
+    } catch (error) {
+      if (error instanceof DraftBusyError) return busyResponse(res)
+      throw error
+    }
   }
 
   const token = generateToken()

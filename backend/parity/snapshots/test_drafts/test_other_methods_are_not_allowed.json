@@ -1,0 +1,19 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/draft",
+      "body": {}
+    },
+    "status": 405,
+    "headers": {
+      "content-type": "application/json",
+      "allow": "POST, PUT, GET, DELETE"
+    },
+    "cookies": [],
+    "body": {
+      "message": "Method not allowed"
+    }
+  }
+]

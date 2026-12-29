@@ -1,0 +1,25 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/users",
+      "body": {
+        "branchId": "no-such-branch",
+        "email": "n@parity.test",
+        "name": "Nora New",
+        "role": "loan_officer"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_branch",
+      "message": "Choose an active branch."
+    }
+  }
+]

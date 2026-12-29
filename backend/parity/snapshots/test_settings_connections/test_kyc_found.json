@@ -1,0 +1,84 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/settings/kyc/test",
+      "body": {
+        "form": {
+          "apiKey": "kyc-key",
+          "apiKeyHeader": "X-Parity-Key",
+          "authType": "apiKey",
+          "baseUrl": "<stub>/s4/kyc",
+          "foundPath": "found",
+          "foundValue": "true",
+          "lookups": {
+            "nrc": {
+              "enabled": true,
+              "method": "GET",
+              "path": "/person/{id}"
+            },
+            "passport": {
+              "enabled": true,
+              "path": "/missing/{id}"
+            },
+            "tpin": {
+              "enabled": true,
+              "path": "/broken/{id}"
+            }
+          },
+          "mappings": {
+            "personal": [
+              {
+                "field": "personalInfo.firstName",
+                "path": "firstName"
+              },
+              {
+                "field": "personalInfo.surname",
+                "path": "surname",
+                "tidy": "upper"
+              },
+              {
+                "field": "contact.mobile",
+                "path": "phone",
+                "tidy": "phone"
+              }
+            ]
+          },
+          "recordPath": "data"
+        },
+        "id": "123456/78/1",
+        "idType": "nrc"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "contacts": {
+        "mobile": "+260971234567"
+      },
+      "error": null,
+      "httpStatus": 200,
+      "ms": "<ms>",
+      "raw": {
+        "data": {
+          "apiToken": "[hidden]",
+          "firstName": "Chipo",
+          "nrc": "123456%2F78%2F1",
+          "phone": "0971234567",
+          "surname": "Banda"
+        },
+        "found": true
+      },
+      "status": "found",
+      "values": {
+        "personalInfo.firstName": "Chipo",
+        "personalInfo.surname": "BANDA"
+      }
+    }
+  }
+]

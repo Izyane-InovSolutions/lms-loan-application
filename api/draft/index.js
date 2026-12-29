@@ -1,4 +1,5 @@
 import kv from '../_lib/kv.js'
+import { DraftBusyError, busyResponse, withDraftLock } from '../_lib/draftLock.js'
 import { deleteBlobsForDraft } from '../_lib/blob.js'
 import { normalizeEmail, generateToken } from '../_lib/token.js'
 import { staffWith } from '../_lib/rbac.js'
@@ -109,6 +110,17 @@ const resolveTokenAuth = async (req) => {
   return email ? { email, token } : null
 }
 
+// Every write of a draft record holds its lock (draftLock.js): without it, simultaneous
+// uploads and autosaves wrote back stale copies and lost one another's documents.
+const locked = async (res, email, fn) => {
+  try {
+    return await withDraftLock(email, fn)
+  } catch (error) {
+    if (error instanceof DraftBusyError) return busyResponse(res)
+    throw error
+  }
+}
+
 export default async function handler(req, res) {
   const tokenAuth = await resolveTokenAuth(req)
 
@@ -117,6 +129,46 @@ export default async function handler(req, res) {
     if (!email) {
       return res.status(400).json({ message: 'A valid email address is required.' })
     }
+    return locked(res, email, () => startDraft(req, res, email, tokenAuth))
+  }
+
+  if (!tokenAuth) {
+    return res.status(401).json({ code: 'invalid_token', message: 'Missing or invalid draft token.' })
+  }
+
+  if (req.method === 'PUT') {
+    return locked(res, tokenAuth.email, () => saveDraft(req, res, tokenAuth))
+  }
+
+  if (req.method === 'GET') {
+    const draft = await kv.get(`draft:${tokenAuth.email}`)
+    if (!draft) {
+      return res.status(404).json({ message: 'Draft not found.' })
+    }
+    return res.status(200).json({ draft, filingBranch: await filingBranchOf(draft) })
+  }
+
+  if (req.method === 'DELETE') {
+    const draft = await kv.get(`draft:${tokenAuth.email}`)
+    if (draft) {
+      await deleteBlobsForDraft(draft)
+      await forgetDraftLookup(draft.id)
+    }
+    // Clearing has to reach every address the record was written under, or a leftover
+    // copy would let a submitted or discarded application resume from the dead.
+    const keys = [...new Set([...(draft?.aliases || []), tokenAuth.email])]
+    await Promise.all(keys.map((key) => kv.del(`draft:${key}`)))
+    await kv.del(`draftToken:${tokenAuth.token}`)
+    await unindexDraft(draft?.id)
+    return res.status(200).json({ message: 'Draft cleared.' })
+  }
+
+  res.setHeader('Allow', 'POST, PUT, GET, DELETE')
+  return res.status(405).json({ message: 'Method not allowed' })
+}
+
+async function startDraft(req, res, email, tokenAuth) {
+  {
 
     // Starting a draft proves nothing about who you are, so it may only claim an address
     // with nothing in progress. An existing draft is continued with the emailed code
@@ -157,12 +209,10 @@ export default async function handler(req, res) {
 
     return res.status(200).json({ draftToken: token, draft, filingBranch: await filingBranchOf(draft) })
   }
+}
 
-  if (!tokenAuth) {
-    return res.status(401).json({ code: 'invalid_token', message: 'Missing or invalid draft token.' })
-  }
-
-  if (req.method === 'PUT') {
+async function saveDraft(req, res, tokenAuth) {
+  {
     // The token outlived its draft: the application was submitted (which deletes the
     // draft), or the draft was replaced from another tab or device. The token still
     // proves whose email this is, so start the draft again rather than refusing the save
@@ -207,30 +257,4 @@ export default async function handler(req, res) {
 
     return res.status(200).json({ draft, filingBranch: await filingBranchOf(draft) })
   }
-
-  if (req.method === 'GET') {
-    const draft = await kv.get(`draft:${tokenAuth.email}`)
-    if (!draft) {
-      return res.status(404).json({ message: 'Draft not found.' })
-    }
-    return res.status(200).json({ draft, filingBranch: await filingBranchOf(draft) })
-  }
-
-  if (req.method === 'DELETE') {
-    const draft = await kv.get(`draft:${tokenAuth.email}`)
-    if (draft) {
-      await deleteBlobsForDraft(draft)
-      await forgetDraftLookup(draft.id)
-    }
-    // Clearing has to reach every address the record was written under, or a leftover
-    // copy would let a submitted or discarded application resume from the dead.
-    const keys = [...new Set([...(draft?.aliases || []), tokenAuth.email])]
-    await Promise.all(keys.map((key) => kv.del(`draft:${key}`)))
-    await kv.del(`draftToken:${tokenAuth.token}`)
-    await unindexDraft(draft?.id)
-    return res.status(200).json({ message: 'Draft cleared.' })
-  }
-
-  res.setHeader('Allow', 'POST, PUT, GET, DELETE')
-  return res.status(405).json({ message: 'Method not allowed' })
 }

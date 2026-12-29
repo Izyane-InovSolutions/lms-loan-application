@@ -1,0 +1,1236 @@
+{
+  "builtIn": [
+    {
+      "purpose": null,
+      "interestType": "fixed",
+      "id": "personal",
+      "form": "personal",
+      "name": "Personal Loan",
+      "tagline": "For salaried applicants",
+      "description": "Borrow against your salary for school fees, medical costs, home improvements or any personal need. Repay over a tenure you choose.",
+      "documents": [
+        {
+          "description": "Net pay is read from these for affordability.",
+          "slot": "payslips",
+          "label": "Latest three payslips",
+          "docType": "payslips",
+          "required": true
+        },
+        {
+          "description": "Money paid in is read from these.",
+          "slot": "bankStatements",
+          "label": "Bank statements (3 months)",
+          "docType": "bankStatements",
+          "required": true
+        },
+        {
+          "description": "",
+          "slot": "nrcCopy",
+          "label": "NRC copy",
+          "docType": "nrcCopy",
+          "required": true
+        },
+        {
+          "description": "",
+          "slot": "tpin",
+          "label": "TPIN certificate",
+          "docType": "tpin",
+          "required": true
+        },
+        {
+          "description": "",
+          "slot": "passportPhoto",
+          "label": "Passport-sized photo",
+          "docType": "passportPhoto",
+          "required": true
+        }
+      ],
+      "collateral": {
+        "requirement": "none",
+        "requiredFrom": null,
+        "types": [],
+        "mustCover": false
+      },
+      "subcategory": "non-asset",
+      "enabled": true,
+      "minAmount": 500,
+      "maxAmount": 100000,
+      "exampleAmount": 5000,
+      "minTenure": 1,
+      "maxTenure": 24,
+      "defaultTenure": 6,
+      "interestRate": 0.05,
+      "interestBasis": "loan",
+      "facilityFee": 175,
+      "facilityFeeType": "fixed",
+      "loanType": "personal",
+      "preApproval": {
+        "enabled": false,
+        "partnerId": null,
+        "maxAmount": null
+      },
+      "guarantors": {
+        "requirement": "none"
+      },
+      "deleted": false,
+      "eligibility": {
+        "minIncome": null,
+        "repaymentShare": 0.4
+      },
+      "steps": [
+        "Personal information",
+        "Residence & Employment",
+        "Documents",
+        "Loan Terms",
+        "Overview"
+      ],
+      "requiredDocuments": [
+        "Latest three payslips",
+        "Bank statements (3 months)",
+        "NRC copy",
+        "TPIN certificate",
+        "Passport-sized photo"
+      ]
+    },
+    {
+      "purpose": null,
+      "interestType": "fixed",
+      "id": "business",
+      "form": "business",
+      "name": "Business Loan",
+      "tagline": "For registered companies",
+      "description": "Working capital for registered Zambian businesses — fund an order, bridge a payment gap, or invest in equipment and stock.",
+      "documents": [
+        {
+          "description": "",
+          "slot": "pacraCertificate",
+          "label": "PACRA certificate",
+          "docType": "pacraCertificate",
+          "required": true
+        },
+        {
+          "description": "",
+          "slot": "form2",
+          "label": "Form 2",
+          "docType": "form2",
+          "required": true
+        },
+        {
+          "description": "",
+          "slot": "taxClearance",
+          "label": "Tax clearance certificate / TPIN",
+          "docType": "taxClearance",
+          "required": true
+        },
+        {
+          "description": "Turnover is read from this.",
+          "slot": "latestTaxComplianceReturn",
+          "label": "Latest tax compliance return",
+          "docType": "latestTaxComplianceReturn",
+          "required": true
+        },
+        {
+          "description": "If applying for order financing or invoice discounting.",
+          "slot": "orderOrInvoice",
+          "label": "Order / invoice",
+          "docType": "orderOrInvoice",
+          "required": false
+        },
+        {
+          "description": "Money paid in is read from these.",
+          "slot": "bankStatements",
+          "label": "Bank statements (6 months)",
+          "docType": "bankStatements",
+          "required": true
+        },
+        {
+          "description": "",
+          "slot": "boardResolution",
+          "label": "Board resolution",
+          "docType": "boardResolution",
+          "required": true
+        },
+        {
+          "description": "",
+          "slot": "passportPhoto",
+          "label": "Applicant passport-sized photo",
+          "docType": "passportPhoto",
+          "required": true
+        }
+      ],
+      "collateral": {
+        "requirement": "optional",
+        "requiredFrom": null,
+        "types": [],
+        "mustCover": false
+      },
+      "subcategory": "working-capital",
+      "enabled": true,
+      "minAmount": 5000,
+      "maxAmount": 500000,
+      "exampleAmount": 25000,
+      "minTenure": 1,
+      "maxTenure": 36,
+      "defaultTenure": 12,
+      "interestRate": 0.05,
+      "interestBasis": "loan",
+      "facilityFee": 175,
+      "facilityFeeType": "fixed",
+      "loanType": "business",
+      "preApproval": {
+        "enabled": false,
+        "partnerId": null,
+        "maxAmount": null
+      },
+      "guarantors": {
+        "requirement": "none"
+      },
+      "deleted": false,
+      "eligibility": {
+        "minIncome": null,
+        "repaymentShare": 0.3
+      },
+      "steps": [
+        "Business information",
+        "Directors & Applicant",
+        "Documents",
+        "Loan Terms",
+        "Overview"
+      ],
+      "requiredDocuments": [
+        "PACRA certificate",
+        "Form 2",
+        "Tax clearance certificate / TPIN",
+        "Latest tax compliance return",
+        "Bank statements (6 months)",
+        "Board resolution",
+        "Applicant passport-sized photo"
+      ]
+    }
+  ],
+  "standard": {
+    "unsecured-personal-loan": {
+      "form": "personal",
+      "purpose": "unsecured",
+      "name": "Unsecured Personal Loan",
+      "tagline": "Borrow without collateral",
+      "description": "General-purpose borrowing without collateral.",
+      "enabled": false,
+      "minAmount": 500,
+      "maxAmount": 50000,
+      "exampleAmount": 5000,
+      "minTenure": 1,
+      "maxTenure": 24,
+      "defaultTenure": 12,
+      "interestRate": 0.04,
+      "interestBasis": "month",
+      "facilityFee": 0.02,
+      "facilityFeeType": "percent",
+      "collateral": {
+        "requirement": "none",
+        "requiredFrom": null,
+        "types": [],
+        "mustCover": false
+      },
+      "eligibility": {
+        "minIncome": null,
+        "repaymentShare": 0.4
+      },
+      "loanType": "personal",
+      "subcategory": "non-asset",
+      "createdAt": "2026-11-01T00:00:00.000Z"
+    },
+    "vehicle-loan": {
+      "form": "personal",
+      "purpose": "vehicle",
+      "name": "Vehicle Loan",
+      "tagline": "For a car, motorcycle or other vehicle",
+      "description": "To buy a car, motorcycle or other vehicle.",
+      "enabled": false,
+      "minAmount": 10000,
+      "maxAmount": 500000,
+      "exampleAmount": 150000,
+      "minTenure": 12,
+      "maxTenure": 60,
+      "defaultTenure": 36,
+      "interestRate": 0.025,
+      "interestBasis": "month",
+      "facilityFee": 0.02,
+      "facilityFeeType": "percent",
+      "collateral": {
+        "requirement": "required",
+        "requiredFrom": null,
+        "types": [
+          "motor_vehicle"
+        ],
+        "mustCover": true
+      },
+      "eligibility": {
+        "minIncome": null,
+        "repaymentShare": 0.4
+      },
+      "loanType": "personal",
+      "subcategory": "asset",
+      "createdAt": "2026-11-01T00:00:00.000Z"
+    },
+    "home-loan": {
+      "form": "personal",
+      "purpose": "home",
+      "name": "Home Loan",
+      "tagline": "Buy, build or renovate a home",
+      "description": "To buy, build or renovate a home.",
+      "enabled": false,
+      "minAmount": 50000,
+      "maxAmount": 2000000,
+      "exampleAmount": 400000,
+      "minTenure": 60,
+      "maxTenure": 240,
+      "defaultTenure": 120,
+      "interestRate": 0.015,
+      "interestBasis": "month",
+      "facilityFee": 0.02,
+      "facilityFeeType": "percent",
+      "collateral": {
+        "requirement": "required",
+        "requiredFrom": null,
+        "types": [
+          "land_buildings"
+        ],
+        "mustCover": true
+      },
+      "eligibility": {
+        "minIncome": null,
+        "repaymentShare": 0.4
+      },
+      "loanType": "personal",
+      "subcategory": "asset",
+      "createdAt": "2026-11-01T00:00:00.000Z"
+    },
+    "education-loan": {
+      "form": "personal",
+      "purpose": "education",
+      "name": "Education Loan",
+      "tagline": "Tuition and study costs",
+      "description": "To pay for tuition or related study costs.",
+      "enabled": false,
+      "minAmount": 1000,
+      "maxAmount": 100000,
+      "exampleAmount": 15000,
+      "minTenure": 3,
+      "maxTenure": 36,
+      "defaultTenure": 12,
+      "interestRate": 0.03,
+      "interestBasis": "month",
+      "facilityFee": 0.02,
+      "facilityFeeType": "percent",
+      "collateral": {
+        "requirement": "none",
+        "requiredFrom": null,
+        "types": [],
+        "mustCover": false
+      },
+      "eligibility": {
+        "minIncome": null,
+        "repaymentShare": 0.4
+      },
+      "loanType": "personal",
+      "subcategory": "non-asset",
+      "createdAt": "2026-11-01T00:00:00.000Z"
+    },
+    "medical-loan": {
+      "form": "personal",
+      "purpose": "medical",
+      "name": "Medical Loan",
+      "tagline": "Healthcare costs, when they come",
+      "description": "To cover healthcare costs.",
+      "enabled": false,
+      "minAmount": 500,
+      "maxAmount": 50000,
+      "exampleAmount": 5000,
+      "minTenure": 1,
+      "maxTenure": 24,
+      "defaultTenure": 6,
+      "interestRate": 0.035,
+      "interestBasis": "month",
+      "facilityFee": 0.02,
+      "facilityFeeType": "percent",
+      "collateral": {
+        "requirement": "none",
+        "requiredFrom": null,
+        "types": [],
+        "mustCover": false
+      },
+      "eligibility": {
+        "minIncome": null,
+        "repaymentShare": 0.4
+      },
+      "loanType": "personal",
+      "subcategory": "non-asset",
+      "createdAt": "2026-11-01T00:00:00.000Z"
+    },
+    "debt-consolidation-loan": {
+      "form": "personal",
+      "purpose": "debt_consolidation",
+      "name": "Debt-Consolidation Loan",
+      "tagline": "Combine what you owe into one repayment",
+      "description": "To combine existing debts into one repayment.",
+      "enabled": false,
+      "minAmount": 5000,
+      "maxAmount": 200000,
+      "exampleAmount": 30000,
+      "minTenure": 6,
+      "maxTenure": 48,
+      "defaultTenure": 24,
+      "interestRate": 0.03,
+      "interestBasis": "month",
+      "facilityFee": 0.02,
+      "facilityFeeType": "percent",
+      "collateral": {
+        "requirement": "none",
+        "requiredFrom": null,
+        "types": [],
+        "mustCover": false
+      },
+      "eligibility": {
+        "minIncome": null,
+        "repaymentShare": 0.4
+      },
+      "loanType": "personal",
+      "subcategory": "non-asset",
+      "createdAt": "2026-11-01T00:00:00.000Z"
+    },
+    "personal-line-of-credit": {
+      "form": "personal",
+      "purpose": "personal_credit_line",
+      "name": "Personal Line of Credit",
+      "tagline": "Reusable borrowing up to a limit",
+      "description": "Reusable borrowing up to an approved limit.",
+      "enabled": false,
+      "minAmount": 1000,
+      "maxAmount": 50000,
+      "exampleAmount": 10000,
+      "minTenure": 1,
+      "maxTenure": 12,
+      "defaultTenure": 6,
+      "interestRate": 0.04,
+      "interestBasis": "month",
+      "facilityFee": 0.02,
+      "facilityFeeType": "percent",
+      "collateral": {
+        "requirement": "none",
+        "requiredFrom": null,
+        "types": [],
+        "mustCover": false
+      },
+      "eligibility": {
+        "minIncome": null,
+        "repaymentShare": 0.4
+      },
+      "loanType": "personal",
+      "subcategory": "non-asset",
+      "createdAt": "2026-11-01T00:00:00.000Z"
+    },
+    "working-capital-loan": {
+      "form": "business",
+      "purpose": "working_capital",
+      "name": "Working-Capital Loan",
+      "tagline": "Wages, supplies and day-to-day costs",
+      "description": "Day-to-day expenses such as wages or supplies.",
+      "enabled": false,
+      "minAmount": 5000,
+      "maxAmount": 500000,
+      "exampleAmount": 50000,
+      "minTenure": 1,
+      "maxTenure": 12,
+      "defaultTenure": 6,
+      "interestRate": 0.04,
+      "interestBasis": "month",
+      "facilityFee": 0.02,
+      "facilityFeeType": "percent",
+      "collateral": {
+        "requirement": "optional",
+        "requiredFrom": null,
+        "types": [],
+        "mustCover": false
+      },
+      "eligibility": {
+        "minIncome": null,
+        "repaymentShare": 0.3
+      },
+      "loanType": "business",
+      "subcategory": "working-capital",
+      "createdAt": "2026-11-01T00:00:00.000Z"
+    },
+    "business-term-loan": {
+      "form": "business",
+      "purpose": "business_term",
+      "name": "Business Term Loan",
+      "tagline": "A lump sum over a set period",
+      "description": "A lump sum repaid over a set period.",
+      "enabled": false,
+      "minAmount": 20000,
+      "maxAmount": 2000000,
+      "exampleAmount": 200000,
+      "minTenure": 12,
+      "maxTenure": 60,
+      "defaultTenure": 36,
+      "interestRate": 0.03,
+      "interestBasis": "month",
+      "facilityFee": 0.02,
+      "facilityFeeType": "percent",
+      "collateral": {
+        "requirement": "amount",
+        "requiredFrom": 250000,
+        "types": [],
+        "mustCover": true
+      },
+      "eligibility": {
+        "minIncome": null,
+        "repaymentShare": 0.3
+      },
+      "loanType": "business",
+      "subcategory": "asset-finance",
+      "createdAt": "2026-11-01T00:00:00.000Z"
+    },
+    "business-line-of-credit": {
+      "form": "business",
+      "purpose": "business_credit_line",
+      "name": "Business Line of Credit",
+      "tagline": "Funds for changing cash flow",
+      "description": "Reusable funds for changing cash-flow needs.",
+      "enabled": false,
+      "minAmount": 10000,
+      "maxAmount": 500000,
+      "exampleAmount": 50000,
+      "minTenure": 1,
+      "maxTenure": 12,
+      "defaultTenure": 6,
+      "interestRate": 0.04,
+      "interestBasis": "month",
+      "facilityFee": 0.02,
+      "facilityFeeType": "percent",
+      "collateral": {
+        "requirement": "optional",
+        "requiredFrom": null,
+        "types": [],
+        "mustCover": false
+      },
+      "eligibility": {
+        "minIncome": null,
+        "repaymentShare": 0.3
+      },
+      "loanType": "business",
+      "subcategory": "working-capital",
+      "createdAt": "2026-11-01T00:00:00.000Z"
+    },
+    "asset-finance-loan": {
+      "form": "business",
+      "purpose": "asset_finance",
+      "name": "Equipment & Asset Finance",
+      "tagline": "Machinery, vehicles and business assets",
+      "description": "To buy machinery, vehicles or other business assets.",
+      "enabled": false,
+      "minAmount": 20000,
+      "maxAmount": 2000000,
+      "exampleAmount": 250000,
+      "minTenure": 12,
+      "maxTenure": 60,
+      "defaultTenure": 36,
+      "interestRate": 0.025,
+      "interestBasis": "month",
+      "facilityFee": 0.02,
+      "facilityFeeType": "percent",
+      "collateral": {
+        "requirement": "required",
+        "requiredFrom": null,
+        "types": [
+          "equipment",
+          "motor_vehicle"
+        ],
+        "mustCover": true
+      },
+      "eligibility": {
+        "minIncome": null,
+        "repaymentShare": 0.3
+      },
+      "loanType": "business",
+      "subcategory": "asset-finance",
+      "createdAt": "2026-11-01T00:00:00.000Z"
+    },
+    "commercial-property-loan": {
+      "form": "business",
+      "purpose": "commercial_property",
+      "name": "Commercial Property Loan",
+      "tagline": "Buy, build or improve premises",
+      "description": "To buy, build or improve business premises.",
+      "enabled": false,
+      "minAmount": 100000,
+      "maxAmount": 5000000,
+      "exampleAmount": 1000000,
+      "minTenure": 60,
+      "maxTenure": 240,
+      "defaultTenure": 120,
+      "interestRate": 0.015,
+      "interestBasis": "month",
+      "facilityFee": 0.02,
+      "facilityFeeType": "percent",
+      "collateral": {
+        "requirement": "required",
+        "requiredFrom": null,
+        "types": [
+          "land_buildings"
+        ],
+        "mustCover": true
+      },
+      "eligibility": {
+        "minIncome": null,
+        "repaymentShare": 0.3
+      },
+      "loanType": "business",
+      "subcategory": "asset-finance",
+      "createdAt": "2026-11-01T00:00:00.000Z"
+    },
+    "inventory-invoice-finance": {
+      "form": "business",
+      "purpose": "inventory_invoice",
+      "name": "Inventory & Invoice Finance",
+      "tagline": "Fund stock, or borrow against invoices",
+      "description": "To fund stock, or borrow against unpaid invoices.",
+      "enabled": false,
+      "minAmount": 5000,
+      "maxAmount": 1000000,
+      "exampleAmount": 100000,
+      "minTenure": 1,
+      "maxTenure": 6,
+      "defaultTenure": 3,
+      "interestRate": 0.04,
+      "interestBasis": "month",
+      "facilityFee": 0.02,
+      "facilityFeeType": "percent",
+      "collateral": {
+        "requirement": "optional",
+        "requiredFrom": null,
+        "types": [
+          "stock",
+          "receivables"
+        ],
+        "mustCover": false
+      },
+      "eligibility": {
+        "minIncome": null,
+        "repaymentShare": 0.3
+      },
+      "loanType": "business",
+      "subcategory": "working-capital",
+      "createdAt": "2026-11-01T00:00:00.000Z"
+    },
+    "business-microloan": {
+      "form": "business",
+      "purpose": "startup_micro",
+      "name": "Start-Up & Microloan",
+      "tagline": "Smaller financing for new and small businesses",
+      "description": "Smaller financing for a new or small business.",
+      "enabled": false,
+      "minAmount": 1000,
+      "maxAmount": 50000,
+      "exampleAmount": 10000,
+      "minTenure": 1,
+      "maxTenure": 12,
+      "defaultTenure": 6,
+      "interestRate": 0.05,
+      "interestBasis": "month",
+      "facilityFee": 0.02,
+      "facilityFeeType": "percent",
+      "collateral": {
+        "requirement": "none",
+        "requiredFrom": null,
+        "types": [],
+        "mustCover": false
+      },
+      "eligibility": {
+        "minIncome": null,
+        "repaymentShare": 0.3
+      },
+      "loanType": "business",
+      "subcategory": "working-capital",
+      "createdAt": "2026-11-01T00:00:00.000Z"
+    }
+  },
+  "pricing": {
+    "personal": {
+      "enabled": true,
+      "minAmount": 500,
+      "maxAmount": 100000,
+      "exampleAmount": 5000,
+      "minTenure": 1,
+      "maxTenure": 24,
+      "defaultTenure": 6,
+      "interestRate": 0.05,
+      "interestBasis": "loan",
+      "facilityFee": 175,
+      "facilityFeeType": "fixed"
+    },
+    "business": {
+      "enabled": true,
+      "minAmount": 5000,
+      "maxAmount": 500000,
+      "exampleAmount": 25000,
+      "minTenure": 1,
+      "maxTenure": 36,
+      "defaultTenure": 12,
+      "interestRate": 0.05,
+      "interestBasis": "loan",
+      "facilityFee": 175,
+      "facilityFeeType": "fixed"
+    }
+  },
+  "eligibility": {
+    "personal": {
+      "minIncome": null,
+      "repaymentShare": 0.4
+    },
+    "business": {
+      "minIncome": null,
+      "repaymentShare": 0.3
+    }
+  },
+  "collateralRules": {
+    "requirement": "none",
+    "requiredFrom": null,
+    "types": [],
+    "mustCover": false
+  },
+  "loanTypes": [
+    {
+      "key": "personal",
+      "label": "Personal loans",
+      "description": "Borrowed by an individual for personal, family or household needs.",
+      "form": "personal",
+      "subcategories": [
+        {
+          "key": "asset",
+          "label": "Asset loans",
+          "description": "To buy an asset you own — a vehicle or a home — usually pledged against the loan."
+        },
+        {
+          "key": "non-asset",
+          "label": "Non-asset loans",
+          "description": "For needs like school fees, medical costs or bills, with nothing bought to pledge."
+        }
+      ]
+    },
+    {
+      "key": "business",
+      "label": "Business loans",
+      "description": "Borrowed for business expenses, investment or growth.",
+      "form": "business",
+      "subcategories": [
+        {
+          "key": "asset-finance",
+          "label": "Asset & investment finance",
+          "description": "Equipment, vehicles, premises and longer-term investment in the business."
+        },
+        {
+          "key": "working-capital",
+          "label": "Working capital",
+          "description": "Stock, wages, orders and the day-to-day cash flow of the business."
+        }
+      ]
+    }
+  ],
+  "subcategories": {
+    "personal": [
+      {
+        "key": "asset",
+        "label": "Asset loans",
+        "description": "To buy an asset you own — a vehicle or a home — usually pledged against the loan."
+      },
+      {
+        "key": "non-asset",
+        "label": "Non-asset loans",
+        "description": "For needs like school fees, medical costs or bills, with nothing bought to pledge."
+      }
+    ],
+    "business": [
+      {
+        "key": "asset-finance",
+        "label": "Asset & investment finance",
+        "description": "Equipment, vehicles, premises and longer-term investment in the business."
+      },
+      {
+        "key": "working-capital",
+        "label": "Working capital",
+        "description": "Stock, wages, orders and the day-to-day cash flow of the business."
+      }
+    ]
+  },
+  "documentCatalogue": {
+    "personal": [
+      {
+        "slot": "payslips",
+        "label": "Latest three payslips",
+        "docType": "payslips",
+        "description": "Net pay is read from these for affordability."
+      },
+      {
+        "slot": "bankStatements",
+        "label": "Bank statements (3 months)",
+        "docType": "bankStatements",
+        "description": "Money paid in is read from these."
+      },
+      {
+        "slot": "nrcCopy",
+        "label": "NRC copy",
+        "docType": "nrcCopy"
+      },
+      {
+        "slot": "tpin",
+        "label": "TPIN certificate",
+        "docType": "tpin"
+      },
+      {
+        "slot": "passportPhoto",
+        "label": "Passport-sized photo",
+        "docType": "passportPhoto",
+        "photo": true
+      }
+    ],
+    "business": [
+      {
+        "slot": "pacraCertificate",
+        "label": "PACRA certificate",
+        "docType": "pacraCertificate"
+      },
+      {
+        "slot": "form2",
+        "label": "Form 2",
+        "docType": "form2"
+      },
+      {
+        "slot": "taxClearance",
+        "label": "Tax clearance certificate / TPIN",
+        "docType": "taxClearance"
+      },
+      {
+        "slot": "latestTaxComplianceReturn",
+        "label": "Latest tax compliance return",
+        "docType": "latestTaxComplianceReturn",
+        "description": "Turnover is read from this."
+      },
+      {
+        "slot": "orderOrInvoice",
+        "label": "Order / invoice",
+        "docType": "orderOrInvoice",
+        "description": "If applying for order financing or invoice discounting."
+      },
+      {
+        "slot": "bankStatements",
+        "label": "Bank statements (6 months)",
+        "docType": "bankStatements",
+        "description": "Money paid in is read from these."
+      },
+      {
+        "slot": "boardResolution",
+        "label": "Board resolution",
+        "docType": "boardResolution"
+      },
+      {
+        "slot": "passportPhoto",
+        "label": "Applicant passport-sized photo",
+        "docType": "passportPhoto",
+        "photo": true
+      }
+    ]
+  },
+  "forms": {
+    "personal": {
+      "label": "Individual",
+      "hint": "A person: personal details, employment, payslips.",
+      "steps": [
+        "Personal information",
+        "Residence & Employment",
+        "Documents",
+        "Loan Terms",
+        "Overview"
+      ]
+    },
+    "business": {
+      "label": "Company",
+      "hint": "A registered company: business details, directors.",
+      "steps": [
+        "Business information",
+        "Directors & Applicant",
+        "Documents",
+        "Loan Terms",
+        "Overview"
+      ]
+    }
+  },
+  "formDefaults": {
+    "personal": {
+      "id": "",
+      "form": "personal",
+      "name": "",
+      "tagline": "",
+      "description": "",
+      "documents": [
+        {
+          "slot": "payslips",
+          "label": "Latest three payslips",
+          "docType": "payslips",
+          "description": "Net pay is read from these for affordability.",
+          "required": true
+        },
+        {
+          "slot": "bankStatements",
+          "label": "Bank statements (3 months)",
+          "docType": "bankStatements",
+          "description": "Money paid in is read from these.",
+          "required": true
+        },
+        {
+          "slot": "nrcCopy",
+          "label": "NRC copy",
+          "docType": "nrcCopy",
+          "description": "",
+          "required": true
+        },
+        {
+          "slot": "tpin",
+          "label": "TPIN certificate",
+          "docType": "tpin",
+          "description": "",
+          "required": true
+        },
+        {
+          "slot": "passportPhoto",
+          "label": "Passport-sized photo",
+          "docType": "passportPhoto",
+          "description": "",
+          "required": true
+        }
+      ],
+      "collateral": {
+        "requirement": "none",
+        "requiredFrom": null,
+        "types": [],
+        "mustCover": false
+      },
+      "subcategory": null,
+      "enabled": true,
+      "minAmount": 500,
+      "maxAmount": 100000,
+      "exampleAmount": 5000,
+      "minTenure": 1,
+      "maxTenure": 24,
+      "defaultTenure": 6,
+      "interestRate": 0.05,
+      "interestBasis": "loan",
+      "facilityFee": 175,
+      "facilityFeeType": "fixed",
+      "purpose": null,
+      "customPurpose": "",
+      "interestType": "fixed",
+      "eligibility": {
+        "minIncome": null,
+        "repaymentShare": 0.4
+      },
+      "preApproval": {
+        "enabled": false,
+        "partnerId": null,
+        "maxAmount": null
+      }
+    },
+    "business": {
+      "id": "",
+      "form": "business",
+      "name": "",
+      "tagline": "",
+      "description": "",
+      "documents": [
+        {
+          "slot": "pacraCertificate",
+          "label": "PACRA certificate",
+          "docType": "pacraCertificate",
+          "description": "",
+          "required": true
+        },
+        {
+          "slot": "form2",
+          "label": "Form 2",
+          "docType": "form2",
+          "description": "",
+          "required": true
+        },
+        {
+          "slot": "taxClearance",
+          "label": "Tax clearance certificate / TPIN",
+          "docType": "taxClearance",
+          "description": "",
+          "required": true
+        },
+        {
+          "slot": "latestTaxComplianceReturn",
+          "label": "Latest tax compliance return",
+          "docType": "latestTaxComplianceReturn",
+          "description": "Turnover is read from this.",
+          "required": true
+        },
+        {
+          "slot": "orderOrInvoice",
+          "label": "Order / invoice",
+          "docType": "orderOrInvoice",
+          "description": "If applying for order financing or invoice discounting.",
+          "required": false
+        },
+        {
+          "slot": "bankStatements",
+          "label": "Bank statements (6 months)",
+          "docType": "bankStatements",
+          "description": "Money paid in is read from these.",
+          "required": true
+        },
+        {
+          "slot": "boardResolution",
+          "label": "Board resolution",
+          "docType": "boardResolution",
+          "description": "",
+          "required": true
+        },
+        {
+          "slot": "passportPhoto",
+          "label": "Applicant passport-sized photo",
+          "docType": "passportPhoto",
+          "description": "",
+          "required": true
+        }
+      ],
+      "collateral": {
+        "requirement": "none",
+        "requiredFrom": null,
+        "types": [],
+        "mustCover": false
+      },
+      "subcategory": null,
+      "enabled": true,
+      "minAmount": 5000,
+      "maxAmount": 500000,
+      "exampleAmount": 25000,
+      "minTenure": 1,
+      "maxTenure": 36,
+      "defaultTenure": 12,
+      "interestRate": 0.05,
+      "interestBasis": "loan",
+      "facilityFee": 175,
+      "facilityFeeType": "fixed",
+      "purpose": null,
+      "customPurpose": "",
+      "interestType": "fixed",
+      "eligibility": {
+        "minIncome": null,
+        "repaymentShare": 0.3
+      },
+      "preApproval": {
+        "enabled": false,
+        "partnerId": null,
+        "maxAmount": null
+      }
+    }
+  },
+  "preApproval": {
+    "enabled": false,
+    "partnerId": null,
+    "maxAmount": null
+  },
+  "collateralCatalog": {
+    "types": [
+      {
+        "key": "land_buildings",
+        "label": "Land and buildings",
+        "haircut": 0.2,
+        "ltv": 0.8,
+        "retired": false
+      },
+      {
+        "key": "motor_vehicle",
+        "label": "Motor vehicle",
+        "haircut": 0.3,
+        "ltv": 0.7,
+        "retired": false
+      },
+      {
+        "key": "equipment",
+        "label": "Equipment and machinery",
+        "haircut": 0.4,
+        "ltv": 0.6,
+        "retired": false
+      },
+      {
+        "key": "stock",
+        "label": "Stock / inventory",
+        "haircut": 0.5,
+        "ltv": 0.5,
+        "retired": false
+      },
+      {
+        "key": "cash_deposit",
+        "label": "Cash or fixed deposit",
+        "haircut": 0,
+        "ltv": 0.9,
+        "retired": false
+      },
+      {
+        "key": "receivables",
+        "label": "Receivables / invoices",
+        "haircut": 0.4,
+        "ltv": 0.6,
+        "retired": false
+      },
+      {
+        "key": "other",
+        "label": "Other",
+        "haircut": 0.5,
+        "ltv": 0.5,
+        "retired": false
+      }
+    ],
+    "items": [
+      {
+        "code": "LB-RES",
+        "type": "land_buildings",
+        "name": "Residential property",
+        "retired": false
+      },
+      {
+        "code": "LB-COM",
+        "type": "land_buildings",
+        "name": "Commercial property",
+        "retired": false
+      },
+      {
+        "code": "LB-PLOT",
+        "type": "land_buildings",
+        "name": "Vacant plot",
+        "retired": false
+      },
+      {
+        "code": "MV-CAR",
+        "type": "motor_vehicle",
+        "name": "Passenger vehicle",
+        "retired": false
+      },
+      {
+        "code": "MV-COM",
+        "type": "motor_vehicle",
+        "name": "Commercial vehicle or truck",
+        "retired": false
+      },
+      {
+        "code": "EQ-MCH",
+        "type": "equipment",
+        "name": "Equipment and machinery",
+        "retired": false
+      },
+      {
+        "code": "ST-INV",
+        "type": "stock",
+        "name": "Stock / inventory",
+        "retired": false
+      },
+      {
+        "code": "CD-FD",
+        "type": "cash_deposit",
+        "name": "Fixed deposit",
+        "retired": false
+      },
+      {
+        "code": "RC-INV",
+        "type": "receivables",
+        "name": "Unpaid invoices",
+        "retired": false
+      },
+      {
+        "code": "OT-OTH",
+        "type": "other",
+        "name": "Other asset",
+        "retired": false
+      }
+    ]
+  },
+  "purposes": {
+    "personal": [
+      {
+        "key": "unsecured",
+        "label": "Unsecured personal loan",
+        "description": "General-purpose borrowing without collateral."
+      },
+      {
+        "key": "vehicle",
+        "label": "Vehicle loan",
+        "description": "To buy a car, motorcycle or other vehicle."
+      },
+      {
+        "key": "home",
+        "label": "Home loan or mortgage",
+        "description": "To buy, build or renovate a home."
+      },
+      {
+        "key": "education",
+        "label": "Education loan",
+        "description": "To pay for tuition or related study costs."
+      },
+      {
+        "key": "medical",
+        "label": "Medical loan",
+        "description": "To cover healthcare costs."
+      },
+      {
+        "key": "debt_consolidation",
+        "label": "Debt-consolidation loan",
+        "description": "To combine existing debts into one repayment."
+      },
+      {
+        "key": "personal_credit_line",
+        "label": "Personal line of credit",
+        "description": "Reusable borrowing up to an approved limit."
+      }
+    ],
+    "business": [
+      {
+        "key": "working_capital",
+        "label": "Working-capital loan",
+        "description": "Day-to-day expenses such as wages or supplies."
+      },
+      {
+        "key": "business_term",
+        "label": "Business term loan",
+        "description": "A lump sum repaid over a set period."
+      },
+      {
+        "key": "business_credit_line",
+        "label": "Business line of credit",
+        "description": "Reusable funds for changing cash-flow needs."
+      },
+      {
+        "key": "asset_finance",
+        "label": "Equipment or asset-finance loan",
+        "description": "To buy machinery, vehicles or other business assets."
+      },
+      {
+        "key": "commercial_property",
+        "label": "Commercial property loan",
+        "description": "To buy, build or improve business premises."
+      },
+      {
+        "key": "inventory_invoice",
+        "label": "Inventory or invoice-finance loan",
+        "description": "To fund stock, or borrow against unpaid invoices."
+      },
+      {
+        "key": "startup_micro",
+        "label": "Business start-up or microloan",
+        "description": "Smaller financing for a new or small business."
+      }
+    ]
+  }
+}

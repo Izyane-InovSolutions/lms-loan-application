@@ -1,0 +1,27 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/settings/ai/test",
+      "body": {
+        "service": "openai-compatible",
+        "values": {
+          "openaiCompatibleApiKey": "ai-key",
+          "openaiCompatibleBaseUrl": "<stub>/s4/ai/v1",
+          "openaiCompatibleModel": "parity-model"
+        }
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "message": "<message>",
+      "ok": true
+    }
+  }
+]

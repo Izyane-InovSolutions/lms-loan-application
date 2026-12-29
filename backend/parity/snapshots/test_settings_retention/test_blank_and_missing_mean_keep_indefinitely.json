@@ -1,0 +1,29 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/retention",
+      "body": {
+        "declinedDays": null,
+        "expiredDays": 10,
+        "withdrawnDays": ""
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "retention": {
+        "auditLogDays": null,
+        "declinedDays": null,
+        "disbursedDays": null,
+        "expiredDays": 10,
+        "withdrawnDays": null
+      }
+    }
+  }
+]

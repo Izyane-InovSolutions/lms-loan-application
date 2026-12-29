@@ -35,5 +35,12 @@ export default defineConfig({
     // beforeAll, with every file booting its own at once.
     testTimeout: 30000,
     hookTimeout: 30000,
+    // One worker per two logical cores, about half Vitest's default. Each file boots its own
+    // in-memory PGlite (isolation), and these CPU-bound boots slow one another down. On a laptop
+    // with 12 logical cores, 11 at once took about 20 s each on mains power and 38 s on battery,
+    // past the 30 s hook timeout above: the default passed on mains but timed out in up to 30
+    // files on battery. With 6 workers the suite passes on both, and takes about as long.
+    // `--maxWorkers` on the command line still overrides this.
+    maxWorkers: Math.max(1, Math.floor(os.availableParallelism() / 2)),
   },
 })

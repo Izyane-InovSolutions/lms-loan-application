@@ -1,0 +1,40 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/password/forgot",
+      "body": {
+        "email": "pending@parity.test"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "message": "If that email belongs to a staff account, we’ve sent a link to set a new password."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/auth/password/token?token=<token>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "email": "pending@parity.test",
+      "name": "Pending Person",
+      "purpose": "invite",
+      "role": "loan_officer"
+    }
+  }
+]

@@ -1,0 +1,158 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/export?email=customer%40parity.test&requestId=<id:2>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "private, no-store",
+      "content-disposition": "attachment; filename=\"personal-data-customer@parity.test.json\""
+    },
+    "cookies": [],
+    "body": {
+      "account": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "createdBy": null,
+        "email": "customer@parity.test",
+        "id": "<id:1>",
+        "isDemo": false,
+        "lastLoginAt": null,
+        "managerId": null,
+        "name": "Chipo Customer",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "phone": null,
+        "referralCode": null,
+        "role": "customer",
+        "status": "active",
+        "totpEnabledAt": null,
+        "updatedAt": "<timestamp>"
+      },
+      "applications": [],
+      "consents": [],
+      "creditReports": [],
+      "documents": [],
+      "exportedAt": "<timestamp>",
+      "locations": [],
+      "subject": "customer@parity.test",
+      "timeline": [],
+      "unfinishedDraft": null
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:3>",
+          "handledBy": "<id:4>",
+          "id": "<id:2>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "in_progress",
+          "type": "access"
+        }
+      ],
+      "overdue": 0,
+      "page": 1,
+      "pageSize": 20,
+      "total": 1
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/export?email=customer%40parity.test&requestId=<id:2>"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "private, no-store",
+      "content-disposition": "attachment; filename=\"personal-data-customer@parity.test.json\""
+    },
+    "cookies": [],
+    "body": {
+      "account": {
+        "approvalMax": null,
+        "approvalMin": 0,
+        "branchId": null,
+        "createdAt": "<timestamp>",
+        "createdBy": null,
+        "email": "customer@parity.test",
+        "id": "<id:1>",
+        "isDemo": false,
+        "lastLoginAt": null,
+        "managerId": null,
+        "name": "Chipo Customer",
+        "notificationPrefs": {},
+        "partnerId": null,
+        "phone": null,
+        "referralCode": null,
+        "role": "customer",
+        "status": "active",
+        "totpEnabledAt": null,
+        "updatedAt": "<timestamp>"
+      },
+      "applications": [],
+      "consents": [],
+      "creditReports": [],
+      "documents": [],
+      "exportedAt": "<timestamp>",
+      "locations": [],
+      "subject": "customer@parity.test",
+      "timeline": [],
+      "unfinishedDraft": null
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/data-requests/ledger"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "items": [
+        {
+          "completedAt": null,
+          "dueAt": "<timestamp>",
+          "emailHash": "<id:3>",
+          "handledBy": "<id:4>",
+          "id": "<id:2>",
+          "outcome": null,
+          "receivedAt": "<timestamp>",
+          "status": "in_progress",
+          "type": "access"
+        }
+      ],
+      "overdue": 0,
+      "page": 1,
+      "pageSize": 20,
+      "total": 1
+    }
+  }
+]

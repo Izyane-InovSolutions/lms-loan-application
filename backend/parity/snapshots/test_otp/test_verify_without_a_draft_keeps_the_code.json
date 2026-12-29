@@ -1,0 +1,59 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/otp/verify",
+      "body": {
+        "code": "<code>",
+        "email": "applicant@parity.test"
+      }
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "No in-progress application found for this email."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/otp/verify",
+      "body": {
+        "code": "<code>",
+        "email": "applicant@parity.test"
+      }
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "message": "No in-progress application found for this email."
+    }
+  },
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/otp/verify-email",
+      "body": {
+        "code": "<code>",
+        "email": "applicant@parity.test"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "verified": true
+    }
+  }
+]

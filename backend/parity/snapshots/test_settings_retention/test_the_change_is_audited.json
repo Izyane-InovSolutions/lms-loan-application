@@ -1,0 +1,76 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/settings/retention",
+      "body": {
+        "auditLogDays": null,
+        "declinedDays": 45,
+        "disbursedDays": null,
+        "expiredDays": 90,
+        "withdrawnDays": 90
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "retention": {
+        "auditLogDays": null,
+        "declinedDays": 45,
+        "disbursedDays": null,
+        "expiredDays": 90,
+        "withdrawnDays": 90
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/audit?action=settings.updated"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "entries": [
+        {
+          "action": "settings.updated",
+          "actorId": "<id:1>",
+          "actorLabel": "Ada Admin <admin@parity.test>",
+          "at": "<timestamp>",
+          "detail": {
+            "after": {
+              "auditLogDays": null,
+              "declinedDays": 45,
+              "disbursedDays": null,
+              "expiredDays": 90,
+              "withdrawnDays": 90
+            },
+            "before": {
+              "auditLogDays": null,
+              "declinedDays": 180,
+              "disbursedDays": null,
+              "expiredDays": 90,
+              "withdrawnDays": 90
+            }
+          },
+          "entityId": "retention",
+          "entityType": "setting",
+          "id": 4,
+          "ip": "127.0.0.1",
+          "userAgent": "python-httpx/0.28.1"
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+]

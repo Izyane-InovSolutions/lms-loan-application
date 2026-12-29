@@ -1,0 +1,20 @@
+[
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/templates/offer_letter/upload",
+      "body": "<multipart 5243646 bytes>"
+    },
+    "status": 413,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "file_too_large",
+      "message": "That file is too large. Upload a file of 4 MB or less."
+    }
+  }
+]

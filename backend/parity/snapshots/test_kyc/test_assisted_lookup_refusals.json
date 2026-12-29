@@ -1,0 +1,128 @@
+[
+  {
+    "actor": "anonymous",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup/assisted",
+      "body": {
+        "id": "111111111",
+        "idType": "nrc"
+      }
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "unauthenticated",
+      "message": "Please sign in to continue."
+    }
+  },
+  {
+    "actor": "loan_officer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup/assisted",
+      "body": {
+        "id": "111111111",
+        "idType": "nrc"
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "Your role does not have access to this."
+    }
+  },
+  {
+    "actor": "admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup/assisted",
+      "body": {
+        "id": "111111111",
+        "idType": "nrc"
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "Your role does not have access to this."
+    }
+  },
+  {
+    "actor": "customer",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup/assisted",
+      "body": {
+        "id": "111111111",
+        "idType": "nrc"
+      }
+    },
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "forbidden",
+      "message": "Your role does not have access to this."
+    }
+  },
+  {
+    "actor": "rm",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup/assisted",
+      "body": {
+        "id": "1",
+        "idType": "nrc"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "invalid_id",
+      "message": "Enter your NRC as 123456/78/9."
+    }
+  },
+  {
+    "actor": "rm",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/kyc/lookup/assisted",
+      "body": {
+        "id": "1000000001",
+        "idType": "tpin"
+      }
+    },
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "cookies": [],
+    "body": {
+      "code": "kyc_off",
+      "message": "Customer lookups aren’t available."
+    }
+  }
+]
